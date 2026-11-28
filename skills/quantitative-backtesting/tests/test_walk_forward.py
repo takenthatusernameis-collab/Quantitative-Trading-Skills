@@ -11614,6 +11614,52 @@ TEST_REGISTRY.append(
      test_walk_forward_determinism_across_repeated_runs)
 )
 
+
+def test_parameter_optimization_determinism_across_repeated_runs():
+    """Parameter-optimization ranking is deterministic across repeated runs.
+
+    Positive control for reproducibility of the grid-search *selection* path
+    (``walk_forward.parameter_optimization``). The grid is traversed with
+    ``itertools.product`` in a fixed order and the final ranking sorts on
+    ``sharpe_ratio`` (descending), so two runs on identical synthetic data +
+    param grid must produce an identical ordering of combinations, an
+    identical top-ranked (selected) parameter set, and identical top
+    Sharpe / total return. A regression that leaked set/dict iteration order
+    into the grid, or introduced a nondeterministic tie-break / sort key,
+    would silently change the chosen configuration and fail this test.
+
+    This complements ``test_walk_forward_determinism_across_repeated_runs``,
+    which pins the walk-forward / OOS / CPCV analysis paths but not the
+    parameter-optimization path that selects the configuration in the first
+    place.
+    """
+    data = _make_ohlcv_data(periods=1200, seed=11)
+    pg = {"fast_period": [5, 10, 15], "slow_period": [20, 30, 40]}
+    factory = lambda params: build_strategy("sma_crossover", json.dumps(params))
+
+    opt1 = parameter_optimization(data, factory, pg, commission=0.0002,
+                                  slippage=0.0001, apply_deflation=True)
+    opt2 = parameter_optimization(data, factory, pg, commission=0.0002,
+                                  slippage=0.0001, apply_deflation=True)
+
+    def _order(opt):
+        return [tuple(sorted(r["params"].items())) for r in opt]
+
+    # Identical ranking/ordering of every evaluated combination.
+    assert _order(opt1) == _order(opt2)
+    # Identical selected (top-ranked) configuration and its headline metrics.
+    assert opt1[0]["params"] == opt2[0]["params"]
+    assert opt1[0]["sharpe_ratio"] == opt2[0]["sharpe_ratio"]
+    assert opt1[0]["total_return"] == opt2[0]["total_return"]
+    # Identical full Sharpe series (guards against a nondeterministic sort).
+    assert [r["sharpe_ratio"] for r in opt1] == \
+           [r["sharpe_ratio"] for r in opt2]
+
+TEST_REGISTRY.append(
+    ("test_parameter_optimization_determinism_across_repeated_runs",
+     test_parameter_optimization_determinism_across_repeated_runs)
+)
+
 if __name__ == "__main__":
     import sys
     sys.exit(main())
