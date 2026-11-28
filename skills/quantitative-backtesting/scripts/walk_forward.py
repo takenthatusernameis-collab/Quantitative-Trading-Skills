@@ -8722,6 +8722,7 @@ def _cpcv_sweep_coefficient(args, data, benchmark, total_return_benchmark,
     if fill_rate <= 0 or fill_rate > 1:
         raise ValueError(f"fill_rate must be in (0, 1], got {fill_rate}")
     max_participation_rate = getattr(args, "max_participation_rate", None)
+    max_impact = getattr(args, "max_impact", None)
     param_grid = _parse_param_grid(args.param_grid)
     strategy_factory = _make_strategy_factory(args.strategy)
 
@@ -8755,6 +8756,7 @@ def _cpcv_sweep_coefficient(args, data, benchmark, total_return_benchmark,
         regime_impact_coefficients=regime_impact_coefficients,
         regime_cost_multipliers=regime_cost_multipliers,
         max_participation_rate=max_participation_rate,
+        max_impact=max_impact,
         max_borrow_cost=getattr(args, "max_borrow_cost", None),
         max_funding_cost=getattr(args, "max_funding_cost", None),
     )

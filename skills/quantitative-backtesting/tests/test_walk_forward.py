@@ -5613,6 +5613,132 @@ def test_cli_oos_max_impact_binds_test_total_return_cpcv():
         )
 
 
+def test_cli_cpcv_sweep_max_impact_binds_selection():
+    """CLI cpcv --impact-coefficients sweep must honor --max-impact.
+
+    _cpcv_sweep_coefficient reads max_participation_rate from args but never
+    reads max_impact, so `cpcv --max-impact ... --impact-coefficients ...`
+    silently dropped the capacity cap on the sweep path (unlike the single-run
+    cpcv path, which forwards it). With a binding cap the capped sweep rows
+    (oos_sharpe / total_oos_return per coefficient) must differ from the
+    uncapped sweep; without the forward they are byte-identical. The uncapped
+    run is the default-path baseline.
+    """
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = os.path.join(tmpdir, "data.csv")
+        _write_ohlcv_csv(csv_path, periods=600)
+        out_dir_uncapped = os.path.join(tmpdir, "out_uncapped")
+        out_dir_capped = os.path.join(tmpdir, "out_capped")
+
+        base_argv = [
+            "walk_forward", "cpcv",
+            "--data", csv_path,
+            "--symbol", "SPY",
+            "--strategy", "sma_crossover",
+            "--param-grid", '{"fast_period": [8, 12], "slow_period": [20, 28], "signal_period": [6, 10]}',
+            "--n-splits", "4",
+            "--test-size", "0.2",
+            "--impact-coefficient", "0.5",
+            "--impact-coefficients", "0", "2", "5",
+            "--output", out_dir_uncapped,
+        ]
+
+        with patch.object(sys, "argv", base_argv), \
+                redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            rc = walk_forward_main()
+        assert rc == 0, f"CLI cpcv sweep uncapped run should exit 0, got {rc}"
+        sweep_uncapped = os.path.join(out_dir_uncapped, "cpcv_impact_sweep.json")
+        assert os.path.exists(sweep_uncapped), "cpcv_impact_sweep.json not written for uncapped path"
+        with open(sweep_uncapped) as f:
+            payload_uncapped = json.load(f)
+        uncapped_rows = payload_uncapped["results"]
+        assert len(uncapped_rows) == 3, (len(uncapped_rows),)
+
+        capped_argv = base_argv.copy()
+        capped_argv[capped_argv.index("--output") + 1] = out_dir_capped
+        capped_argv.extend(["--max-impact", "0.00005"])
+        with patch.object(sys, "argv", capped_argv), \
+                redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            rc = walk_forward_main()
+        assert rc == 0, f"CLI cpcv sweep capped run should exit 0, got {rc}"
+        sweep_capped = os.path.join(out_dir_capped, "cpcv_impact_sweep.json")
+        assert os.path.exists(sweep_capped), "cpcv_impact_sweep.json not written for capped path"
+        with open(sweep_capped) as f:
+            payload_capped = json.load(f)
+        capped_rows = payload_capped["results"]
+        assert len(capped_rows) == 3, (len(capped_rows),)
+
+        uncapped_sharpe = [r.get("oos_sharpe") for r in uncapped_rows]
+        capped_sharpe = [r.get("oos_sharpe") for r in capped_rows]
+        assert capped_sharpe != uncapped_sharpe, (
+            f"--max-impact must change the cpcv sweep results when it binds: "
+            f"capped={capped_sharpe} uncapped={uncapped_sharpe}"
+        )
+
+
+def test_cli_out_of_sample_sweep_max_impact_binds():
+    """CLI out-of-sample --impact-coefficients sweep must honor --max-impact.
+
+    _oos_sweep_coefficient already forwards max_impact to out_of_sample
+    validation; this guards against a future regression that drops it on the
+    sweep path (as _cpcv_sweep_coefficient did before the matching fix). With a
+    binding --max-impact the capped sweep rows (test_total_return per
+    coefficient) must differ from the uncapped sweep; without the forward they
+    are byte-identical. The uncapped run is the default-path baseline.
+    """
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = os.path.join(tmpdir, "data.csv")
+        _write_ohlcv_csv(csv_path, periods=600)
+        out_dir_uncapped = os.path.join(tmpdir, "out_uncapped")
+        out_dir_capped = os.path.join(tmpdir, "out_capped")
+
+        base_argv = [
+            "walk_forward", "out-of-sample",
+            "--data", csv_path,
+            "--symbol", "SPY",
+            "--strategy", "sma_crossover",
+            "--param-grid", '{"fast_period": [8, 12], "slow_period": [20, 28], "signal_period": [6, 10]}',
+            "--train-frac", "0.6",
+            "--val-frac", "0.2",
+            "--test-frac", "0.2",
+            "--impact-coefficient", "0.5",
+            "--impact-coefficients", "0", "2", "5",
+            "--output", out_dir_uncapped,
+        ]
+
+        with patch.object(sys, "argv", base_argv), \
+                redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            rc = walk_forward_main()
+        assert rc == 0, f"CLI out-of-sample sweep uncapped run should exit 0, got {rc}"
+        sweep_uncapped = os.path.join(out_dir_uncapped, "out_of_sample_impact_sweep.json")
+        assert os.path.exists(sweep_uncapped), "out_of_sample_impact_sweep.json not written for uncapped path"
+        with open(sweep_uncapped) as f:
+            payload_uncapped = json.load(f)
+        uncapped_rows = payload_uncapped["results"]
+        assert len(uncapped_rows) == 3, (len(uncapped_rows),)
+
+        capped_argv = base_argv.copy()
+        capped_argv[capped_argv.index("--output") + 1] = out_dir_capped
+        capped_argv.extend(["--max-impact", "0.00005"])
+        with patch.object(sys, "argv", capped_argv), \
+                redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            rc = walk_forward_main()
+        assert rc == 0, f"CLI out-of-sample sweep capped run should exit 0, got {rc}"
+        sweep_capped = os.path.join(out_dir_capped, "out_of_sample_impact_sweep.json")
+        assert os.path.exists(sweep_capped), "out_of_sample_impact_sweep.json not written for capped path"
+        with open(sweep_capped) as f:
+            payload_capped = json.load(f)
+        capped_rows = payload_capped["results"]
+        assert len(capped_rows) == 3, (len(capped_rows),)
+
+        uncapped_ret = [r.get("test_total_return") for r in uncapped_rows]
+        capped_ret = [r.get("test_total_return") for r in capped_rows]
+        assert capped_ret != uncapped_ret, (
+            f"--max-impact must change the out-of-sample sweep results when it "
+            f"binds: capped={capped_ret} uncapped={uncapped_ret}"
+        )
+
+
 def test_cli_monte_carlo_regime_impact_coefficients_reflected_in_capacity():
     """CLI monte-carlo with --regime-impact-coefficients writes monte_carlo_summary.csv
     whose capacity reflects the regime-aware effective impact coefficient.
@@ -8616,6 +8742,8 @@ TEST_REGISTRY = [
     ("test_cli_oos_summary_regime_impact_coefficients_reflected_in_capacity", test_cli_oos_summary_regime_impact_coefficients_reflected_in_capacity),
     ("test_cli_oos_max_impact_binds_test_total_return", test_cli_oos_max_impact_binds_test_total_return),
     ("test_cli_oos_max_impact_binds_test_total_return_cpcv", test_cli_oos_max_impact_binds_test_total_return_cpcv),
+    ("test_cli_cpcv_sweep_max_impact_binds_selection", test_cli_cpcv_sweep_max_impact_binds_selection),
+    ("test_cli_out_of_sample_sweep_max_impact_binds", test_cli_out_of_sample_sweep_max_impact_binds),
     ("test_cli_monte_carlo_regime_impact_coefficients_reflected_in_capacity", test_cli_monte_carlo_regime_impact_coefficients_reflected_in_capacity),
     ("test_deflated_alpha_ratio_frequency_invariant", test_deflated_alpha_ratio_frequency_invariant),
     ("test_deflated_alpha_ratio_cross_sectional_frequency_invariant", test_deflated_alpha_ratio_cross_sectional_frequency_invariant),
