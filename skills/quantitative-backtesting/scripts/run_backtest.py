@@ -979,6 +979,7 @@ def run_backtest(data, strategy, args, data_provenance=None, benchmark=None, sur
                 borrow_cost=args.borrow_cost, funding_cost=args.funding_cost,
                 leverage=getattr(args, "leverage", 1.0),
                 short_exposure=getattr(args, "short_exposure", 0.0),
+                regime_impact_coefficients=_regime_impact_coefficients,
             )
             results["capacity"] = _cap.get("estimated_capacity")
             # Capacity trend: the per-period capacity distribution over the
