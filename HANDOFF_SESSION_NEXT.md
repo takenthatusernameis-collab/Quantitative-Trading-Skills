@@ -1,28 +1,33 @@
 # Handoff — Next Session
 
 ## Prior assignment executed (see HANDOFF_SESSION_CURRENT.md for full evidence)
-The broader walk-forward family regression guard was executed and verified complete:
-4/4 existing base tests on the AAPL/MSFT/GOOGL triple panel pass (NOT SUPPORTED, EXIT 0).
-Dual-momentum triple-panel base test does not exist (pre-existing coverage gap).
+The assigned "missing dual-momentum triple base test" was already present as
+`test_dual_momentum_walk_forward_real_triple_aapl_msft_googl.py` (filename word
+order differs). No duplicate was created. Instead the genuine adjacent gap was
+filled: added the RSI mean reversion triple-panel base walk-forward test
+`test_walk_forward_rsi_mean_reversion_real_triple_aapl_msft_googl.py`
+(verified: OK / EXIT 0 twice, deterministic, NOT SUPPORTED).
 
 ## One precise next task (bounded, evidence-based, this tree)
-**Add missing dual-momentum triple-panel base walk-forward test.**
+**Add a base triple-panel walk-forward test for the simple-momentum parameterization
+(`sma_crossover` fast=10 / slow=30) on AAPL/MSFT/GOOGL.**
 
-Create `test_walk_forward_dual_momentum_real_triple_aapl_msft_googl.py` mirroring the
-pattern of the other three triple-panel base tests (SMA, CSM, TSMOM, zscore). Use the
-committed AAPL/MSFT/GOOGL fixtures. Verify it passes (NOT SUPPORTED, EXIT 0) and
-registers the missing coverage.
+"simple momentum" is `build_strategy("sma_crossover", ...)` with
+`fast_period=10, slow_period=30` (not a separate registry strategy). The SMA
+crossover triple base test uses fast=20 / slow=50, so the 10/30 config has no
+base triple walk-forward test with pinned OOS metrics. Mirror
+`test_walk_forward_rsi_mean_reversion_real_triple_aapl_msft_googl.py` and the
+other base-triple tests (`panel_pricing="book"`, 10/30 grid). Probe first to
+obtain pinned metrics, then pin with relative tolerance 1e-6 and assert the
+honest verdict.
 
-Constraint: Committed fixtures only; offline only; run test as `python3 <file>`
+Constraint: committed fixtures only; offline only; run as `python3 <file>`
 foreground. No commit unless explicitly asked.
 
-## Alternative high-value tasks (if dual-momentum triple test not preferred)
-1. **Deflated alpha multiple-testing robustness**: Romano-Wolf stepdown test for the
-   cross-sectional momentum DAR pipeline (note:
-   `test_walk_forward_cross_sectional_momentum_multiplicity_control_real_triple_aapl_msft_googl.py`
-   already applies `romano_wolf_stepdown` to CSM — verify whether a separate DAR
-   pipeline test adds coverage or is redundant).
-2. **Borrow cost realism sweep**: `test_cross_sectional_momentum_borrow_funding_cost_sweep_real_triple_aapl_msft_googl.py`
-   already exists — verify coverage before adding a new sweep.
+## Alternative high-value tasks (if simple_momentum triple base not preferred)
+1. Verify the new RSI triple base test is discovered by the suite runner (no
+   naming collision; any test-list/registry picks it up).
+2. Confirm `test_walk_forward_cross_family_meta_analysis_real_triple.py` still
+   reflects the now-complete base-triple family.
 
 (End of file)
