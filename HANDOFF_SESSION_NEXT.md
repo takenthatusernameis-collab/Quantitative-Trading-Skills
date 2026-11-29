@@ -1,53 +1,36 @@
-# Handoff — Session Next — Run multiplicity-control walk-forward regression guard
+# Handoff — Session Next — Guard near-zero-std Sharpe-difference blowup
 
 ## Prior assignment executed (this session)
-Ran the broader walk-forward family (non-protocol-sensitivity) directly with `python3`
-from repo root, offline, committed fixtures only (AAPL/MSFT/GOOGL triple panel). All 5
-passed, exit 0, printed OK, all verdicts NOT SUPPORTED, no cell flips to SUPPORTED:
+Ran the 4 multiplicity-control walk-forward tests directly with `python3` (offline, committed
+fixtures only, AAPL/MSFT/GOOGL triple panel). All 4 passed (2/2 each), EXIT=0, every verdict
+NOT SUPPORTED, no cell flips to SUPPORTED:
 
-1. test_walk_forward_sma_crossover_real_triple_aapl_msft_googl.py — OK, exit 0
-   (verdict NOT SUPPORTED; pooled regimes won 0/2, folds won 1/3)
-2. test_walk_forward_cross_sectional_momentum_real_triple_aapl_msft_googl.py — OK, exit 0
-3. test_walk_forward_time_series_momentum_real_triple_aapl_msft_googl.py — OK, exit 0
-4. test_walk_forward_zscore_triple_real_aapl_msft_googl.py — OK, exit 0
-5. test_walk_forward_dual_momentum_benchmark_aware_real_triple_aapl_msft_googl.py — OK, exit 0
-   (plain dual-momentum triple test does not exist; benchmark-aware triple used as the
-   closest available triple coverage)
+1. test_walk_forward_sma_crossover_multiplicity_control_real_triple_aapl_msft_googl.py — 2/2, EXIT=0 (BH 0/18, Bonf 0/18, RW 0/3 folds)
+2. test_walk_forward_cross_sectional_momentum_multiplicity_control_real_triple_aapl_msft_googl.py — 2/2, EXIT=0 (BH 0/12, Bonf 0/12, RW 0/4 folds)
+3. test_walk_forward_time_series_momentum_multiplicity_control_real_triple_aapl_msft_googl.py — 2/2, EXIT=0 (BH 0/12, Bonf 0/12, RW 0/4 folds)
+4. test_walk_forward_dual_momentum_multiplicity_control_real_triple_aapl_msft_googl.py — 2/2, EXIT=0 (BH 0/8, Bonf 0/8, RW 0/4 folds)
 
-Combined with last session's protocol_sensitivity regression guard (23 tests passed
-across the 5 *protocol_sensitivity* files), walk-forward regression coverage now spans
-protocol-sensitivity + broader family for all five signal families on the committed
-triple panel.
+Walk-forward regression coverage now spans protocol-sensitivity + broader family + multiplicity
+control. Working tree clean; no code modified.
+
+## New finding (methodological, not a regression)
+Time-series and dual-momentum multiplicity tests report absurd `sharpe_diff` ~ -9.3e16 in
+degenerate folds (e.g. fold 1 lookback 189/252). Divide-by-near-zero-std blowup. Verdicts
+unaffected (p=1.0, no rejections, NOT SUPPORTED) but the reported metric magnitude is
+meaningless. Latent numerical-robustness defect.
 
 ## Constraints / evidence
 - Offline only; committed fixtures only; no fabricated data.
 - `pytest` absent — run test files directly with `python3 tests/<file>.py`.
 - `background_process` hides the repo — run tests in foreground.
-- Working tree clean (`git status --porcelain` empty); no code modified.
-
-## What remains unresolved
-- Multiplicity-control walk-forward tests not yet regression-run directly:
-  - test_walk_forward_cross_sectional_momentum_multiplicity_control_real_triple_aapl_msft_googl.py
-  - test_walk_forward_dual_momentum_multiplicity_control_real_triple_aapl_msft_googl.py
-  - test_walk_forward_sma_crossover_multiplicity_control_real_triple_aapl_msft_googl.py
-  - test_walk_forward_time_series_momentum_multiplicity_control_real_triple_aapl_msft_googl.py
-- Data provenance for real_market_data CSVs still blocked offline.
-- 11 pre-existing reporting test failures (matplotlib/backend env), unrelated.
-- Deflated Alpha Ratio (N>=2 benchmarks) blocked pending a second committed benchmark fixture.
+- Do not edit pinned data hashes or pinned verdict/p-value expectations.
 
 ## One precise next task (bounded, evidence-based, this tree)
-Run the 4 multiplicity-control walk-forward tests directly with `python3` and confirm no
-regressions / no cell flips to SUPPORTED:
-
-  python3 skills/quantitative-backtesting/tests/test_walk_forward_sma_crossover_multiplicity_control_real_triple_aapl_msft_googl.py
-  python3 skills/quantitative-backtesting/tests/test_walk_forward_cross_sectional_momentum_multiplicity_control_real_triple_aapl_msft_googl.py
-  python3 skills/quantitative-backtesting/tests/test_walk_forward_time_series_momentum_multiplicity_control_real_triple_aapl_msft_googl.py
-  python3 skills/quantitative-backtesting/tests/test_walk_forward_dual_momentum_multiplicity_control_real_triple_aapl_msft_googl.py
-
-Each must print OK/PASS and exit 0; every recorded verdict must remain NOT SUPPORTED.
-Bonferroni multiplicity control across train/test protocols is a multiple-testing /
-data-mining control, so guarding it is methodologically high-value. Record per-file exit
-codes and verdicts in the next handoff. If all pass, walk-forward regression coverage is
-complete across protocol-sensitivity, broader family, and multiplicity control.
+Fix the near-zero-std Sharpe-difference blowup in the multiplicity-control metric path so a
+degenerate fold reports a finite, defensible number (guard denominator with a small epsilon,
+or return 0.0/NaN diff) WITHOUT changing any pinned verdict or p-value. Then re-run the 4
+multiplicity-control tests above; confirm all still exit 0 / NOT SUPPORTED and the ~1e16
+magnitudes are gone. Evidence: this session's run output (fold 1 lookback 189/252 in
+time-series and dual-momentum). Smallest reversible change; keep verdicts NOT SUPPORTED.
 
 (End of file)

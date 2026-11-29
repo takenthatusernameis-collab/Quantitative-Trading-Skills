@@ -1,41 +1,50 @@
-# Handoff — Session Current — Pin the panel-composition benchmark-aware sensitivity contrast (DONE this session)
+# Handoff — Session Current — Multiplicity-control walk-forward regression guard (DONE this session)
 
 ## Prior assignment executed
-HANDOFF_SESSION_NEXT.md task: Create `skills/quantitative-backtesting/tests/test_panel_composition_benchmark_aware_flip.py` that builds the pair and triple panels from committed fixtures, calls the benchmark-aware runner once per panel (default `benchmark_path=BENCHMARK_FILE="MSFT.csv"`, `n_trials=N_TRIALS=6`), and asserts the documented pair/triple criterion-level contrast plus pinned advertised Sharpes.
+HANDOFF_SESSION_NEXT.md task: Run the 4 multiplicity-control walk-forward tests directly
+with `python3` (offline, committed fixtures only, AAPL/MSFT/GOOGL triple panel) and confirm
+no regressions / no cell flips to SUPPORTED; record per-file exit codes and verdicts.
 
 ## What changed
-- Significantly improved `skills/quantitative-backtesting/tests/test_panel_composition_benchmark_aware_flip.py` (existing file, now matches other panel-composition guard conventions):
-  - Uses `BENCHMARK_FILE` and `N_TRIALS` constants explicitly
-  - Pinned advertised Sharpes: pair 0.7699, triple -0.0609 (within 1e-3)
-  - Explicit expected per-criterion pass/fail maps for pair and triple
-  - Asserts overall verdicts == "NOT SUPPORTED" for both panels
-  - Asserts pair passes exactly `oos_sharpe_gt_zero`; triple passes none
-  - Verifies `n_trials == 6` is correctly passed to Deflated Sharpe machinery
-  - `__main__` prints OK, runs in foreground
+- No code modified. Verification-only session (working tree clean before and after).
 
 ## What was actually verified (evidence)
-- `python3 skills/quantitative-backtesting/tests/test_panel_composition_benchmark_aware_flip.py` → prints `OK`, exit 0.
-- This session: broader walk-forward family regression run (offline, committed fixtures, `python3`), all 5 exit 0 / print OK, all verdicts NOT SUPPORTED, no cell flips to SUPPORTED:
-  - test_walk_forward_sma_crossover_real_triple_aapl_msft_googl.py (pooled regimes won 0/2, folds won 1/3)
-  - test_walk_forward_cross_sectional_momentum_real_triple_aapl_msft_googl.py
-  - test_walk_forward_time_series_momentum_real_triple_aapl_msft_googl.py
-  - test_walk_forward_zscore_triple_real_aapl_msft_googl.py
-  - test_walk_forward_dual_momentum_benchmark_aware_real_triple_aapl_msft_googl.py (plain dual-momentum triple test does not exist)
-- Combined with last session's protocol_sensitivity regression guard (23 tests passed), walk-forward regression coverage now spans protocol-sensitivity + broader family for all five signal families on the committed triple panel.
-- Baseline independently re-probed from committed fixtures (matches handoff):
-  - Pair criteria: `oos_sharpe_gt_zero=True`, `oos_total_return_gt_benchmark=False`, `deflated_sharpe_pvalue_lt_0.10=False`, `benchmark_alpha_pvalue_lt_0.05=False`
-  - Triple criteria: all four `False`
-  - Both verdicts: `NOT SUPPORTED`
-  - Pair advertised Sharpe 0.7699 (within 1e-3); triple advertised Sharpe -0.0609 (within 1e-3)
-  - `n_trials` = 6 for both panels
-- Negative control (in-memory override of `EXPECTED_PAIR_CRITERIA_PASSED` to all-True): guard raises AssertionError → genuine executable check, not a vacuous pass.
-- All six panel-composition guards pass: verdict_flip, cost_sweep_flip, param_sweep_flip, borrow_funding_sweep_flip, elevated_cost_flip, benchmark_aware_flip.
-- `git status --porcelain` shows only the improved test file; no stray artifacts.
+Ran from repo root, foreground, `python3 skills/quantitative-backtesting/tests/<file>.py`:
+
+1. test_walk_forward_sma_crossover_multiplicity_control_real_triple_aapl_msft_googl.py
+   → 2/2 passed, EXIT=0. Family 3 folds x 6 params = 18 cells. BH 0/18 rejected,
+   Bonferroni 0/18, Romano-Wolf 0/3 folds. Verdict: NOT SUPPORTED.
+2. test_walk_forward_cross_sectional_momentum_multiplicity_control_real_triple_aapl_msft_googl.py
+   → 2/2 passed, EXIT=0. Family 4 folds x 3 lookbacks = 12 cells. BH 0/12, Bonf 0/12,
+   RW 0/4 folds. Verdict: NOT SUPPORTED.
+3. test_walk_forward_time_series_momentum_multiplicity_control_real_triple_aapl_msft_googl.py
+   → 2/2 passed, EXIT=0. Family 4 folds x 3 lookbacks = 12 cells. BH 0/12, Bonf 0/12,
+   RW 0/4 folds. Verdict: NOT SUPPORTED.
+4. test_walk_forward_dual_momentum_multiplicity_control_real_triple_aapl_msft_googl.py
+   → 2/2 passed, EXIT=0. Family 4 folds x 2 lookbacks = 8 cells. BH 0/8, Bonf 0/8,
+   RW 0/4 folds. Verdict: NOT SUPPORTED.
+
+- No cell flips to SUPPORTED in any file; every recorded verdict remains NOT SUPPORTED.
+- `git status --porcelain` empty (clean tree).
+- Walk-forward regression coverage now spans: protocol-sensitivity (prior session, 23 tests)
+  + broader family (prior session, 5 files) + multiplicity control (this session, 4 files).
+
+## New finding (methodological, not a regression)
+- In the time-series and dual-momentum multiplicity tests, some folds report an absurd
+  `sharpe_diff` of ~ -9.3e16 (e.g. fold 1 lookback 189/252). This is a divide-by-near-zero
+  standard-deviation blowup in the Sharpe-difference computation (degenerate/near-constant
+  strategy return series in that fold). It does NOT affect the verdict: p=1.0000, BH/Bonf/RW
+  all non-rejecting, verdict NOT SUPPORTED. But it is a latent numerical-robustness defect:
+  a near-zero denominator should be guarded (e.g. floor std or return NaN/0 diff) so the
+  reported metric is not a meaningless 1e16 magnitude. Flagged for a future bounded fix;
+  not changed here to avoid touching pinned test expectations without evidence.
 
 ## What remains unresolved
-- Data provenance for `real_market_data` CSVs still blocked offline (methodologically correct: committed-fixture SUPPORTED verdicts are falsification outcomes, not profitability).
+- Data provenance for `real_market_data` CSVs still blocked offline (methodologically correct:
+  committed-fixture SUPPORTED verdicts would be falsification outcomes, not profitability).
 - 11 pre-existing reporting test failures (matplotlib/backend env), unrelated.
-- All panel-composition sensitivity contrasts documented in the worked example are now pinned by executable guards.
+- Deflated Alpha Ratio (N>=2 benchmarks) blocked pending a second committed benchmark fixture.
+- Numerical guard for near-zero-std Sharpe differences (see New finding above).
 
 ## Approaches that already failed (do not repeat)
 - `pytest` absent; run tests as `python3 tests/<file>.py`.
@@ -43,9 +52,12 @@ HANDOFF_SESSION_NEXT.md task: Create `skills/quantitative-backtesting/tests/test
 - Do not fabricate or edit pinned data hashes.
 
 ## One precise next task (bounded, evidence-based, this tree)
-No remaining panel-composition sensitivity contrasts to pin. Consider advancing the quantitative research objective by:
-- Running the cross-sectional momentum hypothesis on the committed triple panel with the full benchmark-aware criteria and reporting the out-of-sample metrics in a new worked example section, or
-- Extending the parameter sensitivity grid to include volatility-targeted or risk-parity variants and adding a corresponding guard, or
-- Investigating the Deflated Alpha Ratio (N≥2 benchmarks) framework once a second committed benchmark fixture is available.
+Fix the near-zero-std Sharpe-difference blowup in the multiplicity-control metric path so a
+degenerate fold reports a finite, defensible number (e.g. guard denominator with a small
+epsilon or return 0.0/NaN diff) WITHOUT changing any pinned verdict or p-value, then re-run
+the 4 multiplicity-control tests above and confirm all still exit 0 / NOT SUPPORTED and the
+absurd ~1e16 magnitudes are gone. Evidence: this session's run output (fold 1 lookback 189/252
+in time-series and dual-momentum). Constraint: smallest reversible change; do not edit pinned
+hashes; keep verdicts NOT SUPPORTED.
 
-(End of file - total 74 lines)
+(End of file)
