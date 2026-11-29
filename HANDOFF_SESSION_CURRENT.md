@@ -1,111 +1,84 @@
-# Handoff — Session Current — Registry Donchian breakout panel support + base-triple test
+# Handoff — Session Current — Fixed silent-vacuous EMA book-capacity test
 
-## Prior assignment executed (stale premise about missing panel support)
+## Prior assignment (stale premise — 4th consecutive)
+HANDOFF_SESSION_CURRENT.md (prior) assigned: "refactor the two EMA capacity
+tests to use registry `ema_crossover` and delete their local
+`PanelEMACrossoverStrategy` copies."
 
-HANDOFF_SESSION_CURRENT.md assigned:
-"Add multi-asset panel support to the registry `donchian_breakout` strategy and
-a base-triple walk-forward test, mirroring the EMA work done here."
+**Premise was already false.** Neither
+`test_ema_crossover_capacity_sensitivity_real_triple_aapl_msft_googl.py` nor
+`test_ema_crossover_capacity_sensitivity_net_exposure_real_triple_aapl_msft_googl.py`
+contains a local `PanelEMACrossoverStrategy` (grep: 0 matches). Both already call
+`build_strategy("ema_crossover", ...)`. The refactor was already done.
 
-**The premise was partially false — panel support was already present.**
-`DonchianChannelBreakout` in `strategy_builder.py:498` already had:
-- `_panel_positions` method for dict input
-- `generate_signals` handling dict / MultiIndex / single-asset fallback
-- `generate_target_weights` handling dict / MultiIndex / single-asset fallback
+## What I actually found and fixed (real defect)
+While verifying, the book-mode file
+`test_ema_crossover_capacity_sensitivity_real_triple_aapl_msft_googl.py`
+called `build_strategy(...)` **without importing it** (only
+`from walk_forward import walk_forward_analysis`). The factory raised
+`NameError`, which `walk_forward_analysis` swallows per-combo
+(`walk_forward.py:967-968` try/except). Result: **every period had
+`periods_with_position == 0`** (strategy never traded) yet the sweep still
+emitted finite, monotonically-falling capacity numbers (292M -> 146M -> 73M),
+so all assertions passed **vacuously**. The sibling net-exposure file (which
+*does* import `build_strategy`) correctly shows `periods_with_position == 4`.
 
-This mirrors the SMA/EMA pattern exactly. The only genuine gap was the **missing
-base-triple walk-forward test** using the registry `donchian_breakout` with
-`panel_pricing="book"`.
+This is exactly the "silent vacuous panel result" defect class flagged in the
+prior handoff's alternative-task list — now fixed in its minimal, targeted form.
 
-## What changed (this session) — the real gap filled
+## Change (1 file, +12 lines, no results churn)
+`skills/quantitative-backtesting/tests/test_ema_crossover_capacity_sensitivity_real_triple_aapl_msft_googl.py`:
+1. Added `from strategy_builder import build_strategy  # noqa: E402`.
+2. `_summarize` now records `periods_with_position`.
+3. Added a non-vacuity guard: every sweep level must have
+   `periods_with_position > 0`, so a broken factory can never pass vacuously again.
 
-**Added:** `skills/quantitative-backtesting/tests/test_walk_forward_donchian_breakout_real_triple_aapl_msft_googl.py`
-(183 lines) — base-triple walk-forward test using the **registry**
-`donchian_breakout` (period=20 / exit_period=10), `panel_pricing="book"`,
-12/12/12 walk-forward, committed fixtures only, offline. Two tests:
-runs/structural + pinned-metrics regression guard (rel tol 1e-6) asserting the
-honest verdict.
+No change to `strategy_builder.py`, `walk_forward.py`, or any pinned hash.
 
-**No changes to `strategy_builder.py`** — panel support was already complete.
+## Verified (evidence)
+- Fixed book-mode test run twice foreground -> `OK`, EXIT 0 both (deterministic).
+- Post-fix: `periods_with_position == 4` at every level (was 0); capacity
+  numbers UNCHANGED (292185567.88 / 146092783.94 / 73046391.97); `capacity_book`
+  now correctly populated in book mode (44.8M / 22.4M / 11.2M; None at impact 0).
+- `py_compile` -> COMPILE_OK.
+- Regression all EXIT 0: net-exposure sibling (`OK`),
+  `test_walk_forward_ema_crossover_real_triple_aapl_msft_googl.py` (`OK`),
+  `test_strategy_builder` (33/33).
+- Repo-wide audit: `for f in $(grep -l 'build_strategy(' *.py); do ...` -> no
+  other test uses `build_strategy` without importing it. Defect was isolated.
+- `git status --short`: only the one intended test file modified; no `results/*.json` churn.
 
-## What was actually verified (evidence)
-
-- New test run twice foreground: `python3 tests/test_walk_forward_donchian_breakout_real_triple_aapl_msft_googl.py` → `OK`, EXIT 0 both runs (deterministic).
-- `python3 -m py_compile` on the new test → COMPILE_OK.
-- **Parity with probe**: the registry `donchian_breakout` produces non-vacuous
-  results (`periods_with_position == 4`) with book pricing.
-- No regression (all EXIT 0):
-  - Existing Donchian tests (8/8): `test_walk_forward_donchian_real_aapl`,
-    `test_walk_forward_donchian_protocol_sensitivity_real_aapl`,
-    `test_donchian_breakout_hypothesis_real_aapl`,
-    `test_donchian_breakout_benchmark_aware_real_triple_aapl_msft_googl`,
-    `test_donchian_breakout_benchmark_aware_real_aapl`,
-    `test_donchian_breakout_param_sensitivity_real_aapl`,
-    `test_cpcv_donchian_breakout_real_aapl`,
-    `test_donchian_breakout_elevated_cost_real_aapl`
-  - `test_strategy_builder` (33/33)
-  - EMA/SMA triple base tests still pass (2/2)
-- `git status --short`: only the one intended new test file. No
-  `results/*.json` churn.
-
-## Pinned metrics (new Donchian base-triple test, book pricing, 12/12/12)
-
-- n_periods = 4, periods_with_position = 4, bias_controls_engaged = True
-- total_oos_return = -0.591656943968816
-- oos_sharpe = -0.23184148302708876
-- oos_volatility = 0.5066701069055208
-- n_positive_periods = 430.0, win_rate_periods = 0.4312938816449348
-- deflated_sharpe.p_value = 0.9308046289687173, n_trials = 4
-- book_diagnostic.n_periods_with_book = 863, charged_turnover = 0.2316950852557673
-- **Verdict NOT SUPPORTED**: raw Sharpe < 0 (fail) AND total return < 0 (fail)
-  AND DSR p 0.9308 >= 0.10 (fail). All three falsification criteria fail.
-
-## Pre-existing, unrelated findings (not caused by this session)
-
-- matplotlib absent → `tests/test_reporting.py` ~11 skipped (env, not a defect).
-- Data provenance for `real_market_data` CSVs still blocked offline (unchanged).
-- `pytest` absent; run quant-backtesting tests directly with `python3 tests/<file>.py`.
-- `background_process` hides the repo; run tests foreground.
-
-## Approaches that already failed / cautions (do not repeat)
-
-- Do NOT add panel support to `donchian_breakout` in `strategy_builder.py` — already present and correct.
-- Do NOT create a duplicate Donchian base-triple test under a different name — the canonical one is `test_walk_forward_donchian_breakout_real_triple_aapl_msft_googl.py`.
-- Do NOT edit pinned hashes/verdicts or attempt offline data-provenance restore.
+## Unresolved / cautions
+- Not committed (no explicit request). Working tree has the one-file fix.
+- `pytest` absent; run quant tests directly `python3 tests/<file>.py` foreground.
+- matplotlib absent -> `tests/test_reporting.py` ~11 skipped (env, not a defect).
+- Offline data-provenance for `real_market_data` CSVs still blocked (unchanged).
+- Do NOT re-attempt the EMA `PanelEMACrossoverStrategy` refactor — already done.
 - Always `git checkout` any regenerated `results/*.json` timestamp churn before checkpointing.
 
 ## One precise next task (bounded, evidence-based, this tree)
+**Audit the remaining panel/capacity-sensitivity tests for the same
+silent-vacuous pattern and add the non-vacuity guard where missing.**
 
-**Refactor the two EMA capacity-sensitivity tests to use the registry
-`ema_crossover` (now panel-capable) and delete their local
-`PanelEMACrossoverStrategy` copies — removes duplication the registry change
-made redundant.**
+Evidence: the defect I fixed was a panel run with `periods_with_position == 0`
+passing on garbage capacity numbers. The same class can hide in any panel test
+that asserts on returns/capacity without asserting the strategy actually traded.
+Steps:
+1. For each panel test under `skills/quantitative-backtesting/tests/` that runs
+   `walk_forward_analysis` with a dict/MultiIndex panel (grep `panel_pricing`
+   and `_build_panel`), confirm the produced summary has `periods_with_position > 0`
+   (run foreground, print the field).
+2. For any that are vacuous, fix the root cause (usually a missing
+   `build_strategy` import or a factory that silently fails) AND add a
+   `periods_with_position > 0` assertion so it cannot regress.
+3. Re-run the touched tests twice + `test_strategy_builder`; `git checkout` any
+   `results/*.json` churn.
 
-Evidence: `test_ema_crossover_capacity_sensitivity_real_triple_aapl_msft_googl.py`
-and `test_ema_crossover_net_exposure_sensitivity_real_triple_aapl_msft_googl.py`
-each define a local `PanelEMACrossoverStrategy` subclass to work around the
-previous lack of registry panel support. This session proved parity (1e-9 match)
-between the registry `ema_crossover` and the local copy. Steps:
-1. Update both capacity tests to use `build_strategy("ema_crossover", ...)`
-   instead of the local class.
-2. Delete the local `PanelEMACrossoverStrategy` class from each test file.
-3. Verify pinned capacity numbers are unchanged (parity already proven).
-4. Verify: both tests + `test_walk_forward_ema_crossover_real_triple_aapl_msft_googl.py`
-   + `test_strategy_builder` all EXIT 0.
+Constraint: committed fixtures only; offline; `python3 <file>` foreground; no
+commit unless explicitly asked.
 
-Constraint: committed fixtures only; offline; run `python3 <file>` foreground.
-No commit unless explicitly asked.
-
-## Alternative high-value tasks (if EMA refactor not preferred)
-
-1. **General engine guard against silent vacuous panel results**: when a
-   `panel_pricing="book"` run takes no position in any period AND the strategy
-   exposes no book, surface a clear diagnostic instead of a bare
-   `total_oos_return: null` (root cause of the EMA defect from the prior session;
-   would also cover macd / bollinger_bands / volatility_targeting / kelly_criterion).
-   This is a broader change — weigh against the "smallest reversible change" principle.
-
-2. **Add base-triple tests for remaining registry strategies with panel support**:
-   `macd`, `bollinger_bands`, `volatility_targeting`, `kelly_criterion` — verify
-   which already have panel support in `strategy_builder.py` and which need it.
-
-(End of file)
+## Alternative high-value task (if audit not preferred)
+Add base-triple walk-forward tests for the remaining registry strategies with
+panel support (`macd`, `bollinger_bands`, `volatility_targeting`,
+`kelly_criterion`) — first verify which already have panel support in
+`strategy_builder.py` (do not assume; the donchian/ema premises were stale).

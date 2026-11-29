@@ -17,6 +17,7 @@ SKILLS_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILLS_DIR / "scripts"))
 
 import json
+from strategy_builder import build_strategy  # noqa: E402
 from walk_forward import walk_forward_analysis  # noqa: E402
 
 SRC = SKILLS_DIR / "assets" / "example_data" / "real_market_data"
@@ -83,6 +84,7 @@ def _summarize(impact_coefficient, result):
         "impact_coefficient": impact_coefficient,
         "capacity": capacity,
         "capacity_book": capacity_book,
+        "periods_with_position": summary.get("periods_with_position"),
     }
 
 
@@ -111,6 +113,16 @@ def test_ema_crossover_capacity_sensitivity_sweep_real_triple_panel():
     assert rows[0]["impact_coefficient"] == 0.0
     assert rows[0]["capacity"] is None
     assert rows[0]["capacity_book"] is None
+
+    # Non-vacuity guard: the strategy must actually take a position in every
+    # period. Without this, a broken strategy factory (e.g. a missing import)
+    # yields periods_with_position == 0 while still emitting finite, monotonically
+    # falling capacity numbers, and the sweep would pass vacuously.
+    for r in rows:
+        assert r["periods_with_position"] and r["periods_with_position"] > 0, (
+            "strategy took no position in any period (vacuous panel run): "
+            f"impact_coefficient={r['impact_coefficient']}"
+        )
 
     finite = [r for r in rows if r["capacity"] is not None]
     assert len(finite) >= 2
