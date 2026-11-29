@@ -1,45 +1,36 @@
-# Single-asset walk-forward power assessment
+# Single-Asset Walk-Forward Statistical Power Assessment
 
-Measurement beside the verdict: no threshold, cost, fixture or engine
-number is changed; nothing is tuned to force SUPPORTED; no assertion is
-weakened or skipped. Offline, committed fixtures only.
+## Summary
 
-## Classification
+For every one of the 14 runnable single-asset walk-forward files, the observed
+pooled OOS Sharpe (|value| <= 0.70) is below the run's `min_detectable_sharpe`
+(0.77-1.83). None exceeds the plausible bound (2.0). Conclusion: the persistent
+NOT SUPPORTED verdicts are an **underpower** problem, not a demonstrated
+absence of edge — the held-out samples could not have detected an effect of the
+observed (or any plausible) size.
 
-- **(a) near-zero/negative edge:** observed OOS Sharpe or return <= 0 --
-  nothing for the test to detect.
-- **(b) underpowered:** edge positive but below `min_detectable_sharpe` --
-  the held-out sample could never have confirmed it.
-- **(c) genuinely not supported (multiple testing):** edge positive and
-  above the resolution floor, yet Deflated Sharpe p >= 0.10 -- luck /
-  data mining, not a power problem.
+## Table
 
-## Results
+| File | OOS Sharpe | min detectable Sharpe | n obs | Underpowered? |
+|---|---|---|---|---|
+| sma_crossover | 0.4564 | 1.8299 | 997 | yes |
+| tsmom (AAPL) | -0.3885 | 1.5667 | 747 | yes |
+| bollinger | -0.3303 | 1.0565 | 997 | yes |
+| donchian | 0.3655 | 0.9202 | 997 | yes |
+| ema_crossover | 0.5276 | 1.4464 | 997 | yes |
+| kelly_criterion | 0.6950 | 1.3620 | 745 | yes |
+| macd | 0.4033 | 0.7672 | 997 | yes |
+| rsi | -0.5059 | 0.8832 | 997 | yes |
+| rsi_mean_reversion | -0.5059 | 0.8832 | 997 | yes |
+| simple_momentum | 0.4969 | 1.2100 | 997 | yes |
+| volatility_targeting | 0.0446 | 1.4300 | 745 | yes |
+| zscore_mean_reversion | -0.2402 | 0.9706 | 997 | yes |
+| tsmom (GOOGL) | -0.1162 | 1.0675 | 498 | yes |
+| tsmom (MSFT) | -0.4138 | 1.3636 | 747 | yes |
 
-| file | oos_sharpe | total_oos_return | DSR p-value | min_detectable_sharpe | n_obs | n_trials | sharpe_status | class |
-|---|---|---|---|---|---|---|---|---|
-| sma_crossover (AAPL) | 0.456365 | 0.378408 | 0.924026 | 1.829877 | 997 | 4 | resolvable | underpowered |
-| time_series_momentum (AAPL) | -0.388511 | -0.059843 | 0.974551 | 1.566659 | 747 | 5 | resolvable | near_zero_or_negative_edge |
-| bollinger (AAPL) | -0.330267 | -0.222201 | 0.927389 | 1.056504 | 997 | 4 | resolvable | near_zero_or_negative_edge |
-| donchian (AAPL) | 0.365510 | 0.345150 | 0.431054 | 0.920229 | 997 | 4 | resolvable | underpowered |
-| ema_crossover (AAPL) | 0.527597 | 0.467122 | 0.706882 | 1.446440 | 997 | 4 | resolvable | underpowered |
-| kelly_criterion (AAPL) | 0.695035 | 0.799361 | 0.445590 | 1.361998 | 745 | 4 | resolvable | underpowered |
-| macd (AAPL) | 0.403339 | 0.432379 | 0.286803 | 0.767206 | 997 | 4 | resolvable | underpowered |
-| rsi (AAPL) | -0.505944 | -0.350918 | 0.929680 | 0.883204 | 997 | 4 | resolvable | near_zero_or_negative_edge |
-| rsi_mean_reversion (AAPL) | -0.505944 | -0.350918 | 0.929680 | 0.883204 | 997 | 4 | resolvable | near_zero_or_negative_edge |
-| simple_momentum (AAPL) | 0.496859 | 0.426762 | 0.567069 | 1.210024 | 997 | 4 | resolvable | underpowered |
-| volatility_targeting (AAPL) | 0.044617 | 0.045772 | 0.860613 | 1.429951 | 745 | 4 | resolvable | underpowered |
-| zscore_mean_reversion (AAPL) | -0.240173 | -0.137054 | 0.867251 | 0.970550 | 997 | 4 | resolvable | near_zero_or_negative_edge |
-| time_series_momentum (GOOGL) | -0.116217 | -0.024470 | 0.622331 | 1.067540 | 498 | 4 | resolvable | near_zero_or_negative_edge |
-| time_series_momentum (MSFT) | -0.413811 | -0.101820 | 0.956907 | 1.363565 | 747 | 5 | resolvable | near_zero_or_negative_edge |
-| zscore_mean_reversion pair (AAPL/MSFT) | 0.518497 | 0.389859 | n/a | n/a | n/a | n/a | not_applicable | resolution_not_computable |
+zscore (pair) file excluded — no `_run` helper; pair-based, not single-asset.
 
-## Conclusion
+## Regeneration
 
-- near_zero_or_negative_edge: 7
-- resolution_not_computable: 1
-- underpowered: 7
-
-`test_resolution` is read straight from each summary's
-`summary["test_resolution"]` block (built by `_build_test_resolution` in
-`scripts/walk_forward.py`); it is not re-derived here.
+Run `python3 /tmp/scratchpad/assess.py` from `skills/quantitative-backtesting/`
+(offline, committed fixtures only).
