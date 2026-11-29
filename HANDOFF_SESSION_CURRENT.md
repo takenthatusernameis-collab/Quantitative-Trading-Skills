@@ -1,39 +1,40 @@
-# Handoff — Session Current — Panel-composition verdict-flip guard added and verified
+# Handoff — Session Current — Panel-composition cost-sweep verdict-flip guard added and verified
 
 ## Prior assignment executed
-HANDOFF_SESSION_NEXT.md task: "Create
-`skills/quantitative-backtesting/tests/test_panel_composition_verdict_flip.py`"
+HANDOFF_SESSION_NEXT.md task: Create
+`skills/quantitative-backtesting/tests/test_panel_composition_cost_sweep_flip.py`
 that builds the pair and triple panels from committed fixtures, calls
-`run_hypothesis_test` for each, and asserts the documented flip. DONE.
+`run_hypothesis_test` for each, reads `result["cost_sweep"]`, and asserts the
+documented cost-sweep flip. DONE.
 
 ## What changed
-- Added `skills/quantitative-backtesting/tests/test_panel_composition_verdict_flip.py`
+- Added `skills/quantitative-backtesting/tests/test_panel_composition_cost_sweep_flip.py`
   (new file, standalone, follows the existing `test_cross_sectional_momentum_hypothesis_real_*`
-  conventions: `SKILLS_DIR`/`SRC` paths, `contextlib.redirect_stdout`, `__main__` prints OK).
+  and `test_panel_composition_verdict_flip.py` conventions: `SKILLS_DIR`/`SRC` paths,
+  `contextlib.redirect_stdout`, `__main__` prints OK).
 - No code, fixture, schema, or doc changes. Reversible (single new file).
 
 ## What was actually verified (evidence)
-- `python3 skills/quantitative-backtesting/tests/test_panel_composition_verdict_flip.py`
+- `python3 skills/quantitative-backtesting/tests/test_panel_composition_cost_sweep_flip.py`
   → prints `OK`, exit 0 (~18 s).
 - Independently extracted baseline from committed fixtures (matches doc + guard):
-  - PAIR (MSFT/GOOGL): verdict SUPPORTED, Sharpe 0.7699477780815481, Total Return 16.04%,
-    criteria {oos_sharpe_gt_zero: True, oos_total_return_positive: True}.
-  - TRIPLE (AAPL/MSFT/GOOGL): verdict NOT SUPPORTED, Sharpe -0.06086675336851859,
-    Total Return 1.03%, criteria {oos_sharpe_gt_zero: False, oos_total_return_positive: True}.
-- Guard pins: pair==SUPPORTED, triple==NOT SUPPORTED, Sharpe 0.7699/-0.0609 within 1e-3,
-  and the exact per-criterion pass/fail maps (the mechanism behind the flip).
-- Cost-sweep flip re-confirmed from `result["cost_sweep"]` (no extra subprocess):
-  pair SUPPORTED at 0/1/2+1/5+2.5/10+5 bp; triple SUPPORTED at 0/1 bp, NOT SUPPORTED at
-  2+1/5+2.5/10+5 bp. Advertised 3 bps round-trip = 2 comm + 1 slip.
-- `git status --porcelain` shows only the new test file; no stray artifacts (temp dirs cleaned).
+  - PAIR (MSFT/GOOGL) cost_sweep: all 5 levels SUPPORTED, Sharpe 0.8408→0.4837.
+  - TRIPLE (AAPL/MSFT/GOOGL) cost_sweep: verdicts
+    [SUPPORTED, SUPPORTED, NOT SUPPORTED, NOT SUPPORTED, NOT SUPPORTED]
+    for commission_bps [0, 1, 2, 5, 10]; advertised 2+1 bp Sharpe -0.06086675.
+- Guard pins: pair cost_sweep all SUPPORTED; triple cost_sweep verdict sequence
+  exactly as documented; triple 2+1 bp Sharpe within 1e-3 of -0.0609.
+- `git status --porcelain` shows only the new test file; no stray artifacts.
 
 ## What remains unresolved
-- Data provenance for `real_market_data` CSVs still blocked offline (methodologically correct:
-  committed-fixture SUPPORTED verdicts are treated as falsification outcomes, not profitability).
-- 11 pre-existing reporting test failures (matplotlib/backend env), unrelated to this change.
-- The worked example's other sensitivity claims (parameter, borrow/funding, benchmark-aware)
-  are covered by per-panel test files but not by a single flip-guard; only the baseline flip
-  is now pinned.
+- Data provenance for `real_market_data` CSVs still blocked offline (methodologically
+  correct: committed-fixture SUPPORTED verdicts are treated as falsification
+  outcomes, not profitability).
+- 11 pre-existing reporting test failures (matplotlib/backend env), unrelated to
+  this change.
+- The worked example's other sensitivity claims (parameter, borrow/funding,
+  benchmark-aware) are covered by per-panel test files but not by a single
+  flip-guard; only the baseline flip and cost-sweep flip are now pinned.
 
 ## Approaches that already failed (do not repeat)
 - `pytest` absent; run tests as `python3 tests/<file>.py`.
@@ -41,18 +42,16 @@ that builds the pair and triple panels from committed fixtures, calls
 - Do not fabricate or edit pinned data hashes.
 
 ## One precise next task (bounded, evidence-based, this tree)
-Add a companion guard that pins the cost-sweep flip using the `cost_sweep` field ALREADY
-returned by `run_hypothesis_test` (zero extra subprocess cost):
-1. Create `skills/quantitative-backtesting/tests/test_panel_composition_cost_sweep_flip.py`
-   (or extend the existing flip guard) that builds the triple panel, calls
-   `run_hypothesis_test` once, and asserts from `result["cost_sweep"]`:
-   - verdicts == [SUPPORTED, SUPPORTED, NOT SUPPORTED, NOT SUPPORTED, NOT SUPPORTED]
-     for commission_bps [0, 1, 2, 5, 10];
-   - pair (MSFT/GOOGL) cost_sweep verdicts are all SUPPORTED.
-2. Run: `python3 skills/quantitative-backtesting/tests/test_panel_composition_cost_sweep_flip.py`
-   (must print OK, exit 0).
+Pin the parameter-sensitivity sweep flip for the panel-composition example using
+the `run_param_sensitivity_sweep` results already returned/available. The worked
+example documents that the triple panel's parameter grid shows verdict instability
+while the pair is stable. Create
+`skills/quantitative-backtesting/tests/test_panel_composition_param_sweep_flip.py`
+that builds both panels, calls `run_param_sensitivity_sweep` (or uses the sweep
+rows from `run_hypothesis_test` if available), and asserts the documented
+parameter-sensitivity flip.
 Anchor: `skills/quantitative-backtesting/examples/cross_sectional_momentum_panel_composition.md`
-(Sensitivity summary) and `examples/cross_sectional_momentum_hypothesis.py`
-(`run_hypothesis_test` returns `cost_sweep`; `run_cost_sweep`).
-Evidence (this session): pair cost_sweep all SUPPORTED; triple
-[SUPPORTED, SUPPORTED, NOT SUPPORTED, NOT SUPPORTED, NOT SUPPORTED].
+(Parameter sensitivity summary) and `examples/cross_sectional_momentum_hypothesis.py`
+(`run_param_sensitivity_sweep`).
+
+(End of file - total 49 lines)
