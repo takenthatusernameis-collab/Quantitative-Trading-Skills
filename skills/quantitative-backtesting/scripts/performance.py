@@ -631,8 +631,10 @@ def calculate_metrics(
 
     # --- Additional Ratios ---
     if returns.std() > 0:
+        # Omega ratio: sum of gains over absolute sum of losses
+        # (references/metrics_definitions.md: omega = sum(r_t[r_t > 0]) / abs(sum(r_t[r_t < 0])))
         metrics["omega_ratio"] = float(
-            (1 + returns[returns > 0].sum()) / abs(returns[returns < 0].sum())
+            returns[returns > 0].sum() / abs(returns[returns < 0].sum())
             if (returns < 0).any()
             else float("inf")
         )

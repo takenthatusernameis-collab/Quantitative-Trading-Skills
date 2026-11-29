@@ -24,13 +24,12 @@ Non-vacuity is asserted explicitly (the series has both signs, a real
 drawdown, and the metrics take distinct finite values), so a degenerate input
 cannot make the comparisons pass trivially.
 
-Known deviation (documented, not silently endorsed): the engine's
-``omega_ratio`` adds 1 to the gain sum -- ``(1 + sum(gains)) / |sum(losses)|``
-(``performance.py:634``) -- while the documented textbook formula is
-``sum(gains) / |sum(losses)|`` (``metrics_definitions.md:137``). The two differ
-materially for realistic samples. ``test_omega_ratio_deviation_from_documented``
-characterizes the current behaviour and will fail (forcing a deliberate
-code + doc + example-artifact update) if the formula is ever corrected.
+The engine's ``omega_ratio`` now matches the documented textbook formula
+``sum(gains) / |sum(losses)|`` (``metrics_definitions.md:137``), so
+``test_omega_ratio_matches_documented`` asserts agreement rather than a
+deliberate deviation. If the formula is ever changed again, this test and the
+committed example artifacts (``examples/example_reproducible_output``,
+``examples/example_panel_output``, ``results/``) must be updated together.
 
 Offline, committed fixtures only; no network. Direct ``python3`` runnable
 (pytest is not required).
