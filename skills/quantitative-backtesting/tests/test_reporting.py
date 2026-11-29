@@ -18,6 +18,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 from performance import generate_report
 from reporting import generate_tear_sheet, generate_parameter_heatmap
 
+try:
+    import matplotlib
+    HAS_MATPLOTLIB = True
+except ImportError:
+    HAS_MATPLOTLIB = False
+
 
 class TestReporting(unittest.TestCase):
     def test_generate_report_creates_files_with_metrics(self):
@@ -1150,6 +1156,7 @@ class TestTearSheet(unittest.TestCase):
             self.assertTrue(os.path.exists(nested))
             self.assertTrue(os.path.exists(html_path))
 
+    @unittest.skipIf(not HAS_MATPLOTLIB, "matplotlib is not available")
     def test_generate_tear_sheet_includes_parameter_heatmap_when_two_varying_params(self):
         """Integration test: tear sheet generates and embeds parameter_heatmap.png
         when results['parameter_optimization'] has exactly two varying parameters
@@ -1238,6 +1245,7 @@ class TestTearSheet(unittest.TestCase):
             self.assertNotIn("parameter_heatmap.png", html,
                            "HTML should not reference heatmap when grid is invalid")
 
+    @unittest.skipIf(not HAS_MATPLOTLIB, "matplotlib is not available")
     def test_generate_tear_sheet_omits_heatmap_when_heatmap_returns_none(self):
         """When save_plots=True and a two-varying-parameter grid is present but
         ``generate_parameter_heatmap`` returns None, the tear sheet must not
@@ -1551,6 +1559,7 @@ class TestTearSheet(unittest.TestCase):
                 summary = json.load(f)
             self.assertNotIn("monte_carlo", summary)
 
+    @unittest.skipIf(not HAS_MATPLOTLIB, "matplotlib is not available")
     def test_tear_sheet_mc_fan_chart_generated(self):
         """Monte Carlo equity fan chart is generated and embedded when save_plots=True."""
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -1609,6 +1618,7 @@ class TestTearSheet(unittest.TestCase):
             self.assertIn("Monte Carlo Simulation", html)
             self.assertIn("Probability of Ruin", html)
 
+    @unittest.skipIf(not HAS_MATPLOTLIB, "matplotlib is not available")
     def test_tear_sheet_wf_equity_curve_generated(self):
         """Walk-forward equity curve is generated and embedded when save_plots=True."""
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -1634,6 +1644,7 @@ class TestTearSheet(unittest.TestCase):
                 "JSON summary should list walk_forward_equity_curve.png",
             )
 
+    @unittest.skipIf(not HAS_MATPLOTLIB, "matplotlib is not available")
     def test_tear_sheet_cpcv_equity_curve_generated(self):
         """CPCV equity curve is generated and embedded when save_plots=True."""
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -1693,6 +1704,7 @@ class TestTearSheet(unittest.TestCase):
                 "cpcv_equity_curve.png should NOT be created for empty oos_returns",
             )
 
+    @unittest.skipIf(not HAS_MATPLOTLIB, "matplotlib is not available")
     def test_generate_tear_sheet_survives_individual_plot_failure(self):
         """When one plot generation raises an exception (e.g. savefig fails),
         the tear sheet still completes, writes valid HTML/JSON, omits the
@@ -2059,6 +2071,7 @@ class TestParameterHeatmap(unittest.TestCase):
             },
         ]
 
+    @unittest.skipIf(not HAS_MATPLOTLIB, "matplotlib is not available")
     def test_generate_parameter_heatmap_creates_figure(self):
         """Test that heatmap figure is created for valid 2D grid."""
         results = self._make_optimization_results()
@@ -2070,6 +2083,7 @@ class TestParameterHeatmap(unittest.TestCase):
         import matplotlib.pyplot as plt
         plt.close(fig)
 
+    @unittest.skipIf(not HAS_MATPLOTLIB, "matplotlib is not available")
     def test_generate_parameter_heatmap_saves_to_file(self):
         """Test that heatmap saves to file when save_path provided."""
         import tempfile
@@ -2088,6 +2102,7 @@ class TestParameterHeatmap(unittest.TestCase):
             import matplotlib.pyplot as plt
             plt.close(fig)
 
+    @unittest.skipIf(not HAS_MATPLOTLIB, "matplotlib is not available")
     def test_generate_parameter_heatmap_handles_degenerate_dsr(self):
         """Test heatmap handles degenerate DSR dict (z_score=None) without crash."""
         results = self._make_degenerate_optimization_results()
@@ -2125,6 +2140,7 @@ class TestParameterHeatmap(unittest.TestCase):
         fig = generate_parameter_heatmap([], param_x="a", param_y="b")
         self.assertIsNone(fig)
 
+    @unittest.skipIf(not HAS_MATPLOTLIB, "matplotlib is not available")
     def test_generate_parameter_heatmap_supports_total_return_metric(self):
         """Test heatmap works with total_return metric."""
         results = self._make_optimization_results()
@@ -2135,6 +2151,7 @@ class TestParameterHeatmap(unittest.TestCase):
         import matplotlib.pyplot as plt
         plt.close(fig)
 
+    @unittest.skipIf(not HAS_MATPLOTLIB, "matplotlib is not available")
     def test_generate_parameter_heatmap_custom_cmap_and_title(self):
         """Test heatmap accepts custom cmap and title."""
         results = self._make_optimization_results()
