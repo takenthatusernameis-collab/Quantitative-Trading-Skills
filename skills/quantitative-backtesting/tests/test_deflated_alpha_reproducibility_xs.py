@@ -1,19 +1,17 @@
 #!/usr/bin/env python3
 """First-principles reproducibility + binding check for the walk-forward
 Deflated Alpha Ratio (DAR) on the committed triple panel (AAPL/MSFT/GOOGL)
-against the two committed benchmarks (N = 2).
+for the cross-sectional momentum (XS) signal family.
 
-The Deflated Alpha Ratio is criterion 5 of the falsifiable-hypothesis example:
-it corrects the strategy's estimated alpha for the multiple-testing bias of
-searching across N benchmarks (Bailey & Lopez de Prado, 2014, Deflated Sharpe
-Ratio analogue). The Deflated *Sharpe* Ratio already has first-principles
-reproducibility + binding tests (``test_deflated_sharpe_reproducibility*.py``);
-the Deflated *Alpha* Ratio -- the statistic criterion 5 actually hinges on --
-had none. This test closes that gap the same way:
+Mirrors ``test_deflated_alpha_reproducibility.py`` (TSMOM) so the
+multiplicity-control binding proof is not TSMOM-only. The honest verdict in
+the cross-sectional walk-forward test hinges on the Deflated Sharpe p-value
+(0.9800) being far above 0.10; this test adds the analogous first-principles
+check for the Deflated *Alpha* Ratio (criterion 5's statistic) for the XS
+family, using the same two committed benchmarks (N = 2).
 
 1. Run the exact same walk-forward configuration on committed fixtures only,
-   passing BOTH committed benchmarks so ``n_benchmarks = 2`` (the smallest N
-   for which the cross-benchmark correction is defined).
+   passing BOTH committed benchmarks so ``n_benchmarks = 2``.
 2. Reconstruct the DAR inputs (per-period out-of-sample strategy returns, the
    per-benchmark annualized alphas that form the trial set, the benchmark
    count, and the primary benchmark's alpha) from the returned result object.
@@ -23,8 +21,8 @@ had none. This test closes that gap the same way:
    function is called.
 4. Assert the independent recompute reproduces every reported field
    (``z_score``, ``deflated_alpha_ratio``, ``p_value``, ``expected_max_alpha``,
-   ``skewness``, ``kurtosis``, ``n_benchmarks``, ``n_observations``) to a tight
-   tolerance.
+   ``skewness``, ``kurtosis``, ``n_benchmarks``, ``n_observations``) to a
+   tight tolerance.
 5. Prove the multiplicity guard *binds* rather than merely passes:
    - the cross-sectional (trial-dispersion) estimator of alpha* is the one
      actually used (two benchmark alphas were available), so the benchmark
@@ -74,7 +72,8 @@ COMMISSION = 0.0002   # 2 bps per trade
 SLIPPAGE = 0.0001     # 1 bps per trade
 
 # Pre-registered grid (fixed before any result is inspected). Identical to the
-# guarded triple TSMOM test: lookback 126/189/252 trading days.
+# guarded cross-sectional momentum walk-forward test:
+# lookback 10/20, top_quantile 0.4, bottom_quantile 0.2.
 PARAM_GRID = {
     "lookback": [10, 20],
     "top_quantile": [0.4],
@@ -255,7 +254,7 @@ def test_benchmark_fixtures_are_compliant():
         assert df.index.is_unique, name
 
 
-def test_dar_recompute_matches_engine():
+def test_dar_recompute_matches_engine_xs():
     """The independent first-principles recompute must reproduce the engine's
     reported DAR fields to a tight tolerance. This proves the value criterion 5
     hinges on is computed correctly, not merely above/below threshold.
@@ -301,7 +300,7 @@ def test_dar_recompute_matches_engine():
     assert _close(indep["kurtosis"], reported["kurtosis"])
 
 
-def test_dar_guard_binds_not_merely_passes():
+def test_dar_guard_binds_xs_not_merely_passes():
     """The benchmark multiplicity control must *bind*: the trial-dispersion
     estimator must be the one actually used (two benchmark alphas available),
     the luck bar must exceed the observed alpha (z < 0, DAR < 0.5), the
@@ -350,8 +349,8 @@ def test_dar_guard_binds_not_merely_passes():
 if __name__ == "__main__":
     test_benchmark_fixtures_are_compliant()
     print("test_benchmark_fixtures_are_compliant OK")
-    test_dar_recompute_matches_engine()
-    print("test_dar_recompute_matches_engine OK")
-    test_dar_guard_binds_not_merely_passes()
-    print("test_dar_guard_binds_not_merely_passes OK")
+    test_dar_recompute_matches_engine_xs()
+    print("test_dar_recompute_matches_engine_xs OK")
+    test_dar_guard_binds_xs_not_merely_passes()
+    print("test_dar_guard_binds_xs_not_merely_passes OK")
     print("OK")
