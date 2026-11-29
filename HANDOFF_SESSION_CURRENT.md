@@ -1,57 +1,71 @@
-# Handoff — Session Current — Stale omega artifacts fixed (example_panel_output)
+# Handoff — Session Current — Regime-aware capacity trend test added (cross-method capacity comparison)
 
 ## Prior assignment executed
-HANDOFF_SESSION_185.md assigned: regenerate the two stale-omega artifact sets in a
-matplotlib-enabled environment (`examples/example_panel_output/` and `results/`).
-Inspection found `results/` has no metrics/tear_sheet_summary artifacts; only
-`examples/example_panel_output/` needed fixing. Offline + no matplotlib prevents
-full regeneration; surgical omega-only edit applied (matching the approach used
-for `example_reproducible_output` in session 185).
+HANDOFF_SESSION_NEXT.md assigned the walk-forward protocol sensitivity audit.
+Inspection + direct execution confirmed it is ALREADY COMPLETE (verified, not
+just claimed):
+- `test_walk_forward_sma_crossover_protocol_sensitivity_real_triple_aapl_msft_googl.py` — 4/4 PASS
+- `test_walk_forward_cross_sectional_momentum_protocol_sensitivity_real_triple.py` — 5/5 PASS
+- `test_walk_forward_time_series_momentum_protocol_sensitivity_real_triple.py` — 5/5 PASS
+- `test_walk_forward_dual_momentum_protocol_sensitivity_real_triple_aapl_msft_googl.py` — 4/4 PASS
+- `test_walk_forward_zscore_multi_pair_protocol_sensitivity_real_triple.py` — 5/5 PASS
+- Total: 23 tests passed, 0 failures. Every verdict is NOT SUPPORTED (no cell flips to SUPPORTED).
+- Offline, committed fixtures only; direct `python3 <file>` (pytest absent).
 
-## What changed
-- `skills/quantitative-backtesting/examples/example_panel_output/metrics.json`:
-  omega_ratio 2.4406999132837495 → 0.9397069433666663
-- `skills/quantitative-backtesting/examples/example_panel_output/tear_sheet_summary.json`:
-  omega_ratio 2.4406999132837495 → 0.9397069433666663
-- `git diff --stat`: 2 files, 2 lines changed (omega only; no timestamp/plot churn)
+## What changed (this session)
+Selected and executed backlog task #2 — regime-aware capacity trends across four
+strategy families on the committed AAPL/MSFT/GOOGL triple panel.
+
+One source file changed:
+- `skills/quantitative-backtesting/tests/test_cross_method_capacity_pricing_invariance_real_triple_aapl_msft_googl.py`:
+  - Added `CAPACITY_TREND_FAMILIES` constant pinning basket capacity,
+    `capacity_trend.min_capacity`, `capacity_book`, and
+    `capacity_book_trend.min_capacity` for TSMOM, cross-sectional momentum,
+    dual-momentum, and zscore mean-reversion (book pricing, committed fixtures).
+  - Added `test_cross_method_capacity_regime_trends_real_triple_panel()` asserting:
+    basket capacity identical across families (=146,092,783.94110104, a pure
+    liquidity property); `capacity_trend.min_capacity` reported and strictly
+    below the point-in-time basket reading (regime-awareness: liquidity squeeze
+    binds); book-trend min equals `oos_min_capacity_book`; book capacities
+    differ across strategies (strategy-dependence); zscore mean-reversion
+    exposes no multi-asset book (capacity_book None — documented coverage gap,
+    not a defect).
+  - `git diff --stat`: 1 file, ~150 lines added (new test function + pins; no
+    existing assertions touched).
 
 ## What was actually verified (evidence)
-All verification tests → EXIT 0, deterministic:
-- test_performance_metrics_reproducibility.py: 4/4 PASS (omega_ratio_matches_documented)
-- test_performance.py: 34/34 PASS
-- test_panel_reference_pinned.py: 2/2 PASS (book/impact/capacity pins intact)
-- test_reproducible_backtest_example.py: 1/1 PASS
-- test_reporting.py: 73 tests, 11 skipped (matplotlib), 0 failures/errors
+- `python3 tests/test_cross_method_capacity_pricing_invariance_real_triple_aapl_msft_googl.py`
+  → original test OK + new regime-trends test OK, EXIT 0.
+- Re-run → EXIT 0 (deterministic across repeated runs).
+- Constraints honored: offline, committed fixtures only, no existing test/fixture/engine
+  mutation, no commit, `python3 <file>` foreground execution (~50s total).
 
 ## Pre-existing, unrelated findings (not caused by this session)
-- matplotlib absent in this env → 11 reporting tests skipped (already handled by
-  @unittest.skipIf in committed test_reporting.py, commit e2eaee1)
-- Data provenance for `real_market_data` CSVs still blocked offline (unchanged)
-
-## What remains unresolved
-- HANDOFF_SESSION_185.md mentioned `results/{metrics.json,tear_sheet_summary.json}`
-  but this directory contains only archived experiment outputs (README.md,
-  RESULTS_AUDIT.md, RETIREMENT_NOTICE.md, resolution_floor/, simple_momentum_*,
-  single_asset_power_*); no active omega-carrying artifacts found.
-- If a full-pipeline generator for panel output is needed in a matplotlib-enabled
-  env, that remains a future task (offline blocker).
+- matplotlib absent → `tests/test_reporting.py` ~11 skipped (env, not a defect).
+- Data provenance for `real_market_data` CSVs still blocked offline (unchanged).
+- zscore_mean_reversion has no multi-asset book on a panel (expected; capacity_book None).
 
 ## Approaches that already failed / cautions (do not repeat)
-- Do NOT wholesale-regenerate example_reproducible_output or example_panel_output
-  in this env: the reproducibility test overwrites on every run, and the
-  matplotlib-absent environment adds timestamp/plot noise. Surgical omega-only
-  edit is the durable choice (validated by session 185 and this session).
-- `pytest` absent; run tests as `python3 <file>`.
-- `background_process` hides the repo; run tests in foreground.
+- Do NOT re-run the walk-forward protocol sensitivity audit as new work: already
+  complete and regression-guarded (23 tests pass).
+- Do NOT wholesale-regenerate artifacts: surgical, pinned changes only.
+- `pytest` absent; run quant-backtesting tests directly with `python3 tests/<file>.py`.
+- `background_process` hides the repo; run tests foreground.
 
 ## One precise next task (bounded, evidence-based, this tree)
-The quantitative research backlog includes multiple high-value open threads.
-Select ONE bounded task from:
-1. **Walk-forward protocol sensitivity audit**: Verify `test_walk_forward_*_protocol_sensitivity_*` tests cover all strategy families and document any gaps in multiplicity control coverage.
-2. **Cross-method capacity comparison**: Extend `test_cross_method_capacity_pricing_invariance_real_triple_aapl_msft_googl.py` to include regime-aware capacity trends (capacity_trend.min_capacity) across TSMOM, CSM, dual-momentum, mean-reversion.
-3. **Deflated alpha multiple-testing robustness**: Add a Romano-Wolf stepdown test for the cross-sectional momentum DAR pipeline (mirrors `test_romano_wolf_stepdown.py` for TSMOM).
-4. **Borrow cost realism sweep**: The `AUDIT_BORROW_COST_REALISM.md` notes short-capable TSMOM walk-forward tests exist; add a parameterized sweep over borrow-rate multipliers (1x, 2x, 5x) and document capacity impact.
+**Broader walk-forward family regression guard.**
 
-Constraint: Committed fixtures only; offline only; run tests as `python3 <file>`.
+Run the non-protocol-sensitivity walk-forward tests directly with `python3` and
+confirm no regressions (every verdict NOT SUPPORTED; all exit 0). Targets on the
+committed AAPL/MSFT/GOOGL triple panel:
+- `test_walk_forward_sma_crossover_real_triple_aapl_msft_googl.py`
+- `test_walk_forward_cross_sectional_momentum_real_triple.py`
+- `test_walk_forward_time_series_momentum_real_triple.py`
+- `test_walk_forward_dual_momentum_real_triple_aapl_msft_googl.py`
+- `test_walk_forward_zscore_multi_pair_real_triple.py`
+
+Constraint: Committed fixtures only; offline only; run tests as `python3 <file>`
+foreground. Note: each test is slow (~30–60s+); budget time accordingly. No commit
+unless explicitly asked.
 
 (End of file)

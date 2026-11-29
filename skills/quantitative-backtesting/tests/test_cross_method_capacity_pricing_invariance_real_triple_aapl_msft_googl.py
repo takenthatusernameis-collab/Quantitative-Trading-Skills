@@ -72,6 +72,48 @@ EXPECTED_BASKET_CAPACITY = 146092783.94110104
 EXPECTED_BOOK_CAPACITY = 70135726.87072335
 REL_TOL = 1e-6
 
+# Regime-aware capacity trend comparison across four strategy families on the
+# committed triple panel, all in book pricing so each strategy's own trade
+# sizes drive book capacity. Basket capacity is a pure liquidity property of
+# the panel + impact model and is identical across families; the per-family
+# book capacities and their regime minima (capacity_trend.min_capacity) are
+# strategy-dependent and expose the liquidity squeeze that a last-bar
+# point-in-time reading hides. Values pinned below were measured on the
+# committed fixtures; they are regression guards, not profitability claims.
+CAPACITY_TREND_FAMILIES = {
+    "time_series_momentum": {
+        "params": {"lookback": 10, "allow_short": False},
+        "expected_basket": 146092783.94110104,
+        "expected_trend_min": 25878749.65106964,
+        "expected_book": 46757151.247148894,
+        "expected_book_trend_min": 12443708.668590546,
+    },
+    "cross_sectional_momentum": {
+        "params": {"lookback": 10, "top_quantile": 0.4, "bottom_quantile": 0.2},
+        "expected_basket": 146092783.94110104,
+        "expected_trend_min": 25878749.65106964,
+        "expected_book": 70135726.87072335,
+        "expected_book_trend_min": 17794896.340466883,
+    },
+    "dual_momentum": {
+        "params": {"lookback": 10, "top_quantile": 0.2, "risk_free_rate": 0.0},
+        "expected_basket": 146092783.94110104,
+        "expected_trend_min": 25878749.65106964,
+        "expected_book": 30269863.33938675,
+        "expected_book_trend_min": 12456162.651560973,
+    },
+    "zscore_mean_reversion": {
+        "params": {"period": 20, "entry_z": 2.0, "exit_z": 0.5, "spread_method": "log_ratio", "hedge_ratio": 1.0, "hedge_lookback": 30},
+        "expected_basket": 146092783.94110104,
+        "expected_trend_min": 25878750.0,
+        # Pairs-style mean reversion on a panel exposes no multi-asset book:
+        # capacity_book and its trend are None (documented coverage gap, not a
+        # defect). Regime trend on the basket side is still reported.
+        "expected_book": None,
+        "expected_book_trend_min": None,
+    },
+}
+
 
 def _build_panel():
     panel = {}
@@ -188,6 +230,170 @@ def test_cross_method_capacity_pricing_invariance_and_book_gap_real_triple_panel
     assert flat_warnings == [], f"unexpected flat-signal warning: {flat_warnings}"
 
 
+def _basket_capacity(summary):
+    capacity = summary.get("capacity")
+    if isinstance(capacity, dict):
+        capacity = capacity.get("cost_adjusted_capacity")
+    return capacity
+
+
+def _trend_min(summary, key):
+    trend = summary.get(key) or {}
+    return trend.get("min_capacity")
+
+
+def test_cross_method_capacity_regime_trends_real_triple_panel():
+    """Regime-aware capacity trends across four strategy families.
+
+    For each family on the committed AAPL/MSFT/GOOGL triple panel (book
+    pricing, committed fixtures only) this asserts:
+
+    * basket capacity is identical across families (a pure liquidity property
+      of the panel + impact model, independent of how the portfolio is priced
+      or which strategy rotates the book);
+    * capacity_trend.min_capacity is reported for every family, exposing the
+      worst liquidity point in-sample rather than only the last bar;
+    * the regime minimum is strictly below the point-in-time basket capacity
+      (regime-awareness: a liquidity squeeze somewhere in the sample binds);
+    * where a multi-asset book exists, capacity_book_trend.min_capacity equals
+      oos_min_capacity_book and is strictly below the point-in-time book
+      capacity;
+    * book capacities differ across strategies (strategy-dependence), so the
+      cross-method comparison is meaningful rather than a constant.
+
+    Mean reversion (zscore) exposes no multi-asset book on a panel, so its
+    capacity_book and trend are None -- a documented coverage gap, not a
+    defect. Its basket-side regime trend is still asserted.
+
+    No profitability or capacity claim is made: capacity is an execution-side
+    control, and the committed fixtures are placeholders (see PROVENANCE.json).
+    """
+    import contextlib
+    import io
+    import warnings
+
+    rows = []
+    flat_warnings = []
+    for family, spec in CAPACITY_TREND_FAMILIES.items():
+        params = spec["params"]
+
+        def _factory(p, _ft=family, _p=params):
+            return build_strategy(_ft, json.dumps(_p))
+
+        buffer = io.StringIO()
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            with contextlib.redirect_stdout(buffer):
+                result = walk_forward_analysis(
+                    data=_build_panel(),
+                    strategy_factory=_factory,
+                    param_grid={k: [v] for k, v in params.items()},
+                    train_months=TRAIN_MONTHS,
+                    test_months=TEST_MONTHS,
+                    step_months=STEP_MONTHS,
+                    commission=COMMISSION,
+                    slippage=SLIPPAGE,
+                    impact_coefficient=IMPACT_COEFFICIENT,
+                    panel_pricing="book",
+                    apply_deflation=True,
+                    validate_pit=True,
+                )
+            flat_warnings.extend(
+                str(w.message)
+                for w in caught
+                if "flat (zero) portfolio signal" in str(w.message)
+            )
+
+        summary = result["summary"]
+        basket = _basket_capacity(summary)
+        trend_min = _trend_min(summary, "capacity_trend")
+        book_cap = summary.get("capacity_book")
+        book_trend_min = _trend_min(summary, "capacity_book_trend")
+        oos_min_book = summary.get("oos_min_capacity_book")
+
+        rows.append(
+            (family, basket, trend_min, book_cap, book_trend_min, oos_min_book)
+        )
+
+        exp = spec
+        assert basket is not None, f"{family}: basket capacity missing"
+        assert abs(basket - exp["expected_basket"]) <= REL_TOL * abs(
+            exp["expected_basket"]
+        ), f"{family}: basket capacity drifted: {basket}"
+
+        assert trend_min is not None and trend_min > 0, (
+            f"{family}: capacity_trend.min_capacity must be reported, got {trend_min}"
+        )
+
+        assert trend_min < basket, (
+            f"{family}: regime min_capacity {trend_min} must be below basket "
+            f"point capacity {basket}"
+        )
+
+        assert abs(basket - EXPECTED_BASKET_CAPACITY) <= REL_TOL * abs(
+            EXPECTED_BASKET_CAPACITY
+        ), f"{family}: basket capacity must be strategy-independent: {basket}"
+
+        if exp["expected_book"] is not None:
+            assert book_cap is not None and book_cap > 0, (
+                f"{family}: book capacity must be positive, got {book_cap}"
+            )
+            assert book_cap < basket, (
+                f"{family}: book capacity {book_cap} must be below basket {basket}"
+            )
+            assert book_trend_min is not None and book_trend_min > 0, (
+                f"{family}: book trend min_capacity must be reported"
+            )
+            assert oos_min_book is not None and abs(
+                book_trend_min - oos_min_book
+            ) <= REL_TOL * abs(book_trend_min), (
+                f"{family}: book trend min {book_trend_min} != oos_min_book {oos_min_book}"
+            )
+            assert book_trend_min < book_cap, (
+                f"{family}: book regime min {book_trend_min} must be below PIT book "
+                f"capacity {book_cap}"
+            )
+            assert abs(book_cap - exp["expected_book"]) <= REL_TOL * abs(
+                exp["expected_book"]
+            ), f"{family}: book capacity drifted: {book_cap}"
+            assert abs(book_trend_min - exp["expected_book_trend_min"]) <= REL_TOL * abs(
+                exp["expected_book_trend_min"]
+            ), f"{family}: book trend min drifted: {book_trend_min}"
+        else:
+            assert book_cap is None, (
+                f"{family}: pairs-style mean reversion expects no book, got {book_cap}"
+            )
+            assert book_trend_min is None, (
+                f"{family}: pairs-style mean reversion expects no book trend, got {book_trend_min}"
+            )
+            assert oos_min_book is None, (
+                f"{family}: pairs-style mean reversion expects no OOS book min, got {oos_min_book}"
+            )
+
+    flat_warnings = [
+        str(w.message)
+        for w in caught
+        if "flat (zero) portfolio signal" in str(w.message)
+    ]
+    assert flat_warnings == [], f"unexpected flat-signal warning: {flat_warnings}"
+
+    book_caps = [r[3] for r in rows if r[3] is not None]
+    assert len(book_caps) >= 2, "need at least two strategies with a book"
+    assert len(set(book_caps)) == len(book_caps), (
+        f"book capacities must differ across families: {book_caps}"
+    )
+
+    print("\nCROSS-METHOD CAPACITY REGIME TRENDS (triple panel, book pricing):")
+    print(f"{'family':<28} {'basket_cap':>16} {'trend_min':>16} {'book_cap':>16} {'book_trend_min':>16} {'oos_min_book':>16}")
+    for family, basket, trend_min, book_cap, book_trend_min, oos_min_book in rows:
+        print(
+            f"{family:<28} {basket:>16,.0f} {trend_min:>16,.0f} "
+            f"{str(book_cap):>16} {str(book_trend_min):>16} {str(oos_min_book):>16}"
+        )
+
+
 if __name__ == "__main__":
     test_cross_method_capacity_pricing_invariance_and_book_gap_real_triple_panel()
     print("OK")
+    test_cross_method_capacity_regime_trends_real_triple_panel()
+    print("OK regime trends")

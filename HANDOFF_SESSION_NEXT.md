@@ -1,52 +1,39 @@
 # Handoff — Next Session
 
 ## Prior assignment executed (see HANDOFF_SESSION_CURRENT.md for full evidence)
-Fixed stale omega-ratio artifacts in `examples/example_panel_output/`:
-- `metrics.json` omega_ratio: 2.4406999132837495 → 0.9397069433666663
-- `tear_sheet_summary.json` omega_ratio: 2.4406999132837495 → 0.9397069433666663
-Surgical edit only (no timestamp/plot churn); all verification tests green.
+The walk-forward protocol sensitivity audit was verified ALREADY COMPLETE
+(5 files, 23 tests, 0 failures, all NOT SUPPORTED).
 
-The `results/` directory mentioned in HANDOFF_SESSION_185.md contains no active
-omega-carrying artifacts (archived experiments only). No action needed there.
+This session executed backlog task #2: added a pinned regime-aware capacity
+trend test across TSMOM / cross-sectional momentum / dual-momentum /
+zscore mean-reversion to
+`skills/quantitative-backtesting/tests/test_cross_method_capacity_pricing_invariance_real_triple_aapl_msft_googl.py`.
+Both tests in the file pass and are deterministic (EXIT 0, offline, committed
+fixtures only). `git diff --stat`: 1 file, ~150 lines added; no existing
+assertions touched; nothing committed.
 
 ## One precise next task (bounded, evidence-based, this tree)
-**Walk-forward protocol sensitivity audit**
+**Broader walk-forward family regression guard.**
 
-Verify that `test_walk_forward_*_protocol_sensitivity_*` tests cover all
-strategy families and document any gaps in multiplicity control coverage.
+Run the non-protocol-sensitivity walk-forward tests directly with `python3`
+and confirm no regressions (every verdict NOT SUPPORTED; all exit 0). Targets
+on the committed AAPL/MSFT/GOOGL triple panel:
+- `test_walk_forward_sma_crossover_real_triple_aapl_msft_googl.py`
+- `test_walk_forward_cross_sectional_momentum_real_triple.py`
+- `test_walk_forward_time_series_momentum_real_triple.py`
+- `test_walk_forward_dual_momentum_real_triple_aapl_msft_googl.py`
+- `test_walk_forward_zscore_multi_pair_real_triple.py`
 
-Evidence/starting points:
-- `test_walk_forward_sma_crossover_protocol_sensitivity_real_triple_aapl_msft_googl.py`
-- `test_walk_forward_ema_crossover_protocol_sensitivity_real_aapl.py`
-- `test_walk_forward_bollinger_protocol_sensitivity_real_aapl.py`
-- `test_walk_forward_donchian_protocol_sensitivity_real_aapl.py`
-- `test_walk_forward_macd_protocol_sensitivity_real_aapl.py`
-- `test_walk_forward_rsi_mean_reversion_protocol_sensitivity_real_triple_aapl_msft_googl.py`
-- `test_walk_forward_zscore_multi_pair_protocol_sensitivity_real_triple.py`
-- `test_walk_forward_volatility_targeting_protocol_sensitivity_real_triple_summary.py`
-- `test_walk_forward_dual_momentum_protocol_sensitivity_real_triple_aapl_msft_googl.py`
-- `test_walk_forward_cross_sectional_momentum_protocol_sensitivity_real_triple.py`
-- `test_walk_forward_time_series_momentum_protocol_sensitivity_real_triple.py`
-- `test_walk_forward_kelly_criterion_protocol_sensitivity_real_aapl.py`
+Constraint: Committed fixtures only; offline only; run tests as `python3 <file>`
+foreground. Each test is slow (~30–60s+); budget time accordingly. No commit
+unless explicitly asked.
 
-Deliverable: A markdown table in `docs/` (or root) mapping each strategy family to:
-- Protocol sensitivity test file(s)
-- Whether it uses triple-panel (AAPL/MSFT/GOOGL) or single/pair
-- Multiplicity control method (family-wise, Romano-Wolf, etc.)
-- Any missing coverage (e.g., no triple-panel test, no Romano-Wolf)
-
-Constraint: Committed fixtures only; offline only; run tests as `python3 <file>`.
-
-## Alternative high-value tasks (if protocol audit not preferred)
-1. **Cross-method capacity comparison**: Extend
-   `test_cross_method_capacity_pricing_invariance_real_triple_aapl_msft_googl.py`
-   to include regime-aware capacity trends across TSMOM, CSM, dual-momentum,
-   mean-reversion.
-2. **Deflated alpha multiple-testing robustness**: Add a Romano-Wolf stepdown test
-   for the cross-sectional momentum DAR pipeline (mirrors
-   `test_romano_wolf_stepdown.py` for TSMOM).
-3. **Borrow cost realism sweep**: Add parameterized sweep over borrow-rate
-   multipliers (1x, 2x, 5x) for short-capable TSMOM walk-forward and document
-   capacity impact.
+## Alternative high-value tasks (if regression guard not preferred)
+1. **Deflated alpha multiple-testing robustness**: Romano-Wolf stepdown test for
+   the cross-sectional momentum DAR pipeline (note: `test_walk_forward_cross_sectional_momentum_multiplicity_control_real_triple_aapl_msft_googl.py`
+   already applies `romano_wolf_stepdown` to CSM — verify whether a separate DAR
+   pipeline test adds coverage or is redundant).
+2. **Borrow cost realism sweep**: `test_cross_sectional_momentum_borrow_funding_cost_sweep_real_triple_aapl_msft_googl.py`
+   already exists — verify coverage before adding a new sweep.
 
 (End of file)
