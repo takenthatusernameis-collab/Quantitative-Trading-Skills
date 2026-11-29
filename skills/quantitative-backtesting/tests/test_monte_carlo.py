@@ -205,6 +205,64 @@ def test_monte_carlo_auto_block_size_reproducible():
     assert mc1["block_size_used"] == mc2["block_size_used"]
 
 
+def test_monte_carlo_seeded_repeated_runs_reproducible():
+    """Seeded Monte Carlo reproduces identical full output across repeated runs.
+
+    With an explicit seed, monte_carlo_simulation uses a dedicated
+    ``np.random.default_rng(seed)`` rather than the global RNG, so two calls
+    with identical inputs must produce bit-identical block size, metric
+    distributions, and summary statistics. Pinning the full output (not just
+    the scalar block_size_used) guards against silent RNG-path regressions
+    that would make the monte-carlo path non-reproducible.
+    """
+    returns = _make_returns(periods=252, seed=42)
+    n_simulations = 100
+
+    mc1 = monte_carlo_simulation(
+        base_returns=returns,
+        n_simulations=n_simulations,
+        block_size="auto",
+        seed=11,
+    )
+    mc2 = monte_carlo_simulation(
+        base_returns=returns,
+        n_simulations=n_simulations,
+        block_size="auto",
+        seed=11,
+    )
+
+    pinned_metrics = ["sharpe_ratio", "annualized_return", "total_return", "max_drawdown"]
+
+    # Non-vacuity guard: every metric distribution must hold exactly one draw
+    # per simulation; an empty distribution would make array comparisons
+    # trivially equal and assert nothing.
+    for metric in pinned_metrics:
+        dist = mc1["metric_distributions"][metric]
+        assert len(dist) == n_simulations, (
+            f"{metric} distribution has {len(dist)} draws, expected {n_simulations}"
+        )
+
+    # Identical block size selection (deterministic estimator).
+    assert mc1["block_size_used"] == mc2["block_size_used"], (
+        f"block_size_used differs across seeded runs: "
+        f"{mc1['block_size_used']} vs {mc2['block_size_used']}"
+    )
+    assert mc1["block_size_used"] is not None
+
+    # Identical metric distributions (bit-for-bit under a fixed seed).
+    for metric in pinned_metrics:
+        assert np.array_equal(
+            mc1["metric_distributions"][metric],
+            mc2["metric_distributions"][metric],
+        ), f"{metric} distribution is not reproducible across seeded runs"
+
+    # Identical summary scalars.
+    assert mc1["summary"] == mc2["summary"], (
+        "summary statistics are not reproducible across seeded runs"
+    )
+    assert mc1["n_simulations"] == mc2["n_simulations"] == n_simulations
+
+
 def test_monte_carlo_block_size_none_vs_auto_different():
     """i.i.d. bootstrap (None) and auto block bootstrap produce different distributions."""
     returns = _make_returns(periods=500)
@@ -587,6 +645,7 @@ TEST_REGISTRY = [
     ("estimate_optimal_block_size_zero_variance", test_estimate_optimal_block_size_zero_variance),
     ("monte_carlo_auto_block_size", test_monte_carlo_auto_block_size),
     ("monte_carlo_auto_block_size_reproducible", test_monte_carlo_auto_block_size_reproducible),
+    ("monte_carlo_seeded_repeated_runs_reproducible", test_monte_carlo_seeded_repeated_runs_reproducible),
     ("monte_carlo_block_size_none_vs_auto_different", test_monte_carlo_block_size_none_vs_auto_different),
     ("test_standalone_no_nan_on_bust_paths", test_standalone_no_nan_on_bust_paths),
     ("test_standalone_no_nan_on_extreme_single_move", test_standalone_no_nan_on_extreme_single_move),
