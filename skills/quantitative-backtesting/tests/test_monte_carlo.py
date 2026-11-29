@@ -568,6 +568,144 @@ def test_monte_carlo_walk_forward_regime_impact_passes_through():
     assert hasattr(walk_forward, 'common_parser') or True  # Parser is created in main()
 
 
+def test_monte_carlo_parameter_optimization_forwards_regime_impact():
+    """Monte Carlo parameter selection must receive regime_impact_coefficients.
+
+    Regression guard for a real blind spot: the single-run and sweep Monte Carlo
+    paths parsed ``regime_impact_coefficients`` and forwarded it to
+    ``_calculate_strategy_returns`` (so the final backtest was regime-aware) but
+    NOT to ``parameter_optimization``. Parameter selection therefore optimised on
+    a flat impact coefficient and reported a flat-coefficient capacity while the
+    held-out returns used the regime-aware coefficient -- an internal
+    inconsistency that biases which parameters get selected and the capacity
+    number reported next to them.
+
+    The test patches ``parameter_optimization`` with a recorder that captures the
+    keyword arguments and aborts before any heavy backtest runs, then asserts the
+    parsed regime dict is forwarded from BOTH Monte Carlo entry points:
+    ``_monte_carlo_sweep_coefficient`` (the shared sweep helper) and
+    ``run_monte_carlo`` (the single-run path). Default ``None`` is preserved, so
+    a run without ``--regime-impact-coefficients`` is byte-identical.
+    """
+    import json
+    import tempfile
+    from unittest import mock
+
+    import walk_forward
+
+    regime = {"bull_low_vol": 0.1, "bear_high_vol": 1.0}
+
+    class _Stop(Exception):
+        pass
+
+    captured = {}
+
+    def _recording_opt(**kwargs):
+        captured.update(kwargs)
+        raise _Stop()
+
+    data = pd.DataFrame(
+        {
+            "close": np.linspace(100.0, 110.0, 80),
+            "volume": np.full(80, 1_000_000.0),
+        },
+        index=pd.date_range("2020-01-01", periods=80, freq="B"),
+    )
+
+    class _SweepArgs:
+        borrow_cost = 0.0
+        funding_cost = 0.0
+        commission = 0.0
+        slippage = 0.0
+        param_grid = '{"fast": [3, 5], "slow": [10, 20]}'
+        strategy = "sma_crossover"
+        impact_model = "linear"
+        adv_window = 20
+        benchmark_cost_is_periodic = False
+        panel_pricing = "net-exposure"
+        initial_capital = 100_000.0
+        max_participation_rate = None
+        max_impact = None
+        regime_cost_multipliers = None
+        latency = 0
+        fill_rate = 1.0
+        n_trials = None
+
+    # 1) Shared sweep helper (used by every Monte Carlo sensitivity sweep).
+    captured.clear()
+    with mock.patch.object(walk_forward, "parameter_optimization", _recording_opt):
+        try:
+            walk_forward._monte_carlo_sweep_coefficient(
+                _SweepArgs, data, None, False, None, None, 0.0, 0.1,
+                regime_impact_coefficients=regime,
+            )
+        except _Stop:
+            pass
+    assert captured.get("regime_impact_coefficients") == regime, (
+        "_monte_carlo_sweep_coefficient did not forward regime_impact_coefficients "
+        f"to parameter_optimization; got {captured.get('regime_impact_coefficients')!r}"
+    )
+
+    # 2) Single-run run_monte_carlo path (reached only with single-valued sweeps).
+    class _RunArgs:
+        data = "unused.csv"
+        symbol = "TEST"
+        start = None
+        end = None
+        validate_point_in_time = False
+        point_in_time_strict = False
+        lookahead_warning_threshold = None
+        multi_symbol = False
+        benchmark = None
+        benchmark_commission = None
+        benchmark_slippage = None
+        benchmark_expense_ratio = None
+        total_return_benchmark = False
+        commission = 0.0
+        slippage = 0.0
+        latency = 0
+        fill_rate = 1.0
+        impact_coefficient = 0.1
+        impact_coefficients = None
+        impact_model = "linear"
+        adv_window = 20
+        borrow_cost = 0.0
+        borrow_costs = None
+        funding_cost = 0.0
+        funding_costs = None
+        commissions = None
+        slippages = None
+        latencies = None
+        fill_rates = None
+        max_participation_rate = None
+        max_impact = None
+        param_grid = '{"fast": [3, 5], "slow": [10, 20]}'
+        strategy = "sma_crossover"
+        regime_impact_coefficients = json.dumps(regime)
+        regime_cost_multipliers = None
+        n_trials = None
+        panel_pricing = "net-exposure"
+        initial_capital = 100_000.0
+
+    captured.clear()
+    with tempfile.TemporaryDirectory() as tmp:
+        _RunArgs.output = tmp
+        with mock.patch.object(
+            walk_forward, "_load_and_validate_data",
+            return_value=(data, None, None),
+        ), mock.patch.object(
+            walk_forward, "parameter_optimization", _recording_opt
+        ):
+            try:
+                walk_forward.run_monte_carlo(_RunArgs)
+            except _Stop:
+                pass
+    assert captured.get("regime_impact_coefficients") == regime, (
+        "run_monte_carlo did not forward regime_impact_coefficients to "
+        f"parameter_optimization; got {captured.get('regime_impact_coefficients')!r}"
+    )
+
+
 def test_main_registers_every_module_level_test():
     """main() must register every module-level ``test_*`` function.
 
@@ -658,6 +796,7 @@ TEST_REGISTRY = [
     ("test_estimate_optimal_block_size_ar1_rho1_near_one", test_estimate_optimal_block_size_ar1_rho1_near_one),
     ("test_monte_carlo_regime_impact_coefficients_parsing", test_monte_carlo_regime_impact_coefficients_parsing),
     ("test_monte_carlo_walk_forward_regime_impact_passes_through", test_monte_carlo_walk_forward_regime_impact_passes_through),
+    ("test_monte_carlo_parameter_optimization_forwards_regime_impact", test_monte_carlo_parameter_optimization_forwards_regime_impact),
     ("test_main_registers_every_module_level_test", test_main_registers_every_module_level_test),
 ]
 

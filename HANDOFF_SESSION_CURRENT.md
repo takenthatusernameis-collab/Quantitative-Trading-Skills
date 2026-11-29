@@ -1,70 +1,90 @@
-# Handoff — Session 182 — Seeded monte-carlo full-output reproducibility (27/27)
+# Handoff — Session 183 — Monte Carlo parameter selection now regime-aware (268/268 + 28/28)
 
-## Task
-Execute the session-181 next task: add a SEEDED repeated-runs full-output
-reproducibility test for the monte-carlo path in
-`skills/quantitative-backtesting/tests/test_monte_carlo.py` (previously only
-`block_size_used` was pinned at :200).
+## Prior assignment executed
+HANDOFF_SESSION_CURRENT.md / 182 assigned: audit `estimate_capacity(...)` call
+sites for missing `regime_impact_coefficients` forwarding and add a regression
+test. The estimate_capacity premise turned out to be already satisfied; the real
+defect was one level up (see below).
+
+## What I found (evidence)
+- All 11 `estimate_capacity(...)` call sites in `scripts/walk_forward.py` ALREADY
+  forward `regime_impact_coefficients` (grep + per-site read). The session-182
+  premise ("call sites omit the arg") is false in this tree.
+- The actual blind spot: the two `parameter_optimization(...)` calls in the Monte
+  Carlo paths did NOT forward `regime_impact_coefficients`, while the sibling
+  `_calculate_strategy_returns(...)` calls in the SAME functions did:
+  - `_monte_carlo_sweep_coefficient` (call at walk_forward.py:11277) — used by
+    every MC sensitivity sweep (impact/borrow/funding/latency/fill/commission/
+    slippage).
+  - `run_monte_carlo` single-run path (call at walk_forward.py:11768).
+  Effect: parameter selection optimised on a FLAT impact coefficient and reported
+  a flat-coefficient capacity, while the held-out returns used the regime-aware
+  coefficient — an internal inconsistency that biases which params get selected
+  and the capacity printed next to them. `regime_impact_coefficients` is in scope
+  at both sites (parsed at :11520 / passed into the sweep helper).
 
 ## What changed
-One file only:
-`skills/quantitative-backtesting/tests/test_monte_carlo.py` (+45 lines / 1 new test / 1 registry entry).
-No production/data/fixtures/hashes/catalog touched. Nothing committed.
-
-- Added `test_monte_carlo_seeded_repeated_runs_reproducible`:
-  calls `monte_carlo_simulation(base_returns=_make_returns(periods=252, seed=42),
-  n_simulations=100, block_size="auto", seed=11)` twice and asserts identical
-  `block_size_used`, identical `metric_distributions` arrays
-  (`sharpe_ratio`, `annualized_return`, `total_return`, `max_drawdown`) via
-  `np.array_equal`, identical `summary` scalars, plus a non-vacuity guard
-  (`len(distribution) == n_simulations`).
-- Registered it in `TEST_REGISTRY` (required by `test_main_registers_every_module_level_test`).
+Two files only. Nothing committed.
+- `scripts/walk_forward.py`: +2 lines — added
+  `regime_impact_coefficients=regime_impact_coefficients,` to the two
+  `parameter_optimization(...)` calls (after `max_participation_rate=...`).
+  Default `None` is preserved, so runs without `--regime-impact-coefficients`
+  are byte-identical.
+- `tests/test_monte_carlo.py`: +139 lines — new test
+  `test_monte_carlo_parameter_optimization_forwards_regime_impact` (+ registry
+  entry). Patches `walk_forward.parameter_optimization` with a recorder that
+  captures kwargs and raises a sentinel (no heavy backtest), then asserts the
+  parsed regime dict is forwarded from BOTH entry points
+  (`_monte_carlo_sweep_coefficient` and `run_monte_carlo` with `_load_and_validate_data`
+  mocked + temp output dir).
 
 ## What was actually verified (evidence)
-- Baseline before change: `python3 skills/quantitative-backtesting/tests/test_monte_carlo.py` → **26/26 passed** (~3s).
-- After change: **27/27 passed**, EXIT=0; `test_main_registers_every_module_level_test` passes (registration correct, no duplicates).
-- New test prints `PASS  monte_carlo_seeded_repeated_runs_reproducible`.
-- Non-vacuity / genuine-guard control (offline, no file change): unseeded repeated runs produce DIFFERENT sharpe distributions (`np.array_equal` → False); seeded runs produce IDENTICAL (`True`); `block_size_used=11` (deterministic, non-None). Proves the seed is what makes output reproducible and the test is not vacuous.
-- `python3 -m py_compile` implicitly clean (direct run succeeded).
+- `python3 -m py_compile scripts/walk_forward.py` → COMPILE_OK.
+- `python3 tests/test_monte_carlo.py` → **28/28 passed**, EXIT 0 (was 27/27;
+  +1 new test). Registry guard `test_main_registers_every_module_level_test` green.
+- Non-vacuity PROVEN: temporarily reverting the sweep-helper forwarding line made
+  the new test FAIL (27/28); restored → 28/28. The test genuinely guards the fix.
+- Full `timeout 580 python3 tests/test_walk_forward.py` → **268/268 passed**,
+  EXIT 0. No regression from the production change.
+- `git diff --stat`: `scripts/walk_forward.py` (+2), `tests/test_monte_carlo.py`
+  (+139). `git status --short`: only those two files modified.
 
 ## What remains unresolved
+- PARALLEL GAP (evidence-based next task, same file): the two Monte Carlo
+  `parameter_optimization(...)` calls now forward `regime_impact_coefficients`
+  but still OMIT `regime_cost_multipliers`, even though `parameter_optimization`
+  accepts it (signature walk_forward.py:1602) and the other two call sites
+  (:8417, :10984) forward BOTH. `regime_cost_multipliers` is in scope at 11277
+  (parsed in helper) and 11768 (parsed at :11521). Same class of defect.
 - DATA PROVENANCE (pre-existing, blocked offline): committed `real_market_data`
-  CSVs are contested (PROVENANCE.json vs HANDOFF_SESSION_164.md). Needs network;
-  do NOT fabricate or edit pinned hashes.
+  CSVs contested (PROVENANCE.json vs HANDOFF_SESSION_164.md). Needs network; do
+  NOT fabricate or edit pinned hashes.
 - `pytest` not installed; run quant-backtesting tests directly with
-  `python3 <file>` (foreground; `background_process` hides the repo). Full
-  `test_walk_forward.py` (~5–6 min) needs raised timeout.
-- CPCV chronological-order pitfall: do NOT assert `train_start < test_start` for
-  CPCV folds (leak guard is purge/embargo, not chronological order).
+  `python3 tests/<file>.py` (foreground; `background_process` hides the repo).
+  Full `test_walk_forward.py` needs tool `timeout` 600000 + inner `timeout 580`.
 
 ## Approaches that already failed (do not repeat)
 - `pytest` absent; use `python3 <file>`.
-- Asserting capped-vs-uncapped `test_total_return` does not guard a cpcv forward;
-  use `selected_params` with a sensitive grid instead (diverged root-layout state,
-  not this tree).
-- Do not re-attempt offline data-provenance restoration.
+- Do NOT assert `train_start < test_start` for CPCV folds (leak guard is
+  purge/embargo, not chronological order).
+- Do NOT re-attempt offline data-provenance restoration.
+- `background_process` runs in a separate FS namespace where the repo is NOT
+  visible — run tests foreground.
 
 ## One precise next task (bounded, evidence-based, this tree)
-`estimate_capacity()` in
-`skills/quantitative-backtesting/scripts/walk_forward.py:3787` accepts and
-internally uses `regime_impact_coefficients` (`_parse_regime_impact_coefficients`
-at :10042), and grep shows many call sites already forward it
-(:1007/:1023/:1148/:1372/:1818/:1849/:3686/:3737/:4942/:4958/:5080/:5310/…), but
-reported `capacity`/`capacity_book` in cpcv/optimize/OOS/monte-carlo summaries may
-still use a flat coefficient where call sites omit the arg.
-
-1. Verify which `estimate_capacity(...)` call sites accept
-   `regime_impact_coefficients` but do NOT forward it (grep `estimate_capacity(` in
-   `walk_forward.py`, compare against the signature at :3800).
-2. Forward `regime_impact_coefficients` at the missing sites (parse from args via
-   `_parse_regime_impact_coefficients` where needed). Default `None` must leave
-   every published number byte-identical.
-3. Add a regression test in `test_walk_forward.py`: run `walk_forward cpcv`
-   twice at the same flat `--impact-coefficient`, once with
-   `--regime-impact-coefficients` unset and once with a dict raising the
-   stressed-regime coefficient; assert reported `capacity` is currently IDENTICAL
-   (proves the blind spot), then flip to assert it differs after forwarding;
-   keep default-path invariance. Register it.
-4. Verify: new test + cap tests + full `test_walk_forward.py`. Scope to
-   `walk_forward.py` + `test_walk_forward.py`; do NOT touch the inherited
+Close the parallel `regime_cost_multipliers` gap in the SAME two Monte Carlo
+`parameter_optimization(...)` calls:
+1. Add `regime_cost_multipliers=regime_cost_multipliers,` to the calls at
+   `scripts/walk_forward.py:11277` (`_monte_carlo_sweep_coefficient`) and
+   `:11768` (`run_monte_carlo`), mirroring the `regime_impact_coefficients` fix.
+   Default `None` must leave every published number byte-identical.
+2. Extend `test_monte_carlo_parameter_optimization_forwards_regime_impact` (or add
+   a sibling) to also assert `regime_cost_multipliers` is forwarded from both entry
+   points (the recorder already captures all kwargs — add an assert on
+   `captured.get("regime_cost_multipliers")`). Keep it registered.
+3. Verify: `python3 tests/test_monte_carlo.py` (expect 28 or 29/29) and full
+   `timeout 580 python3 tests/test_walk_forward.py` (expect 268/268). Scope to
+   `walk_forward.py` + `test_monte_carlo.py`; do NOT touch the inherited
    marketplace catalog or pinned data hashes. Do NOT commit unless asked.
+- Anchor: `parameter_optimization` signature at walk_forward.py:1577 (accepts
+  `regime_cost_multipliers` at :1602); reference forwarding pattern at :8417/:10984.
