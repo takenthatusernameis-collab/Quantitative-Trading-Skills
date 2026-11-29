@@ -11592,7 +11592,14 @@ def test_walk_forward_determinism_across_repeated_runs():
     inner2 = oos2["validation_results"]["periods"]
     assert [tuple(sorted(p["best_params"].items())) for p in inner1] == \
            [tuple(sorted(p["best_params"].items())) for p in inner2]
-    assert oos1["summary"].get("oos_sharpe") == oos2["summary"].get("oos_sharpe")
+    # The OOS wrapper reports its held-out result under summary['test_sharpe'];
+    # summary['oos_sharpe'] is None on this path, so comparing it would be a
+    # vacuous None==None that checks nothing even on real data. Pin the real
+    # held-out scalar and the selected configuration instead.
+    assert oos1["summary"].get("test_sharpe") is not None
+    assert oos1["summary"].get("test_sharpe") == oos2["summary"].get("test_sharpe")
+    assert oos1["validation_performance"].get("selected_params") == \
+           oos2["validation_performance"].get("selected_params")
 
     # CPCV: fold boundaries and selections must be identical across runs.
     cpcv1 = cpcv_analysis(data, factory, pg, n_splits=3, test_size=0.2,
@@ -11608,6 +11615,19 @@ def test_walk_forward_determinism_across_repeated_runs():
            [(str(f["train_start"]), str(f["train_end"]), str(f["test_start"]),
              str(f["test_end"])) for f in cpcv2["folds"]]
     assert cpcv1["summary"].get("oos_sharpe") == cpcv2["summary"].get("oos_sharpe")
+
+    # Non-vacuity guards: a degenerate/empty return must FAIL this test rather
+    # than trivially satisfying the list/None comparisons above (the prior
+    # version compared empty period/fold lists and a None oos_sharpe, so it
+    # passed on a degenerate return and checked nothing).
+    assert len(wf1["periods"]) > 0 and len(wf2["periods"]) > 0, \
+        "walk_forward produced no periods"
+    assert wf1["summary"].get("oos_sharpe") is not None, \
+        "walk_forward summary missing oos_sharpe"
+    assert len(inner1) > 0 and len(inner2) > 0, \
+        "OOS inner validation produced no periods"
+    assert len(cpcv1["folds"]) > 0 and len(cpcv2["folds"]) > 0, \
+        "CPCV produced no folds"
 
 TEST_REGISTRY.append(
     ("test_walk_forward_determinism_across_repeated_runs",
@@ -11641,6 +11661,13 @@ def test_parameter_optimization_determinism_across_repeated_runs():
                                   slippage=0.0001, apply_deflation=True)
     opt2 = parameter_optimization(data, factory, pg, commission=0.0002,
                                   slippage=0.0001, apply_deflation=True)
+
+    # Non-vacuity guard: the grid must be fully evaluated (every combination
+    # ranked). An empty/partial return would make the ordering comparison below
+    # trivially true; pin the expected grid size so a degenerate return fails.
+    expected = len(pg["fast_period"]) * len(pg["slow_period"])
+    assert len(opt1) == expected and len(opt2) == expected, \
+        (len(opt1), len(opt2), expected)
 
     def _order(opt):
         return [tuple(sorted(r["params"].items())) for r in opt]
@@ -11720,6 +11747,13 @@ def test_out_of_sample_split_and_test_performance_deterministic():
     assert sep1["train_val_overlap"] == 0
     assert sep1["val_test_overlap"] == 0
     assert sep1["train_test_overlap"] == 0
+
+    # Non-vacuity guard: the chronological split must be non-degenerate (all
+    # three windows non-empty). A degenerate/empty split would make the boundary
+    # equality trivially true while providing no held-out test set.
+    s = oos1["train_val_test_split"]
+    assert s["train_size"] > 0 and s["val_size"] > 0 and s["test_size"] > 0, \
+        (s["train_size"], s["val_size"], s["test_size"])
 
     # The selected configuration and the held-out test metrics must be identical.
     vp1 = oos1["validation_performance"]
