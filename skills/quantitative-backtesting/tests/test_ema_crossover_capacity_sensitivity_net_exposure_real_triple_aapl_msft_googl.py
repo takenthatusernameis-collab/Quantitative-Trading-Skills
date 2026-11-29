@@ -30,7 +30,8 @@ import pandas as pd
 SKILLS_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILLS_DIR / "scripts"))
 
-from strategy_builder import StrategyBase, StrategyConfig  # noqa: E402
+import json
+from strategy_builder import build_strategy  # noqa: E402
 from walk_forward import walk_forward_analysis  # noqa: E402
 
 SRC = SKILLS_DIR / "assets" / "example_data" / "real_market_data"
@@ -55,110 +56,6 @@ TEST_MONTHS = 12
 STEP_MONTHS = 12
 
 
-class PanelEMACrossoverStrategy(StrategyBase):
-    """Panel-aware EMA Crossover Strategy.
-
-    Computes EMA crossover independently for each asset in a multi-asset panel.
-    The portfolio signal is the equal-weighted mean of per-asset signals.
-    Exposes per-asset target weights for book pricing (not priced here; this
-    test uses the default net-exposure panel pricing convention).
-    """
-
-    def generate_signals(self, data):
-        fast_period = self.parameters.get("fast_period", 12)
-        slow_period = self.parameters.get("slow_period", 26)
-
-        if isinstance(data, dict):
-            return self._generate_multi_asset_signals_dict(data, fast_period, slow_period)
-        elif isinstance(data.columns, pd.MultiIndex):
-            return self._generate_multi_asset_signals_multiindex(data, fast_period, slow_period)
-        else:
-            return self._generate_single_asset_signals(data, fast_period, slow_period)
-
-    def _generate_single_asset_signals(self, data, fast_period, slow_period):
-        fast_ema = data["close"].ewm(span=fast_period, adjust=False).mean()
-        slow_ema = data["close"].ewm(span=slow_period, adjust=False).mean()
-        signals = pd.Series(0, index=data.index, dtype=float)
-        signals[fast_ema > slow_ema] = 1
-        signals[fast_ema <= slow_ema] = 0
-        return signals
-
-    def _generate_multi_asset_signals_dict(self, data_dict, fast_period, slow_period):
-        if not data_dict:
-            return pd.Series(dtype=float)
-        common_index = None
-        for df in data_dict.values():
-            common_index = df.index if common_index is None else common_index.intersection(df.index)
-        if common_index is None or len(common_index) == 0:
-            return pd.Series(dtype=float)
-        common_index = common_index.sort_values()
-        signals_per_asset = pd.DataFrame(0.0, index=common_index, columns=list(data_dict.keys()), dtype=float)
-        for symbol, df in data_dict.items():
-            df_aligned = df.reindex(common_index)
-            close = df_aligned["close"]
-            fast_ema = close.ewm(span=fast_period, adjust=False).mean()
-            slow_ema = close.ewm(span=slow_period, adjust=False).mean()
-            asset_signal = pd.Series(0.0, index=common_index, dtype=float)
-            asset_signal[fast_ema > slow_ema] = 1
-            asset_signal[fast_ema <= slow_ema] = 0
-            signals_per_asset[symbol] = asset_signal
-        return signals_per_asset.mean(axis=1)
-
-    def _generate_multi_asset_signals_multiindex(self, data, fast_period, slow_period):
-        if "close" not in data.columns.get_level_values(0):
-            raise ValueError("MultiIndex data must have 'close' as first level column")
-        close_data = data["close"]
-        signals_per_asset = pd.DataFrame(0.0, index=data.index, columns=close_data.columns, dtype=float)
-        for symbol in close_data.columns:
-            close = close_data[symbol]
-            fast_ema = close.ewm(span=fast_period, adjust=False).mean()
-            slow_ema = close.ewm(span=slow_period, adjust=False).mean()
-            asset_signal = pd.Series(0.0, index=data.index, dtype=float)
-            asset_signal[fast_ema > slow_ema] = 1
-            asset_signal[fast_ema <= slow_ema] = 0
-            signals_per_asset[symbol] = asset_signal
-        return signals_per_asset.mean(axis=1)
-
-    def generate_target_weights(self, data):
-        fast_period = self.parameters.get("fast_period", 12)
-        slow_period = self.parameters.get("slow_period", 26)
-        if isinstance(data, dict):
-            if not data:
-                return None
-            common_index = None
-            for df in data.values():
-                common_index = df.index if common_index is None else common_index.intersection(df.index)
-            if common_index is None or len(common_index) == 0:
-                return None
-            common_index = common_index.sort_values()
-            weights = pd.DataFrame(0.0, index=common_index, columns=list(data.keys()), dtype=float)
-            for symbol, df in data.items():
-                df_aligned = df.reindex(common_index)
-                close = df_aligned["close"]
-                fast_ema = close.ewm(span=fast_period, adjust=False).mean()
-                slow_ema = close.ewm(span=slow_period, adjust=False).mean()
-                asset_signal = pd.Series(0.0, index=common_index, dtype=float)
-                asset_signal[fast_ema > slow_ema] = 1
-                asset_signal[fast_ema <= slow_ema] = 0
-                weights[symbol] = asset_signal
-            return weights
-        if isinstance(data.columns, pd.MultiIndex):
-            if "close" not in data.columns.get_level_values(0):
-                return None
-            close_data = data["close"]
-            weights = pd.DataFrame(0.0, index=data.index, columns=close_data.columns, dtype=float)
-            for symbol in close_data.columns:
-                close = close_data[symbol]
-                fast_ema = close.ewm(span=fast_period, adjust=False).mean()
-                slow_ema = close.ewm(span=slow_period, adjust=False).mean()
-                asset_signal = pd.Series(0.0, index=data.index, dtype=float)
-                asset_signal[fast_ema > slow_ema] = 1
-                asset_signal[fast_ema <= slow_ema] = 0
-                weights[symbol] = asset_signal
-            return weights
-        return None
-
-
 def _build_panel():
     panel = {}
     for name in ("AAPL.csv", "MSFT.csv", "GOOGL.csv"):
@@ -170,12 +67,7 @@ def _build_panel():
 
 
 def _factory(params):
-    config = StrategyConfig(
-        name="panel_ema_crossover",
-        parameters=params,
-        description="Panel EMA Crossover strategy",
-    )
-    return PanelEMACrossoverStrategy(config)
+    return build_strategy("ema_crossover", json.dumps(params))
 
 
 def _run_walk_forward(impact_coefficient):
