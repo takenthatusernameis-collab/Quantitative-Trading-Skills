@@ -11732,6 +11732,30 @@ def test_out_of_sample_split_and_test_performance_deterministic():
                 "test_n_observations"):
         assert tp1[key] == tp2[key], key
 
+def test_cpcv_analysis_deterministic():
+    """CPCV analysis outputs are deterministic across repeated runs."""
+    data = _make_ohlcv_data(periods=600, seed=11)
+    pg = {"fast_period": [5, 10], "slow_period": [20, 30]}
+    factory = lambda params: build_strategy("sma_crossover", json.dumps(params))
+
+    def _run():
+        return cpcv_analysis(
+            data, factory, pg, n_splits=4, test_size=0.2,
+            validate_pit=False, apply_deflation=True,
+        )
+
+    r1 = _run()
+    r2 = _run()
+    assert r1["summary"] == r2["summary"]
+    assert len(r1.get("fold_results", [])) == len(r2.get("fold_results", []))
+    for a, b in zip(r1.get("fold_results", []), r2.get("fold_results", [])):
+        assert a == b
+
+TEST_REGISTRY.append(
+    ("test_cpcv_analysis_deterministic",
+     test_cpcv_analysis_deterministic)
+)
+
 TEST_REGISTRY.append(
     ("test_out_of_sample_split_and_test_performance_deterministic",
      test_out_of_sample_split_and_test_performance_deterministic)
