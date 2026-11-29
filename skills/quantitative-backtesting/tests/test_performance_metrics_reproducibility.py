@@ -121,8 +121,7 @@ def _independent_metrics(returns: pd.Series, equity: pd.Series):
 
     gains = float(r[r > 0].sum())
     losses = float(abs(r[r < 0].sum()))
-    omega_engine = float((1.0 + gains) / losses)
-    omega_documented = float(gains / losses)
+    omega = float(gains / losses)
 
     return {
         "total_return": total_return,
@@ -140,8 +139,7 @@ def _independent_metrics(returns: pd.Series, equity: pd.Series):
         "skewness": skew,
         "kurtosis": kurt,
         "tail_ratio": tail_ratio,
-        "omega_ratio": omega_engine,
-        "omega_ratio_documented": omega_documented,
+        "omega_ratio": omega,
     }
 
 
@@ -233,19 +231,17 @@ def test_metrics_are_non_vacuous():
     assert len(distinct) >= 3, f"metrics are degenerate/not distinct: {distinct}"
 
 
-def test_omega_ratio_deviation_from_documented():
-    """Characterization test: the engine's ``omega_ratio`` adds 1 to the gain
-    sum, deviating from the documented textbook formula.
+def test_omega_ratio_matches_documented():
+    """The engine's ``omega_ratio`` must equal the documented textbook formula.
 
     ``metrics_definitions.md:137`` documents
-    ``omega = sum(r_t[r_t > 0]) / abs(sum(r_t[r_t < 0]))`` but
-    ``performance.py:634`` computes ``(1 + sum(gains)) / abs(sum(losses))``.
-    This test pins the *current* behaviour and asserts it differs from the
-    documented value, so the deviation is explicit rather than hidden. If the
-    formula is ever corrected to the documented one, this test fails and forces
-    a deliberate update to the code comment, the doc note and the committed
-    example artifacts (``examples/example_reproducible_output``,
-    ``results/``) that currently carry the inflated value.
+    ``omega = sum(r_t[r_t > 0]) / abs(sum(r_t[r_t < 0]))`` and
+    ``performance.py`` computes exactly that (the historical ``1 +`` additive
+    numerator was removed). This test pins the agreement so a future
+    re-introduction of the ``1 +`` (or any other deviation) fails here and
+    forces a deliberate update to the code comment, the doc note and the
+    committed example artifacts (``examples/example_reproducible_output``,
+    ``examples/example_panel_output``, ``results/``).
     """
     returns = _make_returns()
     equity = _equity_curve(returns)
@@ -256,14 +252,11 @@ def test_omega_ratio_deviation_from_documented():
         got["omega_ratio"],
         indep["omega_ratio"],
     )
-    # The engine value must NOT equal the documented formula (they differ by the
-    # additive 1 in the numerator); if they ever coincide the deviation note is
-    # stale and this assertion is the signal to update it.
-    assert not _close(got["omega_ratio"], indep["omega_ratio_documented"]), (
-        "omega_ratio now matches the documented formula -- update the "
-        "deviation note in this file, metrics_definitions.md and the committed "
-        f"example artifacts (engine={got['omega_ratio']!r}, "
-        f"documented={indep['omega_ratio_documented']!r})"
+    # The engine value must equal the documented formula (gains / |losses|); the
+    # independent recompute IS that formula, so agreement is the assertion.
+    assert _close(got["omega_ratio"], indep["omega_ratio"]), (
+        "omega_ratio does not match the documented formula "
+        f"(engine={got['omega_ratio']!r}, documented={indep['omega_ratio']!r})"
     )
 
 
@@ -304,7 +297,7 @@ def test_main_registers_every_module_level_test():
 TEST_REGISTRY = [
     ("core_metrics_recompute_from_first_principles", test_core_metrics_recompute_from_first_principles),
     ("metrics_are_non_vacuous", test_metrics_are_non_vacuous),
-    ("omega_ratio_deviation_from_documented", test_omega_ratio_deviation_from_documented),
+    ("omega_ratio_matches_documented", test_omega_ratio_matches_documented),
     ("main_registers_every_module_level_test", test_main_registers_every_module_level_test),
 ]
 

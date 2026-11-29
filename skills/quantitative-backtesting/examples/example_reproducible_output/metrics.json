@@ -25,7 +25,7 @@
   "profit_factor": 0.63117680176785,
   "expectancy": -0.921028356302747,
   "avg_trade_duration": 42.5,
-  "omega_ratio": 1.623426895506539,
+  "omega_ratio": 0.9397069433666663,
   "tail_ratio": 0.9295054408615616,
   "probabilistic_sharpe": {
     "probabilistic_sharpe_ratio": 0.28400914784607617,
