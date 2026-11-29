@@ -1,58 +1,86 @@
-# Handoff — Session Current — RSI mean reversion triple-panel base walk-forward test added
+# Handoff — Session Current — Registry EMA crossover panel support + base-triple test
 
-## Prior assignment executed (and corrected)
-HANDOFF_SESSION_NEXT.md assigned: "Add missing dual-momentum triple-panel base
-walk-forward test `test_walk_forward_dual_momentum_real_triple_aapl_msft_googl.py`."
+## Prior assignment executed (and found already done — stale premise)
+HANDOFF_SESSION_NEXT.md (and HANDOFF_SESSION_CURRENT.md before it) assigned:
+"Add a base triple-panel walk-forward test for the simple-momentum
+parameterization (`sma_crossover` fast=10 / slow=30) on AAPL/MSFT/GOOGL."
 
-**The premise was false.** That coverage already exists under a different filename
-word order: `test_dual_momentum_walk_forward_real_triple_aapl_msft_googl.py`
-(note `dual_momentum_walk_forward` vs `walk_forward_dual_momentum`). It is the
-canonical dual-momentum triple-panel base walk-forward test (train 12 / test 12 /
-step 12, `panel_pricing="book"`, DSR multiple-testing correction, pinned OOS
-metrics, NOT SUPPORTED verdict). It was already referenced as passing in
-HANDOFF_SESSION43.md and HANDOFF_SESSION_REGRESSION_GUARD_CORE_WALK_FORWARD.md.
+**The premise was false — the task was already complete.** HEAD `fdf2a92`
+(committed 22:12:41, after the handoffs were last written in `aa952eb`) already
+added `test_walk_forward_simple_momentum_real_triple_aapl_msft_googl.py`
+(178 lines, pinned to exactly the metrics a fresh probe reproduces:
+total_oos_return -0.018362099502448603, oos_sharpe 0.15685227773063273,
+DSR p 0.8959807485389821, NOT SUPPORTED) **and** the enabling
+`strategy_builder.py` SMA-crossover panel support (+94/-1). Verified this
+session: that test runs `OK` / EXIT 0. No duplicate was created.
 
-Creating a duplicate `test_walk_forward_dual_momentum_real_triple_...` would be
-redundant coverage and violate the "smallest reversible change / no redundant
-layers" principle, so it was NOT created.
+This is the **third consecutive stale handoff premise** (dual-momentum triple
+"missing" → already present under a different word order; simple-momentum
+triple "missing" → already committed in HEAD; cross-family "sharper Reality
+Check" follow-up → already done in
+`test_walk_forward_cross_family_reality_check_real_triple.py`). The handoff
+files are not being updated by the sessions that complete the work. Do NOT
+blindly trust `HANDOFF_SESSION_NEXT.md`; verify the premise against the tree
+first.
 
-## What changed (this session)
-Added the genuine adjacent coverage gap instead: the base triple-panel
-walk-forward test for **RSI mean reversion**, which had a single-asset base test
-and an AAPL/GOOGL pair base test but no canonical triple-panel base test.
+## What changed (this session) — a genuine, evidence-based gap
+Instead of re-doing a completed task, I fixed a **demonstrable defect** and
+filled the adjacent real coverage gap:
 
-New file:
-`skills/quantitative-backtesting/tests/test_walk_forward_rsi_mean_reversion_real_triple_aapl_msft_googl.py`
+**Defect (reproduced):** running the registry `ema_crossover` strategy on a
+multi-asset panel with `panel_pricing="book"` printed "RAN OK" but produced
+`periods_with_position: 0`, `total_oos_return: null` — a **silent vacuous
+result**. Mechanism: `EMACrossoverStrategy.generate_signals` only handled a
+single DataFrame, so `data["close"]` raised `KeyError` on the dict panel; the
+engine catches that as a failed grid combination (`walk_forward.py:967`), so
+every combo is "flat" and the run reports no position instead of surfacing the
+error. The existing EMA triple tests
+(`test_ema_crossover_capacity_sensitivity_real_triple_...`,
+`..._net_exposure_...`) work around this by defining a **local**
+`PanelEMACrossoverStrategy` subclass inside the test file. SMA crossover got
+registry panel support in `fdf2a92`; EMA did not.
 
-- Mirrors the established base-triple pattern (SMA / CSM / TSMOM / zscore / dual
-  momentum): train 12 / test 12 / step 12, `panel_pricing="book"`,
-  `apply_deflation=True`, `validate_pit=True`, committed fixtures only, offline.
-- Two tests: a runs/structural test and a pinned-metrics regression guard
-  (relative tolerance 1e-6, matching the other triple base tests).
-- Honest verdict NOT SUPPORTED (raw OOS Sharpe +0.1489 > 0, but total OOS return
-  -7.91% < 0 and DSR p = 0.6445 >= 0.10).
+**Fix (smallest change mirroring the SMA precedent):**
+1. `skills/quantitative-backtesting/scripts/strategy_builder.py` — added
+   multi-asset panel support to `EMACrossoverStrategy`, mirroring
+   `SMACrossoverStrategy` exactly: `_ema_position_series`, `_panel_positions`,
+   `generate_signals` (dict / MultiIndex / single-asset fallback) and
+   `generate_target_weights` (dict / MultiIndex / None). Single-asset path is
+   byte-for-byte the previous behaviour. +99/-3.
+2. `skills/quantitative-backtesting/tests/test_walk_forward_ema_crossover_real_triple_aapl_msft_googl.py`
+   (new, 187 lines) — base-triple walk-forward test using the **registry**
+   `ema_crossover` (fast=12 / slow=26), `panel_pricing="book"`, 12/12/12,
+   committed fixtures only, offline. Two tests: runs/structural + pinned-metrics
+   regression guard (rel tol 1e-6) asserting the honest verdict.
 
 ## What was actually verified (evidence)
-- New test run twice foreground: `python3 tests/<file>.py` → `OK`, EXIT 0 both
-  runs (deterministic, 1e-6 tolerance holds).
-- `python3 -m py_compile` → COMPILE_OK.
-- Base walk-forward family re-confirmed green this session (all EXIT 0):
-  1. `test_walk_forward_sma_crossover_real_triple_aapl_msft_googl.py` → OK
-  2. `test_walk_forward_cross_sectional_momentum_real_triple_aapl_msft_googl.py` → OK
-  3. `test_walk_forward_time_series_momentum_real_triple_aapl_msft_googl.py` → OK
-  4. `test_walk_forward_zscore_triple_real_aapl_msft_googl.py` → OK
-  5. `test_dual_momentum_walk_forward_real_triple_aapl_msft_googl.py` → OK
-- `git status --short`: only the one new test file is untracked; no other files
-  modified. No commit made (not requested).
+- New test run twice foreground: `python3 tests/test_walk_forward_ema_crossover_real_triple_aapl_msft_googl.py` → `OK`, EXIT 0 both runs (deterministic).
+- `python3 -m py_compile` on both changed files → COMPILE_OK.
+- **Parity proof**: the registry `ema_crossover` now produces results
+  *identical* (to 1e-9) to the established local `PanelEMACrossoverStrategy`
+  from the capacity test — total_oos_return 1.4420539927599987, oos_sharpe
+  0.6784666299260348, DSR p 0.5662898723649623, n_periods_with_book 815 all
+  match. So the registry implementation is correct, not merely non-vacuous.
+- No regression (all EXIT 0): `test_ema_crossover_capacity_sensitivity_real_triple_aapl_msft_googl`,
+  `..._net_exposure_...`, `test_ema_cross_benchmark_aware_real_triple_...`,
+  `test_walk_forward_ema_crossover_real_aapl`,
+  `test_walk_forward_ema_crossover_protocol_sensitivity_real_aapl` (4/4),
+  `test_ema_cross_hypothesis_real_aapl`, `test_strategy_builder` (33/33).
+- `git status --short`: only the two intended files (1 modified, 1 new). A
+  test run regenerated `results/simple_momentum_hypothesis.json` (timestamp
+  churn only) — reverted with `git checkout`. Nothing committed (not requested).
 
-## Pinned metrics (new test, triple panel, 12/12/12, book pricing)
+## Pinned metrics (new EMA base-triple test, book pricing, 12/12/12)
 - n_periods = 4, periods_with_position = 4, bias_controls_engaged = True
-- oos_sharpe = 0.14885471352891366
-- oos_volatility = 0.4690659331720153
-- total_oos_return = -0.07910283243297545
-- n_positive_periods = 433.0, win_rate_periods = 0.43430290872617855
-- deflated_sharpe.p_value = 0.6444623739365354, n_trials = 4
-- book_diagnostic.n_periods_with_book = 856, charged_turnover = 0.21263791374122368
+- total_oos_return = 1.4420539927599987
+- oos_sharpe = 0.6784666299260348
+- oos_volatility = 0.45816795850499786
+- n_positive_periods = 442.0, win_rate_periods = 0.44332998996990974
+- deflated_sharpe.p_value = 0.5662898723649623, n_trials = 4
+- book_diagnostic.n_periods_with_book = 815, charged_turnover = 0.11534603811434303
+- **Verdict NOT SUPPORTED**: raw Sharpe > 0 (pass) AND total return > 0 (pass),
+  but DSR p 0.5663 >= 0.10 (fail). A positive raw Sharpe and +144% raw return
+  are NOT a demonstrated edge once the parameter search is corrected for.
 
 ## Pre-existing, unrelated findings (not caused by this session)
 - matplotlib absent → `tests/test_reporting.py` ~11 skipped (env, not a defect).
@@ -61,39 +89,51 @@ New file:
 - `background_process` hides the repo; run tests foreground.
 
 ## Approaches that already failed / cautions (do not repeat)
-- Do NOT create `test_walk_forward_dual_momentum_real_triple_aapl_msft_googl.py`:
-  the base dual-momentum triple test already exists as
-  `test_dual_momentum_walk_forward_real_triple_aapl_msft_googl.py`.
-- Do NOT re-run the walk-forward protocol sensitivity audit or the regime-aware
-  capacity trend test: already complete and regression-guarded.
-- Do NOT re-run the RSI protocol-sensitivity triple study: already complete
-  (`test_walk_forward_rsi_mean_reversion_protocol_sensitivity_real_triple_aapl_msft_googl.py`).
+- Do NOT re-add a simple-momentum triple base test — already in HEAD `fdf2a92`.
+- Do NOT re-run the cross-family Reality Check / Romano-Wolf follow-up — done.
+- Do NOT create a duplicate EMA base-triple test under a different name — the
+  canonical one is `test_walk_forward_ema_crossover_real_triple_aapl_msft_googl.py`.
+- Do NOT edit pinned hashes/verdicts or attempt offline data-provenance restore.
+- Always `git checkout` the regenerated `results/*.json` timestamp churn before
+  checkpointing.
 
 ## One precise next task (bounded, evidence-based, this tree)
-**Add a base triple-panel walk-forward test for the simple-momentum parameterization
-(`sma_crossover` fast=10 / slow=30) on AAPL/MSFT/GOOGL.**
+**Add multi-asset panel support to the registry `donchian_breakout` strategy and
+a base-triple walk-forward test, mirroring the EMA work done here.**
 
-Note the accurate mechanism (verified this session): "simple momentum" is NOT a
-separate registry strategy — it is `build_strategy("sma_crossover", ...)` with
-`fast_period=10, slow_period=30` (see
-`test_walk_forward_simple_momentum_real_aapl.py:68-70`). The existing SMA
-crossover triple base test uses a different regime (fast=20 / slow=50, see
-`test_walk_forward_sma_crossover_real_triple_aapl_msft_googl.py:55-57`), so the
-10/30 config on the triple panel has pair/triple cost & capacity tests but no
-base walk-forward test with pinned OOS metrics. Mirror the new RSI triple base
-test (`test_walk_forward_rsi_mean_reversion_real_triple_aapl_msft_googl.py`) and
-the other base-triple tests, using `panel_pricing="book"` and the 10/30 grid.
-Probe first to obtain pinned metrics, then pin with relative tolerance 1e-6 and
-assert the honest verdict.
+Evidence: `donchian_breakout` is in `STRATEGY_REGISTRY`
+(`strategy_builder.py:1721`), has a worked example
+(`examples/donchian_breakout_hypothesis.py`), but its `generate_signals`
+(`strategy_builder.py:411`) only handles a single DataFrame and it has no
+`generate_target_weights` — so a panel run is silently vacuous exactly as EMA
+was, and there is no triple-panel base test for it. Steps:
+1. Add `_donchian_position_series` / `_panel_positions` / dict+MultiIndex
+   `generate_signals` / `generate_target_weights` to `DonchianChannelBreakout`,
+   mirroring `EMACrossoverStrategy` (this session) and `SMACrossoverStrategy`
+   (`fdf2a92`). Keep the single-asset path unchanged.
+2. Probe the registry `donchian_breakout` on the committed AAPL/MSFT/GOOGL
+   panel (`panel_pricing="book"`, 12/12/12, advertised params) to obtain pinned
+   metrics; confirm `periods_with_position == 4` (non-vacuous).
+3. Add `test_walk_forward_donchian_breakout_real_triple_aapl_msft_googl.py`
+   mirroring `test_walk_forward_ema_crossover_real_triple_aapl_msft_googl.py`
+   (rel tol 1e-6, honest verdict — do not force SUPPORT).
+4. Verify: new test twice + existing donchian tests + `test_strategy_builder`
+   all EXIT 0; `git checkout` any regenerated `results/*.json` churn.
 
-Constraint: committed fixtures only; offline only; run as `python3 <file>`
-foreground. No commit unless explicitly asked.
+Constraint: committed fixtures only; offline; run `python3 <file>` foreground.
+No commit unless explicitly asked.
 
-## Alternative high-value tasks (if simple_momentum triple base not preferred)
-1. **Verify the new RSI triple base test is discovered by the suite runner**
-   (confirm no naming collision and that any test-list/registry picks it up).
-2. **Cross-family meta-analysis refresh**: confirm
-   `test_walk_forward_cross_family_meta_analysis_real_triple.py` still reflects
-   the now-complete base-triple family (it may enumerate base tests by name).
+## Alternative high-value tasks (if donchian not preferred)
+1. **Refactor the two EMA capacity-sensitivity tests to use the registry
+   `ema_crossover`** (now panel-capable) and delete their local
+   `PanelEMACrossoverStrategy` copies — removes duplication the registry change
+   made redundant. Verify the pinned capacity numbers are unchanged (parity
+   already proven this session).
+2. **General engine guard against silent vacuous panel results**: when a
+   `panel_pricing="book"` run takes no position in any period AND the strategy
+   exposes no book, surface a clear diagnostic instead of a bare
+   `total_oos_return: null` (root cause of the EMA defect; would also cover
+   macd / bollinger_bands / volatility_targeting / kelly_criterion). This is a
+   broader change — weigh against the "smallest reversible change" principle.
 
 (End of file)
