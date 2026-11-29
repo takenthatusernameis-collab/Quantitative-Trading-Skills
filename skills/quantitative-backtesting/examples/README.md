@@ -196,6 +196,26 @@ python3 skills/quantitative-backtesting/examples/reproducible_backtest_example.p
 
 Outputs to `example_reproducible_output/metrics.json`.
 
+### `cross_sectional_momentum_panel_composition.md`
+
+Worked example showing that a cross-sectional momentum strategy's falsification
+outcome depends on panel composition. On the committed real-market fixtures the
+MSFT/GOOGL pair is `SUPPORTED` at the advertised 3 bps round-trip cost (Sharpe
+0.7699, total return +16.04%), but adding AAPL to form the AAPL/MSFT/GOOGL triple
+flips the verdict to `NOT SUPPORTED` (Sharpe -0.0609, total return +1.03%). The
+example records the full sensitivity picture (cost, elevated cost, parameter,
+borrow/funding, and benchmark-aware sweeps) and the methodological lesson: a
+`SUPPORTED` verdict on one universe does not generalize, and robustness must be
+demonstrated across panels rather than asserted from a single one. Verdicts are
+falsification outcomes on committed fixtures, not profitability claims.
+
+Reproduce (offline, committed fixtures only):
+```bash
+python3 skills/quantitative-backtesting/examples/cross_sectional_momentum_hypothesis.py
+python3 skills/quantitative-backtesting/tests/test_cross_sectional_momentum_hypothesis_real_msft_googl.py
+python3 skills/quantitative-backtesting/tests/test_cross_sectional_momentum_hypothesis_real_triple_aapl_msft_googl.py
+```
+
 ### `real_data_workflow.md`
 
 Comprehensive guide for working with real market data including:
