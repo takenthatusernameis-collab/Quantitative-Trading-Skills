@@ -223,10 +223,13 @@ def _strategy_and_benchmark_excess(test_data, lookback):
 
 
 def _sharpe(x, ann):
-    """Annualized Sharpe of a return series (0.0 when undefined)."""
-    if len(x) < 2 or x.std() == 0:
+    """Annualized Sharpe of a return series (0.0 when undefined or near-zero std)."""
+    if len(x) < 2:
         return 0.0
-    return float(x.mean() / x.std() * np.sqrt(ann))
+    std = float(x.std())
+    if std < 1e-12:
+        return 0.0
+    return float(x.mean() / std * np.sqrt(ann))
 
 
 def _paired_bootstrap_sharpe_diff_pvalue(strat_excess, bench_excess, ann,
