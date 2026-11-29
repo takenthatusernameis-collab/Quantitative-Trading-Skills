@@ -11733,23 +11733,86 @@ def test_out_of_sample_split_and_test_performance_deterministic():
         assert tp1[key] == tp2[key], key
 
 def test_cpcv_analysis_deterministic():
-    """CPCV analysis outputs are deterministic across repeated runs."""
+    """CPCV analysis outputs are deterministic across repeated runs.
+
+    Positive control for reproducibility of the combinatorially-purged
+    cross-validation path (``walk_forward.cpcv_analysis``). The outputs that
+    *define* this path's correctness are the per-fold purge/embargo boundaries
+    (``fold["train_indices"]`` / ``fold["test_indices"]`` and the
+    ``train_start``/``test_start`` timestamps) -- a regression that shifted a
+    purge boundary or broke the embargo would silently reintroduce the
+    look-ahead leakage CPCV exists to prevent while leaving the aggregate
+    ``summary`` plausible -- plus each fold's selected ``best_params``.
+
+    NOTE: ``cpcv_analysis`` returns the fold list under the key ``"folds"``;
+    there is no ``"fold_results"`` key. A prior version of this test read
+    ``r.get("fold_results", [])``, which is always ``[]``, so its per-fold
+    assertions compared empty lists and checked nothing. This version pins the
+    real ``"folds"`` structure and asserts non-vacuity (non-empty folds,
+    distinct test groups, non-empty train/test windows, one ``best_params``
+    entry per fold) so a degenerate return cannot pass.
+
+    Two runs on identical synthetic data + param grid must produce identical
+    fold boundaries, identical per-fold selection, and identical aggregate
+    summary. A regression that leaked set/dict iteration order into the fold
+    arithmetic or the purge/embargo computation would fail this test.
+    """
     data = _make_ohlcv_data(periods=600, seed=11)
     pg = {"fast_period": [5, 10], "slow_period": [20, 30]}
+    n_splits = 4
     factory = lambda params: build_strategy("sma_crossover", json.dumps(params))
 
     def _run():
         return cpcv_analysis(
-            data, factory, pg, n_splits=4, test_size=0.2,
+            data, factory, pg, n_splits=n_splits, test_size=0.2,
             validate_pit=False, apply_deflation=True,
         )
 
+    def _fold_signature(fold):
+        # Scalar/structural projection of a fold. The fold dict also carries
+        # pandas DataFrames (train_data/test_data/warmup_data) that are not
+        # value-comparable, so pin only the fields that define the split.
+        return (
+            fold["fold"],
+            fold["test_group"],
+            str(fold["train_start"]), str(fold["train_end"]),
+            str(fold["test_start"]), str(fold["test_end"]),
+            tuple(fold["train_indices"]),
+            tuple(fold["test_indices"]),
+            tuple(sorted(fold["best_params"].items()))
+            if fold.get("best_params") else None,
+            fold.get("best_sharpe"),
+            fold.get("test_sharpe"),
+        )
+
+    def _signatures(res):
+        return [_fold_signature(f) for f in res["folds"]]
+
     r1 = _run()
     r2 = _run()
+
+    # Aggregate summary must be identical (non-vacuous: differs across seeds).
     assert r1["summary"] == r2["summary"]
-    assert len(r1.get("fold_results", [])) == len(r2.get("fold_results", []))
-    for a, b in zip(r1.get("fold_results", []), r2.get("fold_results", [])):
-        assert a == b
+
+    # Per-fold selection must be identical.
+    assert r1["best_params_per_fold"] == r2["best_params_per_fold"]
+    assert len(r1["best_params_per_fold"]) == n_splits
+
+    # Non-vacuity guards: a degenerate/empty return must not pass.
+    assert len(r1["folds"]) == n_splits, len(r1["folds"])
+    assert len(r2["folds"]) == n_splits, len(r2["folds"])
+    test_groups = [f["test_group"] for f in r1["folds"]]
+    assert len(set(test_groups)) == n_splits, test_groups
+    for f in r1["folds"]:
+        # CPCV trains on the *other* groups (which may be in the future), so
+        # no chronological train<test ordering is asserted here; the leak
+        # guard is the purge/embargo index sets pinned below.
+        assert len(f["train_indices"]) > 0, f["fold"]
+        assert len(f["test_indices"]) > 0, f["fold"]
+        assert len(f["test_indices"]) < len(f["train_indices"]), f["fold"]
+
+    # Fold boundaries + purge/embargo index sets must be identical across runs.
+    assert _signatures(r1) == _signatures(r2)
 
 TEST_REGISTRY.append(
     ("test_cpcv_analysis_deterministic",
