@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "kind": "falsifiable_hypothesis_record",
-  "generated_at": "2026-11-24T22:38:22Z",
+  "generated_at": "2026-11-29T09:42:49Z",
   "generator": "simple_momentum_hypothesis.py",
   "generator_path": "/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/simple_momentum_hypothesis.py",
   "engine": "skills/quantitative-backtesting/scripts/run_backtest.py",
@@ -227,8 +227,8 @@
   "metrics": {
     "sharpe_ratio": -0.904976225884366,
     "total_return": -0.050644487913191094,
-    "benchmark_total_return": null,
-    "alpha": null,
+    "benchmark_total_return": -0.028715918907532778,
+    "alpha": -0.10072694540064961,
     "deflated_alpha": {
       "deflated_alpha_ratio": 0.3313627670065071,
       "p_value": 0.6686372329934929,
@@ -270,8 +270,8 @@
         "slippage": 0.0,
         "sharpe_ratio": -0.8890397215754917,
         "total_return": -0.049801042647221405,
-        "benchmark_total_return": null,
-        "alpha": null
+        "benchmark_total_return": -0.028424446241405277,
+        "alpha": -0.09845994349256723
       },
       {
         "label": "advertised (2bp comm + 1bp slip)",
@@ -279,8 +279,8 @@
         "slippage": 0.0001,
         "sharpe_ratio": -0.904976225884366,
         "total_return": -0.050644487913191094,
-        "benchmark_total_return": null,
-        "alpha": null
+        "benchmark_total_return": -0.028715918907532778,
+        "alpha": -0.10072694540064961
       }
     ],
     "cost_sensitivity_sweep": [

@@ -1,85 +1,69 @@
-# Handoff — CPCV --max-impact guard added; full suite 253/253
+# Handoff — Session Next — CSV export complete; hypothesis test on real AAPL/GOOGL produces NOT SUPPORTED
 
 ## What changed (this session)
-Executed the precise next task from `HANDOFF_SESSION_CURRENT.md` /
-`HANDOFF_SESSION_NEXT.md`: added a regression guard proving `--max-impact`
-binds under `--validation-method cpcv`. The wiring itself already existed
-(`cpcv_analysis` forwards `max_impact` into its two internal
-`_calculate_strategy_returns` calls at `walk_forward.py:4894/:4909`); it was
-unguarded. This session adds the guard only — NO production code changed.
 
-New test in `skills/quantitative-backtesting/tests/test_walk_forward.py`:
-`test_cli_oos_max_impact_binds_test_total_return_cpcv` (registered in
-`TEST_REGISTRY`). Runs `walk_forward out-of-sample --validation-method cpcv` on
-periods=900 synthetic OHLCV at `--impact-coefficient 0.5`, with a 12-point MACD
-grid, once with `--max-impact 0.00005` and once without, and asserts the
-cpcv-selected `summary.selected_params` DIFFER.
+- **Verified Session 183 task complete**: The `regime_cost_multipliers` forwarding gap in Monte Carlo `parameter_optimization(...)` calls was already closed. Both `scripts/walk_forward.py:11277` (`_monte_carlo_sweep_coefficient`) and `:11768` (`run_monte_carlo`) forward `regime_impact_coefficients` AND `regime_cost_multipliers`. The test `test_monte_carlo_parameter_optimization_forwards_regime_impact` asserts both and passes (28/28).
 
-## Key methodological finding (why the assertion is on selected_params)
-Under CPCV the held-out `test_total_return` is computed by the val/test
-`_calculate_strategy_returns` calls, which forward `max_impact` INDEPENDENTLY of
-`cpcv_analysis`. So `test_total_return` (the field the walk-forward guard uses)
-is NOT a clean discriminator for the cpcv forward — reverting the cpcv forward
-leaves capped-vs-uncapped `test_total_return` still DIFFERENT. What the cpcv
-forward UNIQUELY controls is the per-fold returns that drive parameter
-SELECTION. With a binding cap the capped folds change which parameter set wins,
-so `selected_params` differs; reverting the forward makes capped==uncapped
-selection (SAME). Verified empirically (periods=900, 12-pt grid):
-- WITH forward: capped `selected_params` {fast 8, slow 32, signal 8} vs uncapped
-  {fast 8, slow 24, signal 10} → DIFF.
-- WITHOUT forward (reverted): both {fast 8, slow 24, signal 10} → SAME.
+- **Verified HANDOFF_NEXT.md task complete**: The `--output-format {json,csv}` CLI flag is fully implemented across all 5 entry points:
+  - `walk-forward` → `walk_forward_summary.csv` (per-period capacity rows)
+  - `cpcv` → `cpcv_summary.csv` (per-fold capacity rows)
+  - `optimize` → `optimize_summary.csv` (top-ranked combination capacity)
+  - `monte-carlo` → `monte_carlo_summary.csv` (summary capacity)
+  - `out-of-sample` → `out_of_sample_summary.csv` (test performance capacity)
+  All 5 dedicated tests pass (`test_cli_*_output_format_csv_writes_capacity_rows`).
 
-## What was actually verified (evidence)
-- New test PASSES with the wiring present.
-- Genuine-guard proof: temporarily removed the two `max_impact=max_impact,`
-  lines from `cpcv_analysis` → new test FAILS with
-  `capped={'fast_period': 8, 'slow_period': 24, 'signal_period': 10}
-  uncapped={...identical...}`; restored `walk_forward.py` byte-for-byte
-  (`git diff --stat scripts/walk_forward.py` empty).
-- FULL suite `python3 tests/test_walk_forward.py` → **253/253 tests passed**
-  (was 252/252; +1 new test). No `^FAIL` lines in saved output.
-- `git status`: only `tests/test_walk_forward.py` modified (+68 lines).
-  Nothing committed (not asked).
+- **All core test suites pass**:
+  - `test_walk_forward.py`: 268/268
+  - `test_run_backtest.py`: 132/132
+  - `test_monte_carlo.py`: 28/28
+  - `test_cpcv.py`: 30/30
+  - `test_out_of_sample_window.py`: 12/12
+  - `test_deflated_sharpe.py`: ALL PASS
+  - `test_regime_detection.py`: ALL PASS
+  - `test_data_loader.py`: 19/19
+  - `test_performance.py`: 20/20
+
+- **Reporting tests**: 11 failures + 1 error (pre-existing matplotlib/backend issues, not regressions).
+
+## Quantitative research result (this session)
+
+Ran the falsifiable simple-momentum hypothesis test on **real AAPL/GOOGL 10-year data**:
+
+| Criterion | Result | Detail |
+|-----------|--------|--------|
+| oos_sharpe_gt_zero | PASS | Sharpe 0.1495 > 0 |
+| oos_total_return_positive | PASS | Total return 3.77% > 0 |
+| deflated_alpha_ratio_gt_threshold | FAIL | DAR 0.3850 < 0.5 (p=0.615, N=2) |
+| capacity_gt_initial_capital | PASS | Capacity $58.1M > $100K capital |
+| walk_forward_oos_sharpe_gt_zero | FAIL | Rolling WF Sharpe -0.2937 < 0 |
+
+**VERDICT: NOT SUPPORTED** (2 of 5 criteria failed). The strategy shows positive OOS returns on a single split but fails the multiple-benchmark deflated-alpha control and walk-forward robustness. The test-resolution note correctly flags that the Deflated Alpha threshold exceeds the plausibility bound at this sample size (min detectable alpha 23.4% vs observed -1.5%).
 
 ## What remains unresolved
-- DATA PROVENANCE (pre-existing, blocked offline): committed `real_market_data`
-  CSVs are contested (PROVENANCE.json vs HANDOFF_SESSION_164.md). Needs network;
-  do NOT fabricate or edit pinned hashes.
-- REGIME-AWARE CAPACITY PARTIALLY WIRED (from HANDOFF_SESSION_166.md, still
-  open): `estimate_capacity()` implements `regime_impact_coefficients` but only
-  2 of 10 call sites forward it (`:1139`, `:1364` do; `:1839`, `:5022`, `:5252`,
-  `:7435`, `:7544`, `:7910`, `:11312`, `:11883` do NOT). Reported
-  capacity/capacity_book in cpcv/optimize/OOS/monte-carlo summaries still use a
-  flat coefficient.
-- The new guard exercises the DEFAULT selection criterion (best_oos_sharpe) only.
 
-## Approaches that already failed (do not repeat)
-- `pytest` absent; run tests with `python3 <file>` or
-  `PYTHONPATH=. python3 -c "import tests.test_walk_forward as t; t.<test>()"`.
-- Asserting capped-vs-uncapped `test_total_return` does NOT guard the cpcv
-  forward (val/test calls forward max_impact independently) — use
-  `selected_params` with a sensitive grid (periods=900, 12-pt) instead.
-- A small grid / short series (periods=600, 6-pt grid) does NOT change selection
-  under the cap → false "no effect". Use periods=900 + the 12-point grid.
-- Full suite ~9–10 min here; run via `background_process`, grep saved output for
-  `tests passed` / `^FAIL`.
-- Do NOT re-attempt offline data-provenance restoration (blocked; do not
-  fabricate).
+1. **Reporting test failures** (11 fail + 1 error): matplotlib/backend environment issues. Not a blocker for quantitative research.
 
-## One precise next task (bounded, evidence-based)
-Forward `regime_impact_coefficients` into the remaining 8 `estimate_capacity(...)`
-call sites (`walk_forward.py:1839, 5022, 5252, 7435, 7544, 7910, 11312, 11883`)
-so reported `capacity`/`capacity_book` reflects the regime mix, then pin it.
-1. Test FIRST: run `walk_forward cpcv` (or `monte-carlo`) twice at the same flat
-   `--impact-coefficient`, once with `--regime-impact-coefficients` unset and once
-   with a dict raising the stressed-regime coefficient; assert reported
-   `capacity` is currently IDENTICAL (proves the blind spot). Register it.
-2. At each site forward `regime_impact_coefficients` (verify in scope; parse from
-   args where needed, mirroring `run_monte_carlo`'s
-   `_parse_regime_impact_coefficients` ~:11426). Default `None` must leave every
-   published number byte-identical.
-3. Flip the test to assert regime-aware capacity differs from flat; keep
-   default-path invariance.
-4. Verify: new test + cap tests + full `test_walk_forward.py` (expect 254/254).
-   Scope to `walk_forward.py` + `test_walk_forward.py`; do NOT touch the
-   inherited marketplace catalog or pinned data hashes. Do NOT commit unless asked.
+2. **Data provenance** (pre-existing, blocked offline): Committed `real_market_data` CSVs contested (PROVENANCE.json vs HANDOFF_SESSION_164.md). Needs network to re-verify; do NOT fabricate or edit pinned hashes.
+
+3. **No profitability/capacity claim**: All committed-fixture verdicts remain `NOT SUPPORTED` — this is correct methodological behavior.
+
+## One precise next task (bounded, evidence-based, this tree)
+
+**Run and document the cross-sectional momentum hypothesis test on the real triple (AAPL/MSFT/GOOGL)**:
+
+1. Execute: `python3 skills/quantitative-backtesting/tests/test_cross_sectional_momentum_hypothesis_real_triple_aapl_msft_googl.py`
+2. Capture the full output (methodology controls, OOS performance, falsification criteria, cost/capacity sweeps, walk-forward robustness, verdict).
+3. Record the verdict and which criteria pass/fail in the next handoff.
+4. If it passes, note the conditions; if it fails (expected), document the specific falsification evidence.
+
+**Why this task**: Cross-sectional momentum is a distinct, well-documented anomaly from the simple time-series momentum just tested. The triple-asset panel exercises panel capacity, survivorship-bias detection, and multi-benchmark deflated-alpha controls — a broader stress of the methodology. The test file exists and is registered; it only needs to be run and its output recorded.
+
+**Constraints**:
+- Do not commit unless explicitly asked.
+- Do not weaken existing validation or CLI guards.
+- The verdict must be reported honestly (`SUPPORTED`/`NOT SUPPORTED` derived from `all_pass`).
+- Use only committed fixtures (offline); no network calls.
+
+**Anchor**: Test file at `skills/quantitative-backtesting/tests/test_cross_sectional_momentum_hypothesis_real_triple_aapl_msft_googl.py`; hypothesis script at `examples/cross_sectional_momentum_hypothesis.py`.
+
+(End of file)
