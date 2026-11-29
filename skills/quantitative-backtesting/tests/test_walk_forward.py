@@ -11660,6 +11660,83 @@ TEST_REGISTRY.append(
      test_parameter_optimization_determinism_across_repeated_runs)
 )
 
+
+def test_out_of_sample_split_and_test_performance_deterministic():
+    """Out-of-sample split boundaries and held-out test metrics are deterministic.
+
+    Positive control for reproducibility of the strict chronological
+    train/validation/test path (``walk_forward.out_of_sample_validation``).
+    ``test_walk_forward_determinism_across_repeated_runs`` pins the inner
+    validation periods and the aggregate ``oos_sharpe``, but it does NOT pin the
+    two outputs that *define* this path's correctness:
+
+    * the chronological split boundaries and the ``separation_check`` leak guard
+      (``train_val_test_split``) -- a slicing regression that shifted a boundary
+      or broke disjointness would silently invalidate the "held-out test set was
+      never used in selection" guarantee while leaving ``oos_sharpe`` plausible;
+    * the held-out ``test_performance`` block (total return, Sharpe, volatility,
+      observation count) -- the actual out-of-sample result the path exists to
+      produce.
+
+    Two runs on identical synthetic data + param grid must produce identical
+    split boundaries, an identical separation check, identical selected params,
+    and identical held-out test metrics. A regression that leaked set/dict
+    iteration order into the split arithmetic or the test-window computation
+    would fail this test.
+    """
+    data = _make_ohlcv_data(periods=1200, seed=11)
+    pg = {"fast_period": [5, 10, 15], "slow_period": [20, 30, 40]}
+    factory = lambda params: build_strategy("sma_crossover", json.dumps(params))
+
+    def _run():
+        return out_of_sample_validation(
+            data, factory, pg, train_frac=0.6, val_frac=0.2, test_frac=0.2,
+            validation_method="walk_forward",
+            walk_forward_train_months=12, walk_forward_test_months=3,
+            walk_forward_step_months=3, apply_deflation=True, validate_pit=False,
+        )
+
+    oos1 = _run()
+    oos2 = _run()
+
+    # Chronological split boundaries must be identical across runs.
+    def _boundaries(res):
+        s = res["train_val_test_split"]
+        return (
+            str(s["train_start"]), str(s["train_end"]),
+            str(s["val_start"]), str(s["val_end"]),
+            str(s["test_start"]), str(s["test_end"]),
+            s["train_size"], s["val_size"], s["test_size"],
+        )
+
+    assert _boundaries(oos1) == _boundaries(oos2)
+
+    # The leak guard's verdict and overlap counts must be identical (and clean).
+    sep1 = oos1["train_val_test_split"]["separation_check"]
+    sep2 = oos2["train_val_test_split"]["separation_check"]
+    assert sep1 == sep2
+    assert sep1["disjoint"] is True
+    assert sep1["chronological"] is True
+    assert sep1["train_val_overlap"] == 0
+    assert sep1["val_test_overlap"] == 0
+    assert sep1["train_test_overlap"] == 0
+
+    # The selected configuration and the held-out test metrics must be identical.
+    vp1 = oos1["validation_performance"]
+    vp2 = oos2["validation_performance"]
+    assert vp1["selected_params"] == vp2["selected_params"]
+
+    tp1 = oos1["test_performance"]
+    tp2 = oos2["test_performance"]
+    for key in ("test_total_return", "test_sharpe", "test_volatility",
+                "test_n_observations"):
+        assert tp1[key] == tp2[key], key
+
+TEST_REGISTRY.append(
+    ("test_out_of_sample_split_and_test_performance_deterministic",
+     test_out_of_sample_split_and_test_performance_deterministic)
+)
+
 if __name__ == "__main__":
     import sys
     sys.exit(main())
