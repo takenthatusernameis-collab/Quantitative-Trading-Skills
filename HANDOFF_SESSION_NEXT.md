@@ -1,30 +1,45 @@
 # Handoff — Next Session
 
 ## Prior assignment executed (see HANDOFF_SESSION_CURRENT.md for full evidence)
-Resolved the "Deflated Alpha Ratio (N>=2) blocked pending a second committed benchmark fixture"
-item. Finding: the blocker was inaccurate — `sample_benchmark.csv` (second benchmark) already
-exists and is compliant (OHLCV schema, 1507 rows, 2020-01-02→2025-12-30, aligned with the
-AAPL/MSFT/GOOGL panel). The real gap was the absence of a DAR reproducibility/binding test.
-Added `skills/quantitative-backtesting/tests/test_deflated_alpha_reproducibility.py` (3 tests,
-EXIT 0, deterministic). No existing file or pinned value altered.
+The "add cross-sectional-momentum DAR binding test" assignment was **already committed and
+green** before this session (`test_deflated_alpha_reproducibility_xs.py` and
+`test_deflated_alpha_reproducibility_cross_sectional.py`, both EXIT 0). No new test was
+needed; an unnecessary refactor was reverted so the working tree is clean for test files.
+DAR coverage is now symmetric with the DSR (TSMOM + cross-sectional).
 
 ## One precise next task (bounded, evidence-based, this tree)
-Broaden DAR binding coverage beyond TSMOM (the DSR already has zscore + tsmom variants; DAR is
-currently TSMOM-only). Add a cross-sectional-momentum DAR reproducibility + binding test on the
-same committed triple panel + the same two committed benchmarks (N=2):
-- Reuse `_independent_dar`, `_reconstruct_dar_inputs`, `test_benchmark_fixtures_are_compliant`
-  from `test_deflated_alpha_reproducibility.py`.
-- Change only `_factory` to `build_strategy("cross_sectional_momentum", json.dumps(params))` and
-  set its pre-registered grid (inspect an existing cross-sectional walk-forward test for the
-  canonical grid, e.g. `test_walk_forward_cross_sectional_momentum_real_triple_aapl_msft_googl.py`).
-- Keep the same N=2 benchmark set and 0.10 threshold; assert recompute matches engine to 1e-9 and
-  the guard binds (trial dispersion used, z<0, DAR<0.5, corrected p >= original p, p >> 0.10).
-Constraint: committed fixtures only; do not alter any pinned verdict/p-value or existing test.
+Make `test_reporting.py` green in the offline/headless environment by skipping
+matplotlib-dependent tests when matplotlib is unavailable, without weakening any
+assertion when matplotlib IS present.
+
+Evidence (from this session):
+- `python3 skills/quantitative-backtesting/tests/test_reporting.py` → EXIT 1,
+  FAILED (failures=10, errors=1).
+- Every failure/error traces to `ModuleNotFoundError: No module named 'matplotlib'`
+  (parameter heatmaps and equity-curve PNGs).
+- `reporting.py` already degrades gracefully: matplotlib is imported lazily inside
+  try/except, `generate_parameter_heatmap` returns None when unavailable, and plot
+  generation is skipped with "matplotlib not available, skip plots". So the CODE is
+  robust; only the TESTS hard-fail by asserting PNG creation / heatmap invocation.
+
+How to implement (bounded to test_reporting.py):
+- At module top, detect matplotlib availability once (try/except import), set a flag.
+- Skip (not assert-fail) the heatmap tests and the equity-curve/tear-sheet PNG tests
+  when the flag is False, e.g. via `unittest.skipIf` or a module-level `SKIP_MPL` guard
+  applied to the affected test classes/methods. Keep every assertion intact when
+  matplotlib is present.
+- Do NOT pip-install matplotlib (offline). Do NOT weaken assertions when matplotlib IS
+  present. Do not alter reporting.py or any other file.
+
+Verification:
+- `python3 skills/quantitative-backtesting/tests/test_reporting.py` → EXIT 0 (tests either
+  pass or skip; no failures/errors) in this offline environment.
+- `git status --porcelain` shows only test_reporting.py modified.
 
 ## Constraints
+- Committed fixtures only; offline only; no live network; cannot install matplotlib.
 - Do not commit unless explicitly asked.
-- Offline only; committed fixtures only; no live network.
-- `pytest` unavailable; run tests as `python3 skills/quantitative-backtesting/tests/<file>.py`.
-- Do not re-investigate a "missing second benchmark fixture" — it exists.
+- Run tests as `python3 <file>` (pytest unavailable).
+- Do not weaken assertions when matplotlib is present; keep coverage intact there.
 
 (End of file)
