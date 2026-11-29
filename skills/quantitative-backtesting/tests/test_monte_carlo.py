@@ -569,23 +569,24 @@ def test_monte_carlo_walk_forward_regime_impact_passes_through():
 
 
 def test_monte_carlo_parameter_optimization_forwards_regime_impact():
-    """Monte Carlo parameter selection must receive regime_impact_coefficients.
+    """Monte Carlo parameter selection must receive regime_impact_coefficients AND regime_cost_multipliers.
 
     Regression guard for a real blind spot: the single-run and sweep Monte Carlo
-    paths parsed ``regime_impact_coefficients`` and forwarded it to
-    ``_calculate_strategy_returns`` (so the final backtest was regime-aware) but
-    NOT to ``parameter_optimization``. Parameter selection therefore optimised on
-    a flat impact coefficient and reported a flat-coefficient capacity while the
-    held-out returns used the regime-aware coefficient -- an internal
-    inconsistency that biases which parameters get selected and the capacity
-    number reported next to them.
+    paths parsed ``regime_impact_coefficients`` and ``regime_cost_multipliers`` and
+    forwarded them to ``_calculate_strategy_returns`` (so the final backtest was
+    regime-aware) but NOT to ``parameter_optimization``. Parameter selection
+    therefore optimised on flat coefficients and reported flat-coefficient
+    capacity while the held-out returns used the regime-aware coefficients --
+    an internal inconsistency that biases which parameters get selected and the
+    capacity number reported next to them.
 
     The test patches ``parameter_optimization`` with a recorder that captures the
     keyword arguments and aborts before any heavy backtest runs, then asserts the
-    parsed regime dict is forwarded from BOTH Monte Carlo entry points:
+    parsed regime dicts are forwarded from BOTH Monte Carlo entry points:
     ``_monte_carlo_sweep_coefficient`` (the shared sweep helper) and
     ``run_monte_carlo`` (the single-run path). Default ``None`` is preserved, so
-    a run without ``--regime-impact-coefficients`` is byte-identical.
+    a run without ``--regime-impact-coefficients`` / ``--regime-cost-multipliers``
+    is byte-identical.
     """
     import json
     import tempfile
@@ -593,7 +594,8 @@ def test_monte_carlo_parameter_optimization_forwards_regime_impact():
 
     import walk_forward
 
-    regime = {"bull_low_vol": 0.1, "bear_high_vol": 1.0}
+    regime_impact = {"bull_low_vol": 0.1, "bear_high_vol": 1.0}
+    regime_cost = {"bull_low_vol": 1.0, "bear_high_vol": 2.5}
 
     class _Stop(Exception):
         pass
@@ -637,13 +639,18 @@ def test_monte_carlo_parameter_optimization_forwards_regime_impact():
         try:
             walk_forward._monte_carlo_sweep_coefficient(
                 _SweepArgs, data, None, False, None, None, 0.0, 0.1,
-                regime_impact_coefficients=regime,
+                regime_impact_coefficients=regime_impact,
+                regime_cost_multipliers=regime_cost,
             )
         except _Stop:
             pass
-    assert captured.get("regime_impact_coefficients") == regime, (
+    assert captured.get("regime_impact_coefficients") == regime_impact, (
         "_monte_carlo_sweep_coefficient did not forward regime_impact_coefficients "
         f"to parameter_optimization; got {captured.get('regime_impact_coefficients')!r}"
+    )
+    assert captured.get("regime_cost_multipliers") == regime_cost, (
+        "_monte_carlo_sweep_coefficient did not forward regime_cost_multipliers "
+        f"to parameter_optimization; got {captured.get('regime_cost_multipliers')!r}"
     )
 
     # 2) Single-run run_monte_carlo path (reached only with single-valued sweeps).
@@ -681,8 +688,8 @@ def test_monte_carlo_parameter_optimization_forwards_regime_impact():
         max_impact = None
         param_grid = '{"fast": [3, 5], "slow": [10, 20]}'
         strategy = "sma_crossover"
-        regime_impact_coefficients = json.dumps(regime)
-        regime_cost_multipliers = None
+        regime_impact_coefficients = json.dumps(regime_impact)
+        regime_cost_multipliers = json.dumps(regime_cost)
         n_trials = None
         panel_pricing = "net-exposure"
         initial_capital = 100_000.0
@@ -700,9 +707,13 @@ def test_monte_carlo_parameter_optimization_forwards_regime_impact():
                 walk_forward.run_monte_carlo(_RunArgs)
             except _Stop:
                 pass
-    assert captured.get("regime_impact_coefficients") == regime, (
+    assert captured.get("regime_impact_coefficients") == regime_impact, (
         "run_monte_carlo did not forward regime_impact_coefficients to "
         f"parameter_optimization; got {captured.get('regime_impact_coefficients')!r}"
+    )
+    assert captured.get("regime_cost_multipliers") == regime_cost, (
+        "run_monte_carlo did not forward regime_cost_multipliers to "
+        f"parameter_optimization; got {captured.get('regime_cost_multipliers')!r}"
     )
 
 

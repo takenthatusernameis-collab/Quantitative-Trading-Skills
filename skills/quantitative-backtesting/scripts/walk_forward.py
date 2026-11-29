@@ -11297,6 +11297,7 @@ def _monte_carlo_sweep_coefficient(args, data, benchmark, total_return_benchmark
             max_impact=max_impact,
             max_participation_rate=max_participation_rate,
             regime_impact_coefficients=regime_impact_coefficients,
+            regime_cost_multipliers=regime_cost_multipliers,
         )
         if opt_results:
             best_params = opt_results[0]["params"]
@@ -11789,6 +11790,7 @@ def run_monte_carlo(args) -> int:
             max_impact=getattr(args, "max_impact", None),
             max_participation_rate=getattr(args, "max_participation_rate", None),
             regime_impact_coefficients=regime_impact_coefficients,
+            regime_cost_multipliers=regime_cost_multipliers,
         )
         if opt_results:
             best_params = opt_results[0]["params"]
