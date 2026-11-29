@@ -1,56 +1,53 @@
-# Handoff — Session Next — Pin the panel-composition benchmark-aware sensitivity contrast
+# Handoff — Session Next — Run multiplicity-control walk-forward regression guard
 
-## Context
-The worked example `cross_sectional_momentum_panel_composition.md` (committed)
-documents in its "Sensitivity summary" that the benchmark-aware cross-sectional
-momentum test (4 criteria vs MSFT buy-and-hold, 6 trials) is NOT SUPPORTED for
-BOTH the MSFT/GOOGL pair and the AAPL/MSFT/GOOGL triple: the pair passes only the
-Sharpe criterion, the triple fails all four. The baseline verdict flip,
-cost-sweep flip, parameter-sweep flip, borrow/funding-sweep, and elevated-cost
-stability contrasts are now guarded by `tests/test_panel_composition_verdict_flip.py`,
-`..._cost_sweep_flip.py`, `..._param_sweep_flip.py`,
-`..._borrow_funding_sweep_flip.py`, and `..._elevated_cost_flip.py`, but the
-benchmark-aware contrast is not yet pinned by a single guard.
+## Prior assignment executed (this session)
+Ran the broader walk-forward family (non-protocol-sensitivity) directly with `python3`
+from repo root, offline, committed fixtures only (AAPL/MSFT/GOOGL triple panel). All 5
+passed, exit 0, printed OK, all verdicts NOT SUPPORTED, no cell flips to SUPPORTED:
 
-Key fact: `run_benchmark_aware_hypothesis_test(data_path)` in the hypothesis
-module wraps `run_hypothesis_test` with the committed buy-and-hold benchmark
-(`BENCHMARK_FILE="MSFT.csv"`) and `n_trials=N_TRIALS` (=6), and returns a dict
-with `verdict`, `criteria` (list of `{name, description, passed}`), and
-`observed`. A companion guard needs only ONE call per panel.
+1. test_walk_forward_sma_crossover_real_triple_aapl_msft_googl.py — OK, exit 0
+   (verdict NOT SUPPORTED; pooled regimes won 0/2, folds won 1/3)
+2. test_walk_forward_cross_sectional_momentum_real_triple_aapl_msft_googl.py — OK, exit 0
+3. test_walk_forward_time_series_momentum_real_triple_aapl_msft_googl.py — OK, exit 0
+4. test_walk_forward_zscore_triple_real_aapl_msft_googl.py — OK, exit 0
+5. test_walk_forward_dual_momentum_benchmark_aware_real_triple_aapl_msft_googl.py — OK, exit 0
+   (plain dual-momentum triple test does not exist; benchmark-aware triple used as the
+   closest available triple coverage)
 
-## One precise next task (bounded, evidence-based, this tree)
-Create `skills/quantitative-backtesting/tests/test_panel_composition_benchmark_aware_flip.py`
-(follow the `test_panel_composition_elevated_cost_flip.py` conventions):
-1. Build the pair (MSFT.csv, GOOGL.csv) and triple (AAPL.csv, MSFT.csv,
-   GOOGL.csv) panels from committed fixtures under
-   `assets/example_data/real_market_data/` (reuse `_build_panel_csv`).
-2. Call `run_benchmark_aware_hypothesis_test` once for each panel; read the
-   returned dict.
-3. Assert:
-   - pair verdict == "NOT SUPPORTED"; triple verdict == "NOT SUPPORTED";
-   - pair passes exactly `{oos_sharpe_gt_zero}` (one criterion passed);
-   - triple passes none (all four criteria `passed` are False);
-   - each result has exactly 4 criteria with the BENCHMARK_CRITERIA names.
-4. Run: `python3 skills/quantitative-backtesting/tests/test_panel_composition_benchmark_aware_flip.py`
-   (must print OK, exit 0). Do a quick negative control (in-memory override) to
-   confirm the guard fails on wrong verdicts.
+Combined with last session's protocol_sensitivity regression guard (23 tests passed
+across the 5 *protocol_sensitivity* files), walk-forward regression coverage now spans
+protocol-sensitivity + broader family for all five signal families on the committed
+triple panel.
 
 ## Constraints / evidence
-- Offline only; committed fixtures; no fabricated data; do not edit pinned hashes.
-- `pytest` absent — run test files directly with `python3`.
+- Offline only; committed fixtures only; no fabricated data.
+- `pytest` absent — run test files directly with `python3 tests/<file>.py`.
 - `background_process` hides the repo — run tests in foreground.
-- Verified baseline (this session, this tree, committed fixtures) for the other
-  contrasts: `ELEVATED_COST_SWEEP_LEVELS` len 4; pair all SUPPORTED; triple all
-  NOT SUPPORTED. `N_TRIALS = len(PARAM_SENSITIVITY_GRID) = 6`.
-- Benchmark-aware baseline RE-PROBED this session (committed fixtures):
-  `N_TRIALS=6`, `BENCHMARK_FILE="MSFT.csv"`; PAIR verdict NOT SUPPORTED with
-  passed=`['oos_sharpe_gt_zero']` (1 of 4); TRIPLE verdict NOT SUPPORTED with
-  passed=`[]` (0 of 4); both have exactly 4 criteria. So the proposed guard's
-  assertions are grounded in observed output, not assumption.
+- Working tree clean (`git status --porcelain` empty); no code modified.
 
-## Approaches that already failed (do not repeat)
-- `pytest` absent; use `python3 tests/<file>.py`.
-- `background_process` hides the repo; run tests in foreground.
-- `tests/test_examples_coverage.py` is a long end-to-end runner, not a README-index check.
+## What remains unresolved
+- Multiplicity-control walk-forward tests not yet regression-run directly:
+  - test_walk_forward_cross_sectional_momentum_multiplicity_control_real_triple_aapl_msft_googl.py
+  - test_walk_forward_dual_momentum_multiplicity_control_real_triple_aapl_msft_googl.py
+  - test_walk_forward_sma_crossover_multiplicity_control_real_triple_aapl_msft_googl.py
+  - test_walk_forward_time_series_momentum_multiplicity_control_real_triple_aapl_msft_googl.py
+- Data provenance for real_market_data CSVs still blocked offline.
+- 11 pre-existing reporting test failures (matplotlib/backend env), unrelated.
+- Deflated Alpha Ratio (N>=2 benchmarks) blocked pending a second committed benchmark fixture.
 
-(End of file - total 44 lines)
+## One precise next task (bounded, evidence-based, this tree)
+Run the 4 multiplicity-control walk-forward tests directly with `python3` and confirm no
+regressions / no cell flips to SUPPORTED:
+
+  python3 skills/quantitative-backtesting/tests/test_walk_forward_sma_crossover_multiplicity_control_real_triple_aapl_msft_googl.py
+  python3 skills/quantitative-backtesting/tests/test_walk_forward_cross_sectional_momentum_multiplicity_control_real_triple_aapl_msft_googl.py
+  python3 skills/quantitative-backtesting/tests/test_walk_forward_time_series_momentum_multiplicity_control_real_triple_aapl_msft_googl.py
+  python3 skills/quantitative-backtesting/tests/test_walk_forward_dual_momentum_multiplicity_control_real_triple_aapl_msft_googl.py
+
+Each must print OK/PASS and exit 0; every recorded verdict must remain NOT SUPPORTED.
+Bonferroni multiplicity control across train/test protocols is a multiple-testing /
+data-mining control, so guarding it is methodologically high-value. Record per-file exit
+codes and verdicts in the next handoff. If all pass, walk-forward regression coverage is
+complete across protocol-sensitivity, broader family, and multiplicity control.
+
+(End of file)

@@ -15,6 +15,13 @@ HANDOFF_SESSION_NEXT.md task: Create `skills/quantitative-backtesting/tests/test
 
 ## What was actually verified (evidence)
 - `python3 skills/quantitative-backtesting/tests/test_panel_composition_benchmark_aware_flip.py` → prints `OK`, exit 0.
+- This session: broader walk-forward family regression run (offline, committed fixtures, `python3`), all 5 exit 0 / print OK, all verdicts NOT SUPPORTED, no cell flips to SUPPORTED:
+  - test_walk_forward_sma_crossover_real_triple_aapl_msft_googl.py (pooled regimes won 0/2, folds won 1/3)
+  - test_walk_forward_cross_sectional_momentum_real_triple_aapl_msft_googl.py
+  - test_walk_forward_time_series_momentum_real_triple_aapl_msft_googl.py
+  - test_walk_forward_zscore_triple_real_aapl_msft_googl.py
+  - test_walk_forward_dual_momentum_benchmark_aware_real_triple_aapl_msft_googl.py (plain dual-momentum triple test does not exist)
+- Combined with last session's protocol_sensitivity regression guard (23 tests passed), walk-forward regression coverage now spans protocol-sensitivity + broader family for all five signal families on the committed triple panel.
 - Baseline independently re-probed from committed fixtures (matches handoff):
   - Pair criteria: `oos_sharpe_gt_zero=True`, `oos_total_return_gt_benchmark=False`, `deflated_sharpe_pvalue_lt_0.10=False`, `benchmark_alpha_pvalue_lt_0.05=False`
   - Triple criteria: all four `False`
