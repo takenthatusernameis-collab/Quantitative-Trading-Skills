@@ -503,22 +503,21 @@ class DonchianChannelBreakout(StrategyBase):
     Exit at opposite channel or trailing stop.
     """
 
-    def generate_signals(self, data: pd.DataFrame) -> pd.Series:
+    def _donchian_position_series(self, df: pd.DataFrame) -> pd.Series:
         period = self.parameters.get("period", 20)
         exit_period = self.parameters.get("exit_period", 10)
 
-        # Compute prior N-period channel; shift by 1 to exclude current bar
-        upper = data["high"].rolling(period).max().shift(1)
-        lower = data["low"].rolling(period).min().shift(1)
-        exit_upper = data["high"].rolling(exit_period).max().shift(1)
-        exit_lower = data["low"].rolling(exit_period).min().shift(1)
+        upper = df["high"].rolling(period).max().shift(1)
+        lower = df["low"].rolling(period).min().shift(1)
+        exit_upper = df["high"].rolling(exit_period).max().shift(1)
+        exit_lower = df["low"].rolling(exit_period).min().shift(1)
 
-        signals = pd.Series(0, index=data.index)
+        signals = pd.Series(0, index=df.index, dtype=float)
         position = 0
 
-        for i in range(len(data)):
-            high = data["high"].iloc[i]
-            low = data["low"].iloc[i]
+        for i in range(len(df)):
+            high = df["high"].iloc[i]
+            low = df["low"].iloc[i]
             up = upper.iloc[i]
             low_ch = lower.iloc[i]
             exit_up = exit_upper.iloc[i]
@@ -537,6 +536,68 @@ class DonchianChannelBreakout(StrategyBase):
             signals.iloc[i] = position
 
         return signals
+
+    def _panel_positions(self, data: dict) -> pd.DataFrame:
+        common_index = None
+        for df in data.values():
+            common_index = (
+                df.index if common_index is None else common_index.intersection(df.index)
+            )
+        if common_index is None or len(common_index) == 0:
+            return pd.DataFrame()
+        common_index = common_index.sort_values()
+        weights = pd.DataFrame(
+            0.0, index=common_index, columns=list(data.keys()), dtype=float
+        )
+        for symbol, df in data.items():
+            weights[symbol] = self._donchian_position_series(df.loc[common_index])
+        return weights
+
+    def generate_signals(self, data: pd.DataFrame | dict) -> pd.Series:
+        if isinstance(data, dict):
+            if not data:
+                return pd.Series(dtype=float)
+            panel = self._panel_positions(data)
+            if panel.empty:
+                return pd.Series(dtype=float)
+            return panel.mean(axis=1)
+
+        if isinstance(data.columns, pd.MultiIndex):
+            if "high" not in data.columns.get_level_values(0) or "low" not in data.columns.get_level_values(0):
+                raise ValueError("MultiIndex data must have 'high' and 'low' as first level columns")
+            common_index = data.index
+            per_asset = pd.DataFrame(
+                0.0, index=common_index, columns=data["high"].columns, dtype=float
+            )
+            for symbol in data["high"].columns:
+                sub = pd.DataFrame({"high": data["high"][symbol], "low": data["low"][symbol]}, index=common_index)
+                per_asset[symbol] = self._donchian_position_series(sub)
+            return per_asset.mean(axis=1)
+
+        return self._donchian_position_series(data)
+
+    def generate_target_weights(self, data) -> Optional[pd.DataFrame]:
+        if isinstance(data, dict):
+            if not data:
+                return None
+            panel = self._panel_positions(data)
+            if panel.empty:
+                return None
+            return panel
+
+        if isinstance(data.columns, pd.MultiIndex):
+            if "high" not in data.columns.get_level_values(0) or "low" not in data.columns.get_level_values(0):
+                return None
+            common_index = data.index
+            per_asset = pd.DataFrame(
+                0.0, index=common_index, columns=data["high"].columns, dtype=float
+            )
+            for symbol in data["high"].columns:
+                sub = pd.DataFrame({"high": data["high"][symbol], "low": data["low"][symbol]}, index=common_index)
+                per_asset[symbol] = self._donchian_position_series(sub)
+            return per_asset
+
+        return None
 
 
 class CrossSectionalMomentum(StrategyBase):
