@@ -58,22 +58,22 @@
         null
       ],
       "deflated_sharpe": {
-        "deflated_sharpe_ratio": 6.247465252906537e-07,
-        "p_value": 0.9999993752534747,
+        "deflated_sharpe_ratio": 6.286242271169584e-07,
+        "p_value": 0.9999993713757729,
         "sharpe_ratio": -1.4630620843342712,
-        "expected_max_sharpe": 1.1223389134644233,
-        "z_score": -4.847623408809811,
+        "expected_max_sharpe": 1.1216839584448013,
+        "z_score": -4.846395369025058,
         "n_trials": 27,
         "n_observations": 1110,
         "skewness": 0.6905331526784404,
         "kurtosis": 89.59671134103513
       },
       "minimum_detectable_sharpe": {
-        "minimum_detectable_sharpe": 1.7928053775847905,
-        "minimum_detectable_sharpe_per_period": 0.11293612329115732,
+        "minimum_detectable_sharpe": 1.792096866000015,
+        "minimum_detectable_sharpe_per_period": 0.11289149125653056,
         "target_p_value": 0.1,
         "observed_sharpe": -1.4630620843342712,
-        "expected_max_sharpe": 1.1223389134644233,
+        "expected_max_sharpe": 1.1216839584448013,
         "n_observations": 1110,
         "n_trials": 27,
         "attainable": true,
@@ -84,7 +84,7 @@
         "n_parameter_trials": 27,
         "n_benchmarks": null,
         "target_p_value": 0.1,
-        "min_detectable_sharpe": 1.7928053775847905,
+        "min_detectable_sharpe": 1.792096866000015,
         "min_detectable_alpha": null,
         "observed_annualized_sharpe": -1.4630620843342712,
         "observed_annualized_alpha": null,
@@ -97,7 +97,7 @@
         "alpha_beyond_plausible_bound": false,
         "plausible_max_annualized_sharpe": 2.0,
         "plausible_max_annualized_alpha": 0.1,
-        "message": "With 1110 test observation(s), 27 parameter trial(s): the Deflated Sharpe test can only confirm an annualized Sharpe of at least 1.7928 (observed -1.4631)."
+        "message": "With 1110 test observation(s), 27 parameter trial(s): the Deflated Sharpe test can only confirm an annualized Sharpe of at least 1.7921 (observed -1.4631)."
       },
       "sharpe_ci": {
         "lower": -2.548526676000714,
@@ -113,19 +113,19 @@
       },
       "bias_controls_engaged": true,
       "capacity": {
-        "impact_capacity": 14609278.394110106,
+        "impact_capacity": 19802578.317438144,
         "participation_capacity": null,
-        "cost_adjusted_capacity": 14609278.394110106,
+        "cost_adjusted_capacity": 19802578.317438144,
         "cost_drag": 0.0,
         "holding_period_years": 0.003968253968253968
       },
       "capacity_trend": {
         "n_periods": 1507,
-        "min_capacity": 2587874.965106964,
-        "median_capacity": 6023515.836181641,
-        "max_capacity": 19828455.71233223,
-        "last_capacity": 14609278.394110106,
-        "min_to_median_ratio": 0.42962864803347817,
+        "min_capacity": 3507811.6310610385,
+        "median_capacity": 8164752.623264772,
+        "max_capacity": 26877066.516551275,
+        "last_capacity": 19802578.317438144,
+        "min_to_median_ratio": 0.4296286480334782,
         "last_to_median_ratio": 2.425373949605328
       },
       "oos_min_capacity": 2602051.848114395,

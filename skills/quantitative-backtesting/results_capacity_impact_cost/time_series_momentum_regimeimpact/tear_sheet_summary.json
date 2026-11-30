@@ -58,22 +58,22 @@
         null
       ],
       "deflated_sharpe": {
-        "deflated_sharpe_ratio": 0.2616567306910934,
-        "p_value": 0.7383432693089066,
+        "deflated_sharpe_ratio": 0.26181744015709696,
+        "p_value": 0.738182559842903,
         "sharpe_ratio": 1.0883210864210604,
-        "expected_max_sharpe": 1.4993477257132979,
-        "z_score": -0.6382461476802442,
+        "expected_max_sharpe": 1.4990297445155967,
+        "z_score": -0.6377523833957273,
         "n_trials": 52,
         "n_observations": 634,
         "skewness": -0.22229222253247036,
         "kurtosis": 23.567528577857033
       },
       "minimum_detectable_sharpe": {
-        "minimum_detectable_sharpe": 2.3698328951664256,
-        "minimum_detectable_sharpe_per_period": 0.14928544022358486,
+        "minimum_detectable_sharpe": 2.3694998927453526,
+        "minimum_detectable_sharpe_per_period": 0.1492644630428196,
         "target_p_value": 0.1,
         "observed_sharpe": 1.0883210864210604,
-        "expected_max_sharpe": 1.4993477257132979,
+        "expected_max_sharpe": 1.4990297445155967,
         "n_observations": 634,
         "n_trials": 52,
         "attainable": true,
@@ -84,7 +84,7 @@
         "n_parameter_trials": 52,
         "n_benchmarks": null,
         "target_p_value": 0.1,
-        "min_detectable_sharpe": 2.3698328951664256,
+        "min_detectable_sharpe": 2.3694998927453526,
         "min_detectable_alpha": null,
         "observed_annualized_sharpe": 1.0883210864210604,
         "observed_annualized_alpha": null,
@@ -97,7 +97,7 @@
         "alpha_beyond_plausible_bound": false,
         "plausible_max_annualized_sharpe": 2.0,
         "plausible_max_annualized_alpha": 0.1,
-        "message": "With 634 test observation(s), 52 parameter trial(s): the Deflated Sharpe test can only confirm an annualized Sharpe of at least 2.3698 (observed 1.0883). The Deflated Sharpe threshold(s) exceed the stated plausibility bound, so at this sample size their outcome measures the sample, not the strategy."
+        "message": "With 634 test observation(s), 52 parameter trial(s): the Deflated Sharpe test can only confirm an annualized Sharpe of at least 2.3695 (observed 1.0883). The Deflated Sharpe threshold(s) exceed the stated plausibility bound, so at this sample size their outcome measures the sample, not the strategy."
       },
       "sharpe_ci": {
         "lower": 0.03602905133623118,
@@ -113,19 +113,19 @@
       },
       "bias_controls_engaged": true,
       "capacity": {
-        "impact_capacity": 14609278.394110106,
+        "impact_capacity": 19802578.317438144,
         "participation_capacity": null,
-        "cost_adjusted_capacity": 14609278.394110106,
+        "cost_adjusted_capacity": 19802578.317438144,
         "cost_drag": 0.0,
         "holding_period_years": 0.003968253968253968
       },
       "capacity_trend": {
         "n_periods": 1507,
-        "min_capacity": 2587874.965106964,
-        "median_capacity": 6023515.836181641,
-        "max_capacity": 19828455.71233223,
-        "last_capacity": 14609278.394110106,
-        "min_to_median_ratio": 0.42962864803347817,
+        "min_capacity": 3507811.6310610385,
+        "median_capacity": 8164752.623264772,
+        "max_capacity": 26877066.516551275,
+        "last_capacity": 19802578.317438144,
+        "min_to_median_ratio": 0.4296286480334782,
         "last_to_median_ratio": 2.425373949605328
       },
       "oos_min_capacity": 2602051.848114395,
