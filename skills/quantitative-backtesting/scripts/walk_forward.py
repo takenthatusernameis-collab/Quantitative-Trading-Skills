@@ -637,6 +637,7 @@ def walk_forward_analysis(
     family_n_bootstrap: int = 1000,
     family_pbo: bool = False,
     family_pbo_splits: int = 8,
+    panel_warmup: bool = False,
     **kwargs,
 ) -> Dict[str, Any]:
     """
@@ -783,6 +784,22 @@ def walk_forward_analysis(
             not a profitability claim.
         family_pbo_splits: Even number of contiguous CSCV blocks ``S`` (>= 4)
             used by ``family_pbo``. Default 8.
+
+        panel_warmup: Opt-in cold-start correction for panel strategies in the
+            ``"book"`` pricing mode (default ``False``). When ``False`` the
+            out-of-sample signal is generated on the test window ALONE
+            (``test_signals = strategy.generate_signals(test_data)``), so the
+            first ``lookback`` bars of every OOS window have undefined returns
+            and enter the record as ``0.0`` -- a cold-start dilution that is
+            large (up to ~50%) for lookback-based panel momentum strategies.
+            When ``True`` (and ``panel_pricing == "book"``) the training window
+            is prepended to the test window before signal/book generation and
+            the result is sliced back to the test index, so the early OOS bars
+            carry real signals (the CPCV-style warmup already used by
+            :func:`_window_book_diagnostic`). Default ``False`` keeps every
+            published walk-forward number byte-for-byte unchanged; the flag
+            only makes the methodologically-correct mode available. Ignored
+            for single-asset data and for ``panel_pricing != "book"``.
 
     Returns:
         Dictionary with walk-forward results including:
@@ -967,7 +984,31 @@ def walk_forward_analysis(
             try:
                 strategy = strategy_factory(params)
                 train_signals = strategy.generate_signals(train_data)
-                test_signals = strategy.generate_signals(test_data)
+                # Cold-start (warmup) correction for panel book strategies.
+                # Default (panel_warmup=False) generates the OOS signal on the
+                # test window ALONE, so the first `lookback` bars are flat
+                # (signal 0 -> 0.0 return) and dilute the window. When
+                # panel_warmup is True the training window is prepended before
+                # signal/book generation and the result is sliced back to the
+                # test index, so the early OOS bars carry real signals (the
+                # CPCV-style warmup used by _window_book_diagnostic). The
+                # default branch is byte-identical to the published behaviour.
+                if panel_warmup and panel_pricing == "book" and len(train_data) > 0:
+                    sig_input = pd.concat([train_data, test_data])
+                    test_signals = strategy.generate_signals(sig_input).loc[test_data.index]
+                    _warm_weights_full = strategy_target_weights(strategy, sig_input)
+                    test_book_weights = (
+                        _warm_weights_full.loc[test_data.index]
+                        if _warm_weights_full is not None
+                        else None
+                    )
+                else:
+                    test_signals = strategy.generate_signals(test_data)
+                    test_book_weights = (
+                        strategy_target_weights(strategy, test_data)
+                        if panel_pricing == "book"
+                        else None
+                    )
 
                 # Skip parameter sets that take no position in the test window
                 # (e.g. a lookback longer than the window itself leaves every
@@ -976,11 +1017,6 @@ def walk_forward_analysis(
                 # "optimal" and reports a flat (zero) out-of-sample return.
                 # The test is book-aware in the "book" pricing mode: a
                 # market-neutral book is a position, not a flat one.
-                test_book_weights = (
-                    strategy_target_weights(strategy, test_data)
-                    if panel_pricing == "book"
-                    else None
-                )
                 position_bars = _window_position_bars(
                     strategy,
                     test_signals,
@@ -1447,6 +1483,11 @@ def walk_forward_analysis(
     # was priced.
     summary["panel_pricing"] = panel_pricing
     summary["impact_aggregation"] = impact_aggregation
+    # Whether the opt-in cold-start (warmup) correction was applied to the
+    # panel book OOS signal. Recorded so a result can never be read without
+    # knowing whether the early OOS bars carry real signals (True) or the
+    # cold-start 0.0 dilution (False, the published default).
+    summary["panel_warmup"] = bool(panel_warmup)
     # A grid key whose values do not change the strategy's behaviour is a
     # null experiment: the per-period selection over it cannot change any
     # result, yet the artifact would still report it as a selected
