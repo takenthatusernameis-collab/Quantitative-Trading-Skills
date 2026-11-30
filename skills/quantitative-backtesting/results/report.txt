@@ -1,62 +1,49 @@
 ============================================================
 BACKTEST PERFORMANCE REPORT
 ============================================================
-Symbol: AAPL
-Strategy: macd
+Symbol: SPY
+Strategy: cross_sectional_momentum_walk_forward
 
 --- Return Metrics ---
-Total Return:          -0.13%
-Annualized Return:     -0.07%
-Annualized Volatility: 26.59%
+Total Return:          -1.84%
+Annualized Return:     -0.42%
+Annualized Volatility: 1.65%
 
 --- Risk-Adjusted Returns ---
-Sharpe Ratio:          0.06
-Sortino Ratio:         0.07
-Calmar Ratio:          0.00
+Sharpe Ratio:          -1.46
+Sortino Ratio:         -2.04
+Calmar Ratio:          0.14
 
 --- Risk Metrics ---
-Max Drawdown:          -29.63%
-Avg Drawdown:          -12.30%
-VaR (95%):             -2.46%
-CVaR (95%):            -4.04%
-VaR (99%):             -4.62%
-CVaR (99%):            -6.20%
-Skewness:              -0.39
-Kurtosis:              4.47
+Max Drawdown:          -3.04%
+Avg Drawdown:          -1.00%
+VaR (95%):             0.00%
+CVaR (95%):            -0.01%
+VaR (99%):             -0.31%
+CVaR (99%):            -0.64%
+Skewness:              0.70
+Kurtosis:              86.59
 
---- Trade-Level Analytics ---
-Total Trades:          39
-Winning Trades:        14
-Losing Trades:         25
-Win Rate:              35.90%
-Avg Win:               5.69%
-Avg Loss:              3.53%
-Profit Factor:         0.98
-Expectancy:            -0.0218
+--- Sharpe Significance (Probabilistic Sharpe Ratio) ---
+Probabilistic Sharpe:  0.0031
+P-Value (vs SR*):      0.9969
+Benchmark Sharpe (SR*): 0.0000
+Z-Score:               -2.7417
+Observations:          1110
 
---- End-of-Sample Closes ---
-Trades Closed at End:      1
-% of Trades Closed at End: 2.56%
-
---- Multiple-Testing Correction ---
-Deflated Sharpe Ratio: 0.5313
-P-Value:               0.4687
-Expected Max Sharpe:   0.0000
-Z-Score:               0.0785
-Number of Trials:      1
-Observations:          502
-
---- Benchmark Comparison ---
-Benchmark Total Return:      77.43%
-Benchmark Annualized Return: 33.35%
-Benchmark Return Type:       price
-Benchmark Commission:        0.0002
-Benchmark Slippage:          0.0001
-Correlation:                 -0.20
-Alpha:                       9.66%
-Beta:                        -0.19
-Alpha t-stat:                0.5208880856835333
-Alpha p-value:               0.6026753340628455
-R-squared:                   0.03850834118188007
+--- Test Resolution (Minimum Detectable Effect) ---
+Test Observations:           None
+Parameter Trials:            None
+Benchmarks:                  None
+Sharpe Status:               not_applicable
+Min Detectable Sharpe:       N/A
+Observed Ann. Sharpe:        N/A
+Sharpe Beyond Plausible:     False
+Alpha Status:                not_applicable
+Min Detectable Alpha:        N/A
+Observed Ann. Alpha:         N/A
+Alpha Beyond Plausible:      False
+Realized Ann. Volatility:    N/A
+Interpretation:              No significance test was run on this record, so there is no test resolution to report.
 
 ============================================================

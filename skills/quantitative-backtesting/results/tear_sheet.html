@@ -21,109 +21,136 @@
 <body>
 <div class="container">
 <h1>Backtest Tear Sheet</h1>
-<p><strong>Symbol:</strong> AAPL</p>
-<p><strong>Strategy:</strong> macd</p>
-<p><strong>Periods:</strong> 502</p>
+<p><strong>Symbol:</strong> SPY</p>
+<p><strong>Strategy:</strong> cross_sectional_momentum_walk_forward</p>
+<p><strong>Periods:</strong> 1110</p>
 
 <h2>Summary Metrics</h2>
 <table><tr><th>Metric</th><th>Value</th></tr>
-<tr><td>Total Return</td><td class='metric negative'>-0.13%</td></tr>
-<tr><td>Annualized Return</td><td class='metric negative'>-0.07%</td></tr>
-<tr><td>Annualized Volatility</td><td class='metric '>26.59%</td></tr>
-<tr><td>Sharpe Ratio</td><td class='metric '>0.06</td></tr>
-<tr><td>Sortino Ratio</td><td class='metric '>0.07</td></tr>
-<tr><td>Calmar Ratio</td><td class='metric '>0.00</td></tr>
-<tr><td>Max Drawdown</td><td class='metric negative'>-29.63%</td></tr>
-<tr><td>Omega Ratio</td><td class='metric '>1.37</td></tr>
-<tr><td>Skewness</td><td class='metric '>-0.39</td></tr>
-<tr><td>Kurtosis</td><td class='metric '>4.47</td></tr>
-<tr><td>VaR (95%)</td><td class='metric '>-2.46%</td></tr>
-<tr><td>CVaR (95%)</td><td class='metric '>-4.04%</td></tr>
+<tr><td>Total Return</td><td class='metric negative'>-1.84%</td></tr>
+<tr><td>Annualized Return</td><td class='metric negative'>-0.42%</td></tr>
+<tr><td>Annualized Volatility</td><td class='metric '>1.65%</td></tr>
+<tr><td>Sharpe Ratio</td><td class='metric '>-1.46</td></tr>
+<tr><td>Sortino Ratio</td><td class='metric '>-2.04</td></tr>
+<tr><td>Calmar Ratio</td><td class='metric '>0.14</td></tr>
+<tr><td>Max Drawdown</td><td class='metric negative'>-3.04%</td></tr>
+<tr><td>Omega Ratio</td><td class='metric '>0.80</td></tr>
+<tr><td>Skewness</td><td class='metric '>0.70</td></tr>
+<tr><td>Kurtosis</td><td class='metric '>86.59</td></tr>
+<tr><td>VaR (95%)</td><td class='metric '>0.00%</td></tr>
+<tr><td>CVaR (95%)</td><td class='metric '>-0.01%</td></tr>
 </table>
+<h2>Sharpe Significance (Probabilistic Sharpe Ratio)</h2>
+<table><tr><th>Metric</th><th>Value</th></tr>
+<tr><td>Probabilistic Sharpe Ratio</td><td class='metric'>0.0031</td></tr>
+<tr><td>P-Value (vs SR*)</td><td class='metric'>0.9969</td></tr>
+<tr><td>Benchmark Sharpe (SR*)</td><td class='metric'>0.0000</td></tr>
+<tr><td>Z-Score</td><td class='metric'>-2.7417</td></tr>
+<tr><td>Observations</td><td class='metric'>1110</td></tr>
+<tr><td>Skewness</td><td class='metric'>0.6959</td></tr>
+<tr><td>Kurtosis</td><td class='metric'>89.5919</td></tr>
+</table>
+<h2>Test Resolution (Minimum Detectable Effect)</h2>
+<table><tr><th>Metric</th><th>Value</th></tr>
+<tr><td>Test Observations</td><td class='metric'>N/A</td></tr>
+<tr><td>Parameter Trials</td><td class='metric'>N/A</td></tr>
+<tr><td>Benchmarks</td><td class='metric'>N/A</td></tr>
+<tr><td>Sharpe Status</td><td class='metric'>not_applicable</td></tr>
+<tr><td>Min Detectable Sharpe</td><td class='metric'>N/A</td></tr>
+<tr><td>Observed Ann. Sharpe</td><td class='metric'>N/A</td></tr>
+<tr><td>Sharpe Beyond Plausible Bound</td><td class='metric'>False</td></tr>
+<tr><td>Alpha Status</td><td class='metric'>not_applicable</td></tr>
+<tr><td>Min Detectable Alpha</td><td class='metric'>N/A</td></tr>
+<tr><td>Observed Ann. Alpha</td><td class='metric'>N/A</td></tr>
+<tr><td>Alpha Beyond Plausible Bound</td><td class='metric'>False</td></tr>
+<tr><td>Realized Ann. Volatility</td><td class='metric'>N/A</td></tr>
+<tr><td>Interpretation</td><td class='metric'>No significance test was run on this record, so there is no test resolution to report.</td></tr>
+</table>
+<h2>Walk-Forward Analysis</h2>
+<table><tr><th>Metric</th><th>Value</th></tr>
+<tr><td>Number of Periods</td><td class='metric'>9.00</td></tr>
+<tr><td>Total OOS Return</td><td class='metric'>-1.84%</td></tr>
+<tr><td>OOS Sharpe Ratio</td><td class='metric'>-1.46</td></tr>
+<tr><td>OOS Volatility</td><td class='metric'>1.65%</td></tr>
+<tr><td>OOS Win Rate</td><td class='metric'>1.62%</td></tr>
+<tr><td>Avg Period Return</td><td class='metric'>-0.00%</td></tr>
+</table>
+<h2>Panel Book Diagnostic (Walk-Forward)</h2>
+<table><tr><th>Metric</th><th>Value</th></tr>
+<tr><td>Gross Book (mean sum|w|)</td><td class='metric'>0.04</td></tr>
+<tr><td>Net Exposure (book)</td><td class='metric'>0.01</td></tr>
+<tr><td>Net Exposure (framework)</td><td class='metric'>0.01</td></tr>
+<tr><td>Gross Turnover (book)</td><td class='metric'>0.01</td></tr>
+<tr><td>Turnover Charged by Model</td><td class='metric'>0.00</td></tr>
+<tr><td>Turnover Actually Charged</td><td class='metric'>0.01</td></tr>
+<tr><td>Cost Basis</td><td class='metric'>book</td></tr>
+<tr><td>Periods With a Book</td><td class='metric'>39/1110</td></tr>
+<tr><td>Return Gap (framework - book, bps/period)</td><td class='metric'>0.14</td></tr>
+<tr><td>Return Gap (cumulative, pre-cost)</td><td class='metric'>1.58%</td></tr>
+<tr><td>Book Total Return (pre-cost)</td><td class='metric'>-1.53%</td></tr>
+<tr><td>Reported Total Return (net of costs)</td><td class='metric'>-1.84%</td></tr>
+</table>
+<p><em>The reported P&amp;L and the costs both use the book convention: the return is sum_i w_i r_i and the costs are charged on the book (gross turnover, short legs, gross exposure). The net-exposure numbers above are shown for comparison.</em></p>
 <h2>Panel Pricing</h2>
 <table><tr><th>Metric</th><th>Value</th></tr>
-<tr><td>Panel Pricing Mode</td><td class='metric'>net-exposure</td></tr>
+<tr><td>Panel Pricing Mode</td><td class='metric'>book</td></tr>
 </table>
-<p><em>The reported P&amp;L is net_exposure x mean(asset returns), and the costs are charged on the net exposure. A long/short book is not representable by that scalar: see the panel book diagnostic above.</em></p>
-<h2>Trade Analytics</h2>
-<table><tr><th>Metric</th><th>Value</th></tr>
-<tr><td>Total Trades</td><td class='metric'>39.00</td></tr>
-<tr><td>Winning Trades</td><td class='metric'>14.00</td></tr>
-<tr><td>Losing Trades</td><td class='metric'>25.00</td></tr>
-<tr><td>Win Rate</td><td class='metric'>35.90%</td></tr>
-<tr><td>Avg Win</td><td class='metric'>5.69%</td></tr>
-<tr><td>Avg Loss</td><td class='metric'>3.53%</td></tr>
-<tr><td>Profit Factor</td><td class='metric'>0.98</td></tr>
-<tr><td>Expectancy</td><td class='metric'>-0.0218</td></tr>
-<tr><td>Trades Closed at End</td><td class='metric'>1.00</td></tr>
-<tr><td>% of Trades Closed at End</td><td class='metric'>2.56%</td></tr>
+<p><em>The reported P&amp;L is the true per-asset book return sum_i w_i r_i, and the costs are charged on the book: commission and slippage on its gross turnover sum_i |dw_i|, borrow on its short legs, funding on its gross exposure, and market impact per asset against that asset's own ADV. Residual approximation: the impact is the equal-weighted mean of the per-asset impacts over the whole panel (so a period in which only some names trade is charged less than the participation actually consumed). The capacity is reported twice: the basket-based estimate (an equal-weight basket that rebalances 1/n per constituent, least liquid name binding) and, next to it, the book-based estimate computed from the strategy's own trade sizes. The impact participation measurement in the panel book diagnostic above quantifies the residual approximation of the impact model (the equal-weighted mean of the per-asset impacts over the whole panel).</em></p>
+<h3>Best Parameters Per Period</h3>
+<table><tr><th>Period</th><th>Best Params</th><th>In-Sample Sharpe</th><th>Capacity (Notional)</th><th>Capacity Min (Notional)</th></tr>
+<tr><td>1</td><td>lookback=120, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>0.8740</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
+<tr><td>2</td><td>lookback=120, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>1.2939</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
+<tr><td>3</td><td>lookback=120, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>1.6024</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
+<tr><td>4</td><td>lookback=120, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>0.5352</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
+<tr><td>5</td><td>lookback=120, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>0.3274</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
+<tr><td>6</td><td>lookback=120, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>0.4532</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
+<tr><td>7</td><td>lookback=120, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>0.3727</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
+<tr><td>8</td><td>lookback=120, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>0.4727</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
+<tr><td>9</td><td>lookback=120, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>0.4705</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
 </table>
-<h2>Multiple-Testing Correction</h2>
+<h3>Walk-Forward Multiple-Testing Correction</h3>
 <table><tr><th>Metric</th><th>Value</th></tr>
-<tr><td>Deflated Sharpe Ratio</td><td class='metric'>0.5313</td></tr>
-<tr><td>P-Value</td><td class='metric'>0.4687</td></tr>
-<tr><td>Expected Max Sharpe</td><td class='metric'>0.0000</td></tr>
-<tr><td>Z-Score</td><td class='metric'>0.0785</td></tr>
-<tr><td>Number of Trials</td><td class='metric'>1</td></tr>
-<tr><td>Observations</td><td class='metric'>502</td></tr>
+<tr><td>Deflated Sharpe Ratio</td><td class='metric'>0.0000</td></tr>
+<tr><td>P-Value</td><td class='metric'>1.0000</td></tr>
+<tr><td>Expected Max Sharpe</td><td class='metric'>1.1202</td></tr>
+<tr><td>Z-Score</td><td class='metric'>-4.8419</td></tr>
+<tr><td>Number of Trials</td><td class='metric'>27</td></tr>
+<tr><td>Observations</td><td class='metric'>1110</td></tr>
 </table>
-<h2>Benchmark Comparison</h2>
+<h3>Regime Robustness</h3>
 <table><tr><th>Metric</th><th>Value</th></tr>
-<tr><td>Benchmark Total Return</td><td class='metric'>77.43%</td></tr>
-<tr><td>Benchmark Annualized Return</td><td class='metric'>33.35%</td></tr>
-<tr><td>Benchmark Return Type</td><td class='metric'>price</td></tr>
-<tr><td>Benchmark Commission</td><td class='metric'>0.0002</td></tr>
-<tr><td>Benchmark Slippage</td><td class='metric'>0.0001</td></tr>
-<tr><td>Correlation</td><td class='metric'>-0.20</td></tr>
-<tr><td>Alpha</td><td class='metric'>9.66%</td></tr>
-<tr><td>Beta</td><td class='metric'>-0.19</td></tr>
-<tr><td>Alpha t-statistic</td><td class='metric'>0.52</td></tr>
-<tr><td>Alpha p-value</td><td class='metric'>0.60</td></tr>
-<tr><td>R-squared</td><td class='metric'>0.04</td></tr>
+<tr><td>Regime Robustness</td><td class='metric '>insufficient_data</td></tr>
+<tr><td>Edge Concentrated in One Regime</td><td class='metric'>False</td></tr>
+<tr><td>Regimes Traded</td><td class='metric'>0.00</td></tr>
+<tr><td>Positive-Sharpe Regimes</td><td class='metric'>0.00</td></tr>
+<tr><td>Negative-Sharpe Regimes</td><td class='metric'>0.00</td></tr>
+<tr><td>Best Regime</td><td class='metric'>None</td></tr>
+<tr><td>Best Regime Sharpe</td><td class='metric'>N/A</td></tr>
+<tr><td>Worst Regime</td><td class='metric'>None</td></tr>
+<tr><td>Worst Regime Sharpe</td><td class='metric'>N/A</td></tr>
+<tr><td>Sharpe Spread (Best - Worst)</td><td class='metric'>0.00</td></tr>
+<tr><td>Dominant Regime (Most Obs)</td><td class='metric'>None</td></tr>
+<tr><td>Interpretation</td><td class='metric'>Fewer than two regimes have enough observations to classify regime dependence.</td></tr>
 </table>
 <h2>Data Provenance</h2>
 <table><tr><th>Field</th><th>Value</th></tr>
-<tr><td>source_path</td><td class='metric'>assets/example_data/real_market_data/AAPL.csv</td></tr>
-<tr><td>load_timestamp</td><td class='metric'>2026-11-03T08:40:31.400340Z</td></tr>
-<tr><td>file_format</td><td class='metric'>.csv</td></tr>
-<tr><td>file_size_bytes</td><td class='metric'>118482</td></tr>
-<tr><td>symbol_filter</td><td class='metric'>AAPL</td></tr>
-<tr><td>start_date_filter</td><td class='metric'>N/A</td></tr>
-<tr><td>end_date_filter</td><td class='metric'>N/A</td></tr>
-<tr><td>date_range_original</td><td class='metric'>N/A</td></tr>
-<tr><td>date_range_final</td><td class='metric'>('2010-01-04 00:00:00', '2019-12-30 00:00:00')</td></tr>
-<tr><td>original_shape</td><td class='metric'>(2515, 6)</td></tr>
-<tr><td>final_shape</td><td class='metric'>(2515, 5)</td></tr>
-<tr><td>columns_original</td><td class='metric'>["date", "open", "high", "low", "close", "volume"]</td></tr>
-<tr><td>columns_final</td><td class='metric'>["open", "high", "low", "close", "volume"]</td></tr>
-<tr><td>validation_passed</td><td class='metric'>true</td></tr>
-<tr><td>validation_messages</td><td class='metric'>[]</td></tr>
-<tr><td>transformations_applied</td><td class='metric'>["column_names_lowercase_stripped", "set_index_from_date", "sorted_index", "coerced_numeric_types"]</td></tr>
-<tr><td>checksum</td><td class='metric'>3a4067b48208db2b</td></tr>
 <tr><td>point_in_time / passed</td><td class='metric'>true</td></tr>
 <tr><td>point_in_time / violations</td><td class='metric'>[]</td></tr>
 <tr><td>point_in_time / warnings</td><td class='metric'>[]</td></tr>
 <tr><td>bias_controls_engaged</td><td class='metric'>true</td></tr>
-<tr><td>train_val_test_split / train_start</td><td class='metric'>2010-01-04 00:00:00</td></tr>
-<tr><td>train_val_test_split / train_end</td><td class='metric'>2015-12-30 00:00:00</td></tr>
-<tr><td>train_val_test_split / val_start</td><td class='metric'>2015-12-31 00:00:00</td></tr>
-<tr><td>train_val_test_split / val_end</td><td class='metric'>2017-12-28 00:00:00</td></tr>
-<tr><td>train_val_test_split / test_start</td><td class='metric'>2017-12-29 00:00:00</td></tr>
-<tr><td>train_val_test_split / test_end</td><td class='metric'>2019-12-30 00:00:00</td></tr>
-<tr><td>train_val_test_split / train_size</td><td class='metric'>1509</td></tr>
-<tr><td>train_val_test_split / val_size</td><td class='metric'>503</td></tr>
-<tr><td>train_val_test_split / test_size</td><td class='metric'>503</td></tr>
-<tr><td>train_val_test_split / train_frac</td><td class='metric'>0.6</td></tr>
-<tr><td>train_val_test_split / val_frac</td><td class='metric'>0.2</td></tr>
-<tr><td>train_val_test_split / test_frac</td><td class='metric'>0.2</td></tr>
-<tr><td>train_val_test_split / separation_check / disjoint</td><td class='metric'>true</td></tr>
-<tr><td>train_val_test_split / separation_check / chronological</td><td class='metric'>true</td></tr>
-<tr><td>train_val_test_split / separation_check / train_val_overlap</td><td class='metric'>0</td></tr>
-<tr><td>train_val_test_split / separation_check / val_test_overlap</td><td class='metric'>0</td></tr>
-<tr><td>train_val_test_split / separation_check / train_test_overlap</td><td class='metric'>0</td></tr>
+</table>
+<h2>Survivorship Bias Detection</h2>
+<table><tr><th>Field</th><th>Value</th></tr>
+<tr><td>bias_score</td><td class='metric'>0.0</td></tr>
+<tr><td>surviving_symbols</td><td class='metric'>["AAPL", "GOOGL", "MSFT"]</td></tr>
+<tr><td>entered_symbols</td><td class='metric'>[]</td></tr>
+<tr><td>exited_symbols</td><td class='metric'>[]</td></tr>
+<tr><td>insufficient_data</td><td class='metric'>[]</td></tr>
+<tr><td>large_gaps</td><td class='metric'>[]</td></tr>
 </table>
 <div class='chart'><img src='equity_curve.png' alt='equity_curve'></div>
 <div class='chart'><img src='returns_distribution.png' alt='returns_distribution'></div>
+<div class='chart'><img src='walk_forward_equity_curve.png' alt='walk_forward_equity_curve'></div>
 
 </div>
 </body>

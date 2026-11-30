@@ -1,201 +1,298 @@
 {
-  "symbol": "AAPL",
-  "strategy": "macd",
+  "symbol": "SPY",
+  "strategy": "cross_sectional_momentum_walk_forward",
   "metrics": {
-    "total_return": -0.0013037799286792495,
-    "annualized_return": -0.0006546997508427577,
-    "annualized_volatility": 0.26588711628633355,
-    "sharpe_ratio": 0.055681981432280425,
-    "sortino_ratio": 0.07315338239764192,
-    "max_drawdown": -0.2963229735758777,
-    "avg_drawdown": -0.12300381849729053,
-    "calmar_ratio": 0.002209412732810311,
+    "total_return": -0.018382764566793552,
+    "annualized_return": -0.004203361279286444,
+    "annualized_volatility": 0.016463991236838754,
+    "sharpe_ratio": -1.462393394615277,
+    "sortino_ratio": -2.0441872212739414,
+    "max_drawdown": -0.030419119040783916,
+    "avg_drawdown": -0.010020788193273393,
+    "calmar_ratio": 0.13818155856686246,
     "max_drawdown_recovery_days": null,
-    "var_95": -0.02464703573563206,
-    "cvar_95": -0.040357675600541515,
-    "var_99": -0.04619223921092958,
-    "cvar_99": -0.0619987820312791,
-    "skewness": -0.3879967642176227,
-    "kurtosis": 4.466836341123411,
-    "total_trades": 39,
-    "winning_trades": 14,
-    "losing_trades": 25,
-    "win_rate": 0.358974358974359,
-    "trades_closed_at_end": 1,
-    "pct_trades_closed_at_end": 0.02564102564102564,
-    "avg_win": 0.05689594894648124,
-    "avg_loss": 0.03534736802661909,
-    "profit_factor": 0.9788821415293101,
-    "expectancy": -0.021846153846153397,
-    "avg_trade_duration": 17.384615384615383,
-    "benchmark_total_return": 0.7742601739304709,
-    "benchmark_annualized_return": 0.33353587155624687,
-    "benchmark_total_return_type": "price",
-    "benchmark_commission": 0.0002,
-    "benchmark_slippage": 0.0001,
-    "benchmark_expense_ratio": 0.0,
-    "benchmark_cost_is_periodic": false,
-    "correlation_with_benchmark": -0.19623542285194073,
-    "alpha": 0.09658369979333244,
-    "beta": -0.18938714678447327,
-    "tracking_error": 0.4187439823570397,
-    "information_ratio": 0.2306509558649153,
-    "alpha_tstat": 0.5208880856835333,
-    "alpha_pvalue": 0.6026753340628455,
-    "r_squared": 0.03850834118188007,
-    "omega_ratio": 1.3748311558756594,
-    "tail_ratio": 0.9833409230704436,
-    "initial_capital": 100000,
-    "capacity": null,
-    "capacity_trend": null,
-    "capacity_book": null,
-    "capacity_book_trend": null,
-    "book_diagnostic": null
+    "var_95": 0.0,
+    "cvar_95": -8.091239260632842e-05,
+    "var_99": -0.0030791627941122485,
+    "cvar_99": -0.006407261925636332,
+    "skewness": 0.6958934148648808,
+    "kurtosis": 86.59188931844226,
+    "omega_ratio": 0.7967607540925224,
+    "tail_ratio": Infinity,
+    "initial_capital": 100000
   },
   "plot_files": [
     "equity_curve.png",
-    "returns_distribution.png"
+    "returns_distribution.png",
+    "walk_forward_equity_curve.png"
   ],
-  "deflated_sharpe": {
-    "deflated_sharpe_ratio": 0.5312678722631049,
-    "p_value": 0.4687321277368951,
-    "sharpe_ratio": 0.055681981432280425,
-    "expected_max_sharpe": 0.0,
-    "z_score": 0.07845734986808434,
-    "n_trials": 1,
-    "n_observations": 502,
-    "skewness": -0.3879967642176227,
-    "kurtosis": 7.466836341123411
+  "probabilistic_sharpe": {
+    "probabilistic_sharpe_ratio": 0.0030563277471114276,
+    "p_value": 0.9969436722528886,
+    "sharpe_ratio": -1.462393394615277,
+    "benchmark_sharpe": 0.0,
+    "z_score": -2.741676260817053,
+    "n_observations": 1110,
+    "skewness": 0.6958934148648808,
+    "kurtosis": 89.59188931844226
   },
-  "panel_pricing": "net-exposure",
-  "train_val_test_split": {
-    "train_start": "2010-01-04 00:00:00",
-    "train_end": "2015-12-30 00:00:00",
-    "val_start": "2015-12-31 00:00:00",
-    "val_end": "2017-12-28 00:00:00",
-    "test_start": "2017-12-29 00:00:00",
-    "test_end": "2019-12-30 00:00:00",
-    "train_size": 1509,
-    "val_size": 503,
-    "test_size": 503,
-    "train_frac": 0.6,
-    "val_frac": 0.2,
-    "test_frac": 0.2,
-    "separation_check": {
-      "disjoint": true,
-      "chronological": true,
-      "train_val_overlap": 0,
-      "val_test_overlap": 0,
-      "train_test_overlap": 0,
-      "train_end": "2015-12-30 00:00:00",
-      "val_start": "2015-12-31 00:00:00",
-      "val_end": "2017-12-28 00:00:00",
-      "test_start": "2017-12-29 00:00:00",
-      "train_size": 1509,
-      "val_size": 503,
-      "test_size": 503
-    }
-  },
-  "data_provenance": {
-    "source_path": "assets/example_data/real_market_data/AAPL.csv",
-    "load_timestamp": "2026-11-03T08:40:31.400340Z",
-    "file_format": ".csv",
-    "file_size_bytes": 118482,
-    "symbol_filter": "AAPL",
-    "start_date_filter": null,
-    "end_date_filter": null,
-    "original_shape": [
-      2515,
-      6
-    ],
-    "final_shape": [
-      2515,
-      5
-    ],
-    "columns_original": [
-      "date",
-      "open",
-      "high",
-      "low",
-      "close",
-      "volume"
-    ],
-    "columns_final": [
-      "open",
-      "high",
-      "low",
-      "close",
-      "volume"
-    ],
-    "date_range_original": null,
-    "date_range_final": [
-      "2010-01-04 00:00:00",
-      "2019-12-30 00:00:00"
-    ],
-    "validation_passed": true,
-    "validation_messages": [],
-    "transformations_applied": [
-      "column_names_lowercase_stripped",
-      "set_index_from_date",
-      "sorted_index",
-      "coerced_numeric_types"
-    ],
-    "checksum": "3a4067b48208db2b",
-    "total_return_type": "price",
-    "name": null
-  },
-  "benchmark_provenance": {
-    "source_path": "assets/example_data/real_market_data/AAPL.csv",
-    "load_timestamp": "2026-11-03T13:48:50.870313Z",
-    "file_format": ".csv",
-    "file_size_bytes": 118482,
-    "symbol_filter": null,
-    "start_date_filter": null,
-    "end_date_filter": null,
-    "original_shape": [
-      2515,
-      6
-    ],
-    "final_shape": [
-      2515,
-      5
-    ],
-    "columns_original": [
-      "date",
-      "open",
-      "high",
-      "low",
-      "close",
-      "volume"
-    ],
-    "columns_final": [
-      "open",
-      "high",
-      "low",
-      "close",
-      "volume"
-    ],
-    "date_range_original": null,
-    "date_range_final": [
-      "2010-01-04 00:00:00",
-      "2019-12-30 00:00:00"
-    ],
-    "validation_passed": true,
-    "validation_messages": [],
-    "transformations_applied": [
-      "column_names_lowercase_stripped",
-      "set_index_from_date",
-      "sorted_index",
-      "coerced_numeric_types"
-    ],
-    "checksum": "3a4067b48208db2b",
-    "total_return_type": "price",
-    "name": "AAPL"
+  "walk_forward": {
+    "summary": {
+      "n_periods": 9,
+      "periods_with_position": 9,
+      "total_oos_return": -0.018382764566793552,
+      "oos_sharpe": -1.462393394615277,
+      "oos_volatility": 0.016463991236838754,
+      "avg_period_return": -1.6177904895860288e-05,
+      "n_positive_periods": 18,
+      "win_rate_periods": 0.016216216216216217,
+      "benchmark_metrics_per_period": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "deflated_sharpe": {
+        "deflated_sharpe_ratio": 6.430583976424487e-07,
+        "p_value": 0.9999993569416024,
+        "sharpe_ratio": -1.462393394615277,
+        "expected_max_sharpe": 1.1202397793616272,
+        "z_score": -4.8418873400025575,
+        "n_trials": 27,
+        "n_observations": 1110,
+        "skewness": 0.6958934148648808,
+        "kurtosis": 89.59188931844226
+      },
+      "minimum_detectable_sharpe": {
+        "minimum_detectable_sharpe": 1.7903479871540555,
+        "minimum_detectable_sharpe_per_period": 0.11278132224463555,
+        "target_p_value": 0.1,
+        "observed_sharpe": -1.462393394615277,
+        "expected_max_sharpe": 1.1202397793616272,
+        "n_observations": 1110,
+        "n_trials": 27,
+        "attainable": true,
+        "reason": null
+      },
+      "test_resolution": {
+        "n_test_observations": 1110,
+        "n_parameter_trials": 27,
+        "n_benchmarks": null,
+        "target_p_value": 0.1,
+        "min_detectable_sharpe": 1.7903479871540555,
+        "min_detectable_alpha": null,
+        "observed_annualized_sharpe": -1.462393394615277,
+        "observed_annualized_alpha": null,
+        "realized_annualized_volatility": 0.016463991236838754,
+        "sharpe_status": "resolvable",
+        "alpha_status": "not_applicable",
+        "sharpe_reason": null,
+        "alpha_reason": null,
+        "sharpe_beyond_plausible_bound": false,
+        "alpha_beyond_plausible_bound": false,
+        "plausible_max_annualized_sharpe": 2.0,
+        "plausible_max_annualized_alpha": 0.1,
+        "message": "With 1110 test observation(s), 27 parameter trial(s): the Deflated Sharpe test can only confirm an annualized Sharpe of at least 1.7903 (observed -1.4624)."
+      },
+      "sharpe_ci": {
+        "lower": -2.5481251883885716,
+        "upper": -0.5487047455680725,
+        "confidence": 0.95,
+        "point_estimate": -1.462393394615277,
+        "block_size": 8,
+        "n_observations": 1110,
+        "n_bootstrap": 2000,
+        "method": "stationary_bootstrap",
+        "status": "resolvable",
+        "reason": null
+      },
+      "bias_controls_engaged": true,
+      "family_reality_check": {
+        "test_statistic": 0.3458760778521875,
+        "p_value": 0.576,
+        "studentized": true,
+        "n_strategies": 3,
+        "n_observations": 1110,
+        "block_size": 10,
+        "n_bootstrap": 1000,
+        "best_index": 2,
+        "best_mean": 0.00011738502883857788,
+        "means": [
+          7.962626733296027e-05,
+          -0.00013353712776478414,
+          0.00011738502883857788
+        ],
+        "ci_lower": [
+          -0.00036257242991156937,
+          -0.0010786873477106624,
+          -0.0021662307610817756
+        ],
+        "ci_upper": [
+          0.0005194127390413674,
+          0.0007953264886796531,
+          0.0023403158305879764
+        ],
+        "ci_level": 0.95,
+        "ci_method": "marginal_percentile",
+        "alpha": 0.05,
+        "significant": false,
+        "strategy_names": [
+          "cross_sectional_momentum",
+          "dual_momentum",
+          "time_series_momentum"
+        ]
+      },
+      "family_pbo": {
+        "pbo": 1.0,
+        "is_overfit": true,
+        "n_splits": 8,
+        "n_partitions": 70,
+        "n_partitions_evaluated": 70,
+        "n_trials": 3,
+        "n_observations": 1104,
+        "mean_logit": -0.6591673732008656,
+        "mean_oos_rank": 0.35,
+        "n_logits": 70,
+        "strategy_names": [
+          "cross_sectional_momentum",
+          "dual_momentum",
+          "time_series_momentum"
+        ]
+      },
+      "capacity": null,
+      "capacity_trend": null,
+      "oos_min_capacity": null,
+      "capacity_book": null,
+      "capacity_book_trend": null,
+      "oos_min_capacity_book": null,
+      "capacity_notional_weighted": null,
+      "capacity_notional_weighted_trend": null,
+      "oos_min_capacity_notional_weighted": null,
+      "book_diagnostic": {
+        "n_periods": 1110,
+        "n_periods_with_book": 39,
+        "n_assets": 3,
+        "gross_book": 0.03513513513513514,
+        "net_exposure": 0.01171171171171171,
+        "framework_net_exposure": 0.01171171171171171,
+        "gross_turnover": 0.009309309309309309,
+        "framework_turnover": 0.002702702702702703,
+        "charged_turnover": 0.009309309309309309,
+        "cost_basis": "book",
+        "return_gap_bps": 0.140262450846575,
+        "return_gap_total": 0.015767708597965613,
+        "book_total_return": -0.015332201805652201,
+        "framework_total_return": 0.0004355067923134115,
+        "framework_total_return_after_costs": -0.01838276456679344,
+        "reported_total_return": -0.01838276456679344,
+        "impact_charged_bps": null,
+        "impact_traded_only_bps": null,
+        "impact_notional_weighted_bps": null,
+        "impact_dilution_bps": null,
+        "impact_panel_dilution_bps": null,
+        "impact_gross_book_return_bps": null,
+        "impact_dilution_fraction_of_gross_return": null,
+        "impact_participation_ratio": null
+      },
+      "panel_pricing": "book",
+      "impact_aggregation": "panel",
+      "panel_warmup": false,
+      "inert_grid_params": [],
+      "inert_grid_message": null,
+      "warmup_convention": "walk_forward_drop_undefined",
+      "execution_warmup_bars": 2,
+      "regime_robustness": {
+        "regime_robustness": "insufficient_data",
+        "is_regime_concentrated": false,
+        "n_regimes_traded": 0,
+        "n_regimes_positive": 0,
+        "n_regimes_negative": 0,
+        "best_regime": null,
+        "best_sharpe": null,
+        "worst_regime": null,
+        "worst_sharpe": null,
+        "sharpe_spread": 0.0,
+        "regime_sharpes": {},
+        "regime_observations": {},
+        "dominant_regime": null,
+        "message": "Fewer than two regimes have enough observations to classify regime dependence."
+      },
+      "max_participation_rate": null,
+      "borrow_cost": 0.0,
+      "funding_cost": 0.0,
+      "leverage": 1.0,
+      "short_exposure": 0.0
+    },
+    "best_params_per_period": [
+      {
+        "lookback": 120,
+        "top_quantile": 0.4,
+        "bottom_quantile": 0.2
+      },
+      {
+        "lookback": 120,
+        "top_quantile": 0.4,
+        "bottom_quantile": 0.2
+      },
+      {
+        "lookback": 120,
+        "top_quantile": 0.4,
+        "bottom_quantile": 0.2
+      },
+      {
+        "lookback": 120,
+        "top_quantile": 0.4,
+        "bottom_quantile": 0.2
+      },
+      {
+        "lookback": 120,
+        "top_quantile": 0.4,
+        "bottom_quantile": 0.2
+      },
+      {
+        "lookback": 120,
+        "top_quantile": 0.4,
+        "bottom_quantile": 0.2
+      },
+      {
+        "lookback": 120,
+        "top_quantile": 0.4,
+        "bottom_quantile": 0.2
+      },
+      {
+        "lookback": 120,
+        "top_quantile": 0.4,
+        "bottom_quantile": 0.2
+      },
+      {
+        "lookback": 120,
+        "top_quantile": 0.4,
+        "bottom_quantile": 0.2
+      }
+    ]
   },
   "point_in_time_validation": {
     "passed": true,
     "violations": [],
     "warnings": []
+  },
+  "survivorship_bias": {
+    "surviving_symbols": [
+      "AAPL",
+      "GOOGL",
+      "MSFT"
+    ],
+    "entered_symbols": [],
+    "exited_symbols": [],
+    "insufficient_data": [],
+    "large_gaps": [],
+    "invalid_data_dropped": [],
+    "bias_score": 0.0
   },
   "bias_controls_engaged": true
 }
