@@ -463,6 +463,26 @@ def _dict_to_multiindex(data_dict: dict) -> pd.DataFrame:
     return panel
 
 
+def _regime_panel_data(data: Union[pd.DataFrame, dict]) -> Union[pd.DataFrame, dict]:
+    """Return market data in the convention expected by
+    ``add_regime_analysis_to_results``.
+
+    That function accepts a dict panel (uses the first asset's close) or a
+    single-asset DataFrame with a ``close`` column. Walk-forward converts
+    panels to a MultiIndex (field, symbol) DataFrame whose columns are
+    ``(field, symbol)`` and therefore carry no bare ``close`` column, causing
+    regime analysis to be silently dropped. For a MultiIndex panel, extract
+    the first symbol's OHLCV frame, matching the dict-panel convention already
+    used by ``add_regime_analysis_to_results``.
+    """
+    if isinstance(data, dict):
+        return data
+    if isinstance(data, pd.DataFrame) and isinstance(data.columns, pd.MultiIndex):
+        first_symbol = data.columns.get_level_values(-1)[0]
+        return data.xs(first_symbol, axis=1, level=-1)
+    return data
+
+
 def _align_family_returns(family_returns, oos_returns: pd.Series):
     """Return ``family_returns`` as a ``(T, K)`` DataFrame aligned to OOS dates.
 
@@ -1575,7 +1595,7 @@ def walk_forward_analysis(
     try:
         regime_results = add_regime_analysis_to_results(
             {"returns": oos_returns},
-            data,
+            _regime_panel_data(data),
             returns_key="returns",
             close_key="close",
             config=RegimeConfig(),
@@ -5237,7 +5257,7 @@ def cpcv_analysis(
     try:
         regime_results = add_regime_analysis_to_results(
             {"returns": oos_returns},
-            data,
+            _regime_panel_data(data),
             returns_key="returns",
             close_key="close",
             config=RegimeConfig(),
@@ -5512,7 +5532,7 @@ def cpcv_analysis(
     try:
         _cpcv_regime_payload = add_regime_analysis_to_results(
             {"returns": oos_returns},
-            data,
+            _regime_panel_data(data),
             returns_key="returns",
             close_key="close",
             config=RegimeConfig(),
@@ -8082,7 +8102,7 @@ def out_of_sample_validation(
     try:
         _oos_regime_payload = add_regime_analysis_to_results(
             {"returns": test_returns},
-            data,
+            _regime_panel_data(data),
             returns_key="returns",
             close_key="close",
             config=RegimeConfig(),
@@ -11413,7 +11433,7 @@ def _monte_carlo_sweep_coefficient(args, data, benchmark, total_return_benchmark
     try:
         regime_results = add_regime_analysis_to_results(
             {"returns": returns},
-            data,
+            _regime_panel_data(data),
             returns_key="returns",
             close_key="close",
             config=RegimeConfig(),
@@ -12000,7 +12020,7 @@ def run_monte_carlo(args) -> int:
     try:
         regime_results = add_regime_analysis_to_results(
             {"returns": returns},
-            data,
+            _regime_panel_data(data),
             returns_key="returns",
             close_key="close",
             config=RegimeConfig(),
