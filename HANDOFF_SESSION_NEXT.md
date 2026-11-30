@@ -1,22 +1,25 @@
 # Handoff — Next Session
 
-## Prior assignment executed (see HANDOFF_SESSION_188.md for full evidence)
-Walk-forward triple regression sweep COMPLETE: all nine protocol-sensitivity + multiplicity-control
-tests under `skills/quantitative-backtesting/tests/` ran foreground `python3 <file>`, EXIT 0, every
-sub-test PASS, every verdict stays NOT SUPPORTED, working tree clean (no `results/*.json` churn).
-The cross-sectional `verdict_is_protocol_dependent` is the intended pinned finding
-(`passing_cells == []`), not a SUPPORTED flip. Do NOT redo the sweep.
+## Prior assignment executed (see HANDOFF_SESSION_189.md for full evidence)
+Warmup-restart dilution probe COMPLETE (read-only). New probe
+`skills/quantitative-backtesting/tests/_probe_walk_forward_warmup_dilution.py`
+(`_probe_*`, not collected) + `WARMUP_RESTART_DILUTION_PROBE.md`. Probe EXIT 0; `keep`
+Sharpe (24/12/12)=+0.0363 matches pinned EXPECTED; pinned test still 4/4 PASS. Cold-start
+dilution ~19.5% of every OOS window; warmup fix LOWERS portfolio OOS Sharpe in 3/4
+protocols → does NOT change the NOT SUPPORTED verdict. Do NOT redo this probe.
 
 ## One precise next task (bounded, evidence-based, read-only, this tree)
-Quantify the warmup-restart dilution WITHOUT changing any published number. Write a read-only probe
-(e.g. `skills/quantitative-backtesting/tests/_probe_walk_forward_warmup_dilution.py`, NOT a `test_*`
-so it is not collected) that, for `sma_crossover` on the committed AAPL/MSFT/GOOGL triple, runs
-`walk_forward_analysis` for one protocol (e.g. 24/12/12) and, per OOS period, counts leading
-flat/NaN bars from cold-start (no warmup) vs period length, then reports the dilution fraction and
-the OOS Sharpe with vs without those bars dropped. Persist the finding as a short markdown with
-exact numbers. Do NOT modify `walk_forward.py`, any `test_*`, or `results/*.json`. Do NOT commit
-unless asked.
+Extend the same probe pattern to the panel-based walk-forward variants
+(cross-sectional / time-series / dual momentum) to test whether the ~19.5% cold-start
+dilution and the "fix-lowers-Sharpe" direction generalise — OR pick a different bounded
+quant-methodology task if judged low-value. Read-only: new `_probe_*` (not `test_*`),
+committed fixtures only, foreground `python3 <file>` from the skill dir, no
+`walk_forward.py`/`test_*`/`results/*.json` edits, no commit unless asked.
+Anchor: `scripts/walk_forward.py:970` (cold-start) vs `:4385-4407` (warmup path).
+Evidence: `WARMUP_RESTART_DILUTION_PROBE.md`; full detail in HANDOFF_SESSION_189.md.
 
-Anchor: `scripts/walk_forward.py:970` (cold-start `generate_signals(test_data)`) vs `:4385-4407`
-(warmup path `pd.concat([warmup_data, window_data])`). `pytest`/matplotlib absent; run foreground
-`python3 <file>` from the skill dir. Preserve all pinned NOT SUPPORTED verdicts and the clean tree.
+## Constraints
+- Do not commit unless explicitly asked. Offline; committed fixtures only.
+- `pytest` unavailable; use direct foreground `python3 <file>` from the skill dir.
+- Preserve all pinned verdicts (NOT SUPPORTED) and the clean tree (only the two new
+  untracked files from this session: the probe and WARMUP_RESTART_DILUTION_PROBE.md).
