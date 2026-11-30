@@ -1,39 +1,68 @@
-# Handoff — Session Current — Panel warmup CLI flag IMPLEMENTED + documented; opt-in decision made
+# Handoff — Session Current — `--panel-warmup` empirically verified end-to-end
+
+## Prior assignment executed
+Empirically verified the documented `--panel-warmup` behavior (the precise next
+task from `HANDOFF_SESSION_CURRENT.md` / `HANDOFF_SESSION_NEXT.md`). All three
+required claims confirmed with exact numbers.
 
 ## What changed
-The `--panel-warmup` CLI flag exposing `panel_warmup` in `walk_forward_analysis` was already implemented (prior session) and verified present in `skills/quantitative-backtesting/scripts/walk_forward.py`:
-- `--panel-warmup` argument in `common_parser` (line 13019)
-- `panel_warmup=getattr(args, "panel_warmup", False)` passed in `_walk_forward_sweep_coefficient` (line 8334) and `run_walk_forward` (line 10453)
-- `panel_warmup: bool = False` parameter (line 640), warmup implementation (lines 988-996), summary `"panel_warmup"` recorded (line 1490)
-- CLI `--help` confirms the flag is recognized and functional
+No source/doc/fixture changes. Verification only; working tree remains clean.
+Built a throwaway combined panel in `/tmp/wf_verify/` (now deleted) from the
+committed triple `assets/example_data/real_market_data/{AAPL,MSFT,GOOGL}.csv`
+(4521 rows, 3 symbols) and ran two `walk-forward` commands from
+`skills/quantitative-backtesting/`, writing all output to `/tmp` (outside repo).
 
-This session added documentation to `skills/quantitative-backtesting/references/cost_models.md`:
-- New subsection "Panel warmup (cold-start correction, `--panel-warmup`)" (lines 374-408) under the panel pricing modes section
-- Documents the cold-start problem (~18 bars/~19.5% dilution per window on the committed triple; 4–40%/~50%/~50% for cross-sectional/time-series/dual panels), the CPCV warmup path (`walk_forward.py:4385-4407`), and the opt-in flag
-- States the decision: **keep `--panel-warmup` opt-in (default off)**; recommended for panel book strategies when methodological correctness matters more than reproducing a published number
+## Verified (exact numbers)
+Commands (from `skills/quantitative-backtesting/`):
+- Warmup: `python3 scripts/walk_forward.py walk-forward --data <panel.csv> --multi-symbol --panel-pricing book --panel-warmup --param-grid '{"lookback": [20]}' --train-months 24 --test-months 12 --step-months 12 --strategy cross_sectional_momentum --output /tmp/wf_verify/out_warmup`
+- Default: identical without `--panel-warmup`, `--output .../out_default`
 
-## Decision (evidence-based)
-Kept default off. Rationale:
-- Cold-start dilution is real but the OOS Sharpe impact is **not uniform** across protocols: warmup raises Sharpe on some cells (cross-sectional 36/12/12: +0.21→+1.42; dual 36/12/12: +0.09→+1.15) and lowers it on others (time-series 30/12/12: +0.97→+0.58)
-- Flipping the default = breaking change: changes every published panel walk-forward number and requires repinning all pinned walk-forward tests
-- Default-off preserves all published numbers byte-for-byte (verified: pinned walk-forward tests still pass with default settings)
-- The probe (session 189) showed the warmup fix is NOT verdict-changing for SMA crossover (all cells stay NOT SUPPORTED), so there is no urgent verdict-rescuing reason to flip the default
+From `walk_forward_summary.json` (fields live under `summary`, not top level):
+1. `summary.panel_warmup`: `True` (warmup run) / `False` (default run) ✓
+2. `summary.panel_pricing`: `book` in both ✓
+3. `summary.oos_sharpe`: warmup `-1.014785670190838` vs default
+   `-1.0927769147004822` → warmup raises OOS Sharpe by **+0.078**, matching the
+   documented direction ("warmup raises Sharpe on cross-sectional cells") in
+   `references/cost_models.md:396-399` ✓
 
-## Verified
-- `python3 scripts/walk_forward.py walk-forward --panel-warmup --help` → flag recognized, correct help text (from skill dir)
-- All pinned walk-forward tests pass with default settings (backward compatibility maintained) — per prior session: cross-sectional momentum, dual momentum, SMA/EMA/RSI crossover, zscore triple, benchmark tests all EXIT 0 / NOT SUPPORTED
-- Working tree clean except `cost_models.md` (+36 lines); nothing committed
+Both runs completed EXIT 0; `panel_warmup` is correctly recorded in the summary
+JSON only when the flag is set (absent from `config`, present under `summary`).
 
-## Constraints
-- Do not commit unless explicitly asked. Offline; committed fixtures only.
-- `pytest` unavailable; use direct foreground `python3 <file>` from the skill dir.
-- Preserve all pinned verdicts (NOT SUPPORTED) and the clean working tree (only `cost_models.md` modified).
+## Constraints honored
+- No commit. Offline; committed fixtures only.
+- `pytest` unavailable; used direct foreground `python3 <file>` from skill dir.
+- Did NOT modify `walk_forward.py`, any `test_*`, committed `results/*.json`,
+  or pinned expectations. Working tree clean (`git status --short` empty).
+- Temp panel + outputs written to `/tmp/wf_verify/` and deleted after.
+
+## What remains unresolved (background, not this task)
+- `results/` stale omega (1.3748) — BLOCKED offline (needs never-committed
+  2515-row AAPL.csv + matplotlib). Do NOT retry offline; do NOT wholesale-regen.
+- `walk_forward.py:970` warmup-restart asymmetry is a real methodological
+  concern but large/risky (changes every published number, breaks pinned tests);
+  deferred pending a dedicated repin session.
+- `pytest` absent on PATH; matplotlib absent (reporting-figure tests fail —
+  environment only).
+- `--panel-warmup` kept default-off (non-breaking); flipping default rejected
+  (mixed Sharpe impact across protocols, breaks all pinned panel numbers).
+
+## Approaches already failed / cautions (do not repeat)
+- Do NOT make `panel_warmup=True` the default without a full regression-repin plan.
+- Do NOT recover the 2515-row data from git or regenerate `results/` offline.
+- `background_process` runs in a separate FS namespace where the repo is NOT
+  visible — run tests foreground with `python3 <file>`.
+- `--data` takes ONE path; `--multi-symbol` needs a `symbol`/`ticker` column, so
+  the separate per-symbol CSVs must be concatenated into one panel file first.
+- `walk-forward` requires `--param-grid` (JSON string, e.g. `'{"lookback":[20]}'`).
 
 ## One precise next task for the next agent
-Empirically verify the documented behavior: run `walk_forward.py walk-forward --data <panel> --multi-symbol --panel-pricing book --panel-warmup --train-months 24 --test-months 12 --step-months 12 --strategy cross_sectional_momentum` (and the same without `--panel-warmup`) on the committed `assets/example_data/real_market_data/{AAPL,MSFT,GOOGL}.csv` triple from the skill dir, writing any `results/*.json` to a temp dir outside the repo (or cleaning up after). Confirm:
-1. The summary JSON records `"panel_warmup": true` when the flag is set and `false`/absent when unset.
-2. The `--panel-pricing book` effective mode is recorded.
-3. The warmup OOS Sharpe differs from the default in the documented direction for at least one protocol.
-Do NOT modify `walk_forward.py`, any `test_*`, `results/*.json` (committed), or pinned test expectations. Do NOT commit unless asked. Report exact numbers.
+Pick a different bounded quant-methodology improvement (the panel-warmup
+verification line is now closed). Candidate with direct evidence: the
+`walk_forward.py:970` warmup-restart asymmetry noted above — scope a *read-only*
+impact analysis (no code change) quantifying how many published panel cells would
+shift if warmup were default, to inform a future repin decision. Do NOT change
+defaults or pinned tests. Alternatively, select a fresh falsifiable hypothesis
+from `skills/quantitative-backtesting/SKILL.md` and run an out-of-sample test
+with the committed triple, writing outputs to `/tmp`.
 
 (End of file)
