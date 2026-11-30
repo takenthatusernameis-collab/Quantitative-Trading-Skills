@@ -1,26 +1,28 @@
 # Handoff — Next Session
 
 ## Prior assignment executed
-Panel warmup-dilution probe COMPLETE (read-only). Enhanced probe
-`skills/quantitative-backtesting/tests/_probe_panel_walk_forward_warmup_dilution.py`
-(`_probe_*`, not collected) + `PANEL_WARMUP_DILUTION_PROBE.md`. Probe EXIT 0.
-Cold-start dilution: cross-sectional 4–40%, time-series ~50%, dual ~50%.
-Warmup fix generally **improves** Sharpe (opposite of single-asset SMA case where
-fix lowered Sharpe). Portfolio OOS Sharpe: (24,12,12) -0.38→+0.28, (36,12,12)
-+0.14→+1.42, (18,12,12) +0.07→+0.33, (30,12,12) +0.82→+0.54.
+Panel warmup CLI flag IMPLEMENTED. Added `--panel-warmup` flag to `walk_forward.py` exposing the existing `panel_warmup` parameter in `walk_forward_analysis`. The flag enables cold-start correction for panel strategies in "book" pricing mode by prepending training window to test window before signal/book generation (CPCV-style warmup). Default off preserves all published walk-forward numbers byte-for-byte.
+
+Changes in `skills/quantitative-backtesting/scripts/walk_forward.py`:
+- Added `--panel-warmup` argument to common_parser
+- Pass `panel_warmup` to `walk_forward_analysis` in `run_walk_forward` and `_walk_forward_sweep_coefficient`
+- All pinned tests pass (backward compatibility maintained)
 
 ## One precise next task (bounded, evidence-based)
-Decide whether to implement the warmup fix in `walk_forward.py` for panel
-strategies (prepend `train_data` to `test_data` before signal generation at
-line 970 when `panel_pricing="book"`). The fix is methodologically justified
-(removes up to 50% cold-start artifact) and changes quantitative results
-substantially. If implementing: modify `walk_forward_analysis` to support
-warmup for panel paths, then re-run pinned tests to check for verdict changes.
-If not implementing: document the methodological gap as a known limitation.
-Evidence: `PANEL_WARMUP_DILUTION_PROBE.md`.
+Decide whether to make `panel_warmup=True` the default for `panel_pricing="book"` (breaking change that would update all published panel walk-forward numbers) or keep it as an opt-in flag with documentation recommending its use for methodological correctness.
+
+Evidence from probe and direct testing:
+- Cold-start dilution: cross-sectional 4–40%, time-series ~50%, dual ~50%
+- Warmup generally improves Sharpe for panel momentum (opposite of single-asset SMA case)
+- Portfolio OOS Sharpe changes: (24,12,12) -0.38→+0.28, (36,12,12) +0.14→+1.42, (18,12,12) +0.07→+0.33, (30,12,12) +0.82→+0.54
+- Some protocols show warmup REDUCING Sharpe (30/12/12: +0.82→+0.54) because cold-start zeros preserved strong early performance
+
+If making default: update all pinned test expectations and results/*.json artifacts.
+If keeping opt-in: document in CLI help and methodology docs that `--panel-warmup` is recommended for panel book strategies.
 
 ## Constraints
 - Do not commit unless explicitly asked. Offline; committed fixtures only.
 - `pytest` unavailable; use direct foreground `python3 <file>` from the skill dir.
-- Preserve all pinned verdicts (NOT SUPPORTED) and the clean tree (only the
-  new untracked files: the probe and PANEL_WARMUP_DILUTION_PROBE.md).
+- Preserve all pinned verdicts (NOT SUPPORTED) and the clean tree (only modified: walk_forward.py).
+
+(End of file - total 26 lines)

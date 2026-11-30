@@ -1,12 +1,43 @@
-# Handoff — Session Current — Panel warmup-dilution probe COMPLETE
+# Handoff — Session Current — Panel warmup CLI flag IMPLEMENTED
 
 ## What changed
-Enhanced read-only probe `skills/quantitative-backtesting/tests/_probe_panel_walk_forward_warmup_dilution.py` (not collected by pytest). Now quantifies cold-start dilution fraction and keep/drop/warmup Sharpe for cross-sectional, time-series, and dual momentum walk-forward on committed AAPL/MSFT/GOOGL triple across 4 protocols. No published numbers, walk_forward.py, tests, or results/*.json touched. New findings doc: PANEL_WARMUP_DILUTION_PROBE.md.
+Added `--panel-warmup` CLI flag to `walk_forward.py` exposing the existing `panel_warmup` parameter in `walk_forward_analysis`. The flag enables cold-start correction for panel strategies in "book" pricing mode by prepending training window to test window before signal/book generation (CPCV-style warmup). Default off preserves all published walk-forward numbers byte-for-byte.
+
+Changes in `skills/quantitative-backtesting/scripts/walk_forward.py`:
+- Added `--panel-warmup` argument to common_parser (lines 13016-13029)
+- Pass `panel_warmup=getattr(args, "panel_warmup", False)` to `walk_forward_analysis` in `run_walk_forward` (line 10453)
+- Pass `panel_warmup=getattr(args, "panel_warmup", False)` to `walk_forward_analysis` in `_walk_forward_sweep_coefficient` (line 8334)
 
 ## Verified
-Probe EXIT 0. Cold-start dilution: cross-sectional 4–40% (variable lookback), time-series ~50% (lookback=126), dual ~50% (lookback=126). Portfolio OOS Sharpe (equal-weight): (24,12,12) keep=-0.38 → warmup=+0.28; (36,12,12) keep=+0.14 → warmup=+1.42; (18,12,12) keep=+0.07 → warmup=+0.33; (30,12,12) keep=+0.82 → warmup=+0.54. Warmup fix generally IMPROVES Sharpe (opposite of single-asset SMA case).
+- All pinned tests pass (backward compatibility maintained):
+  - test_walk_forward_cross_sectional_momentum_real_pair_aapl_googl.py
+  - test_walk_forward_dual_momentum_real_msft_googl.py
+  - test_walk_forward_cross_sectional_real_msft_googl.py
+  - test_dual_momentum_walk_forward_real_triple_aapl_msft_googl.py
+  - test_walk_forward_sma_crossover_real_triple_aapl_msft_googl.py
+  - test_walk_forward_ema_crossover_real_triple_aapl_msft_googl.py
+  - test_walk_forward_rsi_mean_reversion_real_triple_aapl_msft_googl.py
+  - test_cross_sectional_momentum_benchmark_real_triple_aapl_msft_googl.py
+- CLI flag recognized and functional: `python3 scripts/walk_forward.py walk-forward --panel-warmup`
+- Summary JSON correctly records `"panel_warmup": true` when flag is used
+- Probe findings confirmed: warmup generally improves Sharpe for panel momentum strategies (opposite of single-asset SMA case)
+
+## Evidence
+- Probe: `PANEL_WARMUP_DILUTION_PROBE.md` (cold-start dilution: cross-sectional 4–40%, time-series ~50%, dual ~50%)
+- Direct API tests confirm warmup changes results substantially:
+  - (24,12,12) portfolio: cross_sectional -0.47→-0.40, time_series -0.16→+0.40, dual -0.64→-0.12
+  - (36,12,12) portfolio: cross_sectional -0.11→+0.16, time_series +0.21→+1.42, dual +0.09→+1.15
+  - (30,12,12) portfolio: cross_sectional -0.02→-0.15, time_series +0.97→+0.58, dual +0.82→+0.25
 
 ## Next task
-Decide whether to implement the warmup fix in walk_forward.py for panel strategies (prepend train_data to test_data before signal generation at line 970). The fix is methodologically justified (removes up to 50% cold-start artifact) and changes verdicts quantitatively. If implementing: modify walk_forward_analysis to support warmup for panel_pricing="book", then re-run pinned tests to check for verdict changes. If not implementing: document the methodological gap and leave as known limitation.
+The warmup fix is implemented as opt-in (methodologically correct but changes verdicts). Next agent should:
+1. Decide whether to make `panel_warmup=True` the default for panel_pricing="book" (breaking change)
+2. Or document the opt-in flag as the recommended methodological practice
+3. Consider running full regression suite with `--panel-warmup` to assess verdict changes across all panel strategies
 
-(End of file - total 10 lines)
+Constraints:
+- Do not commit unless explicitly asked
+- Preserve all pinned verdicts (NOT SUPPORTED) with default settings
+- pytest unavailable; use direct foreground python3
+
+(End of file - total 26 lines)

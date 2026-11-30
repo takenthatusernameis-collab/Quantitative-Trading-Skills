@@ -8331,6 +8331,7 @@ def _walk_forward_sweep_coefficient(args, data, benchmark, total_return_benchmar
         max_funding_cost=max_funding_cost,
         leverage=leverage,
         short_exposure=short_exposure,
+        panel_warmup=getattr(args, "panel_warmup", False),
     )
     summary = results["summary"]
     dsr = summary.get("deflated_sharpe")
@@ -10449,6 +10450,7 @@ def run_walk_forward(args) -> int:
         family_n_bootstrap=getattr(args, "family_bootstrap", 1000),
         family_pbo=getattr(args, "family_pbo", False),
         family_pbo_splits=getattr(args, "family_pbo_splits", 8),
+        panel_warmup=getattr(args, "panel_warmup", False),
     )
     if pit_results is not None:
         results["point_in_time_validation"] = pit_results
@@ -13011,6 +13013,20 @@ def main():
             "book itself: commission and slippage on its gross turnover, "
             "borrow on its short legs, funding on its gross exposure, and "
             "market impact per asset against that asset's own ADV."
+        ),
+    )
+    common_parser.add_argument(
+        "--panel-warmup",
+        action="store_true",
+        help=(
+            "Opt-in cold-start correction for panel strategies in 'book' "
+            "pricing mode. When set, the training window is prepended to the "
+            "test window before signal/book generation and the result is sliced "
+            "back to the test index, so the early OOS bars carry real signals "
+            "(the CPCV-style warmup). Default off keeps every published "
+            "walk-forward number byte-for-byte unchanged; the flag only makes "
+            "the methodologically-correct mode available. Ignored for "
+            "single-asset data and for --panel-pricing != 'book'."
         ),
     )
 
