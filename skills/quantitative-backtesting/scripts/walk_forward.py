@@ -1240,6 +1240,7 @@ def walk_forward_analysis(
                 latency=latency,
                 fill_rate=fill_rate,
                 impact_aggregation=impact_aggregation,
+                regime_impact_coefficients=regime_impact_coefficients,
             )
             if _period_book_capacity is not None:
                 period["capacity_book"] = _period_book_capacity.get(
@@ -4352,6 +4353,64 @@ def _window_held_book(
     return held, market
 
 
+def _effective_impact_coefficient(
+    close: pd.DataFrame,
+    volume: pd.DataFrame,
+    adv_window: int,
+    impact_coefficient: float,
+    regime_impact_coefficients: Optional[Dict[str, float]],
+) -> float:
+    """ADV-weighted mean of per-period regime-specific impact coefficients.
+
+    Mirrors the regime-aware effective coefficient used by :func:`estimate_capacity`
+    (the basket rule): when ``regime_impact_coefficients`` is provided, each
+    period's coefficient is the mapped regime coefficient (base
+    ``impact_coefficient`` for unmapped regimes) and the weights are that
+    period's binding ADV notional (the least liquid constituent for a panel).
+    Regimes are detected with the causal ``detect_combined_regime`` on the
+    first asset's close, using only bars up to and including each bar.
+
+    Returns the flat ``impact_coefficient`` when ``regime_impact_coefficients``
+    is None/empty or when regime detection fails -- so the default path is
+    byte-identical to flat-coefficient behavior.
+    """
+    effective = float(impact_coefficient)
+    if regime_impact_coefficients is not None and len(regime_impact_coefficients) > 0:
+        for _label, _coef in regime_impact_coefficients.items():
+            if not np.isfinite(_coef) or _coef <= 0:
+                raise ValueError(
+                    f"regime impact coefficient for {_label!r} must be positive "
+                    f"and finite, got {_coef}"
+                )
+        _regime_close = close.iloc[:, 0]
+        if isinstance(_regime_close, pd.Series) and len(_regime_close) > 0:
+            try:
+                _regimes = detect_combined_regime(_regime_close).reindex(close.index)
+                _period_coeff = _regimes.map(regime_impact_coefficients).fillna(
+                    float(impact_coefficient)
+                )
+                adv_shares = volume.rolling(window=adv_window, min_periods=1).mean()
+                adv_notional = adv_shares * close
+                _valid_adv = adv_notional.where(
+                    np.isfinite(adv_notional) & (adv_notional > 0)
+                )
+                _adv_weight = _valid_adv.min(axis=1, skipna=True)
+                _w = _adv_weight.reindex(_period_coeff.index)
+                _mask = (
+                    _w.notna()
+                    & _period_coeff.notna()
+                    & np.isfinite(_period_coeff)
+                    & (_w > 0)
+                )
+                if _mask.any():
+                    effective = float(
+                        (_period_coeff[_mask] * _w[_mask]).sum() / _w[_mask].sum()
+                    )
+            except Exception:
+                effective = float(impact_coefficient)
+    return effective
+
+
 def _window_book_capacity(
     strategy_factory: Callable,
     best_params: Optional[Dict[str, Any]],
@@ -4363,6 +4422,7 @@ def _window_book_capacity(
     max_impact: float = 0.0005,
     impact_aggregation=DEFAULT_IMPACT_AGGREGATION,
     impact_model=DEFAULT_IMPACT_MODEL,
+    regime_impact_coefficients: Optional[Dict[str, float]] = None,
 ) -> Optional[Dict[str, Any]]:
     """The capacity implied by the book's own rebalance pattern in a window.
 
@@ -4397,7 +4457,13 @@ def _window_book_capacity(
         held,
         market["close"],
         volume,
-        impact_coefficient=impact_coefficient,
+        impact_coefficient=_effective_impact_coefficient(
+            market["close"],
+            volume,
+            adv_window,
+            impact_coefficient,
+            regime_impact_coefficients,
+        ),
         max_impact=max_impact,
         adv_window=adv_window,
         impact_aggregation=impact_aggregation,
@@ -5181,6 +5247,7 @@ def cpcv_analysis(
                 latency=latency,
                 fill_rate=fill_rate,
                 impact_aggregation=impact_aggregation,
+                regime_impact_coefficients=regime_impact_coefficients,
             )
             if _fold_book_capacity is not None:
                 fold["capacity_book"] = _fold_book_capacity.get("estimated_capacity")
@@ -7582,6 +7649,7 @@ def out_of_sample_validation(
             latency=latency,
             fill_rate=fill_rate,
             impact_aggregation=impact_aggregation,
+            regime_impact_coefficients=regime_impact_coefficients,
         )
         if _val_book_capacity is not None:
             val_capacity_book = _val_book_capacity.get("estimated_capacity")
@@ -7693,6 +7761,7 @@ def out_of_sample_validation(
             latency=latency,
             fill_rate=fill_rate,
             impact_aggregation=impact_aggregation,
+            regime_impact_coefficients=regime_impact_coefficients,
         )
         if _test_book_capacity is not None:
             test_capacity_book = _test_book_capacity.get("estimated_capacity")
