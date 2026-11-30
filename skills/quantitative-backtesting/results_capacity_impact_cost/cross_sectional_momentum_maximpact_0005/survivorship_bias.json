@@ -1,0 +1,13 @@
+{
+  "surviving_symbols": [
+    "AAPL",
+    "GOOGL",
+    "MSFT"
+  ],
+  "entered_symbols": [],
+  "exited_symbols": [],
+  "insufficient_data": [],
+  "large_gaps": [],
+  "invalid_data_dropped": [],
+  "bias_score": 0.0
+}
