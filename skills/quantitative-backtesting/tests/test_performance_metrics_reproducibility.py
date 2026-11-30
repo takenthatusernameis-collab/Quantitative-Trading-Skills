@@ -20,6 +20,16 @@ Metrics pinned here (all documented in ``references/metrics_definitions.md``):
 ``avg_drawdown``, ``var_95``, ``cvar_95``, ``var_99``, ``cvar_99``,
 ``skewness``, ``kurtosis``, ``tail_ratio`` and ``omega_ratio``.
 
+The trade-level analytics are pinned separately
+(``test_trade_analytics_recompute_from_first_principles``): ``total_trades``,
+``winning_trades``, ``losing_trades``, ``win_rate``, ``avg_win``, ``avg_loss``,
+``profit_factor``, ``expectancy``, ``avg_trade_duration``,
+``trades_closed_at_end`` and ``pct_trades_closed_at_end``. These are the most
+consumed strategy outputs and carry documented unit subtleties (``avg_win`` /
+``avg_loss`` are return fractions; ``profit_factor`` / ``expectancy`` are PnL
+aggregates), so a unit swap or an inverted profit factor must fail here rather
+than pass silently.
+
 Non-vacuity is asserted explicitly (the series has both signs, a real
 drawdown, and the metrics take distinct finite values), so a degenerate input
 cannot make the comparisons pass trivially.
@@ -78,6 +88,73 @@ def _make_returns() -> pd.Series:
 
 def _equity_curve(returns: pd.Series, initial: float = 100000.0) -> pd.Series:
     return initial * (1.0 + returns).cumprod()
+
+
+def _make_trades():
+    """A deterministic, non-degenerate trade ledger.
+
+    Mix of winners, losers and one breakeven trade (``pnl == 0``), each with a
+    ``return`` fraction and entry/exit dates (so the holding durations are
+    defined), plus a single ``closed_at_end`` flag. The breakeven trade is
+    counted in ``total_trades`` but in neither the win nor the loss bucket, so
+    the win-rate denominator is exercised independently of the win/loss counts.
+    """
+    return [
+        {"pnl": 1000.0, "return": 0.05, "entry_date": "2020-01-02", "exit_date": "2020-01-12"},
+        {"pnl": -500.0, "return": -0.03, "entry_date": "2020-01-15", "exit_date": "2020-01-20"},
+        {"pnl": 250.0, "return": 0.02, "entry_date": "2020-02-01", "exit_date": "2020-02-11"},
+        {"pnl": -750.0, "return": -0.04, "entry_date": "2020-02-15", "exit_date": "2020-02-25"},
+        {"pnl": 0.0, "return": 0.0, "entry_date": "2020-03-01", "exit_date": "2020-03-05"},
+        {"pnl": 400.0, "return": 0.06, "entry_date": "2020-03-10", "exit_date": "2020-03-20", "closed_at_end": True},
+        {"pnl": -200.0, "return": -0.01, "entry_date": "2020-04-01", "exit_date": "2020-04-04"},
+        {"pnl": 600.0, "return": 0.07, "entry_date": "2020-04-10", "exit_date": "2020-04-25"},
+    ]
+
+
+def _independent_trade_metrics(trades):
+    """Recompute the trade-level analytics from first principles.
+
+    Plain Python only; no engine helper is called. Mirrors the documented
+    definitions in ``references/metrics_definitions.md`` (Trade-Level Metrics):
+    ``avg_win`` / ``avg_loss`` are return fractions, ``profit_factor`` and
+    ``expectancy`` are PnL aggregates, and ``avg_trade_duration`` is the mean
+    calendar-day holding period.
+    """
+    pnls = [float(t.get("pnl", 0)) for t in trades]
+    win_returns = [
+        float(t["return"])
+        for t in trades
+        if float(t.get("pnl", 0)) > 0 and t.get("return") is not None
+    ]
+    loss_returns = [
+        abs(float(t["return"]))
+        for t in trades
+        if float(t.get("pnl", 0)) < 0 and t.get("return") is not None
+    ]
+    durations = [
+        (pd.Timestamp(t["exit_date"]) - pd.Timestamp(t["entry_date"])).days
+        for t in trades
+        if t.get("entry_date") and t.get("exit_date")
+    ]
+    total = len(trades)
+    wins = sum(1 for p in pnls if p > 0)
+    losses = sum(1 for p in pnls if p < 0)
+    gross_profit = sum(p for p in pnls if p > 0)
+    gross_loss = abs(sum(p for p in pnls if p < 0))
+    n_closed = sum(1 for t in trades if t.get("closed_at_end"))
+    return {
+        "total_trades": total,
+        "winning_trades": wins,
+        "losing_trades": losses,
+        "win_rate": wins / total if total else 0.0,
+        "avg_win": float(np.mean(win_returns)) if win_returns else 0.0,
+        "avg_loss": float(np.mean(loss_returns)) if loss_returns else 0.0,
+        "profit_factor": gross_profit / gross_loss if gross_loss > 0 else 0.0,
+        "expectancy": float(np.mean(pnls)) if pnls else 0.0,
+        "avg_trade_duration": float(np.mean(durations)) if durations else None,
+        "trades_closed_at_end": n_closed,
+        "pct_trades_closed_at_end": n_closed / total if total else 0.0,
+    }
 
 
 def _independent_metrics(returns: pd.Series, equity: pd.Series):
@@ -150,8 +227,74 @@ def _run_engine(returns: pd.Series, equity: pd.Series):
     )
 
 
+def _run_engine_with_trades(returns: pd.Series, equity: pd.Series, trades):
+    return calculate_metrics(
+        {"returns": returns, "equity_curve": equity, "trades": trades},
+        risk_free_rate=RISK_FREE_RATE,
+    )
+
+
 def _close(a: float, b: float) -> bool:
     return abs(a - b) <= REL_TOL * max(abs(b), 1e-9)
+
+
+def test_trade_analytics_recompute_from_first_principles():
+    """Every trade-level metric the engine reports must equal an independent
+    first-principles recompute to ``REL_TOL``.
+
+    This pins the documented unit conventions: ``avg_win`` / ``avg_loss`` are
+    return fractions, while ``profit_factor`` / ``expectancy`` are PnL
+    aggregates. A unit swap, an inverted profit factor, a win-rate denominator
+    that drops the breakeven trade, or a duration computed from returns instead
+    of dates would break at least one comparison.
+    """
+    returns = _make_returns()
+    equity = _equity_curve(returns)
+    trades = _make_trades()
+    indep = _independent_trade_metrics(trades)
+    got = _run_engine_with_trades(returns, equity, trades)
+
+    for key in (
+        "total_trades",
+        "winning_trades",
+        "losing_trades",
+        "win_rate",
+        "avg_win",
+        "avg_loss",
+        "profit_factor",
+        "expectancy",
+        "avg_trade_duration",
+        "trades_closed_at_end",
+        "pct_trades_closed_at_end",
+    ):
+        assert key in got, f"engine omitted trade metric {key!r}"
+        assert _close(got[key], indep[key]), (
+            f"{key}: engine {got[key]!r} != independent {indep[key]!r}"
+        )
+
+
+def test_trade_analytics_are_non_vacuous():
+    """Guard against a degenerate trade ledger making the comparisons trivial.
+
+    The ledger must contain both winners and losers, a breakeven trade (so the
+    win-rate denominator differs from the win+loss count), a profit factor
+    distinct from 1, distinct avg win/loss, and a positive holding duration --
+    otherwise ``_close`` could pass on coincidental equality.
+    """
+    trades = _make_trades()
+    indep = _independent_trade_metrics(trades)
+
+    assert indep["winning_trades"] > 0 and indep["losing_trades"] > 0, (
+        "fixture must have both winners and losers"
+    )
+    assert indep["total_trades"] > indep["winning_trades"] + indep["losing_trades"], (
+        "fixture must include a breakeven trade so win_rate != wins/(wins+losses)"
+    )
+    assert indep["profit_factor"] != 1.0, "profit factor must not be exactly 1 (vacuous)"
+    assert indep["avg_win"] != indep["avg_loss"], "avg win/loss must differ"
+    assert indep["avg_trade_duration"] is not None and indep["avg_trade_duration"] > 0, (
+        "fixture must produce a positive holding duration"
+    )
 
 
 def test_core_metrics_recompute_from_first_principles():
@@ -298,6 +441,8 @@ TEST_REGISTRY = [
     ("core_metrics_recompute_from_first_principles", test_core_metrics_recompute_from_first_principles),
     ("metrics_are_non_vacuous", test_metrics_are_non_vacuous),
     ("omega_ratio_matches_documented", test_omega_ratio_matches_documented),
+    ("trade_analytics_recompute_from_first_principles", test_trade_analytics_recompute_from_first_principles),
+    ("trade_analytics_are_non_vacuous", test_trade_analytics_are_non_vacuous),
     ("main_registers_every_module_level_test", test_main_registers_every_module_level_test),
 ]
 
