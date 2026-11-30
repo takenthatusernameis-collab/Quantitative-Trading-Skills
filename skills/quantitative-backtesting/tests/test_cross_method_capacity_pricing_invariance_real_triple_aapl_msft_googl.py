@@ -167,6 +167,15 @@ def test_cross_method_capacity_pricing_invariance_and_book_gap_real_triple_panel
     ne_summary = ne["summary"]
     bk_summary = bk["summary"]
 
+    assert ne_summary.get("periods_with_position") and ne_summary["periods_with_position"] > 0, (
+        "silent-vacuous panel run: net-exposure periods_with_position="
+        f"{ne_summary.get('periods_with_position')}"
+    )
+    assert bk_summary.get("periods_with_position") and bk_summary["periods_with_position"] > 0, (
+        "silent-vacuous panel run: book periods_with_position="
+        f"{bk_summary.get('periods_with_position')}"
+    )
+
     ne_capacity = _basket_capacity(ne_summary)
     bk_capacity = _basket_capacity(bk_summary)
     bk_capacity_book = bk_summary.get("capacity_book")
@@ -305,6 +314,13 @@ def test_cross_method_capacity_regime_trends_real_triple_panel():
             )
 
         summary = result["summary"]
+
+        if spec.get("expected_book") is not None:
+            assert summary.get("periods_with_position") and summary["periods_with_position"] > 0, (
+                f"{family}: silent-vacuous panel run: periods_with_position="
+                f"{summary.get('periods_with_position')}"
+            )
+
         basket = _basket_capacity(summary)
         trend_min = _trend_min(summary, "capacity_trend")
         book_cap = summary.get("capacity_book")

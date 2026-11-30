@@ -146,6 +146,15 @@ def test_regime_aware_capacity_reflects_stressed_regime_mix_real_triple_panel():
     flat_summary = _run_walk_forward(None)["summary"]
     regime_summary = _run_walk_forward(REGIME_DICT)["summary"]
 
+    assert flat_summary.get("periods_with_position") and flat_summary["periods_with_position"] > 0, (
+        "silent-vacuous panel run: flat periods_with_position="
+        f"{flat_summary.get('periods_with_position')}"
+    )
+    assert regime_summary.get("periods_with_position") and regime_summary["periods_with_position"] > 0, (
+        "silent-vacuous panel run: regime periods_with_position="
+        f"{regime_summary.get('periods_with_position')}"
+    )
+
     flat_capacity = _basket_capacity(flat_summary)
     regime_capacity = _basket_capacity(regime_summary)
 

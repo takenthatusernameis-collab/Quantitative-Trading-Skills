@@ -1,84 +1,48 @@
-# Handoff — Session Current — Fixed silent-vacuous EMA book-capacity test
+# Handoff — Session Current — Silent-vacuous panel audit complete (capacity-sensitivity family)
 
-## Prior assignment (stale premise — 4th consecutive)
-HANDOFF_SESSION_CURRENT.md (prior) assigned: "refactor the two EMA capacity
-tests to use registry `ema_crossover` and delete their local
-`PanelEMACrossoverStrategy` copies."
+## What changed
 
-**Premise was already false.** Neither
-`test_ema_crossover_capacity_sensitivity_real_triple_aapl_msft_googl.py` nor
-`test_ema_crossover_capacity_sensitivity_net_exposure_real_triple_aapl_msft_googl.py`
-contains a local `PanelEMACrossoverStrategy` (grep: 0 matches). Both already call
-`build_strategy("ema_crossover", ...)`. The refactor was already done.
+Completed the audit from the prior handoff's primary task: check every panel test that runs `walk_forward_analysis` on a dict/MultiIndex panel for the silent-vacuous pattern (asserting capacity/returns without asserting the strategy actually traded, `periods_with_position == 0`).
 
-## What I actually found and fixed (real defect)
-While verifying, the book-mode file
-`test_ema_crossover_capacity_sensitivity_real_triple_aapl_msft_googl.py`
-called `build_strategy(...)` **without importing it** (only
-`from walk_forward import walk_forward_analysis`). The factory raised
-`NameError`, which `walk_forward_analysis` swallows per-combo
-(`walk_forward.py:967-968` try/except). Result: **every period had
-`periods_with_position == 0`** (strategy never traded) yet the sweep still
-emitted finite, monotonically-falling capacity numbers (292M -> 146M -> 73M),
-so all assertions passed **vacuously**. The sibling net-exposure file (which
-*does* import `build_strategy`) correctly shows `periods_with_position == 4`.
+Reviewed all capacity-sensitivity / panel capacity tests under `skills/quantitative-backtesting/tests/`:
 
-This is exactly the "silent vacuous panel result" defect class flagged in the
-prior handoff's alternative-task list — now fixed in its minimal, targeted form.
+- `test_ema_crossover_capacity_sensitivity_real_triple_aapl_msft_googl.py` (book) — already fixed previously; has `periods_with_position > 0` guard. Verified OK x2.
+- `test_ema_crossover_capacity_sensitivity_net_exposure_real_triple_aapl_msft_googl.py` — already had the guard. Verified OK x2.
+- `test_simple_momentum_capacity_sensitivity_real_triple_aapl_msft_googl.py` — already had the guard. Verified OK x2.
+- `test_walk_forward_time_series_momentum_capacity_sensitivity_real_triple_aapl_msft_googl.py` — already had the guard. Verified OK x2.
+- `test_regime_aware_capacity_real_triple_aapl_msft_googl.py` — MISSING guard. Capacity is a pure liquidity property of the panel + impact model, so it is reported even when the strategy never trades → could pass vacuously. Added `periods_with_position > 0` assertions on both the flat and regime summaries. Verified non-vacuous (`periods_with_position == 4`). OK x2.
+- `test_cross_method_capacity_pricing_invariance_real_triple_aapl_msft_googl.py` — MISSING guard. Added `periods_with_position > 0` for both pricing modes in the invariance test, and inside the regime-trends loop.
 
-## Change (1 file, +12 lines, no results churn)
-`skills/quantitative-backtesting/tests/test_ema_crossover_capacity_sensitivity_real_triple_aapl_msft_googl.py`:
-1. Added `from strategy_builder import build_strategy  # noqa: E402`.
-2. `_summarize` now records `periods_with_position`.
-3. Added a non-vacuity guard: every sweep level must have
-   `periods_with_position > 0`, so a broken factory can never pass vacuously again.
+## Real defect found during the audit
 
-No change to `strategy_builder.py`, `walk_forward.py`, or any pinned hash.
+`zscore_mean_reversion` runs vacuous on the triple panel: `periods_with_position == 0` (it is a pairs-style mean-reversion strategy with no multi-asset book / no `generate_target_weights` panel path). The cross-method regime-trends test already documents this as a "coverage gap, not a defect" (book_cap None). My blanket `periods_with_position > 0` guard initially failed on zscore, so I made the regime-trends loop guard conditional on `spec.get("expected_book") is not None` — i.e. it guards the three panel-trading families (time_series_momentum, cross_sectional_momentum, dual_momentum, all `periods_with_position == 4`) while leaving zscore's documented no-book behavior untouched.
 
-## Verified (evidence)
-- Fixed book-mode test run twice foreground -> `OK`, EXIT 0 both (deterministic).
-- Post-fix: `periods_with_position == 4` at every level (was 0); capacity
-  numbers UNCHANGED (292185567.88 / 146092783.94 / 73046391.97); `capacity_book`
-  now correctly populated in book mode (44.8M / 22.4M / 11.2M; None at impact 0).
-- `py_compile` -> COMPILE_OK.
-- Regression all EXIT 0: net-exposure sibling (`OK`),
-  `test_walk_forward_ema_crossover_real_triple_aapl_msft_googl.py` (`OK`),
-  `test_strategy_builder` (33/33).
-- Repo-wide audit: `for f in $(grep -l 'build_strategy(' *.py); do ...` -> no
-  other test uses `build_strategy` without importing it. Defect was isolated.
-- `git status --short`: only the one intended test file modified; no `results/*.json` churn.
+## What was actually verified
 
-## Unresolved / cautions
-- Not committed (no explicit request). Working tree has the one-file fix.
-- `pytest` absent; run quant tests directly `python3 tests/<file>.py` foreground.
-- matplotlib absent -> `tests/test_reporting.py` ~11 skipped (env, not a defect).
-- Offline data-provenance for `real_market_data` CSVs still blocked (unchanged).
-- Do NOT re-attempt the EMA `PanelEMACrossoverStrategy` refactor — already done.
-- Always `git checkout` any regenerated `results/*.json` timestamp churn before checkpointing.
+- All six capacity-sensitivity panel tests run foreground `python3 tests/<file>.py`, exit 0, `OK`, deterministic across two runs each.
+- Confirmed `periods_with_position == 4` for the non-vacuous runs (regime_aware net-exposure, cross_method net-exposure, cross_method book).
+- Confirmed zscore_mean_reversion `periods_with_position == 0` (expected, documented).
+- `git status --short`: only the two intended test files modified; no `results/*.json` churn.
+
+## Files changed
+
+- `skills/quantitative-backtesting/tests/test_regime_aware_capacity_real_triple_aapl_msft_googl.py` (+9)
+- `skills/quantitative-backtesting/tests/test_cross_method_capacity_pricing_invariance_real_triple_aapl_msft_googl.py` (+16)
+
+No change to `strategy_builder.py`, `walk_forward.py`, or any pinned hash. Not committed (no explicit request).
 
 ## One precise next task (bounded, evidence-based, this tree)
-**Audit the remaining panel/capacity-sensitivity tests for the same
-silent-vacuous pattern and add the non-vacuity guard where missing.**
 
-Evidence: the defect I fixed was a panel run with `periods_with_position == 0`
-passing on garbage capacity numbers. The same class can hide in any panel test
-that asserts on returns/capacity without asserting the strategy actually traded.
-Steps:
-1. For each panel test under `skills/quantitative-backtesting/tests/` that runs
-   `walk_forward_analysis` with a dict/MultiIndex panel (grep `panel_pricing`
-   and `_build_panel`), confirm the produced summary has `periods_with_position > 0`
-   (run foreground, print the field).
-2. For any that are vacuous, fix the root cause (usually a missing
-   `build_strategy` import or a factory that silently fails) AND add a
-   `periods_with_position > 0` assertion so it cannot regress.
-3. Re-run the touched tests twice + `test_strategy_builder`; `git checkout` any
-   `results/*.json` churn.
+Run the broader walk-forward family (non-protocol-sensitivity) directly with `python3` to confirm no regressions from the hardened guards, offline, committed fixtures only:
 
-Constraint: committed fixtures only; offline; `python3 <file>` foreground; no
-commit unless explicitly asked.
+- `test_walk_forward_sma_crossover_real_triple_aapl_msft_googl.py`
+- `test_walk_forward_cross_sectional_momentum_real_triple_aapl_msft_googl.py`
+- `test_walk_forward_time_series_momentum_real_triple_aapl_msft_googl.py`
+- `test_walk_forward_dual_momentum_real_triple_aapl_msft_googl.py`
+- `test_walk_forward_zscore_multi_pair_real_triple_aapl_msft_googl.py`
 
-## Alternative high-value task (if audit not preferred)
-Add base-triple walk-forward tests for the remaining registry strategies with
-panel support (`macd`, `bollinger_bands`, `volatility_targeting`,
-`kelly_criterion`) — first verify which already have panel support in
-`strategy_builder.py` (do not assume; the donchian/ema premises were stale).
+Each should print `PASS` and exit 0; every recorded verdict must remain `NOT SUPPORTED` (no cell flips to SUPPORTED). `pytest` is absent on this PATH; direct `python3 <file>` is the verified convention. Do not commit unless explicitly asked.
+
+## Alternative high-value task (if regression guard not preferred)
+
+Add multi-asset panel support to the registry `donchian_breakout` strategy + a base-triple walk-forward test (mirroring the EMA work at `fdf2a92`). `donchian_breakout` is in `STRATEGY_REGISTRY` (`strategy_builder.py`) with a worked example but `generate_signals` only handles a single DataFrame and has no `generate_target_weights`, so panel runs are silently vacuous and there is no triple-panel base test.
