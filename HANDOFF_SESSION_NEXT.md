@@ -1,28 +1,22 @@
 # Handoff — Next Session
 
-## Prior assignment executed (see HANDOFF_SESSION_187.md for full evidence)
-Base-triple walk-forward regression sweep GREEN: all five tests EXIT 0 / `OK`, every verdict stays
-NOT SUPPORTED (pinned metrics + all-False criteria), working tree clean (no `results/*.json` churn).
-The handoff's "donchian panel support" alternative was stale — already implemented and tested
-(`scripts/strategy_builder.py:540-600`; `test_walk_forward_donchian_breakout_real_triple_aapl_msft_googl.py`
-passes with `periods_with_position == 4`, NOT SUPPORTED). Do NOT redo it.
+## Prior assignment executed (see HANDOFF_SESSION_188.md for full evidence)
+Walk-forward triple regression sweep COMPLETE: all nine protocol-sensitivity + multiplicity-control
+tests under `skills/quantitative-backtesting/tests/` ran foreground `python3 <file>`, EXIT 0, every
+sub-test PASS, every verdict stays NOT SUPPORTED, working tree clean (no `results/*.json` churn).
+The cross-sectional `verdict_is_protocol_dependent` is the intended pinned finding
+(`passing_cells == []`), not a SUPPORTED flip. Do NOT redo the sweep.
 
-## One precise next task (bounded, evidence-based, this tree)
-Complete the walk-forward regression sweep on the remaining **triple** variants that were excluded
-from the base pass (protocol-sensitivity + multiplicity-control), offline, committed fixtures only,
-foreground `python3 <file>`. Confirm each prints `OK`/EXIT 0 and no pinned verdict flips to
-SUPPORTED; `git checkout` any `results/*.json` timestamp churn. Do NOT commit unless asked.
+## One precise next task (bounded, evidence-based, read-only, this tree)
+Quantify the warmup-restart dilution WITHOUT changing any published number. Write a read-only probe
+(e.g. `skills/quantitative-backtesting/tests/_probe_walk_forward_warmup_dilution.py`, NOT a `test_*`
+so it is not collected) that, for `sma_crossover` on the committed AAPL/MSFT/GOOGL triple, runs
+`walk_forward_analysis` for one protocol (e.g. 24/12/12) and, per OOS period, counts leading
+flat/NaN bars from cold-start (no warmup) vs period length, then reports the dilution fraction and
+the OOS Sharpe with vs without those bars dropped. Persist the finding as a short markdown with
+exact numbers. Do NOT modify `walk_forward.py`, any `test_*`, or `results/*.json`. Do NOT commit
+unless asked.
 
-Files (all present, all have `__main__`):
-- `test_walk_forward_sma_crossover_protocol_sensitivity_real_triple_aapl_msft_googl.py`
-- `test_walk_forward_sma_crossover_multiplicity_control_real_triple_aapl_msft_googl.py`
-- `test_walk_forward_cross_sectional_momentum_protocol_sensitivity_real_triple.py`
-- `test_walk_forward_cross_sectional_momentum_multiplicity_control_real_triple_aapl_msft_googl.py`
-- `test_walk_forward_time_series_momentum_protocol_sensitivity_real_triple.py`
-- `test_walk_forward_time_series_momentum_multiplicity_control_real_triple_aapl_msft_googl.py`
-- `test_walk_forward_dual_momentum_protocol_sensitivity_real_triple_aapl_msft_googl.py`
-- `test_walk_forward_dual_momentum_multiplicity_control_real_triple_aapl_msft_googl.py`
-- `test_walk_forward_zscore_multi_pair_protocol_sensitivity_real_triple.py`
-
-Skip `*_real_*` needing contested CSVs and `test_pbo_cscv` (needs pytest). `pytest`/matplotlib absent;
-run foreground. Do not commit unless explicitly asked.
+Anchor: `scripts/walk_forward.py:970` (cold-start `generate_signals(test_data)`) vs `:4385-4407`
+(warmup path `pd.concat([warmup_data, window_data])`). `pytest`/matplotlib absent; run foreground
+`python3 <file>` from the skill dir. Preserve all pinned NOT SUPPORTED verdicts and the clean tree.
