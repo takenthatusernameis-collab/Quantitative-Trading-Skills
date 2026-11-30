@@ -5,30 +5,30 @@ Symbol: SPY
 Strategy: cross_sectional_momentum_walk_forward
 
 --- Return Metrics ---
-Total Return:          -1.84%
-Annualized Return:     -0.42%
-Annualized Volatility: 1.65%
+Total Return:          25.80%
+Annualized Return:     5.35%
+Annualized Volatility: 6.37%
 
 --- Risk-Adjusted Returns ---
-Sharpe Ratio:          -1.46
-Sortino Ratio:         -2.04
-Calmar Ratio:          0.14
+Sharpe Ratio:          0.54
+Sortino Ratio:         0.75
+Calmar Ratio:          0.48
 
 --- Risk Metrics ---
-Max Drawdown:          -3.04%
-Avg Drawdown:          -1.00%
-VaR (95%):             0.00%
-CVaR (95%):            -0.01%
-VaR (99%):             -0.31%
-CVaR (99%):            -0.64%
-Skewness:              0.70
-Kurtosis:              86.59
+Max Drawdown:          -11.20%
+Avg Drawdown:          -3.64%
+VaR (95%):             -0.63%
+CVaR (95%):            -1.01%
+VaR (99%):             -1.23%
+CVaR (99%):            -1.47%
+Skewness:              0.77
+Kurtosis:              13.08
 
 --- Sharpe Significance (Probabilistic Sharpe Ratio) ---
-Probabilistic Sharpe:  0.0031
-P-Value (vs SR*):      0.9969
+Probabilistic Sharpe:  0.8722
+P-Value (vs SR*):      0.1278
 Benchmark Sharpe (SR*): 0.0000
-Z-Score:               -2.7417
+Z-Score:               1.1369
 Observations:          1110
 
 --- Test Resolution (Minimum Detectable Effect) ---

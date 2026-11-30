@@ -156,21 +156,463 @@
       "inert_grid_message": "the parameter grid did not change the strategy's behaviour over the full sample for: top_quantile. The search over those parameters is a null experiment, not evidence. The strategy reads: lookback, risk_free_rate, top_quantile.",
       "warmup_convention": "walk_forward_drop_undefined",
       "execution_warmup_bars": 2,
+      "regime_analysis": {
+        "config": {
+          "trend_ma_short": 50,
+          "trend_ma_long": 200,
+          "trend_threshold": 0.02,
+          "vol_window": 63,
+          "vol_quantile_high": 0.75,
+          "vol_quantile_low": 0.25,
+          "min_regime_length": 21
+        },
+        "trend_regime_performance": {
+          "bull": {
+            "n_observations": 552,
+            "total_return": -0.091818083466773,
+            "annualized_return": -0.04301529486735245,
+            "annualized_volatility": 0.057048793360857,
+            "sharpe_ratio": -0.7540088463442702,
+            "max_drawdown": -0.12130729230338516,
+            "win_rate": 0.028985507246376812,
+            "skewness": -3.913763573101148,
+            "kurtosis": 52.27421075075859
+          },
+          "sideways": {
+            "n_observations": 109,
+            "total_return": -0.0546291846056326,
+            "annualized_return": -0.12179873903779526,
+            "annualized_volatility": 0.07578980884189085,
+            "sharpe_ratio": -1.6070595888674966,
+            "max_drawdown": -0.0546291846056326,
+            "win_rate": 0.009174311926605505,
+            "skewness": -10.162133752953395,
+            "kurtosis": 104.79899836590775
+          },
+          "bear": {
+            "n_observations": 250,
+            "total_return": -0.05765678089096582,
+            "annualized_return": -0.05810436840024946,
+            "annualized_volatility": 0.062213901352285,
+            "sharpe_ratio": -0.9339451012923078,
+            "max_drawdown": -0.09849431540366105,
+            "win_rate": 0.024,
+            "skewness": -1.9879830153177924,
+            "kurtosis": 39.15190895119345
+          }
+        },
+        "volatility_regime_performance": {
+          "low": {
+            "n_observations": 661,
+            "total_return": 0.07165748279394846,
+            "annualized_return": 0.02673547120095754,
+            "annualized_volatility": 0.06036580883175078,
+            "sharpe_ratio": 0.4428909629203114,
+            "max_drawdown": -0.08045523580095165,
+            "win_rate": 0.06202723146747353,
+            "skewness": 0.9097017967903841,
+            "kurtosis": 28.762155961214795
+          },
+          "high": {
+            "n_observations": 385,
+            "total_return": -0.17845390790348947,
+            "annualized_return": -0.12072905874455109,
+            "annualized_volatility": 0.08903401099440442,
+            "sharpe_ratio": -1.3559880925968688,
+            "max_drawdown": -0.21720449522079407,
+            "win_rate": 0.03636363636363636,
+            "skewness": -3.4935042537678145,
+            "kurtosis": 30.895976489582928
+          }
+        },
+        "combined_regime_performance": {
+          "bull_low": {
+            "n_observations": 444,
+            "total_return": 0.002749360345215557,
+            "annualized_return": 0.0015595213612167313,
+            "annualized_volatility": 0.030731169778910015,
+            "sharpe_ratio": 0.05074721764372892,
+            "max_drawdown": -0.03478471226842506,
+            "win_rate": 0.02252252252252252,
+            "skewness": 1.2839924191182444,
+            "kurtosis": 74.53251417722687
+          },
+          "bull_high": {
+            "n_observations": 108,
+            "total_return": -0.09430815670571158,
+            "annualized_return": -0.2063645380482524,
+            "annualized_volatility": 0.11262290336648104,
+            "sharpe_ratio": -1.832349654285958,
+            "max_drawdown": -0.12130729230338516,
+            "win_rate": 0.05555555555555555,
+            "skewness": -2.479431985978224,
+            "kurtosis": 13.54009994871023
+          },
+          "sideways_high": {
+            "n_observations": 66,
+            "total_return": -0.0546291846056326,
+            "annualized_return": -0.1930535238297617,
+            "annualized_volatility": 0.09733556695422181,
+            "sharpe_ratio": -1.9833810997428853,
+            "max_drawdown": -0.0546291846056326,
+            "win_rate": 0.015151515151515152,
+            "skewness": -7.903943148408647,
+            "kurtosis": 63.39705528207561
+          },
+          "bear_high": {
+            "n_observations": 209,
+            "total_return": -0.05765678089096582,
+            "annualized_return": -0.06910038623136283,
+            "annualized_volatility": 0.0680468955470946,
+            "sharpe_ratio": -1.0154818331651754,
+            "max_drawdown": -0.09849431540366105,
+            "win_rate": 0.028708133971291867,
+            "skewness": -1.7898580523191345,
+            "kurtosis": 32.33631728216918
+          },
+          "sideways_low": {
+            "n_observations": 43,
+            "total_return": 0.0,
+            "annualized_return": 0.0,
+            "annualized_volatility": 0.0,
+            "sharpe_ratio": 0.0,
+            "max_drawdown": 0.0,
+            "win_rate": 0.0,
+            "skewness": null,
+            "kurtosis": null
+          },
+          "bear_low": {
+            "n_observations": 41,
+            "total_return": 0.0,
+            "annualized_return": 0.0,
+            "annualized_volatility": 0.0,
+            "sharpe_ratio": 0.0,
+            "max_drawdown": 0.0,
+            "win_rate": 0.0,
+            "skewness": null,
+            "kurtosis": null
+          }
+        },
+        "regime_periods": [
+          {
+            "regime": "unknown",
+            "start_date": "2021-01-06T00:00:00",
+            "end_date": "2021-10-21T00:00:00",
+            "length": 199,
+            "metrics": {}
+          },
+          {
+            "regime": "bull_low",
+            "start_date": "2021-10-22T00:00:00",
+            "end_date": "2021-12-14T00:00:00",
+            "length": 37,
+            "metrics": {
+              "n_observations": 444,
+              "total_return": 0.002749360345215557,
+              "annualized_return": 0.0015595213612167313,
+              "annualized_volatility": 0.030731169778910015,
+              "sharpe_ratio": 0.05074721764372892,
+              "max_drawdown": -0.03478471226842506,
+              "win_rate": 0.02252252252252252,
+              "skewness": 1.2839924191182444,
+              "kurtosis": 74.53251417722687
+            }
+          },
+          {
+            "regime": "bull_high",
+            "start_date": "2021-12-15T00:00:00",
+            "end_date": "2022-05-18T00:00:00",
+            "length": 105,
+            "metrics": {
+              "n_observations": 108,
+              "total_return": -0.09430815670571158,
+              "annualized_return": -0.2063645380482524,
+              "annualized_volatility": 0.11262290336648104,
+              "sharpe_ratio": -1.832349654285958,
+              "max_drawdown": -0.12130729230338516,
+              "win_rate": 0.05555555555555555,
+              "skewness": -2.479431985978224,
+              "kurtosis": 13.54009994871023
+            }
+          },
+          {
+            "regime": "sideways_high",
+            "start_date": "2022-05-19T00:00:00",
+            "end_date": "2022-06-10T00:00:00",
+            "length": 16,
+            "metrics": {
+              "n_observations": 66,
+              "total_return": -0.0546291846056326,
+              "annualized_return": -0.1930535238297617,
+              "annualized_volatility": 0.09733556695422181,
+              "sharpe_ratio": -1.9833810997428853,
+              "max_drawdown": -0.0546291846056326,
+              "win_rate": 0.015151515151515152,
+              "skewness": -7.903943148408647,
+              "kurtosis": 63.39705528207561
+            }
+          },
+          {
+            "regime": "bear_high",
+            "start_date": "2022-06-13T00:00:00",
+            "end_date": "2022-09-08T00:00:00",
+            "length": 59,
+            "metrics": {
+              "n_observations": 209,
+              "total_return": -0.05765678089096582,
+              "annualized_return": -0.06910038623136283,
+              "annualized_volatility": 0.0680468955470946,
+              "sharpe_ratio": -1.0154818331651754,
+              "max_drawdown": -0.09849431540366105,
+              "win_rate": 0.028708133971291867,
+              "skewness": -1.7898580523191345,
+              "kurtosis": 32.33631728216918
+            }
+          },
+          {
+            "regime": "sideways_high",
+            "start_date": "2022-09-09T00:00:00",
+            "end_date": "2022-10-19T00:00:00",
+            "length": 29,
+            "metrics": {
+              "n_observations": 66,
+              "total_return": -0.0546291846056326,
+              "annualized_return": -0.1930535238297617,
+              "annualized_volatility": 0.09733556695422181,
+              "sharpe_ratio": -1.9833810997428853,
+              "max_drawdown": -0.0546291846056326,
+              "win_rate": 0.015151515151515152,
+              "skewness": -7.903943148408647,
+              "kurtosis": 63.39705528207561
+            }
+          },
+          {
+            "regime": "bear_high",
+            "start_date": "2022-10-20T00:00:00",
+            "end_date": "2023-03-14T00:00:00",
+            "length": 97,
+            "metrics": {
+              "n_observations": 209,
+              "total_return": -0.05765678089096582,
+              "annualized_return": -0.06910038623136283,
+              "annualized_volatility": 0.0680468955470946,
+              "sharpe_ratio": -1.0154818331651754,
+              "max_drawdown": -0.09849431540366105,
+              "win_rate": 0.028708133971291867,
+              "skewness": -1.7898580523191345,
+              "kurtosis": 32.33631728216918
+            }
+          },
+          {
+            "regime": "sideways_high",
+            "start_date": "2023-03-15T00:00:00",
+            "end_date": "2023-03-31T00:00:00",
+            "length": 13,
+            "metrics": {
+              "n_observations": 66,
+              "total_return": -0.0546291846056326,
+              "annualized_return": -0.1930535238297617,
+              "annualized_volatility": 0.09733556695422181,
+              "sharpe_ratio": -1.9833810997428853,
+              "max_drawdown": -0.0546291846056326,
+              "win_rate": 0.015151515151515152,
+              "skewness": -7.903943148408647,
+              "kurtosis": 63.39705528207561
+            }
+          },
+          {
+            "regime": "bull_high",
+            "start_date": "2023-04-03T00:00:00",
+            "end_date": "2023-04-05T00:00:00",
+            "length": 3,
+            "metrics": {
+              "n_observations": 108,
+              "total_return": -0.09430815670571158,
+              "annualized_return": -0.2063645380482524,
+              "annualized_volatility": 0.11262290336648104,
+              "sharpe_ratio": -1.832349654285958,
+              "max_drawdown": -0.12130729230338516,
+              "win_rate": 0.05555555555555555,
+              "skewness": -2.479431985978224,
+              "kurtosis": 13.54009994871023
+            }
+          },
+          {
+            "regime": "bull_low",
+            "start_date": "2023-04-06T00:00:00",
+            "end_date": "2024-03-04T00:00:00",
+            "length": 224,
+            "metrics": {
+              "n_observations": 444,
+              "total_return": 0.002749360345215557,
+              "annualized_return": 0.0015595213612167313,
+              "annualized_volatility": 0.030731169778910015,
+              "sharpe_ratio": 0.05074721764372892,
+              "max_drawdown": -0.03478471226842506,
+              "win_rate": 0.02252252252252252,
+              "skewness": 1.2839924191182444,
+              "kurtosis": 74.53251417722687
+            }
+          },
+          {
+            "regime": "sideways_low",
+            "start_date": "2024-03-05T00:00:00",
+            "end_date": "2024-04-03T00:00:00",
+            "length": 21,
+            "metrics": {
+              "n_observations": 43,
+              "total_return": 0.0,
+              "annualized_return": 0.0,
+              "annualized_volatility": 0.0,
+              "sharpe_ratio": 0.0,
+              "max_drawdown": 0.0,
+              "win_rate": 0.0,
+              "skewness": null,
+              "kurtosis": null
+            }
+          },
+          {
+            "regime": "bear_low",
+            "start_date": "2024-04-04T00:00:00",
+            "end_date": "2024-05-31T00:00:00",
+            "length": 41,
+            "metrics": {
+              "n_observations": 41,
+              "total_return": 0.0,
+              "annualized_return": 0.0,
+              "annualized_volatility": 0.0,
+              "sharpe_ratio": 0.0,
+              "max_drawdown": 0.0,
+              "win_rate": 0.0,
+              "skewness": null,
+              "kurtosis": null
+            }
+          },
+          {
+            "regime": "sideways_low",
+            "start_date": "2024-06-03T00:00:00",
+            "end_date": "2024-06-20T00:00:00",
+            "length": 13,
+            "metrics": {
+              "n_observations": 43,
+              "total_return": 0.0,
+              "annualized_return": 0.0,
+              "annualized_volatility": 0.0,
+              "sharpe_ratio": 0.0,
+              "max_drawdown": 0.0,
+              "win_rate": 0.0,
+              "skewness": null,
+              "kurtosis": null
+            }
+          },
+          {
+            "regime": "bull_low",
+            "start_date": "2024-06-21T00:00:00",
+            "end_date": "2025-03-20T00:00:00",
+            "length": 183,
+            "metrics": {
+              "n_observations": 444,
+              "total_return": 0.002749360345215557,
+              "annualized_return": 0.0015595213612167313,
+              "annualized_volatility": 0.030731169778910015,
+              "sharpe_ratio": 0.05074721764372892,
+              "max_drawdown": -0.03478471226842506,
+              "win_rate": 0.02252252252252252,
+              "skewness": 1.2839924191182444,
+              "kurtosis": 74.53251417722687
+            }
+          },
+          {
+            "regime": "sideways_low",
+            "start_date": "2025-03-21T00:00:00",
+            "end_date": "2025-04-02T00:00:00",
+            "length": 9,
+            "metrics": {
+              "n_observations": 43,
+              "total_return": 0.0,
+              "annualized_return": 0.0,
+              "annualized_volatility": 0.0,
+              "sharpe_ratio": 0.0,
+              "max_drawdown": 0.0,
+              "win_rate": 0.0,
+              "skewness": null,
+              "kurtosis": null
+            }
+          },
+          {
+            "regime": "sideways_high",
+            "start_date": "2025-04-03T00:00:00",
+            "end_date": "2025-04-14T00:00:00",
+            "length": 8,
+            "metrics": {
+              "n_observations": 66,
+              "total_return": -0.0546291846056326,
+              "annualized_return": -0.1930535238297617,
+              "annualized_volatility": 0.09733556695422181,
+              "sharpe_ratio": -1.9833810997428853,
+              "max_drawdown": -0.0546291846056326,
+              "win_rate": 0.015151515151515152,
+              "skewness": -7.903943148408647,
+              "kurtosis": 63.39705528207561
+            }
+          },
+          {
+            "regime": "bear_high",
+            "start_date": "2025-04-15T00:00:00",
+            "end_date": "2025-07-01T00:00:00",
+            "length": 53,
+            "metrics": {
+              "n_observations": 209,
+              "total_return": -0.05765678089096582,
+              "annualized_return": -0.06910038623136283,
+              "annualized_volatility": 0.0680468955470946,
+              "sharpe_ratio": -1.0154818331651754,
+              "max_drawdown": -0.09849431540366105,
+              "win_rate": 0.028708133971291867,
+              "skewness": -1.7898580523191345,
+              "kurtosis": 32.33631728216918
+            }
+          }
+        ],
+        "regime_distribution": {
+          "bull_low": 444,
+          "bear_high": 209,
+          "unknown": 199,
+          "bull_high": 108,
+          "sideways_high": 66,
+          "sideways_low": 43,
+          "bear_low": 41
+        }
+      },
       "regime_robustness": {
-        "regime_robustness": "insufficient_data",
-        "is_regime_concentrated": false,
-        "n_regimes_traded": 0,
-        "n_regimes_positive": 0,
-        "n_regimes_negative": 0,
-        "best_regime": null,
-        "best_sharpe": null,
-        "worst_regime": null,
-        "worst_sharpe": null,
-        "sharpe_spread": 0.0,
-        "regime_sharpes": {},
-        "regime_observations": {},
-        "dominant_regime": null,
-        "message": "Fewer than two regimes have enough observations to classify regime dependence."
+        "regime_robustness": "fragile",
+        "is_regime_concentrated": true,
+        "n_regimes_traded": 6,
+        "n_regimes_positive": 1,
+        "n_regimes_negative": 3,
+        "best_regime": "bull_low",
+        "best_sharpe": 0.05074721764372892,
+        "worst_regime": "sideways_high",
+        "worst_sharpe": -1.9833810997428853,
+        "sharpe_spread": 2.0341283173866143,
+        "regime_sharpes": {
+          "bull_low": 0.05074721764372892,
+          "bull_high": -1.832349654285958,
+          "sideways_high": -1.9833810997428853,
+          "bear_high": -1.0154818331651754,
+          "sideways_low": 0.0,
+          "bear_low": 0.0
+        },
+        "regime_observations": {
+          "bull_low": 444,
+          "bull_high": 108,
+          "sideways_high": 66,
+          "bear_high": 209,
+          "sideways_low": 43,
+          "bear_low": 41
+        },
+        "dominant_regime": "bull_low",
+        "message": "The edge is concentrated in a single regime (bull_low); performance is regime-dependent and may not survive a regime change."
       },
       "max_participation_rate": null,
       "borrow_cost": 0.0,
