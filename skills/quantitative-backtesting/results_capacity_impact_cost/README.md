@@ -34,13 +34,20 @@ Dirs: `*_regimeimpact/`.
   not a claim that impact is universally negligible.
 - **No strategy has a statistically confirmed edge** (all Deflated Sharpe p > 0.10;
   all below min-detectable / plausibility bound). Unchanged by impact modelling.
-- **Two methodological findings** (full evidence in `comparison.md`):
-  1. The prior handoff's regime names `bull_low`/`bear_high` are **invalid** (detector
-     emits `*_vol` names) → a silent no-op. Proven: invalid names at 1000 give baseline
-     -1.8435%; valid names at 1000 give -6.9334%.
-  2. `capacity_book` is **not regime-aware** (`_window_book_capacity` ignores
-     `regime_impact_coefficients`); only the return drag responds. Left unfixed
-     (changes a published/pinned number).
+- **Two methodological findings** (full evidence in `comparison.md` and
+  `REGIME_AWARE_IMPACT_AUDIT.md`):
+  1. **Label scheme (corrected Session 192):** `detect_combined_regime` emits
+     **non-`_vol`** names (`bull_low`, `bear_high`, …); its docstring showing
+     `*_vol` is misleading. The `_vol` dict used for the `*_regimeimpact/`
+     artifacts therefore matches no label and is a no-op. (The earlier
+     "`bull_low` invalid / `_vol` required" claim was backwards.)
+  2. **Regime-aware impact is inert at 6-month windows (corrected Session 192):**
+     `detect_combined_regime` needs >200 trading days; the `--test-months 6`
+     test windows are all-`unknown`, so the regime dict changes neither
+     `capacity_book` nor returns — only the full-series basket capacity moves.
+     The `*_regimeimpact/` artifacts are baseline duplicates. The fix (detect
+     regimes on the full point-in-time history for the book/returns paths) is
+     specified in `REGIME_AWARE_IMPACT_AUDIT.md`; not yet implemented.
 
 ## Reproduction
 ```bash

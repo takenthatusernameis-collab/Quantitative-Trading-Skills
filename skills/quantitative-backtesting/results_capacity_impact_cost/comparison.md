@@ -82,44 +82,23 @@ The invalid-name run is byte-identical to baseline; the valid-name extreme run m
 returns by ~5%. Any future regime-impact run **must** use the `*_vol` names or it
 will silently do nothing.
 
-### 2. `capacity_book` is now regime-aware (fixed; was a real limitation)
-The returns/cost path (`book_market_impact_cost`, `walk_forward.py:3736-3750`) receives
-`regime_impact_coefficients`, so returns respond to it (above). The reported
-`capacity_book` is produced by `_window_book_capacity` (`walk_forward.py:1234-1243`)
-→ `utils.book_capacity_estimate`. Historically that path accepted only a **flat**
-`impact_coefficient`, so `capacity_book` stayed $11.2M even when every regime
-coefficient was 1000 — inconsistent with the return path.
+### 2. `capacity_book` regime-awareness — CORRECTED (Session 192 audit)
+> **Correction:** an earlier version of this section claimed `capacity_book` was
+> "fixed and verified" regime-aware. Session 192
+> (`REGIME_AWARE_IMPACT_AUDIT.md`) showed that claim is **only true for test
+> windows longer than the 200-day trend MA**. At the 6-month
+> (`--test-months 6`, ~125-trading-day) configuration these very artifacts use,
+> `detect_combined_regime` returns all-`unknown`, the regime dict binds nothing,
+> and `capacity_book` / returns stay flat while only the basket capacity moves.
+> See the audit for the full evidence and the precise fix.
 
-**Status: fixed and verified.** `_window_book_capacity` now derives an ADV-weighted
-effective coefficient from `regime_impact_coefficients` (via
-`_effective_impact_coefficient`, `walk_forward.py:4361`) and passes it to
-`book_capacity_estimate`, mirroring the basket `estimate_capacity` fix. The default
-(`None` / `{}`) path is byte-identical, so every published non-regime number is
-unchanged. Empirical proof on the committed triple panel, book pricing,
-`--impact-coefficient 0.1`:
-
-| regime-impacts JSON | `capacity_book` | ratio vs flat |
-|---|---:|---:|
-| `None` (default) | $70,135,727 | 1.0000 |
-| `{}` (empty, no-op) | $70,135,727 | 1.0000 |
-| all labels `0.5` (valid names) | **$14,027,145** | **0.2000** |
-
-The all-`0.5` dict lowers `capacity_book` to exactly `0.1/0.5 = 20%` of flat, as the
-linear model predicts. Pinned by
-`tests/test_capacity_book_regime_aware_real_triple_aapl_msft_googl.py`.
-
-**Label-scheme caveat (do not repeat the trap):** the *capacity* paths key off
-`detect_combined_regime` labels, which carry **no** `_vol` suffix
-(`bull_high`, `bear_low`, …). The `*_vol` names belong to the *returns*-path regime
-series. Using `_vol` names for a capacity run binds only partially (the unmapped
-bars fall back to the base coefficient); using the non-`_vol` names binds fully.
-The Part (b) table above used the returns path, where `*_vol` names are correct.
-
-**Repin note:** the committed `*_regimeimpact/` artifacts under this directory were
-generated *before* this fix, so their `capacity_book` reflects the old flat behaviour.
-They are left as-is (regime-impact is opt-in; default runs are unaffected); a future
-session may regenerate them with the fixed code if a regime-aware book capacity is
-needed for those specific artifacts.
+The returns/cost path (`book_market_impact_cost`, `utils.py:863`) and the book
+capacity path (`_effective_impact_coefficient`, `walk_forward.py:4388`) both key
+off the **same** `detect_combined_regime` output (non-`_vol` labels). The
+book-capacity path was extended to derive an ADV-weighted effective coefficient
+from `regime_impact_coefficients`, so the default (`None` / `{}`) path is
+byte-identical. That extension is **inert at 6-month windows** (all-`unknown`
+labels), so it does not change the numbers in this directory's artifacts.
 
 ## Conclusion (both parts)
 Neither `--max-impact 0.0005` (Part a) nor realistic regime coefficients
@@ -136,6 +115,15 @@ this sample size (min detectable Sharpe 2.3698 > observed 1.0883).
 Artifacts (Part b): `cross_sectional_momentum_regimeimpact/`,
 `dual_momentum_regimeimpact/`, `time_series_momentum_regimeimpact/` (each:
 walk_forward_summary.json, metrics.json, report.txt, tear_sheet.html,
-survivorship_bias.json). No defaults changed; no existing pinned test changed. A new
-regression test was added (`tests/test_capacity_book_regime_aware_real_triple_aapl_msft_googl.py`)
-pinning the now-regime-aware `capacity_book`; default (non-regime) numbers are byte-identical.
+survivorship_bias.json). No defaults changed; no existing pinned test changed.
+
+**Session 192 correction:** these `*_regimeimpact/` artifacts are **baseline
+duplicates**. They were generated with a `_vol` regime dict
+(`{"bull_low_vol":0.5,"bear_high_vol":1.0}`) that matches **no** label the
+detector emits (non-`_vol`), and at the 6-month test window the detector is
+all-`unknown` anyway — so the dict is a double no-op. Their `capacity_book` and
+returns equal the measurement-only baseline exactly. The earlier claim that
+`capacity_book` was "fixed and verified" regime-aware is corrected in Finding 2
+above and in `REGIME_AWARE_IMPACT_AUDIT.md`; a new test
+(`tests/test_regime_impact_inert_short_window_real_triple_aapl_msft_googl.py`)
+pins the true (flat) 6-month behaviour so it is not silently re-asserted.
