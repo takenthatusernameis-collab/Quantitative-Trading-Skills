@@ -289,10 +289,17 @@ def test_the_two_conventions_differ_by_exactly_one_bar():
 def test_indicator_warmup_is_not_counted_as_execution_warmup():
     """The recorded count is the *execution* warmup, not the signal's own.
 
-    A moving average needs `lookback - 1` bars before it produces a value,
-    so a window evaluated with an SMA strategy drops more bars than the
-    execution warmup alone. The metadata must describe the execution
-    convention, not the strategy's indicator warmup.
+    An SMA strategy is flat (``0.0`` position) while its moving averages are
+    undefined, so the indicator warmup bars are *retained* in the OOS return
+    series as legitimate zero-return bars -- they are neither dropped nor NaN.
+    Only the execution warmup (the ``1 + latency`` bars whose lagged position
+    is undefined, plus the turnover bar) is dropped. The metadata must report
+    the execution warmup (``WALK_FORWARD_WARMUP_BARS``); the retained
+    indicator-warmup bars are not added to it. This mirrors the
+    cross-sectional convention pinned by
+    ``test_walk_forward_summary_records_the_warmup_convention`` (dropped ==
+    execution warmup), and additionally proves the SMA's indicator warmup is
+    present-but-retained rather than silently dropped.
     """
     data = _make_panel()
     factory = _strategy_factory("sma_crossover")
@@ -317,10 +324,19 @@ def test_indicator_warmup_is_not_counted_as_execution_warmup():
             continue
         window = period["test_data"]
         dropped = len(window) - len(test_returns)
-        # The execution warmup is always included ...
-        assert dropped >= WALK_FORWARD_WARMUP_BARS
-        # ... and the indicator warmup adds to it.
-        assert dropped > WALK_FORWARD_WARMUP_BARS
+        # Only the execution warmup is dropped; the indicator warmup is kept.
+        assert dropped == WALK_FORWARD_WARMUP_BARS
+        # The retained series begins with the flat indicator-warmup bars (the
+        # SMA stays 0.0 until both moving averages are defined), proving the
+        # indicator warmup is present in the OOS record and is therefore not
+        # conflated with the dropped execution warmup.
+        leading_flat = 0
+        for value in test_returns.to_numpy():
+            if value == 0.0:
+                leading_flat += 1
+            else:
+                break
+        assert leading_flat > 0
 
 
 TEST_REGISTRY = [
