@@ -9558,7 +9558,24 @@ def _print_capacity(summary, indent: str = "  ") -> None:
     if _book is None:
         return
     print(f"{indent}Capacity (market impact):")
-    if _basket is not None:
+    if isinstance(_basket, dict):
+        _adj = _basket.get("cost_adjusted_capacity")
+        _impact = _basket.get("impact_capacity")
+        _part = _basket.get("participation_capacity")
+        if _adj is not None:
+            print(
+                f"{indent}  Basket-based, cost-adjusted (equal 1/n per "
+                f"constituent): {_adj:,.2f}"
+            )
+        if _impact is not None:
+            print(
+                f"{indent}  Basket-based, impact-only:              {_impact:,.2f}"
+            )
+        if _part is not None:
+            print(
+                f"{indent}  Basket-based, participation cap:        {_part:,.2f}"
+            )
+    elif _basket is not None:
         print(
             f"{indent}  Basket-based (equal 1/n per constituent): {_basket:,.2f}"
         )

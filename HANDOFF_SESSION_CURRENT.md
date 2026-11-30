@@ -1,88 +1,72 @@
-# Handoff — Session Current — Regime analysis bug fixed, all panel results regenerated
+# Handoff — Session Current — Capacity/impact sweep done; `_print_capacity` crash fixed
 
 ## Prior assignment executed
-Investigated and fixed the regime analysis bug in `walk_forward.py` that prevented regime diagnostics for panel data. The bug was already fixed in commit fb860f7 (added `_regime_panel_data` function), but the results in `results/`, `results_dual_momentum/`, and `results_tsmom/` were generated before the fix and lacked regime analysis. Regenerated all three strategy results with the fixed code.
+Ran the capacity / market-impact sensitivity sweep assigned by the previous
+handoff for all three panel strategies (cross-sectional momentum, dual momentum,
+time-series momentum) under `--panel-pricing book` with
+`--impact-coefficient {0.5,1.0,2.0,5.0}`. Captured capacity, worst-OOS-window
+capacity, participation, and return/Sharpe/DSR per point.
 
 ## What changed
-- **Fixed regime analysis for panel data**: The `_regime_panel_data()` function (added in commit fb860f7) correctly extracts the first symbol's OHLCV frame from a MultiIndex panel, enabling `add_regime_analysis_to_results()` to find the `close` column.
-- **Regenerated `results/` (cross_sectional_momentum)**: Now includes `regime_analysis` and `regime_robustness` keys. Metrics changed from prior commit (old results appeared to have a separate issue; new results are consistent with current code).
-- **Regenerated `results_dual_momentum/`**: Metrics match handoff exactly (OOS Sharpe -0.3516, Return -3.97%, Deflated Sharpe 0.0006). Now includes regime analysis showing **fragile** robustness (edge concentrated in `bull_low` regime).
-- **Regenerated `results_tsmom/`**: Metrics match handoff exactly (OOS Sharpe +1.0886, Return +77.23%, Deflated Sharpe 0.2623). Now includes regime analysis showing **moderate** robustness (multiple positive regimes but wide Sharpe spread).
-- Created `triple_panel.csv` (combined AAPL/MSFT/GOOGL with `symbol` column) for CLI `--multi-symbol` runs.
+- **Fixed a deterministic crash** in `_print_capacity()` (`scripts/walk_forward.py`):
+  `TypeError: unsupported format string passed to dict.__format__` whenever
+  `impact_coefficient > 0` under `--panel-pricing book`. The summary-level
+  `capacity` is a dict in the walk-forward path, but the printer formatted it as a
+  float; the crash aborted the run *before* the summary JSON was written. Now
+  handles the dict (cost-adjusted / impact-only / participation lines); legacy
+  float path unchanged. Impact=0 skipped the branch, which is why baselines never
+  hit it.
+- **New durable artifacts** under `skills/quantitative-backtesting/results_capacity/`:
+  - `capacity_sensitivity.json` — capacity vs coefficient for all 3 strategies.
+  - `<strategy>/` — full coeff=1.0 book run artifacts (3 dirs).
+  - `README.md` — method, tables, bug note, baseline-pricing inconsistency, caveats,
+    reproduction commands, next task.
 
-## Verified (exact numbers)
-
-### Cross-Sectional Momentum (results/)
-- Overall OOS Sharpe: **+0.5360** (positive)
-- Total OOS Return: **+25.80%**
-- Deflated Sharpe Ratio: **0.1393** (p-value 0.8607, 27 trials) — not significant
-- Test resolution: minimum detectable Sharpe **1.6457** (observed 0.5360) — sample cannot resolve
-- Overfitting Risk: **low** (lookback=120 selected in 8/9 periods)
-- Regime robustness: **moderate** (4/6 regimes positive, but wide Sharpe spread 5.97)
-
-### Dual Momentum (results_dual_momentum/)
-- Overall OOS Sharpe: **-0.3516** (negative)
-- Total OOS Return: **-3.97%**
-- Deflated Sharpe Ratio: **0.0006** (p-value 0.9994, 50 trials) — not significant
-- Test resolution: minimum detectable Sharpe **1.8527** (observed -0.3516) — sample cannot resolve
-- Overfitting Risk: **low** (lookback=120 selected in 7/9 periods; top_quantile inert)
-- Regime robustness: **fragile** (only 1/6 regimes positive, edge concentrated in `bull_low`)
-
-### Time-Series Momentum (results_tsmom/)
-- Overall OOS Sharpe: **+1.0886** (positive)
-- Total OOS Return: **+77.23%**
-- Deflated Sharpe Ratio: **0.2623** (p-value 0.7377, 52 trials) — not significant
-- Test resolution: minimum detectable Sharpe **2.3688** (observed 1.0886) — **BEYOND PLAUSIBILITY BOUND** (plausible max 2.0)
-- Overfitting Risk: **low** (lookback=120 selected in 7/9 periods; allow_short=true early then false)
-- Regime robustness: **moderate** (3/4 regimes positive, but wide Sharpe spread 4.07)
-
-## Cross-strategy comparison (updated with regime robustness)
-
-| Metric | Cross-Sectional | Dual Momentum | Time-Series |
-|--------|-----------------|---------------|-------------|
-| OOS Sharpe | +0.5360 | -0.3516 | **+1.0886** |
-| OOS Return | +25.80% | -3.97% | **+77.23%** |
-| Deflated Sharpe | 0.1393 | 0.0006 | 0.2623 |
-| Deflated p-value | 0.8607 | 0.9994 | 0.7377 |
-| Min Detectable Sharpe | 1.6457 | 1.8527 | 2.3688 |
-| Beyond Plausibility? | No | No | **Yes** |
-| Overfitting Risk | low | low | low |
-| **Regime Robustness** | **moderate** | **fragile** | **moderate** |
-| Param Stability (lookback) | 120 (8/9) | 120 (7/9) | 120 (7/9) |
-
-## Constraints honored
-- No commit. Working tree has modified result artifacts only.
-- `pytest` unavailable; used direct foreground `python3 <file>` from skill dir.
-- Did NOT modify `walk_forward.py`, any `test_*`, or pinned test expectations.
-- The fix (commit fb860f7) was already in place; only regenerated output artifacts.
+## Verified (exact numbers, coeff=1.0, book pricing, triple_panel AAPL/GOOGL/MSFT)
+| Strategy | Book capacity | Worst OOS window | Basket(impact) | Participation | OOS ret | Sharpe | DSR |
+|----------|--------------:|-----------------:|---------------:|--------------:|--------:|-------:|----:|
+| cross_sectional_momentum | $11,200,065 | $2,983,344 | $14,609,278 | 98.2% | -1.84% | -1.4631 | 0.0000 |
+| dual_momentum            |  $4,989,708 | $1,761,972 | $14,609,278 | 33.3% | -3.97% | -0.3519 | 0.0006 |
+| time_series_momentum     |  $3,182,491 | $1,352,134 | $14,609,278 | 74.8% | +77.20% | +1.0883 | 0.2617 |
+- Capacity scales exactly as 1/coefficient (verified: 22.4M→11.2M→5.6M→2.24M etc.).
+- Impact is **measurement-only**: c=0.0 vs c=1.0 returns matched to 4 decimals.
+- Baseline reproduced exactly: tsmom book (1.0886/77.23%), dual book (-0.3519/-3.97%),
+  cross-sectional **net-exposure** (0.536/25.8%).
+- Tests: `test_panel_reference_pinned.py` + both `*_capacity_*_real_triple_*` files
+  (5 passed) and `test_walk_forward.py -k "capacity or impact or print"` (78 passed).
+  Warnings seen are pre-existing (symmetric-quantile flat-signal), unrelated to fix.
 
 ## What remains unresolved
-- **No strategy shows statistically significant Deflated Sharpe** after multiple-testing correction (all p-values > 0.10).
-- **No strategy has adequate test resolution** (observed Sharpe < minimum detectable Sharpe for all three).
-- TSMOM's positive OOS Sharpe (+1.0886) is **not confirmable** at this sample size — minimum detectable Sharpe (2.3688) exceeds plausibility bound (2.0).
-- Cross-sectional momentum results in `results/` differ from prior commit d594fcf (old metrics appeared inconsistent with current code; new results are self-consistent).
-- Family PBO from prior session showed **strong overfitting signal** (PBO=1.0, mean_oos_rank=0.35) — strategy family does not generalize.
-- TSMOM early periods show extreme leverage (gross book 3.0) suggesting potential risk control issues with `allow_short=true`.
+- **Baseline pricing inconsistency**: committed `results/` (cross-sectional) is
+  `net-exposure` while `results_dual_momentum/` and `results_tsmom/` are `book`.
+  The three baselines are NOT on a common convention; cross-sectional under book is
+  -1.84%/-1.4631, not +0.536. Any cross-strategy comparison mixing them is invalid.
+- **Impact never charged**: returns are impact-invariant, so these are capacity
+  *bounds*, not net-of-impact performance. Whether any edge survives real impact is
+  still unanswered.
+- Small sample (9 OOS periods, 3 symbols); worst-window capacity is a 1-period min,
+  not a confidence bound. No strategy has significant Deflated Sharpe (all p>0.10).
 
 ## Approaches already failed / cautions (do not repeat)
-- Do NOT expect `walk_forward.py` CLI `--regime-*` flags to enable regime analysis; they are for regime-aware cost modeling only. Regime analysis is automatic via `_regime_panel_data()`.
-- `background_process` runs in separate FS namespace — run tests foreground with `python3 <file>`.
-- `--data` takes ONE path; `--multi-symbol` needs a `symbol`/`ticker` column.
-- Family PBO requires a pre-computed family returns CSV (date index + one column per strategy/configuration).
-- TSMOM `allow_short=true` in early periods produces extreme gross book exposure (3.0) — investigate position sizing / risk controls.
-- The `results/` cross_sectional_momentum metrics changed from prior commit; verify no test depends on the old pinned values (grepped tests — none found).
+- Do NOT use the built-in `--impact-coefficients` sweep for capacity: it writes
+  `walk_forward_impact_sweep.json` with only return/Sharpe/DSR/resolution — it
+  drops the capacity fields. Use individual single-coefficient runs (as done here).
+- `--panel-pricing book` is REQUIRED to match the tsmom/dual baselines and to get
+  book-based capacity; default `net-exposure` gives `capacity_book = None`.
+- `background_process` runs in a separate FS namespace — run foreground `python3`.
+- Impact is measurement-only by default; `--max-impact` / `--regime-impact-coefficients`
+  are needed to make it a real cost.
 
 ## One precise next task for the next agent
-**Run capacity/impact sensitivity sweeps for all three strategies using `--impact-coefficient > 0` to get market-impact participation measurements and capacity estimates.** The regime analysis is now working, but capacity estimates (which require `impact_coefficient > 0`) have not been computed for these panel runs. This will provide realistic capacity bounds and market-impact participation rates for all three strategies.
-
-Steps:
-1. Run walk-forward for each strategy with `--impact-coefficient 1.0` (or sweep `--impact-coefficients 0.5 1.0 2.0 5.0`).
-2. Use same panel data, windows, costs, and pricing as before.
-3. Record `capacity`, `capacity_trend`, `oos_min_capacity`, and participation rates from the summaries.
-4. Compare cross-strategy capacity efficiency (return per unit of capacity).
-
-Alternative: Run the walk-forward analyses with `--regime-impact-coefficients` and `--regime-cost-multipliers` to model regime-dependent transaction costs and market impact, now that regime detection works for panels.
-
-Do NOT change defaults or pinned tests. Preserve clean working tree.
+**Re-measure capacity with impact as a REAL cost** (not measurement-only) and
+compare net-of-impact performance to the baseline above. Concretely, under
+`--panel-pricing book` and the same data/windows/costs, re-run all three strategies
+with (a) `--max-impact 0.0005` (5 bps capacity-aware scaling) and (b)
+`--regime-impact-coefficients '{"bull_low":0.5,"bear_high":1.0}'`; record OOS
+return/Sharpe/DSR and the (now cost-reduced) capacity, and state whether any
+strategy's edge survives realistic impact. Write results to a new
+`results_capacity_impact_cost/` dir; do not change defaults or pinned tests; keep a
+clean working tree. Evidence: `results_capacity/README.md` and
+`results_capacity/capacity_sensitivity.json`.
 
 (End of file)
