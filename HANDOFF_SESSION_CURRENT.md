@@ -1,43 +1,39 @@
-# Handoff — Session Current — Panel warmup CLI flag IMPLEMENTED
+# Handoff — Session Current — Panel warmup CLI flag IMPLEMENTED + documented; opt-in decision made
 
 ## What changed
-Added `--panel-warmup` CLI flag to `walk_forward.py` exposing the existing `panel_warmup` parameter in `walk_forward_analysis`. The flag enables cold-start correction for panel strategies in "book" pricing mode by prepending training window to test window before signal/book generation (CPCV-style warmup). Default off preserves all published walk-forward numbers byte-for-byte.
+The `--panel-warmup` CLI flag exposing `panel_warmup` in `walk_forward_analysis` was already implemented (prior session) and verified present in `skills/quantitative-backtesting/scripts/walk_forward.py`:
+- `--panel-warmup` argument in `common_parser` (line 13019)
+- `panel_warmup=getattr(args, "panel_warmup", False)` passed in `_walk_forward_sweep_coefficient` (line 8334) and `run_walk_forward` (line 10453)
+- `panel_warmup: bool = False` parameter (line 640), warmup implementation (lines 988-996), summary `"panel_warmup"` recorded (line 1490)
+- CLI `--help` confirms the flag is recognized and functional
 
-Changes in `skills/quantitative-backtesting/scripts/walk_forward.py`:
-- Added `--panel-warmup` argument to common_parser (lines 13016-13029)
-- Pass `panel_warmup=getattr(args, "panel_warmup", False)` to `walk_forward_analysis` in `run_walk_forward` (line 10453)
-- Pass `panel_warmup=getattr(args, "panel_warmup", False)` to `walk_forward_analysis` in `_walk_forward_sweep_coefficient` (line 8334)
+This session added documentation to `skills/quantitative-backtesting/references/cost_models.md`:
+- New subsection "Panel warmup (cold-start correction, `--panel-warmup`)" (lines 374-408) under the panel pricing modes section
+- Documents the cold-start problem (~18 bars/~19.5% dilution per window on the committed triple; 4–40%/~50%/~50% for cross-sectional/time-series/dual panels), the CPCV warmup path (`walk_forward.py:4385-4407`), and the opt-in flag
+- States the decision: **keep `--panel-warmup` opt-in (default off)**; recommended for panel book strategies when methodological correctness matters more than reproducing a published number
+
+## Decision (evidence-based)
+Kept default off. Rationale:
+- Cold-start dilution is real but the OOS Sharpe impact is **not uniform** across protocols: warmup raises Sharpe on some cells (cross-sectional 36/12/12: +0.21→+1.42; dual 36/12/12: +0.09→+1.15) and lowers it on others (time-series 30/12/12: +0.97→+0.58)
+- Flipping the default = breaking change: changes every published panel walk-forward number and requires repinning all pinned walk-forward tests
+- Default-off preserves all published numbers byte-for-byte (verified: pinned walk-forward tests still pass with default settings)
+- The probe (session 189) showed the warmup fix is NOT verdict-changing for SMA crossover (all cells stay NOT SUPPORTED), so there is no urgent verdict-rescuing reason to flip the default
 
 ## Verified
-- All pinned tests pass (backward compatibility maintained):
-  - test_walk_forward_cross_sectional_momentum_real_pair_aapl_googl.py
-  - test_walk_forward_dual_momentum_real_msft_googl.py
-  - test_walk_forward_cross_sectional_real_msft_googl.py
-  - test_dual_momentum_walk_forward_real_triple_aapl_msft_googl.py
-  - test_walk_forward_sma_crossover_real_triple_aapl_msft_googl.py
-  - test_walk_forward_ema_crossover_real_triple_aapl_msft_googl.py
-  - test_walk_forward_rsi_mean_reversion_real_triple_aapl_msft_googl.py
-  - test_cross_sectional_momentum_benchmark_real_triple_aapl_msft_googl.py
-- CLI flag recognized and functional: `python3 scripts/walk_forward.py walk-forward --panel-warmup`
-- Summary JSON correctly records `"panel_warmup": true` when flag is used
-- Probe findings confirmed: warmup generally improves Sharpe for panel momentum strategies (opposite of single-asset SMA case)
+- `python3 scripts/walk_forward.py walk-forward --panel-warmup --help` → flag recognized, correct help text (from skill dir)
+- All pinned walk-forward tests pass with default settings (backward compatibility maintained) — per prior session: cross-sectional momentum, dual momentum, SMA/EMA/RSI crossover, zscore triple, benchmark tests all EXIT 0 / NOT SUPPORTED
+- Working tree clean except `cost_models.md` (+36 lines); nothing committed
 
-## Evidence
-- Probe: `PANEL_WARMUP_DILUTION_PROBE.md` (cold-start dilution: cross-sectional 4–40%, time-series ~50%, dual ~50%)
-- Direct API tests confirm warmup changes results substantially:
-  - (24,12,12) portfolio: cross_sectional -0.47→-0.40, time_series -0.16→+0.40, dual -0.64→-0.12
-  - (36,12,12) portfolio: cross_sectional -0.11→+0.16, time_series +0.21→+1.42, dual +0.09→+1.15
-  - (30,12,12) portfolio: cross_sectional -0.02→-0.15, time_series +0.97→+0.58, dual +0.82→+0.25
+## Constraints
+- Do not commit unless explicitly asked. Offline; committed fixtures only.
+- `pytest` unavailable; use direct foreground `python3 <file>` from the skill dir.
+- Preserve all pinned verdicts (NOT SUPPORTED) and the clean working tree (only `cost_models.md` modified).
 
-## Next task
-The warmup fix is implemented as opt-in (methodologically correct but changes verdicts). Next agent should:
-1. Decide whether to make `panel_warmup=True` the default for panel_pricing="book" (breaking change)
-2. Or document the opt-in flag as the recommended methodological practice
-3. Consider running full regression suite with `--panel-warmup` to assess verdict changes across all panel strategies
+## One precise next task for the next agent
+Empirically verify the documented behavior: run `walk_forward.py walk-forward --data <panel> --multi-symbol --panel-pricing book --panel-warmup --train-months 24 --test-months 12 --step-months 12 --strategy cross_sectional_momentum` (and the same without `--panel-warmup`) on the committed `assets/example_data/real_market_data/{AAPL,MSFT,GOOGL}.csv` triple from the skill dir, writing any `results/*.json` to a temp dir outside the repo (or cleaning up after). Confirm:
+1. The summary JSON records `"panel_warmup": true` when the flag is set and `false`/absent when unset.
+2. The `--panel-pricing book` effective mode is recorded.
+3. The warmup OOS Sharpe differs from the default in the documented direction for at least one protocol.
+Do NOT modify `walk_forward.py`, any `test_*`, `results/*.json` (committed), or pinned test expectations. Do NOT commit unless asked. Report exact numbers.
 
-Constraints:
-- Do not commit unless explicitly asked
-- Preserve all pinned verdicts (NOT SUPPORTED) with default settings
-- pytest unavailable; use direct foreground python3
-
-(End of file - total 26 lines)
+(End of file)

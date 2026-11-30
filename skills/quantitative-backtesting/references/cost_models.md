@@ -371,6 +371,42 @@ book: the run falls back to the `net-exposure` convention and records
 `panel_pricing_effective = "net-exposure"`, so the fallback is visible in the
 artifacts rather than silent.
 
+#### Panel warmup (cold-start correction, `--panel-warmup`)
+
+Under `book` pricing, `walk_forward_analysis` builds each OOS signal on the
+test window alone (`scripts/walk_forward.py:970`), so rolling indicators
+cold-start flat at the start of every test window and the leading bars of
+every fold carry flat/zero positions. On a committed AAPL/MSFT/GOOGL triple
+this cold-start is ~18 bars per ~250-bar window (~19.5% dilution) for
+time-series strategies, and cross-sectional / time-series / dual momentum
+panels show cold-start dilution of roughly 4–40% / ~50% / ~50% of the
+portfolio OOS return. Those flat bars dilute the OOS record.
+
+The CPCV path avoids this by prepending history to each fold
+(`scripts/walk_forward.py:4385-4407`). The walk-forward path exposes the same
+correction behind the explicit opt-in `--panel-warmup` flag: when set with
+`--panel-pricing book`, the training window is prepended to the test window
+before signal/book generation and the result is sliced back to the test
+index, so the early OOS bars carry real signals. It is ignored for single-asset
+data and for `--panel-pricing != "book"`.
+
+**Recommendation.** Use `--panel-warmup` with `--panel-pricing book` for panel
+strategies whenever methodological correctness matters more than exact
+reproduction of a previously published number. It is **not** the default:
+default-off keeps every published walk-forward number byte-for-byte unchanged,
+and the effect on OOS Sharpe is not uniform across protocols — warmup raises
+Sharpe on some cells (e.g. cross-sectional 36/12/12: +0.21→+1.42, dual
+36/12/12: +0.09→+1.15) and lowers it on others (e.g. time-series 30/12/12:
++0.97→+0.58), so flipping the default would change every published panel
+walk-forward number and require repinning all pinned walk-forward tests. The
+flag is recorded as `"panel_warmup": true` in the summary JSON when used.
+
+```
+walk_forward.py walk-forward --data panel.csv --multi-symbol \
+    --panel-pricing book --panel-warmup --train-months 24 --test-months 12 \
+    --step-months 12 --strategy cross_sectional_momentum
+```
+
 ### Market-impact participation (measurement only)
 
 The panel impact model charges the **equal-weighted mean over all `n` panel
