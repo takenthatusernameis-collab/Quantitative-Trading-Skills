@@ -37,6 +37,12 @@ def test_capacity_sensitivity_sweep_runs_on_triple_real_window_time_series_momen
     buffer = io.StringIO()
     with contextlib.redirect_stdout(buffer):
         rows = run_capacity_sensitivity_sweep()
+        for r in rows:
+            pwp = r.get("periods_with_position")
+            assert pwp is not None and pwp > 0, (
+                f"silent-vacuous panel run: periods_with_position={pwp} at "
+                f"impact_coefficient={r['impact_coefficient']}"
+            )
 
     assert isinstance(rows, list) and len(rows) == len(CAPACITY_SENSITIVITY_LEVELS)
     # Levels recorded in ascending order; impact disabled first.

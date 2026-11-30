@@ -822,6 +822,7 @@ def run_capacity_sensitivity_sweep(grid=CAPACITY_SENSITIVITY_LEVELS):
             "capacity_notional_weighted": capacity_nw,
             "oos_min_capacity": oos_min_capacity,
             "oos_min_capacity_book": oos_min_capacity_book,
+            "periods_with_position": summary.get("periods_with_position"),
             "verdict": verdict,
         })
         cap_str = "None (impact disabled)" if capacity is None else f"${capacity:,.0f}"
