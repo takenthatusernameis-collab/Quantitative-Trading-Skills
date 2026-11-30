@@ -23,32 +23,32 @@
 <h1>Backtest Tear Sheet</h1>
 <p><strong>Symbol:</strong> SPY</p>
 <p><strong>Strategy:</strong> cross_sectional_momentum_walk_forward</p>
-<p><strong>Periods:</strong> 1110</p>
+<p><strong>Periods:</strong> 747</p>
 
 <h2>Summary Metrics</h2>
 <table><tr><th>Metric</th><th>Value</th></tr>
-<tr><td>Total Return</td><td class='metric positive'>25.80%</td></tr>
-<tr><td>Annualized Return</td><td class='metric positive'>5.35%</td></tr>
-<tr><td>Annualized Volatility</td><td class='metric '>6.37%</td></tr>
-<tr><td>Sharpe Ratio</td><td class='metric '>0.54</td></tr>
-<tr><td>Sortino Ratio</td><td class='metric '>0.75</td></tr>
-<tr><td>Calmar Ratio</td><td class='metric '>0.48</td></tr>
-<tr><td>Max Drawdown</td><td class='metric negative'>-11.20%</td></tr>
-<tr><td>Omega Ratio</td><td class='metric '>1.23</td></tr>
-<tr><td>Skewness</td><td class='metric '>0.77</td></tr>
-<tr><td>Kurtosis</td><td class='metric '>13.08</td></tr>
-<tr><td>VaR (95%)</td><td class='metric '>-0.63%</td></tr>
-<tr><td>CVaR (95%)</td><td class='metric '>-1.01%</td></tr>
+<tr><td>Total Return</td><td class='metric negative'>-21.57%</td></tr>
+<tr><td>Annualized Return</td><td class='metric negative'>-7.87%</td></tr>
+<tr><td>Annualized Volatility</td><td class='metric '>11.92%</td></tr>
+<tr><td>Sharpe Ratio</td><td class='metric '>-0.80</td></tr>
+<tr><td>Sortino Ratio</td><td class='metric '>-1.12</td></tr>
+<tr><td>Calmar Ratio</td><td class='metric '>0.28</td></tr>
+<tr><td>Max Drawdown</td><td class='metric negative'>-28.28%</td></tr>
+<tr><td>Omega Ratio</td><td class='metric '>0.90</td></tr>
+<tr><td>Skewness</td><td class='metric '>-0.14</td></tr>
+<tr><td>Kurtosis</td><td class='metric '>1.82</td></tr>
+<tr><td>VaR (95%)</td><td class='metric '>-1.22%</td></tr>
+<tr><td>CVaR (95%)</td><td class='metric '>-1.79%</td></tr>
 </table>
 <h2>Sharpe Significance (Probabilistic Sharpe Ratio)</h2>
 <table><tr><th>Metric</th><th>Value</th></tr>
-<tr><td>Probabilistic Sharpe Ratio</td><td class='metric'>0.8722</td></tr>
-<tr><td>P-Value (vs SR*)</td><td class='metric'>0.1278</td></tr>
+<tr><td>Probabilistic Sharpe Ratio</td><td class='metric'>0.0850</td></tr>
+<tr><td>P-Value (vs SR*)</td><td class='metric'>0.9150</td></tr>
 <tr><td>Benchmark Sharpe (SR*)</td><td class='metric'>0.0000</td></tr>
-<tr><td>Z-Score</td><td class='metric'>1.1369</td></tr>
-<tr><td>Observations</td><td class='metric'>1110</td></tr>
-<tr><td>Skewness</td><td class='metric'>0.7687</td></tr>
-<tr><td>Kurtosis</td><td class='metric'>16.0780</td></tr>
+<tr><td>Z-Score</td><td class='metric'>-1.3723</td></tr>
+<tr><td>Observations</td><td class='metric'>747</td></tr>
+<tr><td>Skewness</td><td class='metric'>-0.1415</td></tr>
+<tr><td>Kurtosis</td><td class='metric'>4.8235</td></tr>
 </table>
 <h2>Test Resolution (Minimum Detectable Effect)</h2>
 <table><tr><th>Metric</th><th>Value</th></tr>
@@ -68,118 +68,104 @@
 </table>
 <h2>Walk-Forward Analysis</h2>
 <table><tr><th>Metric</th><th>Value</th></tr>
-<tr><td>Number of Periods</td><td class='metric'>9.00</td></tr>
-<tr><td>Total OOS Return</td><td class='metric'>25.80%</td></tr>
-<tr><td>OOS Sharpe Ratio</td><td class='metric'>0.54</td></tr>
-<tr><td>OOS Volatility</td><td class='metric'>6.37%</td></tr>
-<tr><td>OOS Win Rate</td><td class='metric'>28.83%</td></tr>
-<tr><td>Avg Period Return</td><td class='metric'>0.02%</td></tr>
+<tr><td>Number of Periods</td><td class='metric'>3.00</td></tr>
+<tr><td>Total OOS Return</td><td class='metric'>-21.57%</td></tr>
+<tr><td>OOS Sharpe Ratio</td><td class='metric'>-0.80</td></tr>
+<tr><td>OOS Volatility</td><td class='metric'>11.92%</td></tr>
+<tr><td>OOS Win Rate</td><td class='metric'>46.72%</td></tr>
+<tr><td>Avg Period Return</td><td class='metric'>-0.03%</td></tr>
 </table>
 <h2>Panel Book Diagnostic (Walk-Forward)</h2>
 <table><tr><th>Metric</th><th>Value</th></tr>
-<tr><td>Gross Book (mean sum|w|)</td><td class='metric'>0.52</td></tr>
-<tr><td>Net Exposure (book)</td><td class='metric'>0.17</td></tr>
-<tr><td>Net Exposure (framework)</td><td class='metric'>0.17</td></tr>
-<tr><td>Gross Turnover (book)</td><td class='metric'>0.06</td></tr>
+<tr><td>Gross Book (mean sum|w|)</td><td class='metric'>0.95</td></tr>
+<tr><td>Net Exposure (book)</td><td class='metric'>0.32</td></tr>
+<tr><td>Net Exposure (framework)</td><td class='metric'>0.32</td></tr>
+<tr><td>Gross Turnover (book)</td><td class='metric'>0.25</td></tr>
 <tr><td>Turnover Charged by Model</td><td class='metric'>0.00</td></tr>
-<tr><td>Turnover Actually Charged</td><td class='metric'>0.00</td></tr>
-<tr><td>Cost Basis</td><td class='metric'>net-exposure</td></tr>
-<tr><td>Periods With a Book</td><td class='metric'>579/1110</td></tr>
-<tr><td>Return Gap (framework - book, bps/period)</td><td class='metric'>0.25</td></tr>
-<tr><td>Return Gap (cumulative, pre-cost)</td><td class='metric'>4.66%</td></tr>
-<tr><td>Book Total Return (pre-cost)</td><td class='metric'>21.25%</td></tr>
-<tr><td>Reported Total Return (net of costs)</td><td class='metric'>25.80%</td></tr>
+<tr><td>Turnover Actually Charged</td><td class='metric'>0.25</td></tr>
+<tr><td>Cost Basis</td><td class='metric'>book</td></tr>
+<tr><td>Periods With a Book</td><td class='metric'>710/747</td></tr>
+<tr><td>Return Gap (framework - book, bps/period)</td><td class='metric'>3.89</td></tr>
+<tr><td>Return Gap (cumulative, pre-cost)</td><td class='metric'>29.17%</td></tr>
+<tr><td>Book Total Return (pre-cost)</td><td class='metric'>-17.04%</td></tr>
+<tr><td>Reported Total Return (net of costs)</td><td class='metric'>-21.57%</td></tr>
 </table>
-<p><em>Measurement only: the panel path prices a portfolio as net exposure x mean asset return and charges the costs on the net exposure, so a long/short book cannot be represented by that scalar. The reported P&amp;L is unchanged by this diagnostic.</em></p>
+<p><em>The reported P&amp;L and the costs both use the book convention: the return is sum_i w_i r_i and the costs are charged on the book (gross turnover, short legs, gross exposure). The net-exposure numbers above are shown for comparison.</em></p>
 <h2>Panel Pricing</h2>
 <table><tr><th>Metric</th><th>Value</th></tr>
-<tr><td>Panel Pricing Mode</td><td class='metric'>net-exposure</td></tr>
+<tr><td>Panel Pricing Mode</td><td class='metric'>book</td></tr>
 </table>
-<p><em>The reported P&amp;L is net_exposure x mean(asset returns), and the costs are charged on the net exposure. A long/short book is not representable by that scalar: see the panel book diagnostic above.</em></p>
+<p><em>The reported P&amp;L is the true per-asset book return sum_i w_i r_i, and the costs are charged on the book: commission and slippage on its gross turnover sum_i |dw_i|, borrow on its short legs, funding on its gross exposure, and market impact per asset against that asset's own ADV. Residual approximation: the impact is the equal-weighted mean of the per-asset impacts over the whole panel (so a period in which only some names trade is charged less than the participation actually consumed). The capacity is reported twice: the basket-based estimate (an equal-weight basket that rebalances 1/n per constituent, least liquid name binding) and, next to it, the book-based estimate computed from the strategy's own trade sizes. The impact participation measurement in the panel book diagnostic above quantifies the residual approximation of the impact model (the equal-weighted mean of the per-asset impacts over the whole panel).</em></p>
 <h3>Best Parameters Per Period</h3>
 <table><tr><th>Period</th><th>Best Params</th><th>In-Sample Sharpe</th><th>Capacity (Notional)</th><th>Capacity Min (Notional)</th></tr>
-<tr><td>1</td><td>lookback=60, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>1.8230</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
-<tr><td>2</td><td>lookback=60, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>1.7472</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
-<tr><td>3</td><td>lookback=60, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>1.8016</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
-<tr><td>4</td><td>lookback=60, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>0.9053</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
-<tr><td>5</td><td>lookback=60, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>0.5718</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
-<tr><td>6</td><td>lookback=60, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>0.8614</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
-<tr><td>7</td><td>lookback=60, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>0.8450</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
-<tr><td>8</td><td>lookback=60, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>0.9298</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
-<tr><td>9</td><td>lookback=60, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>0.8678</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
+<tr><td>1</td><td>lookback=10, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>0.6653</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
+<tr><td>2</td><td>lookback=20, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>-0.0750</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
+<tr><td>3</td><td>lookback=10, top_quantile=0.4, bottom_quantile=0.2</td><td class='metric'>-0.0007</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
 </table>
 <h3>Walk-Forward Multiple-Testing Correction</h3>
 <table><tr><th>Metric</th><th>Value</th></tr>
-<tr><td>Deflated Sharpe Ratio</td><td class='metric'>0.1393</td></tr>
-<tr><td>P-Value</td><td class='metric'>0.8607</td></tr>
-<tr><td>Expected Max Sharpe</td><td class='metric'>1.0469</td></tr>
-<tr><td>Z-Score</td><td class='metric'>-1.0834</td></tr>
-<tr><td>Number of Trials</td><td class='metric'>27</td></tr>
-<tr><td>Observations</td><td class='metric'>1110</td></tr>
+<tr><td>Deflated Sharpe Ratio</td><td class='metric'>0.0056</td></tr>
+<tr><td>P-Value</td><td class='metric'>0.9944</td></tr>
+<tr><td>Expected Max Sharpe</td><td class='metric'>0.6754</td></tr>
+<tr><td>Z-Score</td><td class='metric'>-2.5371</td></tr>
+<tr><td>Number of Trials</td><td class='metric'>6</td></tr>
+<tr><td>Observations</td><td class='metric'>747</td></tr>
 </table>
 <h2>Regime Analysis</h2>
 <h3>Regime Distribution</h3>
 <table><tr><th>Regime</th><th>Bars</th></tr>
-<tr><td>bull_low</td><td class='metric'>444</td></tr>
-<tr><td>bear_high</td><td class='metric'>209</td></tr>
+<tr><td>bull_low</td><td class='metric'>356</td></tr>
 <tr><td>unknown</td><td class='metric'>199</td></tr>
-<tr><td>bull_high</td><td class='metric'>108</td></tr>
-<tr><td>sideways_high</td><td class='metric'>66</td></tr>
-<tr><td>sideways_low</td><td class='metric'>43</td></tr>
-<tr><td>bear_low</td><td class='metric'>41</td></tr>
+<tr><td>bear_low</td><td class='metric'>74</td></tr>
+<tr><td>bear_high</td><td class='metric'>63</td></tr>
+<tr><td>sideways_low</td><td class='metric'>55</td></tr>
 </table>
 <h3>Trend Regime Performance</h3>
 <table><tr><th>Regime</th><th>Obs</th><th>Ann. Return</th><th>Ann. Vol</th><th>Sharpe</th><th>Max Drawdown</th><th>Win Rate</th></tr>
-<tr><td>bull</td><td class='metric'>552</td><td class='metric'>4.36%</td><td class='metric'>5.32%</td><td class='metric'>0.82</td><td class='metric'>-8.10%</td><td class='metric'>28.08%</td></tr>
-<tr><td>sideways</td><td class='metric'>109</td><td class='metric'>3.25%</td><td class='metric'>10.01%</td><td class='metric'>0.32</td><td class='metric'>-4.89%</td><td class='metric'>28.44%</td></tr>
-<tr><td>bear</td><td class='metric'>250</td><td class='metric'>5.41%</td><td class='metric'>7.90%</td><td class='metric'>0.68</td><td class='metric'>-4.99%</td><td class='metric'>33.20%</td></tr>
+<tr><td>sideways</td><td class='metric'>55</td><td class='metric'>32.93%</td><td class='metric'>12.31%</td><td class='metric'>2.68</td><td class='metric'>-3.53%</td><td class='metric'>54.55%</td></tr>
+<tr><td>bear</td><td class='metric'>137</td><td class='metric'>-3.75%</td><td class='metric'>13.03%</td><td class='metric'>-0.29</td><td class='metric'>-6.26%</td><td class='metric'>40.88%</td></tr>
+<tr><td>bull</td><td class='metric'>356</td><td class='metric'>-4.91%</td><td class='metric'>11.08%</td><td class='metric'>-0.44</td><td class='metric'>-14.91%</td><td class='metric'>49.44%</td></tr>
 </table>
 <h3>Volatility Regime Performance</h3>
 <table><tr><th>Regime</th><th>Obs</th><th>Ann. Return</th><th>Ann. Vol</th><th>Sharpe</th><th>Max Drawdown</th><th>Win Rate</th></tr>
-<tr><td>low</td><td class='metric'>661</td><td class='metric'>9.98%</td><td class='metric'>4.57%</td><td class='metric'>2.18</td><td class='metric'>-2.66%</td><td class='metric'>32.07%</td></tr>
-<tr><td>high</td><td class='metric'>385</td><td class='metric'>-2.89%</td><td class='metric'>8.92%</td><td class='metric'>-0.32</td><td class='metric'>-13.55%</td><td class='metric'>27.01%</td></tr>
+<tr><td>low</td><td class='metric'>533</td><td class='metric'>-5.94%</td><td class='metric'>11.47%</td><td class='metric'>-0.52</td><td class='metric'>-20.01%</td><td class='metric'>48.97%</td></tr>
+<tr><td>high</td><td class='metric'>150</td><td class='metric'>-3.08%</td><td class='metric'>13.74%</td><td class='metric'>-0.22</td><td class='metric'>-10.80%</td><td class='metric'>42.67%</td></tr>
 </table>
 <h3>Combined Regime Performance</h3>
 <table><tr><th>Regime</th><th>Obs</th><th>Ann. Return</th><th>Ann. Vol</th><th>Sharpe</th><th>Max Drawdown</th><th>Win Rate</th></tr>
-<tr><td>bull_low</td><td class='metric'>444</td><td class='metric'>9.65%</td><td class='metric'>4.52%</td><td class='metric'>2.13</td><td class='metric'>-2.42%</td><td class='metric'>29.73%</td></tr>
-<tr><td>bull_high</td><td class='metric'>108</td><td class='metric'>-14.84%</td><td class='metric'>7.69%</td><td class='metric'>-1.93</td><td class='metric'>-7.75%</td><td class='metric'>21.30%</td></tr>
-<tr><td>sideways_high</td><td class='metric'>66</td><td class='metric'>-3.15%</td><td class='metric'>12.59%</td><td class='metric'>-0.25</td><td class='metric'>-6.86%</td><td class='metric'>30.30%</td></tr>
-<tr><td>bear_high</td><td class='metric'>209</td><td class='metric'>3.23%</td><td class='metric'>8.13%</td><td class='metric'>0.40</td><td class='metric'>-5.76%</td><td class='metric'>28.23%</td></tr>
-<tr><td>sideways_low</td><td class='metric'>43</td><td class='metric'>13.91%</td><td class='metric'>3.44%</td><td class='metric'>4.04</td><td class='metric'>-0.48%</td><td class='metric'>25.58%</td></tr>
-<tr><td>bear_low</td><td class='metric'>41</td><td class='metric'>17.30%</td><td class='metric'>6.66%</td><td class='metric'>2.60</td><td class='metric'>-1.78%</td><td class='metric'>58.54%</td></tr>
+<tr><td>sideways_low</td><td class='metric'>55</td><td class='metric'>32.93%</td><td class='metric'>12.31%</td><td class='metric'>2.68</td><td class='metric'>-3.53%</td><td class='metric'>54.55%</td></tr>
+<tr><td>bear_low</td><td class='metric'>74</td><td class='metric'>-11.39%</td><td class='metric'>12.62%</td><td class='metric'>-0.90</td><td class='metric'>-7.46%</td><td class='metric'>50.00%</td></tr>
+<tr><td>bear_high</td><td class='metric'>63</td><td class='metric'>6.08%</td><td class='metric'>13.56%</td><td class='metric'>0.45</td><td class='metric'>-4.63%</td><td class='metric'>30.16%</td></tr>
+<tr><td>bull_low</td><td class='metric'>356</td><td class='metric'>-4.91%</td><td class='metric'>11.08%</td><td class='metric'>-0.44</td><td class='metric'>-14.91%</td><td class='metric'>49.44%</td></tr>
 </table>
 <h3>Regime Periods</h3>
 <table><tr><th>Regime</th><th>Start</th><th>End</th><th>Length</th></tr>
-<tr><td>unknown</td><td>2021-01-06T00:00:00</td><td>2021-10-21T00:00:00</td><td class='metric'>199</td></tr>
-<tr><td>bull_low</td><td>2021-10-22T00:00:00</td><td>2021-12-14T00:00:00</td><td class='metric'>37</td></tr>
-<tr><td>bull_high</td><td>2021-12-15T00:00:00</td><td>2022-05-18T00:00:00</td><td class='metric'>105</td></tr>
-<tr><td>sideways_high</td><td>2022-05-19T00:00:00</td><td>2022-06-10T00:00:00</td><td class='metric'>16</td></tr>
-<tr><td>bear_high</td><td>2022-06-13T00:00:00</td><td>2022-09-08T00:00:00</td><td class='metric'>59</td></tr>
-<tr><td>sideways_high</td><td>2022-09-09T00:00:00</td><td>2022-10-19T00:00:00</td><td class='metric'>29</td></tr>
-<tr><td>bear_high</td><td>2022-10-20T00:00:00</td><td>2023-03-14T00:00:00</td><td class='metric'>97</td></tr>
-<tr><td>sideways_high</td><td>2023-03-15T00:00:00</td><td>2023-03-31T00:00:00</td><td class='metric'>13</td></tr>
-<tr><td>bull_high</td><td>2023-04-03T00:00:00</td><td>2023-04-05T00:00:00</td><td class='metric'>3</td></tr>
-<tr><td>bull_low</td><td>2023-04-06T00:00:00</td><td>2024-03-04T00:00:00</td><td class='metric'>224</td></tr>
-<tr><td>sideways_low</td><td>2024-03-05T00:00:00</td><td>2024-04-03T00:00:00</td><td class='metric'>21</td></tr>
+<tr><td>unknown</td><td>2022-01-05T00:00:00</td><td>2022-10-19T00:00:00</td><td class='metric'>199</td></tr>
+<tr><td>sideways_low</td><td>2022-10-20T00:00:00</td><td>2022-10-20T00:00:00</td><td class='metric'>1</td></tr>
+<tr><td>bear_low</td><td>2022-10-21T00:00:00</td><td>2022-11-09T00:00:00</td><td class='metric'>14</td></tr>
+<tr><td>bear_high</td><td>2022-11-10T00:00:00</td><td>2023-02-14T00:00:00</td><td class='metric'>63</td></tr>
+<tr><td>bear_low</td><td>2023-02-15T00:00:00</td><td>2023-03-14T00:00:00</td><td class='metric'>19</td></tr>
+<tr><td>sideways_low</td><td>2023-03-15T00:00:00</td><td>2023-03-31T00:00:00</td><td class='metric'>13</td></tr>
+<tr><td>bull_low</td><td>2023-04-03T00:00:00</td><td>2023-11-13T00:00:00</td><td class='metric'>156</td></tr>
+<tr><td>sideways_low</td><td>2023-11-14T00:00:00</td><td>2023-11-21T00:00:00</td><td class='metric'>6</td></tr>
+<tr><td>bull_low</td><td>2023-11-22T00:00:00</td><td>2024-03-01T00:00:00</td><td class='metric'>66</td></tr>
+<tr><td>sideways_low</td><td>2024-03-04T00:00:00</td><td>2024-04-03T00:00:00</td><td class='metric'>22</td></tr>
 <tr><td>bear_low</td><td>2024-04-04T00:00:00</td><td>2024-05-31T00:00:00</td><td class='metric'>41</td></tr>
 <tr><td>sideways_low</td><td>2024-06-03T00:00:00</td><td>2024-06-20T00:00:00</td><td class='metric'>13</td></tr>
-<tr><td>bull_low</td><td>2024-06-21T00:00:00</td><td>2025-03-20T00:00:00</td><td class='metric'>183</td></tr>
-<tr><td>sideways_low</td><td>2025-03-21T00:00:00</td><td>2025-04-02T00:00:00</td><td class='metric'>9</td></tr>
-<tr><td>sideways_high</td><td>2025-04-03T00:00:00</td><td>2025-04-14T00:00:00</td><td class='metric'>8</td></tr>
-<tr><td>bear_high</td><td>2025-04-15T00:00:00</td><td>2025-07-01T00:00:00</td><td class='metric'>53</td></tr>
+<tr><td>bull_low</td><td>2024-06-21T00:00:00</td><td>2024-12-31T00:00:00</td><td class='metric'>134</td></tr>
 </table>
 <h3>Regime Robustness</h3>
 <table><tr><th>Metric</th><th>Value</th></tr>
 <tr><td>Regime Robustness</td><td class='metric '>moderate</td></tr>
 <tr><td>Edge Concentrated in One Regime</td><td class='metric'>False</td></tr>
-<tr><td>Regimes Traded</td><td class='metric'>6.00</td></tr>
-<tr><td>Positive-Sharpe Regimes</td><td class='metric'>4.00</td></tr>
+<tr><td>Regimes Traded</td><td class='metric'>4.00</td></tr>
+<tr><td>Positive-Sharpe Regimes</td><td class='metric'>2.00</td></tr>
 <tr><td>Negative-Sharpe Regimes</td><td class='metric'>2.00</td></tr>
 <tr><td>Best Regime</td><td class='metric'>sideways_low</td></tr>
-<tr><td>Best Regime Sharpe</td><td class='metric'>4.04</td></tr>
-<tr><td>Worst Regime</td><td class='metric'>bull_high</td></tr>
-<tr><td>Worst Regime Sharpe</td><td class='metric'>-1.93</td></tr>
-<tr><td>Sharpe Spread (Best - Worst)</td><td class='metric'>5.97</td></tr>
+<tr><td>Best Regime Sharpe</td><td class='metric'>2.68</td></tr>
+<tr><td>Worst Regime</td><td class='metric'>bear_low</td></tr>
+<tr><td>Worst Regime Sharpe</td><td class='metric'>-0.90</td></tr>
+<tr><td>Sharpe Spread (Best - Worst)</td><td class='metric'>3.58</td></tr>
 <tr><td>Dominant Regime (Most Obs)</td><td class='metric'>bull_low</td></tr>
 <tr><td>Interpretation</td><td class='metric'>Multiple regimes produce a positive Sharpe, but the spread between the best and worst regime is wide; performance is inconsistent across regimes.</td></tr>
 </table>
