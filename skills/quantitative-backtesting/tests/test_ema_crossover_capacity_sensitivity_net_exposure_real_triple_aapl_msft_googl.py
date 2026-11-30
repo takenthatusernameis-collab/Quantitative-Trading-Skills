@@ -102,6 +102,7 @@ def _summarize(impact_coefficient, result):
     return {
         "impact_coefficient": impact_coefficient,
         "capacity": capacity,
+        "periods_with_position": summary.get("periods_with_position"),
     }
 
 
@@ -117,6 +118,12 @@ def test_ema_crossover_capacity_sensitivity_net_exposure_real_triple_panel():
                 _summarize(level, _run_walk_forward(level))
                 for level in CAPACITY_SENSITIVITY_LEVELS
             ]
+            for r in rows:
+                pwp = r.get("periods_with_position")
+                assert pwp is not None and pwp > 0, (
+                    f"silent-vacuous panel run: periods_with_position={pwp} at "
+                    f"impact_coefficient={r['impact_coefficient']}"
+                )
             finite = [r for r in rows if r["capacity"] is not None]
             first = finite[0]
             last = finite[-1]
