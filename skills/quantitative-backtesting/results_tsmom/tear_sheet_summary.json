@@ -1,0 +1,237 @@
+{
+  "symbol": "SPY",
+  "strategy": "time_series_momentum_walk_forward",
+  "metrics": {
+    "total_return": 0.7723150177201221,
+    "annualized_return": 0.25542026396854767,
+    "annualized_volatility": 0.21118440114340203,
+    "sharpe_ratio": 1.0886454026742014,
+    "sortino_ratio": 1.5848195059865737,
+    "max_drawdown": -0.13220101446278895,
+    "avg_drawdown": -0.056868810589594636,
+    "calmar_ratio": 1.9320597879408985,
+    "max_drawdown_recovery_days": 12,
+    "var_95": -0.010267957038084873,
+    "cvar_95": -0.03005027458570109,
+    "var_99": -0.044862577834430074,
+    "cvar_99": -0.0692410879115371,
+    "skewness": -0.22199397062030443,
+    "kurtosis": 20.567329152203268,
+    "omega_ratio": 1.5966668695061446,
+    "tail_ratio": Infinity,
+    "initial_capital": 100000
+  },
+  "plot_files": [
+    "equity_curve.png",
+    "returns_distribution.png",
+    "walk_forward_equity_curve.png"
+  ],
+  "probabilistic_sharpe": {
+    "probabilistic_sharpe_ratio": 0.9545299507572867,
+    "p_value": 0.04547004924271325,
+    "sharpe_ratio": 1.0886454026742014,
+    "benchmark_sharpe": 0.0,
+    "z_score": 1.690459404214654,
+    "n_observations": 634,
+    "skewness": -0.22199397062030443,
+    "kurtosis": 23.567329152203268
+  },
+  "walk_forward": {
+    "summary": {
+      "n_periods": 9,
+      "periods_with_position": 9,
+      "total_oos_return": 0.7723150177201221,
+      "oos_sharpe": 1.0886454026742014,
+      "oos_volatility": 0.21118440114340203,
+      "avg_period_return": 0.0009916862199256706,
+      "n_positive_periods": 80,
+      "win_rate_periods": 0.12618296529968454,
+      "benchmark_metrics_per_period": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "deflated_sharpe": {
+        "deflated_sharpe_ratio": 0.26232246243223784,
+        "p_value": 0.7376775375677622,
+        "sharpe_ratio": 1.0886454026742014,
+        "expected_max_sharpe": 1.4983554031952984,
+        "z_score": -0.6362017620065703,
+        "n_trials": 52,
+        "n_observations": 634,
+        "skewness": -0.22199397062030443,
+        "kurtosis": 23.567329152203268
+      },
+      "minimum_detectable_sharpe": {
+        "minimum_detectable_sharpe": 2.3687757602937913,
+        "minimum_detectable_sharpe_per_period": 0.14921884698607907,
+        "target_p_value": 0.1,
+        "observed_sharpe": 1.0886454026742014,
+        "expected_max_sharpe": 1.4983554031952984,
+        "n_observations": 634,
+        "n_trials": 52,
+        "attainable": true,
+        "reason": null
+      },
+      "test_resolution": {
+        "n_test_observations": 634,
+        "n_parameter_trials": 52,
+        "n_benchmarks": null,
+        "target_p_value": 0.1,
+        "min_detectable_sharpe": 2.3687757602937913,
+        "min_detectable_alpha": null,
+        "observed_annualized_sharpe": 1.0886454026742014,
+        "observed_annualized_alpha": null,
+        "realized_annualized_volatility": 0.21118440114340203,
+        "sharpe_status": "resolvable",
+        "alpha_status": "not_applicable",
+        "sharpe_reason": null,
+        "alpha_reason": null,
+        "sharpe_beyond_plausible_bound": true,
+        "alpha_beyond_plausible_bound": false,
+        "plausible_max_annualized_sharpe": 2.0,
+        "plausible_max_annualized_alpha": 0.1,
+        "message": "With 634 test observation(s), 52 parameter trial(s): the Deflated Sharpe test can only confirm an annualized Sharpe of at least 2.3688 (observed 1.0886). The Deflated Sharpe threshold(s) exceed the stated plausibility bound, so at this sample size their outcome measures the sample, not the strategy."
+      },
+      "sharpe_ci": {
+        "lower": 0.03633766827824719,
+        "upper": 2.064955577468512,
+        "confidence": 0.95,
+        "point_estimate": 1.0886454026742014,
+        "block_size": 18,
+        "n_observations": 634,
+        "n_bootstrap": 2000,
+        "method": "stationary_bootstrap",
+        "status": "resolvable",
+        "reason": null
+      },
+      "bias_controls_engaged": true,
+      "capacity": null,
+      "capacity_trend": null,
+      "oos_min_capacity": null,
+      "capacity_book": null,
+      "capacity_book_trend": null,
+      "oos_min_capacity_book": null,
+      "capacity_notional_weighted": null,
+      "capacity_notional_weighted_trend": null,
+      "oos_min_capacity_notional_weighted": null,
+      "book_diagnostic": {
+        "n_periods": 634,
+        "n_periods_with_book": 131,
+        "n_assets": 3,
+        "gross_book": 0.471608832807571,
+        "net_exposure": 0.3864353312302839,
+        "framework_net_exposure": 0.12881177707676128,
+        "gross_turnover": 0.05993690851735016,
+        "framework_turnover": 0.01366982124079916,
+        "charged_turnover": 0.05993690851735016,
+        "cost_basis": "book",
+        "return_gap_bps": -7.077436088449147,
+        "return_gap_total": -0.5887207481851247,
+        "book_total_return": 0.7923794429528079,
+        "framework_total_return": 0.20365869476768328,
+        "framework_total_return_after_costs": 0.7723150177201241,
+        "reported_total_return": 0.7723150177201241,
+        "impact_charged_bps": null,
+        "impact_traded_only_bps": null,
+        "impact_notional_weighted_bps": null,
+        "impact_dilution_bps": null,
+        "impact_panel_dilution_bps": null,
+        "impact_gross_book_return_bps": null,
+        "impact_dilution_fraction_of_gross_return": null,
+        "impact_participation_ratio": null
+      },
+      "panel_pricing": "book",
+      "impact_aggregation": "panel",
+      "panel_warmup": false,
+      "inert_grid_params": [],
+      "inert_grid_message": null,
+      "warmup_convention": "walk_forward_drop_undefined",
+      "execution_warmup_bars": 2,
+      "regime_robustness": {
+        "regime_robustness": "insufficient_data",
+        "is_regime_concentrated": false,
+        "n_regimes_traded": 0,
+        "n_regimes_positive": 0,
+        "n_regimes_negative": 0,
+        "best_regime": null,
+        "best_sharpe": null,
+        "worst_regime": null,
+        "worst_sharpe": null,
+        "sharpe_spread": 0.0,
+        "regime_sharpes": {},
+        "regime_observations": {},
+        "dominant_regime": null,
+        "message": "Fewer than two regimes have enough observations to classify regime dependence."
+      },
+      "max_participation_rate": null,
+      "borrow_cost": 0.0,
+      "funding_cost": 0.0,
+      "leverage": 1.0,
+      "short_exposure": 0.0
+    },
+    "best_params_per_period": [
+      {
+        "lookback": 120,
+        "allow_short": true
+      },
+      {
+        "lookback": 120,
+        "allow_short": true
+      },
+      {
+        "lookback": 120,
+        "allow_short": true
+      },
+      {
+        "lookback": 120,
+        "allow_short": true
+      },
+      {
+        "lookback": 120,
+        "allow_short": false
+      },
+      {
+        "lookback": 120,
+        "allow_short": false
+      },
+      {
+        "lookback": 120,
+        "allow_short": false
+      },
+      {
+        "lookback": 60,
+        "allow_short": false
+      },
+      {
+        "lookback": 60,
+        "allow_short": false
+      }
+    ]
+  },
+  "point_in_time_validation": {
+    "passed": true,
+    "violations": [],
+    "warnings": []
+  },
+  "survivorship_bias": {
+    "surviving_symbols": [
+      "AAPL",
+      "GOOGL",
+      "MSFT"
+    ],
+    "entered_symbols": [],
+    "exited_symbols": [],
+    "insufficient_data": [],
+    "large_gaps": [],
+    "invalid_data_dropped": [],
+    "bias_score": 0.0
+  },
+  "bias_controls_engaged": true
+}
