@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The regime-aware impact/capacity feature is INERT at 6-month test windows.
+"""Regime-aware impact/capacity now BINDS at 6-month test windows (full-history fix).
 
 Background
 ----------
@@ -11,29 +11,32 @@ every bar, so the combined label is ``unknown`` everywhere.
 The published capacity/impact artifacts in
 ``results_capacity_impact_cost/*_regimeimpact/`` were produced with
 ``--train-months 12 --test-months 6`` -- i.e. ~125-trading-day test windows.
-On those windows ``detect_combined_regime`` returns all-``unknown``, which is
-NOT a key in any realistic ``--regime-impact-coefficients`` dict, so the
-``.fillna(base)`` fallback leaves the effective coefficient at the flat base.
-The regime dict therefore changes NOTHING for:
+Re-detecting regimes *inside* each fold window therefore returned all
+``unknown``, which is NOT a key in any realistic
+``--regime-impact-coefficients`` dict, so the ``.fillna(base)`` fallback left
+the effective coefficient at the flat base and the regime dict changed
+NOTHING for the book capacity or the strategy returns (only the BASKET
+capacity, detected on the full series, responded).
 
-  * the book capacity (``summary["capacity_book"]``), and
-  * the strategy returns (``summary["total_oos_return\"]``),
+The fix (this session) computes the causal combined-regime labels ONCE on the
+full point-in-time history in ``walk_forward_analysis`` and threads them into
+``_calculate_strategy_returns`` / ``_window_book_capacity`` /
+``_effective_impact_coefficient`` via a new optional ``regime_series`` arg.
+Because ``detect_combined_regime`` uses only bars up to and including each
+bar, the full-history labels are point-in-time correct, and they now bind at
+ANY window length. The default path (``regime_impact_coefficients=None``) is
+byte-identical -- the ``regime_series`` branch only activates when a non-empty
+dict is supplied.
 
-while the BASKET capacity (``summary["capacity"]["impact_capacity"]``), which
-detects regimes on the FULL series, does respond.
+The fast root-cause pins below still document WHY the full-history approach is
+required (a short window is all-``unknown``; re-detection on the window is a
+silent no-op). The integration pin at the end now asserts the FIXED behaviour:
+at the 6-month artifact config the regime dict LOWERS ``capacity_book`` and
+moves ``total_oos_return``.
 
-This contradicts the "capacity_book is now regime-aware (fixed; verified)"
-claim in ``results_capacity_impact_cost/comparison.md`` (Finding 2) and the
-note in ``HANDOFF_SESSION_191.md``. The existing
-``test_capacity_book_regime_aware_real_triple_aapl_msft_googl.py`` uses
-``TEST_MONTHS=12`` (~250-day windows, longer than the 200-day MA) and so it
-binds there -- it does not exercise the 6-month configuration the artifacts
-actually use.
-
-This test pins the TRUE behaviour at the artifact configuration so the gap is
-not silently re-asserted. It makes NO profitability claim; capacity is an
-execution-side control and the committed fixtures are regression guards on
-committed data, not evidence about real securities (see PROVENANCE.json).
+This makes NO profitability claim; capacity is an execution-side control and
+the committed fixtures are regression guards on committed data, not evidence
+about real securities (see PROVENANCE.json).
 
 Offline, committed fixtures only
 (assets/example_data/real_market_data/{AAPL,MSFT,GOOGL}.csv). No live network.
@@ -169,9 +172,15 @@ def test_effective_impact_coefficient_binds_on_full_series():
 # ---------------------------------------------------------------------------
 # Integration pin at the artifact configuration (6-month windows).
 # ---------------------------------------------------------------------------
-def test_capacity_book_flat_at_6m_while_basket_capacity_binds():
-    """At the published 6-month config the regime dict moves basket capacity
-    but leaves ``capacity_book`` and ``total_oos_return`` unchanged."""
+def test_capacity_book_and_returns_respond_at_6m_with_full_history_regime():
+    """At the published 6-month config the regime dict now LOWERS
+    ``capacity_book`` and moves ``total_oos_return`` (full-history fix).
+
+    Before the fix the short fold window was all-``unknown`` and both numbers
+    were byte-identical to flat; only the basket capacity responded. The
+    full-history ``regime_series`` threads real labels into the book-capacity
+    and returns paths so they bind at any window length.
+    """
     for name in ("AAPL.csv", "MSFT.csv", "GOOGL.csv"):
         assert (SRC / name).exists(), f"missing fixture {name}"
 
@@ -184,32 +193,33 @@ def test_capacity_book_flat_at_6m_while_basket_capacity_binds():
     regime_ret = float(regime["total_oos_return"])
 
     print(
-        "6M WINDOW REGIME INERTNESS: "
+        "6M WINDOW REGIME RESPONSE: "
         f"capacity_book flat=${flat_book:,.0f} regime=${regime_book:,.0f} | "
         f"return flat={flat_ret:.10f} regime={regime_ret:.10f} | "
         f"basket impact_capacity flat={flat['capacity']['impact_capacity']:,.0f} "
         f"regime={regime['capacity']['impact_capacity']:,.0f}"
     )
 
-    # Book capacity is regime-aware ONLY when the window is long enough for the
-    # detector to emit real labels. At 6 months it is all-unknown, so the dict
-    # cannot bind and capacity_book is byte-identical to flat.
-    assert regime_book == flat_book, (
-        "capacity_book moved at the 6-month config -- either the detector now "
-        "emits real labels on short windows (fix landed: update this test and "
-        f"comparison.md) or the window length changed: regime={regime_book} "
-        f"flat={flat_book}"
+    # Book capacity now regime-aware at the 6-month config: the dict maps the
+    # occurring labels far above the flat coefficient, so the ADV-weighted
+    # effective coefficient rises and capacity_book DROPS materially.
+    assert regime_book < flat_book, (
+        "capacity_book should DROP at the 6-month config once the full-history "
+        "regime binds (the dict raises the effective coefficient); "
+        f"regime={regime_book} flat={flat_book}"
     )
 
-    # Returns likewise do not respond at this window length.
-    assert regime_ret == flat_ret, (
-        "total_oos_return moved at the 6-month config -- the returns path now "
-        "binds the regime dict on short windows (fix landed: update this test "
-        f"and comparison.md): regime={regime_ret} flat={flat_ret}"
+    # Returns likewise respond at this window length (the returns path now
+    # binds the regime dict on short windows via the full-history series).
+    assert regime_ret != flat_ret, (
+        "total_oos_return should move at the 6-month config once the returns "
+        "path binds the regime dict (full-history regime); "
+        f"regime={regime_ret} flat={flat_ret}"
     )
 
-    # The BASKET capacity is computed on the full series and DOES respond. This
-    # is the control that proves the dict was parsed and is not a global no-op.
+    # The BASKET capacity is computed on the full series and also responds.
+    # This is the control that proves the dict was parsed and is not a global
+    # no-op.
     flat_basket = float(flat["capacity"]["impact_capacity"])
     regime_basket = float(regime["capacity"]["impact_capacity"])
     assert regime_basket < flat_basket, (

@@ -964,6 +964,27 @@ def walk_forward_analysis(
     period_book_capacity_series: List[Any] = []
     period_book_capacity_nw_series: List[Any] = []
 
+    # Full point-in-time regime series for regime-aware cost/capacity paths.
+    # A fold window shorter than the detector's 200-day trend MA yields all
+    # ``unknown`` labels, so re-detecting inside each window silently no-ops
+    # the regime dict (see REGIME_AWARE_IMPACT_AUDIT.md). Compute the causal
+    # combined-regime labels ONCE on the full history and reindex per window;
+    # ``detect_combined_regime`` uses only bars up to each bar, so this stays
+    # point-in-time correct. Only engaged when a regime dict is supplied, so
+    # the default path is byte-identical.
+    _full_regime_series = None
+    if (
+        (regime_impact_coefficients is not None and len(regime_impact_coefficients) > 0)
+        or (regime_cost_multipliers is not None and len(regime_cost_multipliers) > 0)
+    ):
+        try:
+            _regime_frame = _regime_panel_data(data)
+            _regime_close = _regime_frame["close"]
+            if isinstance(_regime_close, pd.Series) and len(_regime_close) > 0:
+                _full_regime_series = detect_combined_regime(_regime_close)
+        except Exception:
+            _full_regime_series = None
+
     for period in periods:
         train_data = period["train_data"]
         test_data = period["test_data"]
@@ -1065,6 +1086,7 @@ def walk_forward_analysis(
                         max_impact=max_impact,
                         max_participation_rate=max_participation_rate,
                         book_weights=test_book_weights,
+                        regime_series=_full_regime_series,
                     )
 
                     # Evaluate on training set
@@ -1085,6 +1107,7 @@ def walk_forward_analysis(
                             if panel_pricing == "book"
                             else None
                         ),
+                        regime_series=_full_regime_series,
                     )
 
                     if len(train_returns) > 1 and not _is_constant_returns(train_returns):
@@ -1241,6 +1264,7 @@ def walk_forward_analysis(
                 fill_rate=fill_rate,
                 impact_aggregation=impact_aggregation,
                 regime_impact_coefficients=regime_impact_coefficients,
+                regime_series=_full_regime_series,
             )
             if _period_book_capacity is not None:
                 period["capacity_book"] = _period_book_capacity.get(
@@ -3404,6 +3428,7 @@ def _calculate_strategy_returns(
     regime_cost_multipliers: Optional[Dict[str, float]] = None,
     max_impact: Optional[float] = None,
     max_participation_rate: Optional[float] = None,
+    regime_series: Optional[pd.Series] = None,
 ) -> pd.Series:
     """Calculate strategy returns from signals and market data.
 
@@ -3577,9 +3602,17 @@ def _calculate_strategy_returns(
             regime_close = close
         if isinstance(regime_close, pd.Series) and len(regime_close) > 0:
             try:
-                regimes = detect_combined_regime(regime_close)
-                # Align regimes to raw_returns index (which is the same as position_changes/held_book index)
-                regimes = regimes.reindex(raw_returns.index)
+                if regime_series is not None:
+                    # Full point-in-time history supplied by the caller: a
+                    # short fold window cannot produce non-``unknown`` labels
+                    # (the 200-day trend MA needs >200 bars), so re-detecting
+                    # on the window would silently no-op. Reindex the
+                    # full-history labels to this window's dates.
+                    regimes = regime_series.reindex(raw_returns.index)
+                else:
+                    regimes = detect_combined_regime(regime_close)
+                    # Align regimes to raw_returns index (which is the same as position_changes/held_book index)
+                    regimes = regimes.reindex(raw_returns.index)
             except Exception:
                 # If regime detection fails, fall back to single impact_coefficient
                 regimes = None
@@ -4359,6 +4392,7 @@ def _effective_impact_coefficient(
     adv_window: int,
     impact_coefficient: float,
     regime_impact_coefficients: Optional[Dict[str, float]],
+    regime_series: Optional[pd.Series] = None,
 ) -> float:
     """ADV-weighted mean of per-period regime-specific impact coefficients.
 
@@ -4369,6 +4403,13 @@ def _effective_impact_coefficient(
     period's binding ADV notional (the least liquid constituent for a panel).
     Regimes are detected with the causal ``detect_combined_regime`` on the
     first asset's close, using only bars up to and including each bar.
+
+    When ``regime_series`` is supplied (full point-in-time history computed by
+    the caller), it is reindexed to ``close.index`` instead of re-detecting on
+    the window. A short fold window (e.g. a 6-month / ~125-bar test window)
+    cannot produce non-``unknown`` labels because the 200-day trend MA needs
+    >200 bars, so re-detection on the window would silently fall back to the
+    flat base; the full-history series binds correctly at any window length.
 
     Returns the flat ``impact_coefficient`` when ``regime_impact_coefficients``
     is None/empty or when regime detection fails -- so the default path is
@@ -4385,7 +4426,10 @@ def _effective_impact_coefficient(
         _regime_close = close.iloc[:, 0]
         if isinstance(_regime_close, pd.Series) and len(_regime_close) > 0:
             try:
-                _regimes = detect_combined_regime(_regime_close).reindex(close.index)
+                if regime_series is not None:
+                    _regimes = regime_series.reindex(close.index)
+                else:
+                    _regimes = detect_combined_regime(_regime_close).reindex(close.index)
                 _period_coeff = _regimes.map(regime_impact_coefficients).fillna(
                     float(impact_coefficient)
                 )
@@ -4423,6 +4467,7 @@ def _window_book_capacity(
     impact_aggregation=DEFAULT_IMPACT_AGGREGATION,
     impact_model=DEFAULT_IMPACT_MODEL,
     regime_impact_coefficients: Optional[Dict[str, float]] = None,
+    regime_series: Optional[pd.Series] = None,
 ) -> Optional[Dict[str, Any]]:
     """The capacity implied by the book's own rebalance pattern in a window.
 
@@ -4463,6 +4508,7 @@ def _window_book_capacity(
             adv_window,
             impact_coefficient,
             regime_impact_coefficients,
+            regime_series=regime_series,
         ),
         max_impact=max_impact,
         adv_window=adv_window,

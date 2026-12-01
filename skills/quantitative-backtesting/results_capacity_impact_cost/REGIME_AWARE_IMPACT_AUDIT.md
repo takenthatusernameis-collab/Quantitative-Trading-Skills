@@ -1,5 +1,15 @@
 # Audit — regime-aware impact/capacity is INERT at the published 6-month test window
 
+> **Status (Session 193): RESOLVED.** The precise fix below is implemented in
+> `walk_forward.py`: `walk_forward_analysis` computes the causal combined-regime
+> labels once on the full point-in-time history and threads them into
+> `_calculate_strategy_returns` / `_window_book_capacity` /
+> `_effective_impact_coefficient` via a new optional `regime_series` arg. A
+> non-`_vol` dict now binds `capacity_book` and returns at 6-month windows
+> (capacity_book $5,601,223 → $6,454; return -0.0637 → -0.5983). The default
+> (`None`) path is byte-identical. See `comparison.md` Finding 2 and
+> `tests/test_regime_impact_inert_short_window_real_triple_aapl_msft_googl.py`.
+
 Session 192. Evidence-based correction of the "capacity_book is now regime-aware
 (fixed; verified)" claim in `comparison.md` (Finding 2) and
 `HANDOFF_SESSION_191.md`. **No defaults, no pinned numbers, and no committed
