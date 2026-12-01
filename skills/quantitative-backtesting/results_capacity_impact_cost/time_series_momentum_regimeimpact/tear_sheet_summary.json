@@ -21,11 +21,7 @@
     "tail_ratio": Infinity,
     "initial_capital": 100000
   },
-  "plot_files": [
-    "equity_curve.png",
-    "returns_distribution.png",
-    "walk_forward_equity_curve.png"
-  ],
+  "plot_files": [],
   "probabilistic_sharpe": {
     "probabilistic_sharpe_ratio": 0.9544987389842574,
     "p_value": 0.04550126101574259,
@@ -179,6 +175,12 @@
       },
       "panel_pricing": "book",
       "impact_aggregation": "panel",
+      "regime_impact_coefficients": {
+        "bull_low": 0.5,
+        "bear_high": 1.0
+      },
+      "regime_cost_multipliers": null,
+      "max_impact": null,
       "panel_warmup": false,
       "inert_grid_params": [],
       "inert_grid_message": null,

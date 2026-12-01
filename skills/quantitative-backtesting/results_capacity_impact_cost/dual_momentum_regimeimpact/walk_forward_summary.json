@@ -141,6 +141,12 @@
     },
     "panel_pricing": "book",
     "impact_aggregation": "panel",
+    "regime_impact_coefficients": {
+      "bull_low": 0.5,
+      "bear_high": 1.0
+    },
+    "regime_cost_multipliers": null,
+    "max_impact": null,
     "panel_warmup": false,
     "inert_grid_params": [
       "top_quantile"
@@ -616,9 +622,9 @@
     "n_periods": 9,
     "n_valid_periods": 9,
     "param_stability": {
-      "risk_free_rate": {
+      "top_quantile": {
         "unique_values": 1,
-        "most_common": 0.0,
+        "most_common": 0.2,
         "stability_ratio": 0.8888888888888888
       },
       "lookback": {
@@ -626,9 +632,9 @@
         "most_common": 120,
         "stability_ratio": 0.7777777777777778
       },
-      "top_quantile": {
+      "risk_free_rate": {
         "unique_values": 1,
-        "most_common": 0.2,
+        "most_common": 0.0,
         "stability_ratio": 0.8888888888888888
       }
     },
@@ -1253,6 +1259,15 @@
     "benchmark_cost_is_periodic": false,
     "multi_symbol": true,
     "max_participation_rate": null,
+    "panel_pricing": "book",
+    "impact_aggregation": "panel",
+    "regime_impact_coefficients": {
+      "bull_low": 0.5,
+      "bear_high": 1.0
+    },
+    "regime_cost_multipliers": null,
+    "max_impact": null,
+    "data": "assets/example_data/real_market_data/triple_panel.csv",
     "warmup_convention": "walk_forward_drop_undefined",
     "execution_warmup_bars": 2
   },

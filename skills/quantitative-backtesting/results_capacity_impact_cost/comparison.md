@@ -187,14 +187,26 @@ so a *non-`_vol`* dict now binds `capacity_book` and returns at the 6-month conf
 (see the Finding 2 table). The fix is opt-in and the default path is byte-identical,
 so no published non-regime number moves.
 
-**Session 194 — artifacts regenerated (this session):** the three
-`*_regimeimpact/` artifacts are now **regenerated** with the correct non-`_vol`
-dict `{"bull_low":0.5,"bear_high":1.0}` under the Session 193 fix. `capacity_book`
-moves off the baseline (+22.4% for all three) and `total_oos_return` changes in the
-4th–5th decimal (see the Part (b) delta table above). The **default path is
-byte-identical**: re-running each strategy with `--regime-impact-coefficients`
-omitted reproduces the previous committed baseline exactly (all three verified
-identical to `git HEAD`). Reproduction:
+**Session 194 — artifacts regenerated in place (this session):** the three
+`*_regimeimpact/` artifacts were regenerated with the current code at their
+committed paths, so each `walk_forward_summary.json` `config` block now carries
+all six keys (`panel_pricing`, `data`, `regime_impact_coefficients`,
+`regime_cost_multipliers`, `max_impact`, `impact_aggregation`) with the values
+above, and re-running the reproduction command below regenerates them
+byte-for-byte (self-reproducing). `capacity_book` moves off the baseline
+(+22.4% for all three) and `total_oos_return` changes in the 4th–5th decimal
+(see the Part (b) delta table above). The **default path is byte-identical**:
+re-running each strategy with `--regime-impact-coefficients` omitted reproduces
+the previous committed baseline exactly (all three verified identical to `git HEAD`).
+
+The in-place diff is limited to: the six new config keys in each
+`walk_forward_summary.json` (summary block + tear-sheet config block) and the
+matching keys in each `tear_sheet_summary.json`; a cosmetic re-ordering of
+`param_stability` keys (identical key-value pairs); and tear-sheet chart
+references refreshed by the current reporting code (`plot_files`/`<div class='chart'>`
+lines, which the older committed tear sheets listed but the current renderer
+omits). No published number changed: `metrics.json`, `report.txt`, and every
+summary metric are byte-identical to `git HEAD`. Reproduction:
 
 ```bash
 cd skills/quantitative-backtesting
