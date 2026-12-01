@@ -620,14 +620,14 @@
     "n_periods": 9,
     "n_valid_periods": 9,
     "param_stability": {
-      "bottom_quantile": {
-        "unique_values": 1,
-        "most_common": 0.2,
-        "stability_ratio": 0.8888888888888888
-      },
       "lookback": {
         "unique_values": 1,
         "most_common": 120,
+        "stability_ratio": 0.8888888888888888
+      },
+      "bottom_quantile": {
+        "unique_values": 1,
+        "most_common": 0.2,
         "stability_ratio": 0.8888888888888888
       },
       "top_quantile": {
