@@ -1,0 +1,49 @@
+============================================================
+BACKTEST PERFORMANCE REPORT
+============================================================
+Symbol: SPY
+Strategy: cross_sectional_momentum_walk_forward
+
+--- Return Metrics ---
+Total Return:          -1.84%
+Annualized Return:     -0.42%
+Annualized Volatility: 1.65%
+
+--- Risk-Adjusted Returns ---
+Sharpe Ratio:          -1.46
+Sortino Ratio:         -2.04
+Calmar Ratio:          0.14
+
+--- Risk Metrics ---
+Max Drawdown:          -3.05%
+Avg Drawdown:          -1.00%
+VaR (95%):             0.00%
+CVaR (95%):            -0.01%
+VaR (99%):             -0.31%
+CVaR (99%):            -0.64%
+Skewness:              0.69
+Kurtosis:              86.60
+
+--- Sharpe Significance (Probabilistic Sharpe Ratio) ---
+Probabilistic Sharpe:  0.0030
+P-Value (vs SR*):      0.9970
+Benchmark Sharpe (SR*): 0.0000
+Z-Score:               -2.7432
+Observations:          1110
+
+--- Test Resolution (Minimum Detectable Effect) ---
+Test Observations:           None
+Parameter Trials:            None
+Benchmarks:                  None
+Sharpe Status:               not_applicable
+Min Detectable Sharpe:       N/A
+Observed Ann. Sharpe:        N/A
+Sharpe Beyond Plausible:     False
+Alpha Status:                not_applicable
+Min Detectable Alpha:        N/A
+Observed Ann. Alpha:         N/A
+Alpha Beyond Plausible:      False
+Realized Ann. Volatility:    N/A
+Interpretation:              No significance test was run on this record, so there is no test resolution to report.
+
+============================================================
