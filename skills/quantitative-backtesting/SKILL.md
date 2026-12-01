@@ -411,7 +411,10 @@ Risk Metrics:
   Recommendation: run both modes, report both, and never quote a single
   walk-forward number without stating which warmup convention produced it. See
   `WARMUP_ASYMMETRY_ANALYSIS.md` for the full measured table and `walk_forward.py:1028-1052`
-  for the code path.
+  for the code path. The documented numbers and the strategy-dependent
+  direction are pinned by
+  `tests/test_warmup_asymmetry_documented_numbers.py`, which re-derives them
+  from the committed triple panel so the asymmetry cannot drift silently.
 
 - **`--fill-rate` scales the position, it does not model a partial fill**: the achieved position is `fill_rate * target_position` on every bar, so every position-change-based cost (commission, slippage, market impact) and every exposure-based cost (borrow, funding) scales linearly with it. Default `1.0` (full fill, backward compatible) is bitwise identical to no fill modeling. A `--fill-rates` sweep therefore measures position-size (leverage) sensitivity, not execution realism: the per-bar return series is exactly `fill_rate` times the full-fill series, the Sharpe is not scale-invariant (the risk-free rate is not scaled with the returns), the unfilled part of the order is charged nothing, and `estimate_capacity()` reports capacity at full fill. Do not read a fill-rate sweep as evidence that a strategy survives realistic execution. The convention is decided and pinned by `tests/test_run_backtest.py` (`test_run_backtest_fill_rate_scales_position_elementwise`) and documented in `references/validation_methods.md` under "Fill rate: decided convention".
 - **Capacity is a point-in-time reading; the trend is the distribution**: the
