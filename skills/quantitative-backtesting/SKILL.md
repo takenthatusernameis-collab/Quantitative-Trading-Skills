@@ -775,6 +775,7 @@ python3 skills/quantitative-backtesting/tests/test_cpcv.py
 python3 skills/quantitative-backtesting/tests/test_monte_carlo.py
 python3 skills/quantitative-backtesting/tests/test_generate_sample_data.py
 python3 skills/quantitative-backtesting/tests/test_execution_warmup.py
+python3 skills/quantitative-backtesting/tests/test_warmup_asymmetry_documented_numbers.py
 python3 skills/quantitative-backtesting/tests/test_out_of_sample_window.py
 python3 skills/quantitative-backtesting/tests/test_inert_param_grid.py
 python3 skills/quantitative-backtesting/tests/test_no_selection_diagnosis.py
