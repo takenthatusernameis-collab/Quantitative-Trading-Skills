@@ -1528,6 +1528,9 @@ def walk_forward_analysis(
     # was priced.
     summary["panel_pricing"] = panel_pricing
     summary["impact_aggregation"] = impact_aggregation
+    summary["regime_impact_coefficients"] = regime_impact_coefficients
+    summary["regime_cost_multipliers"] = regime_cost_multipliers
+    summary["max_impact"] = max_impact
     # Whether the opt-in cold-start (warmup) correction was applied to the
     # panel book OOS signal. Recorded so a result can never be read without
     # knowing whether the early OOS bars carry real signals (True) or the
@@ -5535,6 +5538,9 @@ def cpcv_analysis(
     # The pricing convention that produced the reported out-of-sample P&L.
     summary["panel_pricing"] = panel_pricing
     summary["impact_aggregation"] = impact_aggregation
+    summary["regime_impact_coefficients"] = regime_impact_coefficients
+    summary["regime_cost_multipliers"] = regime_cost_multipliers
+    summary["max_impact"] = max_impact
     # A grid key whose values do not change the strategy's behaviour is a
     # null experiment: the per-fold selection over it cannot change any
     # result, yet the artifact would still report it as a selected
@@ -8194,6 +8200,9 @@ def out_of_sample_validation(
     # P&L.
     summary["panel_pricing"] = panel_pricing
     summary["impact_aggregation"] = impact_aggregation
+    summary["regime_impact_coefficients"] = regime_impact_coefficients
+    summary["regime_cost_multipliers"] = regime_cost_multipliers
+    summary["max_impact"] = max_impact
     # The walk-forward window the validation phase actually ran with, and
     # whether it had to be shortened to fit the training split. Recorded so a
     # result is never read without knowing the window that produced it.
