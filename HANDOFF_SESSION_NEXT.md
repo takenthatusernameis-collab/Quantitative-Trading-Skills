@@ -1,31 +1,37 @@
 # Handoff — Next Session
 
 ## Prior assignment executed (this session)
-Closed the reproducibility gap on the warmup-restart asymmetry. The documented
-headline numbers (`WARMUP_ASYMMETRY_ANALYSIS.md`) previously lived only in
-ephemeral `/tmp`. I added a committed regression test that re-derives them from
-the committed triple panel and pins them:
-`skills/quantitative-backtesting/tests/test_warmup_asymmetry_documented_numbers.py`.
-
-Verified all documented numbers reproduce exactly (CSMOM -1.84%/-1.463 cold vs
-+22.60%/+0.273 warm; DMOM +51.93%/+0.654 vs +32.73%/+0.308; TSMOM
-+139.04%/+0.898 vs +167.23%/+0.673), 9 periods each, runtime ~78s, prints `OK`.
+Fixed a deterministic false failure in `_probe_regime_impact.py`: the BOOK
+sqrt regime-aware impact expected value was `nan` at row 0 (from
+`held_book.diff()` on the first bar) while the library returns `0.0`
+(no prior position -> no trade, `utils.py:869`). Changed the probe's book
+expected computation to `.fillna(0)`, matching the library semantics. All six
+regime-aware sqrt cases now `match: True`; `verify_end_to_end.py` also passes.
+No commit made.
 
 ## One precise next task (bounded, evidence-based, this tree)
-Add a one-line entry for the new test to the **Test Coverage** section of
-`skills/quantitative-backtesting/SKILL.md` (near line 758), and if the repo has a
-slow-test marker, mark the test slow (it is ~78s). Evidence file:
-`skills/quantitative-backtesting/tests/test_warmup_asymmetry_documented_numbers.py`.
+Decide the fate of `_probe_simple_momentum_triple.py`, which reproducibly
+fails with `Loaded 0 rows x 5 columns ... Data is empty`: it builds a triple
+panel (AAPL/MSFT/GOOGL) then runs `run_backtest.py --symbol SPY`, and no row
+matches SPY. Either (a) fix the probe so the falsifiable SMA-crossover
+hypothesis test runs on the triple panel correctly (evidence: the probe script
+and `skills/quantitative-backtesting/examples/simple_momentum_hypothesis.py`,
+`run_benchmark_aware_hypothesis_test`) and verify it prints a `verdict` and
+exits 0, or (b) confirm it is scratch and leave it.
 
 ## Constraints
-- Do not commit unless the user explicitly asks. Offline; committed fixtures only.
-- Do NOT change defaults or any published/pinned number; default path must stay byte-identical.
+- Do not commit unless the user explicitly asks. Offline; committed fixtures
+  only for the hypothesis path; the regime probe uses synthetic in-memory data.
+- Do not modify engine code unless the root cause is in the library, not the
+  probe (the regime probe fix confirmed the library is correct).
 - `pytest` not on PATH; use direct `python3 <file>`.
-- `background_process` uses a separate FS namespace; foreground `python3` only.
+- `background_process` uses a separate FS namespace — foreground `python3`
+  only.
 - `results/` stale omega (1.3748) — BLOCKED offline. Do NOT retry offline.
 
 ## What remains unresolved (background, not this task)
-- `results/` stale omega (1.3748) — BLOCKED offline.
-- Default `panel_warmup` change needs a full regression-repin plan + user approval.
+- `_probe_simple_momentum_triple.py` "0 rows" symbol mismatch (the next task).
+- Default `panel_warmup=False` change needs a full regression-repin plan +
+  user approval.
 
 (End of file)

@@ -86,7 +86,9 @@ res_b = book_market_impact_cost(
 print("result:", res_b.values)
 traded_weight = held_book.diff().abs()
 traded_notional = traded_weight.mul(equity, axis=0)
-participation_b = traded_notional.values / adv_notional.values
+# No prior position on the first bar means no trade -> zero participation,
+# matching book_market_impact_cost's participation.fillna(0) semantics.
+participation_b = (traded_notional / adv_notional).fillna(0).values
 expected_b = (period_coeff[:, None] * np.sqrt(participation_b)).mean(axis=1)
 print("expected:", expected_b)
 print("match:", np.allclose(res_b.values, expected_b, atol=1e-12))
