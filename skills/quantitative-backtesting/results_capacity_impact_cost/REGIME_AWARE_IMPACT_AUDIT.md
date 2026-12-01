@@ -9,6 +9,12 @@
 > (capacity_book $5,601,223 → $6,454; return -0.0637 → -0.5983). The default
 > (`None`) path is byte-identical. See `comparison.md` Finding 2 and
 > `tests/test_regime_impact_inert_short_window_real_triple_aapl_msft_googl.py`.
+>
+> **Session 194:** the three `results_capacity_impact_cost/*_regimeimpact/`
+> artifacts are now **regenerated** with the correct non-`_vol` dict
+> `{"bull_low":0.5,"bear_high":1.0}`. `capacity_book` moves off the baseline
+> (+22.4% for all three) and `total_oos_return` changes in the 4th–5th decimal;
+> the default (dict omitted) path is byte-identical to `git HEAD`.
 
 Session 192. Evidence-based correction of the "capacity_book is now regime-aware
 (fixed; verified)" claim in `comparison.md` (Finding 2) and

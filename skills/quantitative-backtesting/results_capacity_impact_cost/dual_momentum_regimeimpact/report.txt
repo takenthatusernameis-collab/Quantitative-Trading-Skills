@@ -28,7 +28,7 @@ Kurtosis:              36.53
 Probabilistic Sharpe:  0.2285
 P-Value (vs SR*):      0.7715
 Benchmark Sharpe (SR*): 0.0000
-Z-Score:               -0.7439
+Z-Score:               -0.7437
 Observations:          1110
 
 --- Test Resolution (Minimum Detectable Effect) ---
