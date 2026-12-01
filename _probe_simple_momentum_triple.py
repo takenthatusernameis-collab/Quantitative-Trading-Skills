@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as td:
     combined.to_csv(data_path, index=False)
 
     try:
-        result = run_benchmark_aware_hypothesis_test(data_path, benchmark_path="MSFT.csv", n_trials=N_TRIALS)
+        result = run_benchmark_aware_hypothesis_test(data_path, benchmark_path="MSFT.csv", n_trials=N_TRIALS, symbol="AAPL")
         import json
         print("N_TRIALS:", N_TRIALS)
         print("verdict:", result.get("verdict"))
