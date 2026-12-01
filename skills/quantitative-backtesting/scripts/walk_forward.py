@@ -9509,6 +9509,12 @@ def run_cpcv(args) -> int:
             "max_funding_cost": (
                 float(args.max_funding_cost) if getattr(args, "max_funding_cost", None) is not None else None
             ),
+            "panel_pricing": getattr(args, "panel_pricing", "net-exposure"),
+            "impact_aggregation": getattr(args, "impact_aggregation", "panel"),
+            "regime_impact_coefficients": _parse_regime_impact_coefficients(getattr(args, "regime_impact_coefficients", None)),
+            "regime_cost_multipliers": _parse_regime_cost_multipliers(getattr(args, "regime_cost_multipliers", None)),
+            "max_impact": getattr(args, "max_impact", None),
+            "data": args.data,
             # The execution warmup this run applied, so the saved artifact
             # records how many leading bars of every window are not tradable.
             **execution_warmup_metadata(WARMUP_CONVENTION_WALK_FORWARD, latency),
@@ -10795,6 +10801,12 @@ def run_walk_forward(args) -> int:
             "benchmark_cost_is_periodic": getattr(args, "benchmark_cost_is_periodic", False),
             "multi_symbol": getattr(args, "multi_symbol", False),
             "max_participation_rate": getattr(args, "max_participation_rate", None),
+            "panel_pricing": getattr(args, "panel_pricing", "net-exposure"),
+            "impact_aggregation": getattr(args, "impact_aggregation", "panel"),
+            "regime_impact_coefficients": _parse_regime_impact_coefficients(getattr(args, "regime_impact_coefficients", None)),
+            "regime_cost_multipliers": _parse_regime_cost_multipliers(getattr(args, "regime_cost_multipliers", None)),
+            "max_impact": getattr(args, "max_impact", None),
+            "data": args.data,
             # The execution warmup this run applied, so the saved artifact
             # records how many leading bars of every window are not tradable.
             **execution_warmup_metadata(WARMUP_CONVENTION_WALK_FORWARD, latency),
@@ -12998,6 +13010,12 @@ def run_out_of_sample_validation(args) -> int:
             "cpcv_embargo_size": args.cpcv_embargo_size,
             "multi_symbol": getattr(args, "multi_symbol", False),
             "max_participation_rate": getattr(args, "max_participation_rate", None),
+            "panel_pricing": getattr(args, "panel_pricing", "net-exposure"),
+            "impact_aggregation": getattr(args, "impact_aggregation", "panel"),
+            "regime_impact_coefficients": _parse_regime_impact_coefficients(getattr(args, "regime_impact_coefficients", None)),
+            "regime_cost_multipliers": _parse_regime_cost_multipliers(getattr(args, "regime_cost_multipliers", None)),
+            "max_impact": getattr(args, "max_impact", None),
+            "data": args.data,
             # The execution warmup this run applied, so the saved artifact
             # records how many leading bars of every window are not tradable.
             **execution_warmup_metadata(WARMUP_CONVENTION_WALK_FORWARD, latency),
