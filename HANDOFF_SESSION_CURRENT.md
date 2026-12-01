@@ -1,62 +1,64 @@
-# Handoff — Session — panel-warmup on time_series_momentum (bisect config) verified; NOT SUPPORTED holds
+# Handoff — Session — Broader walk-forward regression family verified; NO verdict flips
 
 ## Prior assignment executed
+Ran the broader walk-forward regression family directly with `python3` (offline,
+committed fixtures only) from `skills/quantitative-backtesting/`, per
+HANDOFF_SESSION_CURRENT/NEXT. All 5 files ran to completion, exit 0, every
+module-level test passed, and **no verdict flipped to SUPPORTED**.
 
-Verified the `--panel-warmup` effect on **time_series_momentum** using the bisect configuration (train 12/test 6/step 6, impact-coefficient 1.0, initial capital $100K, book pricing, commission 2bps/slippage 1bps, adv-window 20, deflate, param grid lookback [20,60,120] × allow_short [true,false], 9 OOS periods). Both runs exit 0; outputs written to `/tmp` only; working tree clean; no code/test/pinned-number changes.
+### Exact results (per file)
+| # | File (under `tests/`) | module tests | exit | verdict |
+|---|---|---:|---:|---|
+| 1 | `test_walk_forward_sma_crossover_real_triple_aapl_msft_googl.py` | 2/2 (prints `OK`) | 0 | Panel NOT SUPPORTED (pooled 0/2, folds 1/3) |
+| 2 | `test_walk_forward_cross_sectional_momentum_real_triple_aapl_msft_googl.py` | 2/2 (`OK`) | 0 | NOT SUPPORTED (sharpe/return/DSR all fail) |
+| 3 | `test_walk_forward_time_series_momentum_real_triple_aapl_msft_googl.py` | 2/2 (`OK`) | 0 | NOT SUPPORTED (pinned DSR p=0.917829, ratio=0.082171 match) |
+| 4 | `test_walk_forward_dual_momentum_protocol_sensitivity_real_triple_aapl_msft_googl.py` | 4/4 | 0 | `PASS verdict_is_consistently_not_supported` |
+| 5 | `test_walk_forward_zscore_multi_pair_protocol_sensitivity_real_triple.py` | 5/5 | 0 | `PASS verdict_is_consistently_not_supported` |
 
-### Exact numbers (`walk_forward_summary.json` → `summary`)
+Total: **15 module-level tests, all pass, exit 0**. `grep SUPPORTED | grep -v "NOT SUPPORTED"`
+→ none in any log (no bare SUPPORTED anywhere).
 
-| | `--panel-warmup` | no flag |
-|---|---:|---:|
-| `summary.panel_warmup` | True | False |
-| `summary.panel_pricing` | book | book |
-| OOS Return | +162.91% (1.629071) | +77.20% (0.771991) |
-| OOS Sharpe | 0.635998 | 1.088321 |
-| OOS Volatility | 0.605555 | 0.211180 |
-| Deflated Sharpe ratio | 0.032315 | 0.261657 |
-| Deflated Sharpe p-value | 0.967685 | 0.738343 |
-| n_trials / n_observations | 54 / 1110 | 52 / 634 |
-| min detectable Sharpe | 2.1594 | 2.3698 |
-
-No-warmup numbers exactly reproduce the coeff-1.0 baseline from HANDOFF_SESSION_CURRENT.md prior table (return +77.20%, Sharpe 1.0883, DSR 0.2617, p 0.7383) — run-to-run reproducibility confirmed.
-
-### Checklist (all met)
-1. `summary.panel_warmup` True/False recorded correctly.
-2. `summary.panel_pricing` == book in both.
-3. Warm vs cold differs materially: Sharpe 0.6360 vs 1.0883 (Δ −0.4523), DSR 0.0323 vs 0.2617, test observations 1110 vs 634 (warmup prepends train window, adding early-window bars with defined signals). Direction for TSMOM is adverse vs cross_sectional_momentum (warmup Sharpe worse there it improved) — strategy-dependent, not a code defect.
-4. DSR p > 0.10 in both (0.9677, 0.7383) → verdict **NOT SUPPORTED** unchanged; warmup does not flip the conclusion.
+### Filename note (handoff drift, not a defect)
+The prior handoff listed `test_walk_forward_dual_momentum_real_triple_aapl_msft_googl.py`
+and `test_walk_forward_zscore_multi_pair_real_triple.py`; those exact names do NOT
+exist. The actual walk-forward triple files are the `..._protocol_sensitivity_real_triple...`
+variants shown above (rows 4–5). Rows 1–3 matched exactly.
 
 ## What changed
-- No source/test/committed-results changes. New artifacts: `/tmp/tsmom_pw_warmup/` and `/tmp/tsmom_pw_nowarmup/` (outside repo).
-- `git status` clean.
+- No source/test/fixture/engine/pinned-number changes. Logs written to `/tmp/reg_*.log` only.
+- `git status --porcelain` empty (clean tree). No commit.
 
 ## Verified
-- Both `python3 scripts/walk_forward.py walk-forward` runs exit 0, offline, committed fixtures only (from `skills/quantitative-backtesting/`).
-- DSR non-significant at impact-coefficient 1.0 both with and without warmup.
-- Reproducibility: no-warmup run matches prior pinned baseline exactly.
+- Each file executed via `python3 tests/<file>.py` (pytest not on PATH; direct exec is the convention).
+- Exit codes all 0; `OK` / `N/N tests passed` printed.
+- XSECT & TSMOM assert every pass-criterion `is False` and `all(...) is False` → NOT SUPPORTED.
+- TSMOM pinned DSR values reproduce exactly (p=0.9178290684434235, ratio=0.08217093155657651).
 
-## What remains unresolved
+## What remains unresolved (background, not this task)
 - `results/` stale omega (1.3748) — BLOCKED offline (needs never-committed 2515-row AAPL.csv + matplotlib). Do NOT retry offline.
-- `walk_forward.py:970` warmup-restart asymmetry flagged as a real methodological concern but deferred (large/risky; changes every published number, breaks pinned tests) pending a dedicated repin session.
-- `pytest`/`matplotlib` absent on PATH (environment only); direct `python3 <file>` is the working convention.
+- `walk_forward.py:970` warmup-restart asymmetry — real methodological concern, deferred (breaks pinned tests) pending a dedicated repin session.
+- Config-recording gap (Session 194): `walk_forward_summary.json` `config` block omits `panel_pricing`, `data`, `regime_impact_coefficients`, `regime_cost_multipliers`, `max_impact`, `impact_aggregation` → artifacts not self-reproducing from the file alone.
+- Core question still open: at coeff ~1.0 impact never binds for this high-ADV/$100k triple, so "does any edge survive a *binding* realistic cost?" is unanswered. No strategy has a confirmed edge (all DSR p > 0.10).
 
 ## Approaches already failed / cautions (do not repeat)
-- `--max-impact 0.0005` never binds at these capital levels; capital scaling alone does not charge impact.
+- `--max-impact 0.0005` never binds; capital scaling alone does not charge impact.
 - `--regime-impact-coefficients` changes capacity measurement only, not returns.
 - `background_process` runs in a separate FS namespace — use foreground `python3`.
-- Do not commit unless explicitly asked. No profitability claim (all DSR p > 0.10).
 - Do NOT make `panel_warmup=True` the default without a full regression-repin plan.
+- Do not commit unless explicitly asked. No profitability claim.
 
 ## One precise next task for the next agent
-
-Run broader walk-forward regression coverage directly with `python3` (offline, committed fixtures) and confirm no regressions / no cell flips to SUPPORTED:
-
-From `skills/quantitative-backtesting/`, run each file directly (not pytest):
-
-1. `python3 tests/test_walk_forward_sma_crossover_real_triple_aapl_msft_googl.py`
-2. `python3 tests/test_walk_forward_cross_sectional_momentum_real_triple.py`
-3. `python3 tests/test_walk_forward_time_series_momentum_real_triple.py`
-4. `python3 tests/test_walk_forward_dual_momentum_real_triple_aapl_msft_googl.py`
-5. `python3 tests/test_walk_forward_zscore_multi_pair_real_triple.py`
-
-Confirm: each file runs to completion, every module-level test prints PASS, exit code 0, every recorded verdict remains NOT SUPPORTED (no cell flips to SUPPORTED). Report exact pass counts per file. Constraints: no modifications to tests/fixtures/engine, no commit, outputs may go to repo test_output dir (already gitignored/empty) or /tmp.
+Close the config-recording gap so every `walk_forward_summary.json` (and the sibling
+`cpcv_analysis` / `out_of_sample_validation` config blocks) is self-reproducing:
+add `panel_pricing`, `data`, `regime_impact_coefficients`, `regime_cost_multipliers`,
+`max_impact`, and `impact_aggregation` to the `config` dict written in
+`walk_forward_analysis` (in `skills/quantitative-backtesting/scripts/walk_forward.py`).
+Then regenerate ONE artifact and confirm the new keys appear with the values used,
+and that the default path stays byte-identical (re-run
+`tests/test_capacity_book_regime_aware_real_triple_aapl_msft_googl.py` + a JSON-key
+check). Evidence: `HANDOFF_SESSION_194.md` "One precise next task" + this handoff's
+config-gap note. Constraints: do not change defaults or any published number; keep a
+clean tree; commit only if the user asks.
+(Alternative if judged out of scope: run the *binding*-cost experiment — a much larger
+`--impact-coefficient` or a low-ADV universe — to finally answer whether any edge
+survives a cost that actually binds.)
