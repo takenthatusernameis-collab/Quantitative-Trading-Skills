@@ -624,14 +624,14 @@
         "most_common": 120,
         "stability_ratio": 0.7777777777777778
       },
-      "risk_free_rate": {
-        "unique_values": 1,
-        "most_common": 0.0,
-        "stability_ratio": 0.8888888888888888
-      },
       "top_quantile": {
         "unique_values": 1,
         "most_common": 0.2,
+        "stability_ratio": 0.8888888888888888
+      },
+      "risk_free_rate": {
+        "unique_values": 1,
+        "most_common": 0.0,
         "stability_ratio": 0.8888888888888888
       }
     },
