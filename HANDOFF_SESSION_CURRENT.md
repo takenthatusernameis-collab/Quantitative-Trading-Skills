@@ -42,28 +42,33 @@ The break-even impact coefficient for TSMOM lies between 100 and 1000.
 ### 3. No strategy is statistically significant
 All Deflated Sharpe p-values > 0.10 (best 0.7383 for TSMOM). Minimum detectable Sharpe (9 OOS periods, 52 trials): 2.37–3.57, all above the plausibility bound of 2.0. Dual (-3.97%) and cross-sectional (-1.84%) are loss-making under every impact assumption.
 
+## This session — TSMOM impact bisect executed and verified
+
+Ran TSMOM at `$100K` with `--impact-coefficient` 200, 400, 800 (no `--max-impact`, impact is pure cost drag), from `skills/quantitative-backtesting/` on `assets/example_data/real_market_data/triple_panel.csv` (`--multi-symbol --panel-pricing book --train-months 12 --test-months 6 --step-months 6 --commission 0.0002 --slippage 0.0001 --adv-window 20 --deflate`, 9 OOS periods, 52 trials). All three runs exit 0; new artifacts under `results_capacity_at_scale/tsmom_coeff{200,400,800}_at_100k/`.
+
+Exact numbers (`walk_forward_summary.json` → `summary` + `book_diagnostic.impact_charged_bps`):
+
+| `--impact-coefficient` | OOS Return | OOS Sharpe | Deflated Sharpe (p) | impact_charged_bps |
+|-----------------------:|-----------:|-----------:|--------------------:|-------------------:|
+| 1.0 (baseline, prior) | +77.20% | 1.0883 | 0.2617 (0.7383) | 0.003 |
+| 100 (prior) | +74.02% | 1.0560 | 0.1990 (0.8010) | 0.29 |
+| 200 | +44.90% | 0.9681 | 0.1121 (0.8879) | 0.48 |
+| 400 | +40.60% | 0.8899 | 0.0444 (0.9556) | 0.96 |
+| 800 | +10.37% | 0.2159 | 0.0002 (0.9998) | 1.66 |
+| 1000 (prior) | +7.52% | 0.1325 | 0.0000 (0.99996) | 2.07 |
+
+### Break-even finding
+- Edge intact at coeff ≤ 100 (Sharpe ≥ 1.05, return ≥ 74%).
+- Edge dented but present at coeff 200–400 (Sharpe 0.89–0.97, return 41–45%).
+- Edge materially collapses between 400 and 800 (Sharpe 0.89 → 0.22, return 41% → 10%).
+- Edge destroyed at coeff ≥ 800 (Sharpe ≤ 0.22, return ≤ 10%).
+- DSR non-significant at **every** coefficient (best p = 0.7383 at baseline), so no coefficient achieves statistical significance — the break-even is about where the apparent economic edge disappears, not where it becomes valid.
+
+Approximate break-even coefficient: between 400 and 800; impact ≈ 1.0–1.6 bps/period (material collapse centered roughly near coeff ~500–600).
+
 ## What remains unresolved / one precise next task for the next agent
 
-Bisect the TSMOM `impact_coefficient` between 100 and 1000 to locate the approximate break-even where the net-of-impact edge collapses (Sharpe falls materially / DSR stays non-significant), and report the impact bps/period at break-even.
-
-Concretely, run TSMOM at `$100K` with `--impact-coefficient` of 200, 400, and 800 (drop `--max-impact` so impact is pure cost drag):
-
-```bash
-cd skills/quantitative-backtesting
-DATA=assets/example_data/real_market_data/triple_panel.csv
-COMMON="--multi-symbol --panel-pricing book --train-months 12 --test-months 6 --step-months 6 \
-  --commission 0.0002 --slippage 0.0001 --adv-window 20 --deflate \
-  --initial-capital 100000 \
-  --param-grid '{\"lookback\":[20,60,120],\"allow_short\":[true,false]}'"
-
-for COEFF in 200 400 800; do
-  python3 scripts/walk_forward.py walk-forward --data "$DATA" --strategy time_series_momentum \
-    $COMMON --impact-coefficient $COEFF \
-    --output results_capacity_at_scale/tsmom_coeff${COEFF}_at_100k
-done
-```
-
-Record OOS return/Sharpe/DSR + `impact_charged_bps` (from `walk_forward_summary.json` → `book_diagnostic.impact_charged_bps`) for each coefficient; identify the approximate break-even coefficient.
+Refine the bisect to pin the break-even coefficient to a single approximate value: run TSMOM at `$100K` with `--impact-coefficient` 500 and 600 (drop `--max-impact`, same COMMON flags as above), record OOS return/Sharpe/DSR + `impact_charged_bps`, and report the impact bps/period at the coefficient where Sharpe falls materially (expected between the coeff-400 and coeff-800 points already measured). Keep results in `results_capacity_at_scale/`, do not change defaults or pinned tests, preserve a clean working tree, no commit unless explicitly asked.
 
 ## Approaches already failed / cautions (do not repeat)
 - `--max-impact 0.0005` never binds at these capital levels; capital scaling alone does not charge impact. Do not expect return changes from raising `--initial-capital`.
