@@ -1,63 +1,59 @@
-# Handoff — Session — triple momentum probe fate RESOLVED (fixed + verified)
+# Handoff — Session — benchmark-aware walk-forward simple momentum DONE
 
 ## Prior assignment executed
-The prior handoff's assigned task — "Decide the fate of
-`_probe_simple_momentum_triple.py` (reproducibly failed with `Loaded 0 rows /
-Data is empty` because it filtered a triple AAPL/MSFT/GOOGL panel by
-`--symbol SPY`)" — was ALREADY EXECUTED by the previous agent's final commit
-`f9ae6f7` (2026-12-01 14:48), which added `symbol="AAPL"` to the probe's
-`run_benchmark_aware_hypothesis_test(...)` call. The handoff files were stale
-(they predated that commit). This session verified the fix rather than
-repeating it.
+The assigned task — add a benchmark-aware WALK-FORWARD falsification test for
+simple momentum on the committed triple (AAPL/MSFT/GOOGL) — is COMPLETE.
 
-## What I verified (hard evidence, this session)
-- `python3 _probe_simple_momentum_triple.py` → prints `verdict: NOT SUPPORTED`,
-  all four BENCHMARK_CRITERIA evaluated (sharpe 0.1495, total_return 3.77% vs
-  MSFT benchmark 17.11%, deflated_sharpe_p 0.9584, alpha_p 0.8786), exit 0.
-  The "0 rows / Data is empty" failure is gone.
-- `pytest tests/test_simple_momentum_benchmark_aware_real_triple_aapl_msft_googl.py`
-  → 2 passed. This committed test pins the SAME observed metrics (rel tol 1e-3)
-  and the NOT SUPPORTED verdict, so the probe is now fully superseded by a
-  regression guard.
-- `pytest tests/ -k simple_momentum` → 34 passed, 1873 deselected, exit 0.
-- `python3 _probe_regime_impact.py` → all six regime-aware sqrt cases
-  `match: True`, exit 0 (prior session's fix still holds).
-- Working tree clean; NO commit made (user did not ask).
+## What changed (this session)
+- Created `skills/quantitative-backtesting/tests/test_walk_forward_simple_momentum_benchmark_aware_real_triple_aapl_msft_googl.py`
+  mirroring `test_walk_forward_dual_momentum_benchmark_aware_real_triple_aapl_msft_googl.py`.
+- Runs `walk_forward_analysis` on the triple panel with `build_strategy("sma_crossover", ...)`
+  (fast=10/slow=30, pre-registered single combo), panel_pricing="book",
+  commission=2bps/slippage=1bps, train/test/step=12/12/12 months,
+  `benchmark=`=MSFT buy-and-hold, `apply_deflation=True`, `validate_pit=True`.
+- Two tests: (1) run/structure + honest falsification criteria (NOT SUPPORTED),
+  (2) regression guard pinning observed metrics at rel tol 1e-3, verdict pinned
+  NOT SUPPORTED (no tuning to force SUPPORT).
+
+## What was verified (hard evidence)
+- `python3 -m pytest test_walk_forward_simple_momentum_benchmark_aware_real_triple_aapl_msft_googl.py -q` → 2 passed.
+- `python3 test_walk_forward_simple_momentum_benchmark_aware_real_triple_aapl_msft_googl.py` → OK.
+- `python3 -m pytest -k simple_momentum -q` → 36 passed, 1873 deselected (was 34 before; +2 new).
+- Pinned metrics: oos_sharpe 0.15685, total_oos_return -0.01836, benchmark_total_return 1.10026,
+  alpha -0.14125 (p 0.40090), DSR p_value 0.89598 (n_trials 4), n_observations 997.
+- Verdict: NOT SUPPORTED (raw Sharpe +0.157 > 0 but return -1.84% << benchmark +110.0%; DSR and alpha criteria fail).
 
 ## Constraints honored
-- No commit. Offline; committed fixtures + synthetic in-memory data only.
-- Engine code untouched — the fix was in the scratch probe, not the library.
-- `pytest` available via `python3 -m pytest`; direct `python3 <file>` for probes.
+- No commit (user did not ask). Offline; committed fixtures only.
+- Engine code untouched.
+- Default `panel_warmup=False` unchanged (190+ session artifacts).
 - `background_process` uses a separate FS namespace — foreground `python3` only.
-- Default `panel_warmup=False` unchanged.
+- `results/` stale omega (1.3748) — BLOCKED offline. Do NOT retry offline.
 
 ## What remains unresolved (background, not this task)
-- `results/` stale omega (1.3748) — BLOCKED offline. Do NOT retry offline.
-- Default `panel_warmup=False` change needs a full regression-repin plan + user
-  approval (190+ session artifacts would change).
-- Root scratch probes (`_probe_*.py`, `debug_*.py`, `test_root_*.py`) duplicate
-  committed tests; retiring them is cosmetic and deferred per mission rules.
+- Offline `results/` omega regeneration (blocked).
+- Default `panel_warmup=False` change needs regression-repin plan + user approval.
+- Root scratch probes duplicate committed tests; retirement is cosmetic/deferred.
 
 ## Approaches already failed / cautions (do not repeat)
-- Do NOT re-run the pre-`f9ae6f7` version of `_probe_simple_momentum_triple.py`
-  or re-attempt the `--symbol SPY` path — it is fixed and pinned by a test.
-- Do NOT retry the offline `results/` omega regeneration.
+- Do NOT pin placeholder metrics — always capture real values by running first.
+- `deflated_sharpe_pvalue` lives under dsr key `"p_value"` (not `"deflated_sharpe_pvalue"`).
 
 ## One precise next task (bounded, evidence-based, this tree)
-Add a benchmark-aware walk-forward falsification test for simple momentum on the
-committed triple panel, mirroring the existing pattern:
-- Gap evidence: `test_walk_forward_simple_momentum_real_triple_aapl_msft_googl.py`
-  exists but has NO benchmark comparison, whereas
-  `test_walk_forward_dual_momentum_benchmark_aware_real_triple_aapl_msft_googl.py`
-  already does. Simple momentum has a benchmark-aware SINGLE-split test
-  (`test_simple_momentum_benchmark_aware_real_triple_aapl_msft_googl.py`) but no
-  benchmark-aware WALK-FORWARD test.
-- Deliverable: `test_walk_forward_simple_momentum_benchmark_aware_real_triple_aapl_msft_googl.py`
-  that runs `walk_forward_analysis` on the triple and compares OOS strategy vs
-  buy-and-hold benchmark per window, applies the Deflated Sharpe correction, pins
-  the observed metrics with relative tolerance, and asserts the honest verdict
-  (do NOT tune to force SUPPORT).
-- Verify: `python3 -m pytest <new test> -q` passes; full `-k simple_momentum`
-  stays green. Do NOT commit unless the user explicitly asks.
+Add a benchmark-aware WALK-FORWARD falsification test for RSI mean reversion on the
+committed triple panel (AAPL/MSFT/GOOGL), mirroring the just-added simple momentum
+benchmark-aware walk-forward test and the existing RSI pair benchmark-aware test.
+- Gap evidence: `test_walk_forward_rsi_mean_reversion_real_triple_aapl_msft_googl.py`
+  exists with NO benchmark comparison; `test_walk_forward_rsi_mean_reversion_benchmark_aware_real_pair_aapl_googl.py`
+  already demonstrates the benchmark-aware pattern (pair); no benchmark-aware
+  walk-forward RSI test exists for the TRIPLE.
+- Strategy: `build_strategy("rsi_mean_reversion", json.dumps(params))`; default
+  params period=14, oversold=30, overbought=70, neutral=50 (strategy_builder.py:1876,1940).
+- Deliverable: `test_walk_forward_rsi_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py`
+  with train/test/step=12/12/12, book pricing, 3bp costs, MSFT benchmark,
+  apply_deflation=True, validate_pit=True; honest NOT SUPPORTED verdict; pinned
+  metrics (rel tol) captured by running first, never tuned to force SUPPORT.
+- Verify: `python3 -m pytest <new test> -q` passes; `-k simple_momentum` and
+  `-k rsi_mean_reversion` stay green. Do NOT commit unless the user explicitly asks.
 
 (End of file)

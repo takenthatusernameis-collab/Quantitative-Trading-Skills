@@ -1,25 +1,15 @@
 # Handoff — Next Session
 
 ## Prior assignment executed (this session)
-The prior task — decide the fate of `_probe_simple_momentum_triple.py` — was
-already fixed by commit `f9ae6f7` (added `symbol="AAPL"`). Verified this session:
-the probe prints `verdict: NOT SUPPORTED` and exits 0; the committed test
-`test_simple_momentum_benchmark_aware_real_triple_aapl_msft_googl.py` pins the
-same metrics and passes; `-k simple_momentum` → 34 passed; `_probe_regime_impact.py`
-still all `match: True`. No commit made.
+Added `test_walk_forward_simple_momentum_benchmark_aware_real_triple_aapl_msft_googl.py` — a benchmark-aware WALK-FORWARD falsification test for simple momentum on the triple panel (AAPL/MSFT/GOOGL), mirroring the dual momentum benchmark-aware walk-forward pattern.
+Verified: new test → 2 passed; standalone `python3 <file>` → OK; `-k simple_momentum` → 36 passed (was 34), 1873 deselected. Pinned metrics captured by running first; verdict NOT SUPPORTED. No commit made.
 
 ## One precise next task (bounded, evidence-based, this tree)
-Add a benchmark-aware WALK-FORWARD falsification test for simple momentum on the
-committed triple (AAPL/MSFT/GOOGL). Evidence for the gap:
-- `test_walk_forward_simple_momentum_real_triple_aapl_msft_googl.py` has NO
-  benchmark comparison.
-- `test_walk_forward_dual_momentum_benchmark_aware_real_triple_aapl_msft_googl.py`
-  already demonstrates the benchmark-aware walk-forward pattern to mirror.
-- Simple momentum currently has only a benchmark-aware SINGLE-split test.
-Deliverable: `test_walk_forward_simple_momentum_benchmark_aware_real_triple_aapl_msft_googl.py`
-comparing OOS strategy vs buy-and-hold per window, Deflated Sharpe correction,
-pinned metrics (rel tol), honest verdict (no tuning to force SUPPORT).
-Verify with `python3 -m pytest <new test> -q` and `-k simple_momentum` green.
+Add a benchmark-aware WALK-FORWARD falsification test for RSI mean reversion on the committed triple panel (AAPL/MSFT/GOOGL).
+- Gap evidence: `test_walk_forward_rsi_mean_reversion_real_triple_aapl_msft_googl.py` exists with NO benchmark comparison; `test_walk_forward_rsi_mean_reversion_benchmark_aware_real_pair_aapl_googl.py` already demonstrates the benchmark-aware pattern (pair); no benchmark-aware walk-forward RSI test exists for the TRIPLE.
+- Strategy: `build_strategy("rsi_mean_reversion", json.dumps(params))`; default params period=14, oversold=30, overbought=70, neutral=50 (strategy_builder.py:1876,1940).
+- Deliverable: `test_walk_forward_rsi_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py` with train/test/step=12/12/12, book pricing, 3bp costs, MSFT benchmark, apply_deflation=True, validate_pit=True; honest NOT SUPPORTED verdict; pinned metrics (rel tol) captured by running first, never tuned to force SUPPORT.
+- Verify: `python3 -m pytest <new test> -q` passes; `-k simple_momentum` and `-k rsi_mean_reversion` stay green. Do NOT commit unless the user explicitly asks.
 
 ## Constraints
 - Do not commit unless the user explicitly asks. Offline; committed fixtures only.
