@@ -388,6 +388,31 @@ Risk Metrics:
   on top of it. Documented in `references/validation_methods.md` under
   "Recording the Warmup Convention" and guarded by
   `tests/test_execution_warmup.py`.
+
+- **The panel-warmup cold-start asymmetry is real and strategy-dependent.**
+  `walk_forward.py`'s `--panel-warmup` flag (opt-in, `panel_pricing="book"`
+  mode only) prepends the training window to the test window before
+  signal/book generation and slices the result back to the test index, so the
+  early out-of-sample bars carry real indicator signals instead of being flat.
+  Default off (`panel_warmup=False`) generates the OOS signal on the test
+  window alone, so the first `lookback` bars of every window are flat and
+  dilute the window; that default is byte-for-byte identical to every
+  published walk-forward number, so changing it changes the pinned record and
+  requires a full regression-repin plan and explicit approval.
+  The effect is not uniform: measured on the committed triple panel,
+  cold-start severely *understates* cross-sectional momentum (CSMOM: -1.84%
+  vs +22.60% return with warmup, Sharpe -1.463 vs +0.273), accidentally
+  *overstates* dual momentum risk-adjusted performance (DMOM: +51.93% vs
+  +32.73%, Sharpe +0.654 vs +0.308, because flat bars avoid whipsaws at regime
+  transitions), and *dampens* time-series momentum volatility (TSMOM:
+  +139.04% vs +167.23% return, Sharpe +0.898 vs +0.673). All three differ by
+  more than 10 percentage points of return, so the asymmetry is not a
+  numerical artifact and no single "correct" default exists across strategies.
+  Recommendation: run both modes, report both, and never quote a single
+  walk-forward number without stating which warmup convention produced it. See
+  `WARMUP_ASYMMETRY_ANALYSIS.md` for the full measured table and `walk_forward.py:1028-1052`
+  for the code path.
+
 - **`--fill-rate` scales the position, it does not model a partial fill**: the achieved position is `fill_rate * target_position` on every bar, so every position-change-based cost (commission, slippage, market impact) and every exposure-based cost (borrow, funding) scales linearly with it. Default `1.0` (full fill, backward compatible) is bitwise identical to no fill modeling. A `--fill-rates` sweep therefore measures position-size (leverage) sensitivity, not execution realism: the per-bar return series is exactly `fill_rate` times the full-fill series, the Sharpe is not scale-invariant (the risk-free rate is not scaled with the returns), the unfilled part of the order is charged nothing, and `estimate_capacity()` reports capacity at full fill. Do not read a fill-rate sweep as evidence that a strategy survives realistic execution. The convention is decided and pinned by `tests/test_run_backtest.py` (`test_run_backtest_fill_rate_scales_position_elementwise`) and documented in `references/validation_methods.md` under "Fill rate: decided convention".
 - **Capacity is a point-in-time reading; the trend is the distribution**: the
   market-impact capacity estimate uses the *last* bar's ADV, so a liquidity
