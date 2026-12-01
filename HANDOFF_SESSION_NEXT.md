@@ -1,21 +1,32 @@
 # Handoff — Next Session
 
 ## Prior assignment executed (this session)
-TSMOM impact bisect at `--impact-coefficient` 500 and 600 confirmed complete (artifacts already present under `results_capacity_at_scale/tsmom_coeff{500,600}_at_100k/`). Panel-warmup end-to-end verification executed on cross_sectional_momentum (train 24/test 12/step 12): `panel_warmup` True/False recorded, `panel_pricing` == book, warmup OOS Sharpe -0.1342 vs default -0.2566. Both runs exit 0; outputs in `/tmp`; working tree clean.
+
+Panel-warmup effect on **time_series_momentum** verified using the bisect configuration (train 12/test 6/step 6, `--impact-coefficient 1.0`, `$100K`, book, commission 0.0002/slippage 0.0001, adv-window 20, deflate, lookback [20,60,120] × allow_short [true,false]):
+
+- With `--panel-warmup` → `/tmp/tsmom_pw_warmup`: panel_warmup True, panel_pricing book, OOS return +162.91%, Sharpe 0.635998, DSR 0.032315 (p 0.967685, 54 trials, 1110 obs).
+- Without flag → `/tmp/tsmom_pw_nowarmup`: panel_warmup False, panel_pricing book, OOS return +77.20%, Sharpe 1.088321, DSR 0.261657 (p 0.738343, 52 trials, 634 obs).
+- No-warmup exactly reproduces the prior pinned coeff-1.0 baseline (reproducibility confirmed).
+- DSR p > 0.10 in both → verdict NOT SUPPORTED unchanged; warmup does not flip the conclusion.
+- Working tree clean; outputs in `/tmp` only; no code/test/commit changes.
 
 ## One precise next task (bounded, evidence-based, this tree)
-Verify the panel-warmup effect on **time_series_momentum** using the bisect configuration:
-- `walk_forward.py walk-forward --data assets/example_data/real_market_data/triple_panel.csv --multi-symbol --panel-pricing book --train-months 12 --test-months 6 --step-months 6 --commission 0.0002 --slippage 0.0001 --adv-window 20 --deflate --impact-coefficient 1.0 --initial-capital 100000 --strategy time_series_momentum --param-grid '{"lookback":[20,60,120],"allow_short":[true,false]}' --output /tmp/tsmom_pw_warmup --panel-warmup`
-- Identical run without `--panel-warmup` → `/tmp/tsmom_pw_nowarmup`
-- From `skills/quantitative-backtesting/`, foreground `python3`. Outputs to `/tmp` only.
-- Confirm: (1) `summary.panel_warmup` True/False, (2) `summary.panel_pricing` == book, (3) OOS Sharpe/DSR differs between warm and cold start, (4) DSR p > 0.10 in both (NOT SUPPORTED). Report exact numbers.
+
+Run the broader walk-forward regression family directly with `python3` from `skills/quantitative-backtesting/` (pytest unavailable; direct execution is the verified convention):
+
+1. `python3 tests/test_walk_forward_sma_crossover_real_triple_aapl_msft_googl.py`
+2. `python3 tests/test_walk_forward_cross_sectional_momentum_real_triple.py`
+3. `python3 tests/test_walk_forward_time_series_momentum_real_triple.py`
+4. `python3 tests/test_walk_forward_dual_momentum_real_triple_aapl_msft_googl.py`
+5. `python3 tests/test_walk_forward_zscore_multi_pair_real_triple.py`
+
+Confirm per file: runs to completion, every module-level test PASS, exit code 0, all verdicts NOT SUPPORTED (no cell flips to SUPPORTED). Report exact pass counts.
 
 ## Constraints
 - Do not commit unless explicitly asked. Offline; committed fixtures only.
-- `pytest` unavailable; use direct foreground `python3 <file>` from the skill dir.
-- Preserve all pinned verdicts (NOT SUPPORTED) and the clean working tree.
-- Do NOT modify `walk_forward.py`, any `test_*`, committed `results/*.json`, or pinned test expectations.
+- Do NOT modify tests, fixtures, engine code, or pinned expectations.
 - Do NOT make `panel_warmup=True` the default without a full regression-repin plan.
+- `pytest` unavailable; use direct `python3 <file>`.
 
 ## What remains unresolved (background, not this task)
 - `results/` stale omega (1.3748) — BLOCKED offline. Do NOT retry offline.
