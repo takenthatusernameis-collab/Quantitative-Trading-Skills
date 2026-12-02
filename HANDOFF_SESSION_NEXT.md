@@ -1,35 +1,47 @@
 # Handoff — Next Session
 
 ## Prior assignment executed (this session)
-Verified the benchmark-aware WALK-FORWARD falsification test for RSI mean reversion
-on the triple panel (AAPL/MSFT/GOOGL) already exists and is committed:
-`test_walk_forward_rsi_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py`
-→ 2 passed (pytest), standalone → OK. No regression: `-k rsi_mean_reversion` → 41 passed,
-`-k simple_momentum` → 36 passed. No commit made. The RSI task is DONE; do not
-re-implement it.
+Added and verified the benchmark-aware WALK-FORWARD falsification test for
+time-series momentum (TSMOM) on the triple (AAPL/MSFT/GOOGL) vs MSFT buy-and-hold:
+`test_walk_forward_time_series_momentum_benchmark_aware_real_triple_aapl_msft_googl.py`
+→ standalone OK, pytest 2 passed; `-k time_series_momentum` 39 passed,
+`-k simple_momentum` 36 passed. Honest verdict NOT SUPPORTED. No commit. See
+`HANDOFF_SESSION_196.md`.
 
 ## One precise next task (bounded, evidence-based, this tree)
-Add a benchmark-aware WALK-FORWARD falsification test for z-score mean reversion on
-the committed triple panel (AAPL/MSFT/GOOGL) — a genuine gap:
-- `test_walk_forward_zscore_triple_real_aapl_msft_googl.py` (base, NO benchmark) exists.
-- `test_zscore_benchmark_aware_real_triple_aapl_msft_googl.py` exists but is NOT walk_forward-based.
-- `test_walk_forward_zscore_benchmark_aware_real_aapl_googl.py` is walk_forward+benchmark but PAIR only.
-- No `test_walk_forward_zscore_benchmark_aware_real_triple_aapl_msft_googl.py`.
-- Strategy: `build_strategy("multi_pair_zscore_mean_reversion", json.dumps(params))` (strategy_builder.py:1881); default params period=20, entry_z=2.0, exit_z=0.5 (strategy_builder.py:1945).
-- Deliverable: `test_walk_forward_zscore_benchmark_aware_real_triple_aapl_msft_googl.py` mirroring the simple momentum/RSI benchmark-aware walk-forward tests: train/test/step=12/12/12, book pricing, 3bp costs, MSFT benchmark, apply_deflation=True, validate_pit=True; honest NOT SUPPORTED verdict; pinned metrics (rel tol) captured by running first, never tuned to force SUPPORT.
-- Verify: `python3 -m pytest <new test> -q` passes; standalone `python3 <new test>` → OK; `-k zscore` and `-k simple_momentum`/`-k rsi_mean_reversion` stay green. Do NOT commit unless the user explicitly asks.
+Add a benchmark-aware WALK-FORWARD falsification test for cross-sectional
+momentum on the committed triple (AAPL/MSFT/GOOGL) vs the MSFT buy-and-hold
+benchmark — a genuine gap:
+- `test_walk_forward_cross_sectional_momentum_real_triple_aapl_msft_googl.py`
+  exists (walk-forward triple, NO benchmark): strategy
+  `build_strategy("cross_sectional_momentum", …)`, `PARAM_GRID` lookback=[10,20],
+  top_quantile=[0.4], bottom_quantile=[0.2], train/test/step = 12/12/12.
+- `test_cross_sectional_momentum_benchmark_aware_real_triple_aapl_msft_googl.py`
+  exists (benchmark-aware triple, but NOT walk-forward).
+- No `test_walk_forward_cross_sectional_momentum_benchmark_aware_real_triple_aapl_msft_googl.py`.
+- Deliverable: that file, mirroring the TSMOM/simple-momentum benchmark-aware
+  walk-forward triple tests: book pricing, 3 bp costs, MSFT benchmark,
+  apply_deflation=True, validate_pit=True; honest NOT SUPPORTED verdict; pinned
+  metrics (rel tol) captured by running first, never tuned to force SUPPORT.
+- Verify: `python3 -m pytest <new test> -q` passes; `-k cross_sectional` and
+  `-k time_series_momentum` stay green. Revert any `results/` timestamp churn.
+  Do NOT commit unless the user explicitly asks.
+- (Alternative equally-valid gap: sma_crossover — walk-forward triple has no
+  benchmark; benchmark-aware triple is not walk-forward.)
 
 ## Constraints
 - Do not commit unless the user explicitly asks. Offline; committed fixtures only.
 - Do not modify engine code unless the root cause is in the library.
-- `pytest` via `python3 -m pytest`; probes via direct `python3 <file>`.
-- `background_process` uses a separate FS namespace — foreground `python3` only.
-- `results/` stale omega (1.3748) — BLOCKED offline. Do NOT retry offline.
+- `pytest` via `python3 -m pytest`; pass a larger tool timeout (>120 s) for
+  family sweeps (e.g. `-k simple_momentum` ~253 s).
+- Revert any test-generated timestamp churn in `results/` before checkpointing.
 - Default `panel_warmup=False` must not change (190+ session artifacts).
 
 ## What remains unresolved (background, not this task)
-- Offline `results/` omega regeneration (blocked).
-- `panel_warmup=False` default change (needs regression-repin + user approval).
+- No base-family strategy shows a confirmed edge: all benchmark-aware
+  walk-forward triple tests (dual, simple, rsi, tsmom) return NOT SUPPORTED.
+- `results/` stale omega regeneration (blocked offline) and `panel_warmup`
+  default change (needs regression-repin + user approval).
 - Root scratch probes duplicate committed tests; retirement is cosmetic/deferred.
 
 (End of file)
