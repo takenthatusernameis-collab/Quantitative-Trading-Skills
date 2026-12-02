@@ -261,6 +261,18 @@ Risk Metrics:
   alpha p-value (0.827) are both far above threshold, so neither is distinguishable
   from its corrected null. No profitability claim; the pinned metrics guard against
   a silent flip to SUPPORTED.
+- `test_walk_forward_volatility_targeting_benchmark_aware_real_triple_aapl_msft_googl.py` -
+  Benchmark-aware walk-forward falsification test for the `volatility_targeting`
+  strategy on the committed triple panel (AAPL / MSFT / GOOGL) vs the MSFT
+  buy-and-hold benchmark (train 24 / test 12 months, pre-registered advertised
+  default config target_vol=0.15 / lookback=63, book panel pricing, net of 3 bps
+  round-trip costs, Deflated Sharpe + benchmark alpha). Fills the triple-panel gap
+  for volatility targeting (prior coverage was single-asset protocol-sensitivity
+  only). Honest verdict pinned NOT SUPPORTED: the pooled OOS Sharpe (-0.090) and
+  total return (-14.0%) are negative, it does not beat buy-and-hold MSFT, and the
+  Deflated Sharpe p-value (0.718) and benchmark alpha p-value (0.994) are both far
+  above threshold, so neither is distinguishable from its corrected null. No
+  profitability claim; the pinned metrics guard against a silent flip to SUPPORTED.
 - `test_walk_forward_positive_control_synthetic_trending_panel.py` -
   Walk-forward benchmark-aware POSITIVE CONTROL on a deterministic synthetic
   three-asset panel (alternating rising/falling drift regimes, ~10 years) priced

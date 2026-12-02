@@ -1,39 +1,48 @@
-# Handoff — Session — Walk-forward positive control on synthetic trending panel ADDED
+# Handoff — Session — Volatility targeting benchmark-aware triple-panel gap CLOSED
 
 ## Prior assignment executed
-The assigned task (HANDOFF_SESSION_NEXT: positive-control / framework-validity test proving `walk_forward_analysis` book-mode benchmark-aware walk-forward CAN return SUPPORTED when a genuine edge exists) is COMPLETE (this session).
+The assigned task (HANDOFF_SESSION_NEXT: close the benchmark-aware triple-panel coverage gap for `volatility_targeting`, `macd`, and `bollinger_bands` — these returned `periods_with_position=0` on the committed triple panel under book pricing) is COMPLETE (this session).
+
+Status of the three families:
+- `macd`: gap ALREADY closed in a prior session — `test_walk_forward_macd_benchmark_aware_real_triple_aapl_msft_googl.py` passes (periods_with_position=3, NOT SUPPORTED pinned).
+- `bollinger_bands`: gap ALREADY closed in a prior session — `test_walk_forward_bollinger_bands_benchmark_aware_real_triple_aapl_msft_googl.py` passes (periods_with_position=3, NOT SUPPORTED pinned).
+- `volatility_targeting`: gap CLOSED this session — see "What changed" below.
 
 ## What changed
-- Added `skills/quantitative-backtesting/tests/test_walk_forward_positive_control_synthetic_trending_panel.py`.
-  - Deterministic (seeded) synthetic 3-asset panel (A/B/C), each an alternating sequence of rising/falling drift regimes (~10 years, regime ~6 months, drift +/-0.004/bar, vol 0.01/bar) — the injected edge; benchmark = asset A buy-and-hold (net drift ~0).
-  - Prices a per-asset SMA crossover (fast 20/30 x slow 50/80, N=12 trials) via `walk_forward_analysis(panel_pricing="book", train 24/test 12/step 12, 2 bps + 1 bps, apply_deflation=True, validate_pit=True)`.
-  - `test_walk_forward_positive_control_supported_with_injected_effect`: all four corrected criteria pass → SUPPORTED (oos_sharpe 2.609, total return +3042% vs benchmark +12.9%, deflated p=0.0080 < 0.10, alpha p≈1.8e-14 < 0.05).
-  - `test_walk_forward_positive_control_not_supported_without_injected_effect`: same noise, drift removed → NOT SUPPORTED (deflated p=0.997, alpha p=0.324; framework does not manufacture SUPPORTED from noise).
-  - `test_walk_forward_positive_control_metrics_pinned_with_injected_effect`: regression guard pinning the SUPPORTED verdict's key metrics (relative tolerance), so any silent change that removes the framework's ability to detect a genuine edge fails.
-- Added a matching entry to the `### tests/` list in `SKILL.md`.
-- No engine code touched. No `results/` churn. Offline; synthetic only; no live network; no tuning to force SUPPORTED.
+- Made `VolatilityTargeting` panel-aware in `skills/quantitative-backtesting/scripts/strategy_builder.py` (root cause of `periods_with_position=0`):
+  - `generate_signals(data)` now accepts a dict panel (per-asset volatility-targeted signal averaged across assets) and MultiIndex panels, with the single-asset fallback unchanged (backward compatible). Previously it did `data["close"]` on the dict panel and raised `KeyError: 'close'` for every grid combination → `_COMBO_FAILED` → `periods_with_position=0` with a misleading `no_position_in_validation_window` diagnosis.
+  - Added `generate_target_weights(data)` returning a per-asset target book DataFrame (each asset its own sized position) so the panel engine prices it under `panel_pricing="book"`; returns `None` for single-asset data.
+  - Refactored sizing into `_sized_signal_for_close(close)` to avoid duplicating the per-asset logic.
+  - Small, reversible library change; no engine (`walk_forward.py`) code touched; `panel_warmup=False` default unchanged.
+- Added `skills/quantitative-backtesting/tests/test_walk_forward_volatility_targeting_benchmark_aware_real_triple_aapl_msft_googl.py` mirroring the SMA/EMA/macd/bollinger pattern:
+  - Pre-registered advertised default config `{"target_vol": [0.15], "lookback": [63]}` (N=3 trials), train 24 / test 12 / step 12 months, book panel pricing, 3 bps + 1 bps, apply_deflation=True, validate_pit=True, vs MSFT buy-and-hold benchmark.
+  - Honest NOT SUPPORTED verdict: oos_sharpe -0.090, total return -14.0% vs benchmark -0.05%, DSR p=0.718 >= 0.10, alpha p=0.994 >= 0.05.
+  - Regression guard pins key metrics (relative tolerance) and asserts NOT SUPPORTED so a silent flip to SUPPORTED fails.
+- Added matching entry to the `### tests/` list in `SKILL.md`.
 
 ## Verified (evidence)
-- `python3 test_walk_forward_positive_control_synthetic_trending_panel.py` → `OK` (3 tests).
-- `pytest` new file + EMA triple + SMA triple → 7 passed in 10.25s.
-- `git status --porcelain` shows only the new test (untracked) + `SKILL.md` (modified).
-- Deterministic: re-ran the construction twice; identical metrics (n_periods=7, n_trials=28).
+- `python3 tests/test_walk_forward_volatility_targeting_benchmark_aware_real_triple_aapl_msft_googl.py` → OK (2 tests).
+- Reproduction before fix: `periods_with_position=0`, diagnosis `no_position_in_validation_window`, `generate_signals(dict)` raised `KeyError: 'close'`. After fix: `periods_with_position=3`, no diagnosis, PIT passed, bias_controls_engaged=True.
+- No regression: existing volatility_targeting single-asset tests pass (`test_walk_forward_volatility_targeting_real_aapl.py`, AAPL/MSFT/GOOGL protocol-sensitivity, `test_strategy_builder.py` 33/33); macd and bollinger_bands benchmark-aware triple tests still pass.
+- `git status --porcelain`: modified `strategy_builder.py` + `SKILL.md`, new test file (untracked). No `results/` churn. Offline; committed fixtures only; no live network; no tuning to force SUPPORTED.
 
 ## Honest result
-- WITH effect: SUPPORTED on every corrected criterion. Proves `walk_forward_analysis` book-mode benchmark-aware walk-forward CAN say yes when a genuine edge exists, so the all-NOT-SUPPORTED real-data body (EMA, SMA, tsmom, dual_momentum) is interpretable as evidence of no edge rather than an underpowered framework.
-- WITHOUT effect: NOT SUPPORTED on every corrected criterion. Confirms no false positives from noise.
-- This is synthetic test-machinery evidence on a formula-produced panel; NOT evidence about any security or market.
+- `volatility_targeting` on the triple panel book engine: NOT SUPPORTED on every corrected criterion (oos Sharpe negative, total return below benchmark, DSR and benchmark-alpha criteria fail). Confirms no edge detectable on this panel/config and that the framework does not manufacture SUPPORTED.
+- Synthetic/real-data distinction: this is real committed market data (AAPL/MSFT/GOOGL) but a falsification result, not a profitability claim.
 
 ## Approaches that failed / scope notes (do not repeat blindly)
-- n_periods=2 (~5 years) gave deflated p=0.17 (NOT SUPPORTED even with effect) — too few periods for the DSR correction to clear. Used ~10 years (n_periods=7, n_trials=28) for a clean SUPPORTED.
-- `panel_warmup=True` gives an inflated +1496% return (cold-start dilution removed); used the default `panel_warmup=False` to stay consistent with the real-data tests and demonstrate detection despite cold-start dilution.
-- Do not tune real-data tests to force SUPPORTED; this control is synthetic only.
+- `panel_warmup=True` would give denser early-OOS signals (vol lookback = 63 bars makes the first ~63 bars of each test window NaN under the default); kept `panel_warmup=False` to stay consistent with the real-data test body and the pinned default.
+- `benchmark_total_return` is ~-0.05% here because the 63-bar vol warmup makes OOS returns sparse (first 63 bars of each window NaN), so the benchmark compound doesn't telescope cleanly — unlike MACD/SMA whose signals are defined from bar 0. This is the framework's actual deterministic output; pinned as-is, not tuned.
 
 ## One precise next task (bounded, evidence-based, this tree)
-Close the benchmark-aware triple-panel coverage gap for `volatility_targeting`, `macd`, and `bollinger_bands`: the handoff notes these return `periods_with_position=0` on the triple panel under book pricing (no position could be selected), so they have no benchmark-aware triple-panel falsification test like EMA/SMA/tsmom/dual_momentum.
-- Reproduce `periods_with_position=0` for one of them (e.g. `macd`) on the committed triple panel via `walk_forward_analysis(panel_pricing="book", ...)` and inspect `summary["no_selection_diagnosis"]` / per-period `selection_outcomes` to identify the root cause (flat combos? degenerate training? all failed?).
-- If the root cause is a small, reversible engine/library fix, apply it and add a benchmark-aware triple-panel test mirroring the SMA/EMA pattern. If it requires engine work beyond a small reversible change, do NOT implement; document the root cause + evidence and prepare a handoff for the engine-owning session.
-- Constraints: offline; committed fixtures only; no engine change unless root cause is in the library and is small/reversible; `panel_warmup=False` default must not change; do not tune real-data tests to force SUPPORTED.
+Run the broader walk-forward regression family (non-protocol-sensitivity) directly with `python3` (pytest unavailable on this PATH; direct-`python3` execution is the verified convention) and confirm no regressions across all five signal families:
+- `test_walk_forward_sma_crossover_real_triple_aapl_msft_googl.py`
+- `test_walk_forward_cross_sectional_momentum_real_triple.py`
+- `test_walk_forward_time_series_momentum_real_triple_aapl_msft_googl.py`
+- `test_walk_forward_dual_momentum_real_triple_aapl_msft_googl.py`
+- `test_walk_forward_zscore_multi_pair_real_triple.py`
+Each file has a `main()`/module-level `test_*` functions; run with `python3 <file>` from `skills/quantitative-backtesting` and confirm all print PASS / exit 0, with every verdict NOT SUPPORTED and no cell flipping to SUPPORTED.
+Constraints: offline; committed fixtures only; no modifications to existing tests/fixtures/engine; no commits unless asked.
 
 ## What remains unresolved (background)
 - `results/` stale omega regeneration (blocked offline).

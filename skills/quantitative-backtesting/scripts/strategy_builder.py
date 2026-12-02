@@ -1937,6 +1937,12 @@ class VolatilityTargeting(StrategyBase):
 
     Adjusts position size to target a specific portfolio volatility.
     This is a position sizing overlay, not a signal generator.
+
+    Supports multi-asset panel data (dict of symbol -> DataFrame): each asset
+    is traded independently with its own volatility-targeted position, and the
+    per-asset positions are exposed as a target book via ``generate_target_weights``
+    so the panel can be priced with ``panel_pricing="book"``. For single-asset
+    data the behaviour is unchanged.
     """
 
     def __init__(self, config: StrategyConfig, base_strategy: Optional[StrategyBase] = None):
@@ -1945,10 +1951,10 @@ class VolatilityTargeting(StrategyBase):
         self.target_vol = self.parameters.get("target_vol", 0.15)  # 15% annual
         self.lookback = self.parameters.get("lookback", 63)  # ~3 months
 
-    def generate_signals(self, data: pd.DataFrame) -> pd.Series:
-        close = data["close"]
+    def _sized_signal_for_close(self, close: pd.Series) -> pd.Series:
+        """Volatility-targeted sized signal for one close series (+1/-1 scaled by vol multiplier)."""
         base_signals = (
-            self.base_strategy.generate_signals(data)
+            self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
             if self.base_strategy is not None
             else self._standalone_base(close)
         )
@@ -1958,13 +1964,86 @@ class VolatilityTargeting(StrategyBase):
         realized_vol = returns.rolling(self.lookback).std() * np.sqrt(252)
 
         # Position multiplier to target volatility
-        vol_multiplier = self.target_vol / realized_vol
-        vol_multiplier = vol_multiplier.clip(0, 2)  # Cap at 2x leverage
+        vol_multiplier = (self.target_vol / realized_vol).clip(0, 2)  # Cap at 2x leverage
 
         # Apply to base signals
-        sized_signals = base_signals * vol_multiplier
+        return base_signals * vol_multiplier
 
-        return sized_signals
+    def generate_signals(self, data: pd.DataFrame | dict) -> pd.Series:
+        if isinstance(data, dict):
+            if not data:
+                return pd.Series(dtype=float)
+            common_index = None
+            for df in data.values():
+                common_index = (
+                    df.index if common_index is None else common_index.intersection(df.index)
+                )
+            if common_index is None or len(common_index) == 0:
+                return pd.Series(dtype=float)
+            common_index = common_index.sort_values()
+            per_asset = pd.DataFrame(
+                0.0, index=common_index, columns=list(data.keys()), dtype=float
+            )
+            for symbol, df in data.items():
+                per_asset[symbol] = self._sized_signal_for_close(
+                    df.loc[common_index, "close"]
+                )
+            return per_asset.mean(axis=1)
+
+        if isinstance(data.columns, pd.MultiIndex):
+            if "close" not in data.columns.get_level_values(0):
+                raise ValueError("MultiIndex data must have 'close' as first level column")
+            close_df = data["close"]
+            per_asset = pd.DataFrame(
+                0.0, index=close_df.index, columns=close_df.columns, dtype=float
+            )
+            for symbol in close_df.columns:
+                per_asset[symbol] = self._sized_signal_for_close(close_df[symbol])
+            return per_asset.mean(axis=1)
+
+        # Single-asset fallback (backward compatible).
+        return self._sized_signal_for_close(data["close"])
+
+    def generate_target_weights(self, data) -> Optional[pd.DataFrame]:
+        """Per-asset target book implied by the volatility-targeted position.
+
+        Each asset carries its own sized position, so the book's net exposure
+        varies across assets and periods. Priced under ``panel_pricing="book"``
+        (true per-asset book return ``sum_i w_i r_i`` with costs charged on
+        the book's rotation).
+
+        Returns ``None`` for single-asset data.
+        """
+        if isinstance(data, dict):
+            if not data:
+                return None
+            common_index = None
+            for df in data.values():
+                common_index = (
+                    df.index if common_index is None else common_index.intersection(df.index)
+                )
+            if common_index is None or len(common_index) == 0:
+                return None
+            common_index = common_index.sort_values()
+            weights = pd.DataFrame(
+                0.0, index=common_index, columns=list(data.keys()), dtype=float
+            )
+            for symbol, df in data.items():
+                weights[symbol] = self._sized_signal_for_close(df.loc[common_index, "close"])
+            return weights
+
+        if isinstance(data.columns, pd.MultiIndex):
+            if "close" not in data.columns.get_level_values(0):
+                return None
+            close_df = data["close"]
+            weights = pd.DataFrame(
+                0.0, index=close_df.index, columns=close_df.columns, dtype=float
+            )
+            for symbol in close_df.columns:
+                weights[symbol] = self._sized_signal_for_close(close_df[symbol])
+            return weights
+
+        return None
 
     def _standalone_base(self, close: pd.Series) -> pd.Series:
         """Direction base for standalone (no registered base strategy).
