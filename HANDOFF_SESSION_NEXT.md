@@ -1,15 +1,23 @@
 # Handoff — Next Session
 
 ## Prior assignment executed (this session)
-Added `test_walk_forward_simple_momentum_benchmark_aware_real_triple_aapl_msft_googl.py` — a benchmark-aware WALK-FORWARD falsification test for simple momentum on the triple panel (AAPL/MSFT/GOOGL), mirroring the dual momentum benchmark-aware walk-forward pattern.
-Verified: new test → 2 passed; standalone `python3 <file>` → OK; `-k simple_momentum` → 36 passed (was 34), 1873 deselected. Pinned metrics captured by running first; verdict NOT SUPPORTED. No commit made.
+Verified the benchmark-aware WALK-FORWARD falsification test for RSI mean reversion
+on the triple panel (AAPL/MSFT/GOOGL) already exists and is committed:
+`test_walk_forward_rsi_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py`
+→ 2 passed (pytest), standalone → OK. No regression: `-k rsi_mean_reversion` → 41 passed,
+`-k simple_momentum` → 36 passed. No commit made. The RSI task is DONE; do not
+re-implement it.
 
 ## One precise next task (bounded, evidence-based, this tree)
-Add a benchmark-aware WALK-FORWARD falsification test for RSI mean reversion on the committed triple panel (AAPL/MSFT/GOOGL).
-- Gap evidence: `test_walk_forward_rsi_mean_reversion_real_triple_aapl_msft_googl.py` exists with NO benchmark comparison; `test_walk_forward_rsi_mean_reversion_benchmark_aware_real_pair_aapl_googl.py` already demonstrates the benchmark-aware pattern (pair); no benchmark-aware walk-forward RSI test exists for the TRIPLE.
-- Strategy: `build_strategy("rsi_mean_reversion", json.dumps(params))`; default params period=14, oversold=30, overbought=70, neutral=50 (strategy_builder.py:1876,1940).
-- Deliverable: `test_walk_forward_rsi_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py` with train/test/step=12/12/12, book pricing, 3bp costs, MSFT benchmark, apply_deflation=True, validate_pit=True; honest NOT SUPPORTED verdict; pinned metrics (rel tol) captured by running first, never tuned to force SUPPORT.
-- Verify: `python3 -m pytest <new test> -q` passes; `-k simple_momentum` and `-k rsi_mean_reversion` stay green. Do NOT commit unless the user explicitly asks.
+Add a benchmark-aware WALK-FORWARD falsification test for z-score mean reversion on
+the committed triple panel (AAPL/MSFT/GOOGL) — a genuine gap:
+- `test_walk_forward_zscore_triple_real_aapl_msft_googl.py` (base, NO benchmark) exists.
+- `test_zscore_benchmark_aware_real_triple_aapl_msft_googl.py` exists but is NOT walk_forward-based.
+- `test_walk_forward_zscore_benchmark_aware_real_aapl_googl.py` is walk_forward+benchmark but PAIR only.
+- No `test_walk_forward_zscore_benchmark_aware_real_triple_aapl_msft_googl.py`.
+- Strategy: `build_strategy("multi_pair_zscore_mean_reversion", json.dumps(params))` (strategy_builder.py:1881); default params period=20, entry_z=2.0, exit_z=0.5 (strategy_builder.py:1945).
+- Deliverable: `test_walk_forward_zscore_benchmark_aware_real_triple_aapl_msft_googl.py` mirroring the simple momentum/RSI benchmark-aware walk-forward tests: train/test/step=12/12/12, book pricing, 3bp costs, MSFT benchmark, apply_deflation=True, validate_pit=True; honest NOT SUPPORTED verdict; pinned metrics (rel tol) captured by running first, never tuned to force SUPPORT.
+- Verify: `python3 -m pytest <new test> -q` passes; standalone `python3 <new test>` → OK; `-k zscore` and `-k simple_momentum`/`-k rsi_mean_reversion` stay green. Do NOT commit unless the user explicitly asks.
 
 ## Constraints
 - Do not commit unless the user explicitly asks. Offline; committed fixtures only.
