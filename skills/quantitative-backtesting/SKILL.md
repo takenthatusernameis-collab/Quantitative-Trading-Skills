@@ -249,6 +249,18 @@ Risk Metrics:
   (0.501) are both far above threshold, so neither is distinguishable from its
   corrected null. No profitability claim; the pinned metrics guard against a silent
   flip to SUPPORTED.
+- `test_walk_forward_sma_crossover_benchmark_aware_real_triple_aapl_msft_googl.py` -
+  Benchmark-aware walk-forward falsification test for the `sma_crossover` strategy
+  on the committed triple panel (AAPL / MSFT / GOOGL) vs the MSFT buy-and-hold
+  benchmark (train 24 / test 12 months, 2x2 pre-registered grid, book panel
+  pricing, net of 3 bps round-trip costs, Deflated Sharpe + benchmark alpha). Fills
+  the triple-panel gap for SMA (prior coverage was single-asset, a custom-harness
+  triple test, and protocol-sensitivity only). Honest verdict pinned NOT SUPPORTED:
+  the raw OOS Sharpe (+0.292) and total return (+19.0%) are positive but do not beat
+  buy-and-hold MSFT (+36.1%), and the Deflated Sharpe p-value (0.892) and benchmark
+  alpha p-value (0.827) are both far above threshold, so neither is distinguishable
+  from its corrected null. No profitability claim; the pinned metrics guard against
+  a silent flip to SUPPORTED.
 - `test_monte_carlo.py` - Unit tests for the standalone `monte_carlo.py` module (structure, block bootstrap, probability of ruin, short-series guard, and the `walk_forward` re-export identity). Also guards the bust-path invariant: simulated paths where equity is wiped out (growth <= 0) must not emit NaN in `annualized_return`, or the whole distribution, summary mean/std, and confidence intervals collapse to NaN. Use an explicit `seed` when reproducing bust-path counts — without one the simulation falls back to the global numpy RNG.
 - `test_run_backtest.py` - Unit tests for the run_backtest CLI entry point and argument parsing
 - `test_strategy_builder.py` - Unit tests for the strategy factory and registry
