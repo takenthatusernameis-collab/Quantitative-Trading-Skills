@@ -261,6 +261,21 @@ Risk Metrics:
   alpha p-value (0.827) are both far above threshold, so neither is distinguishable
   from its corrected null. No profitability claim; the pinned metrics guard against
   a silent flip to SUPPORTED.
+- `test_walk_forward_positive_control_synthetic_trending_panel.py` -
+  Walk-forward benchmark-aware POSITIVE CONTROL on a deterministic synthetic
+  three-asset panel (alternating rising/falling drift regimes, ~10 years) priced
+  through ``walk_forward_analysis(panel_pricing="book", ...)`` with the SMA
+  crossover (train 24 / test 12 months, 2x2 pre-registered grid, book panel
+  pricing, net of 3 bps round-trip costs, Deflated Sharpe + benchmark alpha).
+  Proves the machinery CAN return SUPPORTED when a genuine edge exists (the
+  crossover captures rising legs and sits out falling ones, beating buy-and-hold
+  on corrected Sharpe and benchmark alpha) and NOT SUPPORTED when the injected
+  drift is removed (same seeded noise, driftless random walk). Synthetic only;
+  NOT evidence about any security or market. The pinned metrics guard against a
+  silent regression that removes the framework's ability to detect a real edge,
+  which is what makes the all-NOT-SUPPORTED real-data body (EMA, SMA, tsmom,
+  dual_momentum) interpretable as evidence of no edge rather than an
+  underpowered framework.
 - `test_monte_carlo.py` - Unit tests for the standalone `monte_carlo.py` module (structure, block bootstrap, probability of ruin, short-series guard, and the `walk_forward` re-export identity). Also guards the bust-path invariant: simulated paths where equity is wiped out (growth <= 0) must not emit NaN in `annualized_return`, or the whole distribution, summary mean/std, and confidence intervals collapse to NaN. Use an explicit `seed` when reproducing bust-path counts — without one the simulation falls back to the global numpy RNG.
 - `test_run_backtest.py` - Unit tests for the run_backtest CLI entry point and argument parsing
 - `test_strategy_builder.py` - Unit tests for the strategy factory and registry
