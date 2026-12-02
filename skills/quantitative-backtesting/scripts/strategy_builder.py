@@ -300,22 +300,30 @@ class MACDStrategy(StrategyBase):
     """MACD (Moving Average Convergence Divergence) Strategy.
 
     Long when MACD line crosses above signal line, short when MACD line crosses below signal line.
+
+    Supports multi-asset panel data (dict of symbol -> DataFrame, or a
+    DataFrame with MultiIndex columns (field, symbol)): each asset is
+    traded independently and the per-asset positions are exposed as a
+    target book via ``generate_target_weights`` so the panel can be priced
+    with ``panel_pricing="book"`` (true per-asset book return). For
+    single-asset data the behaviour is unchanged.
     """
 
-    def generate_signals(self, data: pd.DataFrame) -> pd.Series:
+    def _macd_position_series(self, close: pd.Series) -> pd.Series:
+        """Position path for one close series (+1 long, -1 short, 0 flat)."""
         fast_period = self.parameters.get("fast_period", 12)
         slow_period = self.parameters.get("slow_period", 26)
         signal_period = self.parameters.get("signal_period", 9)
 
-        fast_ema = data["close"].ewm(span=fast_period, adjust=False).mean()
-        slow_ema = data["close"].ewm(span=slow_period, adjust=False).mean()
+        fast_ema = close.ewm(span=fast_period, adjust=False).mean()
+        slow_ema = close.ewm(span=slow_period, adjust=False).mean()
         macd = fast_ema - slow_ema
         signal = macd.ewm(span=signal_period, adjust=False).mean()
 
-        signals = pd.Series(0, index=data.index)
+        signals = pd.Series(0, index=close.index)
         position = 0
 
-        for i in range(len(data)):
+        for i in range(len(close)):
             macd_val = macd.iloc[i]
             signal_val = signal.iloc[i]
 
@@ -333,45 +341,207 @@ class MACDStrategy(StrategyBase):
 
         return signals
 
+    def _panel_positions(self, close_df: pd.DataFrame) -> pd.DataFrame:
+        """Per-asset MACD positions for a close DataFrame whose columns are
+        the panel symbols (rows are dates)."""
+        positions = pd.DataFrame(
+            0.0, index=close_df.index, columns=close_df.columns, dtype=float
+        )
+        for symbol in close_df.columns:
+            positions[symbol] = self._macd_position_series(close_df[symbol])
+        return positions
+
+    def generate_signals(self, data: pd.DataFrame | dict) -> pd.Series:
+        if isinstance(data, dict):
+            if not data:
+                return pd.Series(dtype=float)
+            common_index = None
+            for df in data.values():
+                common_index = (
+                    df.index if common_index is None else common_index.intersection(df.index)
+                )
+            if common_index is None or len(common_index) == 0:
+                return pd.Series(dtype=float)
+            common_index = common_index.sort_values()
+            per_asset = pd.DataFrame(
+                0.0, index=common_index, columns=list(data.keys()), dtype=float
+            )
+            for symbol, df in data.items():
+                per_asset[symbol] = self._macd_position_series(
+                    df.loc[common_index, "close"]
+                )
+            return per_asset.mean(axis=1)
+
+        if isinstance(data.columns, pd.MultiIndex):
+            if "close" not in data.columns.get_level_values(0):
+                raise ValueError("MultiIndex data must have 'close' as first level column")
+            close_df = data["close"]
+            per_asset = self._panel_positions(close_df)
+            return per_asset.mean(axis=1)
+
+        # Single-asset fallback (backward compatible).
+        return self._macd_position_series(data["close"])
+
+    def generate_target_weights(self, data) -> Optional[pd.DataFrame]:
+        """Per-asset target book implied by the MACD position.
+
+        Each asset carries its own position (+1 long, -1 short, 0 flat), so
+        the book's net exposure varies across assets and periods. The book is
+        priced under ``panel_pricing="book"`` (true per-asset book return
+        ``sum_i w_i r_i`` with costs charged on the book's rotation).
+
+        Returns ``None`` for single-asset data.
+        """
+        if isinstance(data, dict):
+            if not data:
+                return None
+            common_index = None
+            for df in data.values():
+                common_index = (
+                    df.index if common_index is None else common_index.intersection(df.index)
+                )
+            if common_index is None or len(common_index) == 0:
+                return None
+            common_index = common_index.sort_values()
+            weights = pd.DataFrame(
+                0.0, index=common_index, columns=list(data.keys()), dtype=float
+            )
+            for symbol, df in data.items():
+                weights[symbol] = self._macd_position_series(df.loc[common_index, "close"])
+            return weights
+
+        if isinstance(data.columns, pd.MultiIndex):
+            if "close" not in data.columns.get_level_values(0):
+                return None
+            return self._panel_positions(data["close"])
+
+        return None
+
 
 class BollingerBandsMeanReversion(StrategyBase):
     """Bollinger Bands Mean Reversion Strategy.
 
     Long when price touches lower band, exit at middle band.
     Short when price touches upper band, exit at middle band.
+
+    Supports multi-asset panel data (dict of symbol -> DataFrame, or a
+    DataFrame with MultiIndex columns (field, symbol)): each asset is
+    traded independently and the per-asset positions are exposed as a
+    target book via ``generate_target_weights`` so the panel can be priced
+    with ``panel_pricing="book"`` (true per-asset book return). For
+    single-asset data the behaviour is unchanged.
     """
 
-    def generate_signals(self, data: pd.DataFrame) -> pd.Series:
+    def _bollinger_position_series(self, close: pd.Series) -> pd.Series:
+        """Position path for one close series (+1 long, -1 short, 0 flat)."""
         period = self.parameters.get("period", 20)
         std_dev = self.parameters.get("std_dev", 2.0)
 
-        middle = data["close"].rolling(period).mean()
-        std = data["close"].rolling(period).std()
+        middle = close.rolling(period).mean()
+        std = close.rolling(period).std()
         upper = middle + std_dev * std
         lower = middle - std_dev * std
 
-        signals = pd.Series(0, index=data.index)
+        signals = pd.Series(0, index=close.index)
         position = 0
 
-        for i in range(len(data)):
-            close = data["close"].iloc[i]
+        for i in range(len(close)):
+            close_val = close.iloc[i]
             up = upper.iloc[i]
             low = lower.iloc[i]
             mid = middle.iloc[i]
 
             if position == 0:
-                if close <= low:
+                if close_val <= low:
                     position = 1
-                elif close >= up:
+                elif close_val >= up:
                     position = -1
-            elif position == 1 and close >= mid:
+            elif position == 1 and close_val >= mid:
                 position = 0
-            elif position == -1 and close <= mid:
+            elif position == -1 and close_val <= mid:
                 position = 0
 
             signals.iloc[i] = position
 
         return signals
+
+    def _panel_positions(self, close_df: pd.DataFrame) -> pd.DataFrame:
+        """Per-asset Bollinger positions for a close DataFrame whose columns
+        are the panel symbols (rows are dates)."""
+        positions = pd.DataFrame(
+            0.0, index=close_df.index, columns=close_df.columns, dtype=float
+        )
+        for symbol in close_df.columns:
+            positions[symbol] = self._bollinger_position_series(close_df[symbol])
+        return positions
+
+    def generate_signals(self, data: pd.DataFrame | dict) -> pd.Series:
+        if isinstance(data, dict):
+            if not data:
+                return pd.Series(dtype=float)
+            common_index = None
+            for df in data.values():
+                common_index = (
+                    df.index if common_index is None else common_index.intersection(df.index)
+                )
+            if common_index is None or len(common_index) == 0:
+                return pd.Series(dtype=float)
+            common_index = common_index.sort_values()
+            per_asset = pd.DataFrame(
+                0.0, index=common_index, columns=list(data.keys()), dtype=float
+            )
+            for symbol, df in data.items():
+                per_asset[symbol] = self._bollinger_position_series(
+                    df.loc[common_index, "close"]
+                )
+            return per_asset.mean(axis=1)
+
+        if isinstance(data.columns, pd.MultiIndex):
+            if "close" not in data.columns.get_level_values(0):
+                raise ValueError("MultiIndex data must have 'close' as first level column")
+            close_df = data["close"]
+            per_asset = self._panel_positions(close_df)
+            return per_asset.mean(axis=1)
+
+        # Single-asset fallback (backward compatible).
+        return self._bollinger_position_series(data["close"])
+
+    def generate_target_weights(self, data) -> Optional[pd.DataFrame]:
+        """Per-asset target book implied by the Bollinger position.
+
+        Each asset carries its own position (+1 long, -1 short, 0 flat), so
+        the book's net exposure varies across assets and periods. The book is
+        priced under ``panel_pricing="book"`` (true per-asset book return
+        ``sum_i w_i r_i`` with costs charged on the book's rotation).
+
+        Returns ``None`` for single-asset data.
+        """
+        if isinstance(data, dict):
+            if not data:
+                return None
+            common_index = None
+            for df in data.values():
+                common_index = (
+                    df.index if common_index is None else common_index.intersection(df.index)
+                )
+            if common_index is None or len(common_index) == 0:
+                return None
+            common_index = common_index.sort_values()
+            weights = pd.DataFrame(
+                0.0, index=common_index, columns=list(data.keys()), dtype=float
+            )
+            for symbol, df in data.items():
+                weights[symbol] = self._bollinger_position_series(
+                    df.loc[common_index, "close"]
+                )
+            return weights
+
+        if isinstance(data.columns, pd.MultiIndex):
+            if "close" not in data.columns.get_level_values(0):
+                return None
+            return self._panel_positions(data["close"])
+
+        return None
 
 
 class RSIMeanReversion(StrategyBase):
