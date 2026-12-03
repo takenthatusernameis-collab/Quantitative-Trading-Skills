@@ -522,7 +522,10 @@ def run_borrow_funding_cost_sweep(grid=BORROW_FUNDING_COST_SWEEP_LEVELS):
 
 
 def _run_walk_forward_short_capable(borrow_cost=0.0, param_grid=None,
-                                    regime_cost_multipliers=None):
+                                    regime_cost_multipliers=None,
+                                    train_months=TRAIN_MONTHS,
+                                    test_months=TEST_MONTHS,
+                                    step_months=STEP_MONTHS):
     """Run walk-forward on the triple panel with allow_short=True (short-capable).
 
     Uses the full pre-registered PARAM_GRID (lookback 126/189/252) plus
@@ -531,6 +534,11 @@ def _run_walk_forward_short_capable(borrow_cost=0.0, param_grid=None,
     whole window, so no positions are taken and every metric is NaN. The full
     grid includes lookbacks that fit inside each test window, producing
     non-NaN, non-vacuous OOS metrics.
+
+    Optional train_months/test_months/step_months override the module-level
+    chronological split defaults (24/12/12) so the protocol-robustness of the
+    short-capable raw signal can be checked under alternate OOS windows without
+    changing the default split or any existing caller.
     """
     sys.path.insert(0, str(SCRIPTS_DIR))
     from walk_forward import walk_forward_analysis
@@ -548,9 +556,9 @@ def _run_walk_forward_short_capable(borrow_cost=0.0, param_grid=None,
             data=_build_triple_panel(),
             strategy_factory=factory,
             param_grid=param_grid,
-            train_months=TRAIN_MONTHS,
-            test_months=TEST_MONTHS,
-            step_months=STEP_MONTHS,
+            train_months=train_months,
+            test_months=test_months,
+            step_months=step_months,
             commission=COMMISSION,
             slippage=SLIPPAGE,
             borrow_cost=borrow_cost,
