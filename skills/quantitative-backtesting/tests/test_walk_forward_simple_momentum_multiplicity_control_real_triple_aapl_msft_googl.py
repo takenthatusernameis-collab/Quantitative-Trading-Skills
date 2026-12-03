@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Multiple-testing / data-mining control across the walk-forward parameter grid
-for Bollinger Bands mean reversion on the committed triple panel
+for SMA crossover simple momentum on the committed triple panel
 (AAPL+MSFT+GOOGL).
 
 Motivation
 ----------
-``test_walk_forward_simple_momentum_real_*`` studies evaluate a single pre-registered
+``test_walk_forward_bollinger_real_*`` studies evaluate a single pre-registered
 Bollinger configuration (period=20, std_dev=2.0) with a NOT SUPPORTED verdict.
-The parameter-sensitivity sweep (``test_simple_momentum_bands_param_sensitivity_*``)
+The parameter-sensitivity sweep (``test_sma_crossover_param_sensitivity_*``)
 swept a 6-point grid (``(20,2.0),(10,2.0),(50,2.0),(20,1.5),(20,2.5),(10,1.5)``)
 and reported per-combo verdicts without aggregating across the family. Selecting
 the best of 6 (or fold x parameter) cells after seeing results inflates the
@@ -80,9 +80,8 @@ SYMBOLS = ("AAPL.csv", "MSFT.csv", "GOOGL.csv")
 COMMISSION = 0.0002   # 2 bps per trade (advertised)
 SLIPPAGE = 0.0001     # 1 bps per trade (advertised)
 
-# Pre-registered 6-point Bollinger parameter grid (period, std_dev), matching the
-# parameter-sensitivity sweep: (20,2.0),(10,2.0),(50,2.0),(20,1.5),(20,2.5),(10,1.5).
-PARAM_GRID = [(10, 30), (7, 30), (15, 30), (10, 20), (10, 40), (5, 20)]
+# Pre-registered 6-point simple momentum parameter grid (fast_period, slow_period).
+PARAM_GRID = [(10,30),(7,30),(15,30),(10,20),(10,40),(5,20)]
 
 # Walk-forward window sizes (months), matching the single-config triple study.
 TRAIN_MONTHS = 24
@@ -249,7 +248,7 @@ def _run_family():
             cells.append(
                 {
                     "fold": fold_idx,
-                    "period": fast,
+                    "fast": fast,
                     "slow": slow,
                     "test_start": str(period["test_start"]),
                     "test_end": str(period["test_end"]),
@@ -364,7 +363,7 @@ def _run_family():
     }
 
 
-def test_walk_forward_simple_momentum_multiplicity_control_structure():
+def test_walk_forward_bollinger_multiplicity_control_structure():
     """The family runs on committed fixtures and returns a well-formed result."""
     for name in SYMBOLS:
         assert (SRC / name).exists(), f"missing fixture {name}"
@@ -385,7 +384,7 @@ def test_walk_forward_simple_momentum_multiplicity_control_structure():
     # Every cell is well-formed and its p-value is in [0, 1].
     for c in result["cells"]:
         assert set(c.keys()) >= {
-            "fold", "period", "slow", "sharpe_diff", "p_value",
+            "fold", "fast", "slow", "sharpe_diff", "p_value",
             "bh_q_value", "bh_rejected", "bonferroni_adjusted_p",
             "bonferroni_rejected", "n_observations",
         }
@@ -418,7 +417,7 @@ def test_walk_forward_simple_momentum_multiplicity_control_structure():
                 assert not seen_false, "rejections must be a prefix of the RW ordering"
 
 
-def test_walk_forward_simple_momentum_multiplicity_control_verdict_and_metrics():
+def test_walk_forward_bollinger_multiplicity_control_verdict_and_metrics():
     """Records raw/adjusted p-values, rejection decisions, and the verdict.
 
     The honest, pre-registered finding is that no cell survives FDR control and
@@ -444,7 +443,7 @@ def test_walk_forward_simple_momentum_multiplicity_control_verdict_and_metrics()
         sd = "None" if c["sharpe_diff"] is None else f"{c['sharpe_diff']:+.3f}"
         print(
             f"  fold {c['fold']} ({c['test_start'][:10]}..{c['test_end'][:10]}) "
-            f"fast={c["period"]:>2} slow={c["slow"]}  "
+            f"fast={c['fast']:>2} slow={c['slow']:>2}  "
             f"sharpe_diff={sd}  p={ps}  BH_q={c['bh_q_value']:.4f} "
             f"(rej={c['bh_rejected']})  Bonf_p={c['bonferroni_adjusted_p']:.4f}"
         )
@@ -495,8 +494,8 @@ def test_walk_forward_simple_momentum_multiplicity_control_verdict_and_metrics()
 
 
 TESTS = [
-    test_walk_forward_simple_momentum_multiplicity_control_structure,
-    test_walk_forward_simple_momentum_multiplicity_control_verdict_and_metrics,
+    test_walk_forward_bollinger_multiplicity_control_structure,
+    test_walk_forward_bollinger_multiplicity_control_verdict_and_metrics,
 ]
 
 
