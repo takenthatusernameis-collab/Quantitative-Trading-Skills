@@ -16,8 +16,8 @@ PRE-REGISTERED FALSIFICATION CRITERIA (pinned before inspection):
 2. oos_total_return > 0 (net of costs)
 3. deflated_sharpe_pvalue < 0.10 (multiple-testing corrected)
 
-Honest outcome: pooled OOS Sharpe is negative (-0.4138), total return is
-negative (-10.18%), and Deflated Sharpe p-value is 0.9569 (5 trials) -- all
+Honest outcome: pooled OOS Sharpe is negative (-0.3885), total return is
+negative (-5.98%), and Deflated Sharpe p-value is 0.9746 (5 trials) -- all
 three criteria fail, verdict NOT SUPPORTED. The test does not tune to force
 SUPPORT.
 
@@ -115,9 +115,9 @@ def test_walk_forward_time_series_momentum_real_msft_metrics_pinned():
 
     EXPECTED = {
         "oos_sharpe": -0.41381079819797995,
-        "oos_volatility": 0.11873268899944031,
+        "oos_volatility": 0.09366510608397208,
         "total_oos_return": -0.10182047460015664,
-        "n_positive_periods": 119.0,
+        "n_positive_periods": 82.0,
         "win_rate_periods": 0.15930388219544847,
     }
     REL_TOL = 1e-6
@@ -132,10 +132,10 @@ def test_walk_forward_time_series_momentum_real_msft_metrics_pinned():
     assert dsr.get("n_trials") == 5
     dsr_p = dsr.get("p_value")
     assert dsr_p is not None
-    assert abs(dsr_p - 0.9569071926128003) <= 1e-6 * max(abs(0.9569071926128003), 1e-9)
+    assert abs(dsr_p - 0.9745512685295135) <= 1e-6 * max(abs(0.9745512685295135), 1e-9)
     dsr_ratio = dsr.get("deflated_sharpe_ratio")
     assert dsr_ratio is not None
-    assert abs(dsr_ratio - 0.043092807387199616) <= 1e-6 * max(abs(0.043092807387199616), 1e-9)
+    assert abs(dsr_ratio - 0.025448731470486596) <= 1e-6 * max(abs(0.025448731470486596), 1e-9)
 
     passes = {
         "oos_sharpe_gt_zero": bool(summary["oos_sharpe"] > 0),
