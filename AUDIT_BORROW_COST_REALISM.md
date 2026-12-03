@@ -1,6 +1,20 @@
 # Audit Report: TSMOM Borrow/Funding Cost Realism on Short-Capable Real Triple Panel
 
 **Date**: 2026-11-21
+**Status**: **RESOLVED & VERIFIED (2026-12-03)** — the critical lookback/window bug
+described below is fixed in `time_series_momentum_hypothesis.py`.
+`_run_walk_forward_short_capable` now defaults to `{**PARAM_GRID, "allow_short": [True]}`
+(lookback 126/189/252), and both short-capable sweeps plus their tests carry
+non-vacuity guards. Re-running the two short-capable tests on committed fixtures
+reproduces the corrected table below with real, non-NaN, monotonically
+degrading metrics (all NOT SUPPORTED):
+- Borrow-cost sweep: Sharpe 1.4026 → 1.3899 → 1.3645 → 1.3390; Return
+  0.7975 → 0.7844 → 0.7584 → 0.7329 (DSR p ∈ [0.45, 0.49]).
+- Regime-cost sweep (borrow 3%): Sharpe 1.3645 → 1.3576 → 1.3371 → 1.3026.
+- `test_walk_forward_time_series_momentum_borrow_cost_realism_short_capable_real_triple_aapl_msft_googl.py`
+  and `..._regime_cost_sweep_short_capable_...py` both exit 0 / print OK.
+The "Files Requiring Fix" section is retained below for historical context only.
+
 **Scope**: Audit of `skills/quantitative-backtesting/tests/test_walk_forward_time_series_momentum_borrow_cost_realism_short_capable_real_triple_aapl_msft_googl.py` and the module it exercises (`time_series_momentum_hypothesis.py`)
 
 ---
@@ -128,7 +142,7 @@ Calls `_run_walk_forward_short_capable` with default `lookback=252` → same NaN
 
 ---
 
-## Files Requiring Fix
+## Files Requiring Fix (HISTORICAL — now fixed; see Status at top)
 
 1. **`skills/quantitative-backtesting/examples/time_series_momentum_hypothesis.py`**:
    - `run_borrow_cost_sweep_short_capable`: Change fixed `lookback=252` to use `PARAM_GRID` with `allow_short=True`

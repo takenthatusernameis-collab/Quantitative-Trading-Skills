@@ -1,49 +1,71 @@
-# Handoff — Session — Borrow-cost realism audit on single-asset fixtures COMPLETE
+# Handoff — Session (2026-12-03): Short-capable TSMOM borrow-cost fix VERIFIED
 
 ## Prior assignment executed
-The assigned task (run borrow-cost realism audit on committed AAPL/GOOGL/MSFT fixtures to quantify how realistic borrowing costs affect the NOT SUPPORTED walk-forward verdicts) is COMPLETE (this session).
+The assigned task (fix the vacuous-pass lookback/window bug in the short-capable
+TSMOM borrow-cost sweep, then re-run to validate the directional claim with real
+numbers) is **COMPLETE and VERIFIED** this session.
 
-## What was verified
+Important: the fix was **already present in the code** at session start
+(`_run_walk_forward_short_capable` already defaults to
+`{**PARAM_GRID, "allow_short": [True]}`, lookback 126/189/252; non-vacuity guards
+already in both sweeps and both tests). The handoff described it as pending, so this
+session's job was to verify it actually works rather than re-implement it.
 
-**Borrow-cost realism audit** (`test_root_simple_momentum_cost_real_{aapl,googl,msft}.py`, offline, committed fixtures only, `panel_warmup=False` unchanged):
-- All 6 tests pass (2 per asset: cost application guard + metrics pinning regression guard)
-- Cost model correctly applies: costed Sharpe and total return are strictly below frictionless upper bound on all three fixtures
-- Metrics pinned with relative tolerance 1e-3 — reproducible regression guards
+## What was verified (evidence)
+Ran offline on committed fixtures only (`assets/example_data/real_market_data/
+{AAPL,MSFT,GOOGL}.csv`), `panel_warmup=False` unchanged, `/tmp/venv` deps:
 
-**Cost impact comparison** (frictionless vs. advertised commission+slippage+impact):
+- `tests/test_walk_forward_time_series_momentum_borrow_cost_realism_short_capable_real_triple_aapl_msft_googl.py`
+  → exit 0 / prints OK (1.8s). Real, non-NaN, monotonically degrading metrics:
+  - Borrow 0/1/3/5%: Sharpe 1.4026 → 1.3899 → 1.3645 → 1.3390;
+    Return 0.7975 → 0.7844 → 0.7584 → 0.7329; DSR p ∈ [0.45, 0.49]; all NOT SUPPORTED.
+- `tests/test_walk_forward_time_series_momentum_regime_cost_sweep_short_capable_real_triple_aapl_msft_googl.py`
+  → exit 0 / prints OK (1.8s). Regime mult 1/2/5/10x (borrow 3%):
+  Sharpe 1.3645 → 1.3576 → 1.3371 → 1.3026; all NOT SUPPORTED.
+- Numbers exactly match `examples/short_capable_sweeps_corrected_results.json` and
+  the corrected table in `AUDIT_BORROW_COST_REALISM.md`.
+- Related non-regression spot checks pass:
+  `test_walk_forward_time_series_momentum_borrow_funding_cost_sweep_real_triple_aapl_msft_googl.py`
+  and `test_bollinger_bands_borrow_cost_sweep_real_aapl.py` both print OK.
 
-| Asset | Frictionless Sharpe | Costed Sharpe | Δ Sharpe | %Δ Sharpe | Frictionless Return | Costed Return | Δ Return |
-|-------|---------------------|---------------|----------|-----------|---------------------|---------------|----------|
-| AAPL  | 0.163895            | 0.149537      | -0.014358 | -8.8%     | 0.040806            | 0.037680      | -0.003126 |
-| GOOGL | 1.995095            | 1.989893      | -0.005202 | -0.3%     | 0.796096            | 0.793395      | -0.002701 |
-| MSFT  | 0.271912            | 0.252233      | -0.019680 | -7.2%     | 0.056951            | 0.053798      | -0.003153 |
-
-**Interpretation relative to NOT SUPPORTED walk-forward verdicts**:
-- AAPL and MSFT: frictionless Sharpe already well below 2.0 plausibility bound (0.16, 0.27) — cost impact (-8.8%, -7.2%) further degrades but verdict was already NOT SUPPORTED on resolution grounds
-- GOOGL: frictionless Sharpe near 2.0 (1.995) but cost impact minimal (-0.3%) — the walk-forward NOT SUPPORTED verdict on GOOGL is driven by resolution limits (min_detectable_sharpe > 2.0), not cost drag
-- Borrow/funding costs do not change the NOT SUPPORTED conclusion for any single-asset fixture; they only marginally reduce already-insufficient metrics
-
-## Constraints honored
-Offline; committed fixtures only (AAPL/GOOGL/MSFT.csv, sample_benchmark.csv); no modifications to existing code/tests/fixtures; `panel_warmup=False` default unchanged; no commits. `git status` clean. Dependencies in /tmp/venv only (outside repo).
+## What changed
+- `AUDIT_BORROW_COST_REALISM.md`: added a `Status: RESOLVED & VERIFIED (2026-12-03)`
+  banner with the reproduced numbers; relabelled "Files Requiring Fix" as historical.
+  No code/test/fixture changes. `git status` shows only this one modified file.
+  No commits made (none requested).
 
 ## What remains unresolved (background)
-- `results/` stale omega regeneration (blocked offline).
-- `panel_warmup` default change (needs regression-repin + user approval).
-- Real-data resolution question across all three single-asset fixtures: **RESOLVED** — same limit confirmed.
-- Borrow-cost realism audit on single-asset simple momentum: **RESOLVED** — costs applied, metrics pinned, impact quantified.
+- `results/` stale omega regeneration — blocked offline.
+- `panel_warmup` default change — needs regression-repin + explicit user approval.
+- Full 1930-test gate not re-run this session (too heavy); affected files + direct
+  dependents are green.
+
+## Approaches that already failed / are settled (do not repeat)
+- The "fixed lookback=252 → all-NaN → vacuous pass" defect is FIXED and guarded;
+  do not re-audit it as open.
+- Capacity sweeps already carry "silent-vacuous" `periods_with_position` guards;
+  no action needed there.
 
 ## One precise next task (bounded, evidence-based, this tree)
-Fix the **critical bug in the short-capable TSMOM borrow-cost sweep** identified in `AUDIT_BORROW_COST_REALISM.md`:
+Test whether the corrected short-capable TSMOM **positive raw OOS Sharpe (~1.4) is
+protocol-robust**, or a single-split artifact — a direct walk-forward robustness /
+out-of-sample check (the DSR criterion already fails, so the open question is the
+raw signal, not profitability).
+
+Concretely:
 - File: `skills/quantitative-backtesting/examples/time_series_momentum_hypothesis.py`
-- Functions: `run_borrow_cost_sweep_short_capable` (line ~554) and `run_regime_cost_sweep_short_capable` (line ~638)
-- Bug: Fixed `lookback=252` incompatible with 12-month walk-forward test windows (~252 bars) → all signals NaN → zero positions → all metrics NaN → test passes vacuously
-- Fix: Change to use `param_grid={"lookback": [126, 189, 252], "allow_short": [True]}` matching the regular panel test
-- Then re-run the short-capable borrow-cost sweep test to validate directional claim with real numbers (expected: positive raw Sharpe ~1.4 at frictionless, monotonic degradation with borrow cost, but DSR criterion fails → NOT SUPPORTED)
+- Refactor `_run_walk_forward_short_capable` (line ~524) to accept optional
+  `train_months`/`test_months`/`step_months` parameters defaulting to the module
+  constants (`TRAIN_MONTHS=24`, `TEST_MONTHS=12`, `STEP_MONTHS=12`) so defaults are
+  unchanged. Do NOT alter the defaults or the committed-fixture set.
+- Add a test (new file under `skills/quantitative-backtesting/tests/`) that runs the
+  short-capable frictionless sweep under at least two alternate chronological splits
+  (e.g. train=18/test=12/step=6 and train=24/test=6/step=6), asserting non-NaN
+  metrics at every level and reporting whether raw Sharpe stays > 0 and whether the
+  DSR criterion still fails. Honest outcomes allowed; no profitability claim.
+- Verify with `python3 tests/<new_file>.py` (offline, `/tmp/venv`, generous timeout).
 
-Files to modify:
-- `skills/quantitative-backtesting/examples/time_series_momentum_hypothesis.py`
-- `skills/quantitative-backtesting/tests/test_walk_forward_time_series_momentum_borrow_cost_realism_short_capable_real_triple_aapl_msft_googl.py` (add non-NaN assertions)
-
-Constraints: offline; committed fixtures only; minimal, targeted fix; run corrected sweep to verify.
+Constraints: offline; committed fixtures only; minimal reversible change; defaults
+unchanged; no commits unless asked; keep `panel_warmup=False`.
 
 (End of file)
