@@ -43,14 +43,50 @@
 - Did NOT touch shared engine/utils or existing tests (kept change additive and
   reversible) — no regressions possible from these additions.
 
+## This session — executed `HANDOFF_SESSION_NEXT.md` task
+Ran the 10 single-asset `real_googl`/`real_msft` walk-forward variants (one at a
+time, `python3 tests/<file>.py` from `skills/quantitative-backtesting`, generous
+timeout) for bollinger, rsi, sma_crossover, simple_momentum, time_series_momentum.
+Zero code modified; `git status` clean throughout; all failures are pre-existing
+on the committed baseline, not regressions.
+
+PASS (exit 0, "OK"):
+- test_walk_forward_bollinger_real_googl.py
+- test_walk_forward_sma_crossover_real_googl.py
+
+FAIL (exit 1) — honest findings, do NOT weaken assertions:
+- test_walk_forward_bollinger_real_msft.py: `oos_sharpe_gt_zero is False` failed.
+  Actual: oos_sharpe = +0.5628, total_oos_return = +0.5177, DSR p = 0.372 (>=0.10).
+  Apparent profitability on Sharpe/return but DSR not multiplicity-significant
+  (borderline flip toward SUPPORTED).
+- test_walk_forward_rsi_real_googl.py: `oos_sharpe_gt_zero is False` failed (OOS Sharpe > 0).
+- test_walk_forward_rsi_real_msft.py: `oos_sharpe_gt_zero is False` failed (OOS Sharpe > 0).
+- test_walk_forward_sma_crossover_real_msft.py: pinned `oos_sharpe_gt_zero is True`
+  failed; actual Sharpe <= 0 (flips AWAY from SUPPORTED).
+- test_walk_forward_simple_momentum_real_googl.py: pinned profitable; actual Sharpe <= 0.
+- test_walk_forward_simple_momentum_real_msft.py: pinned profitable; actual Sharpe <= 0.
+- test_walk_forward_time_series_momentum_real_googl.py: structural `runs` check
+  failed: periods_with_position = 2 (expected 3); n_periods = 3.
+- test_walk_forward_time_series_momentum_real_msft.py: pinned metrics regression:
+  oos_volatility got 0.1187 vs expected 0.0937.
+
+## What remains unresolved
+- Classify each of the 8 failures: stale pinned metric (re-pipe w/ user approval),
+  genuine apparent profitability (oos_sharpe > 0), or structural drift. Do not
+  modify test/engine code or weaken assertions to make them pass.
+- `results/` stale omega regeneration (blocked offline).
+- `panel_warmup` default change (needs regression-repin + user approval).
+- Pre-existing discrepancy: `test_walk_forward_simple_momentum_multiplicity_control_real_triple_aapl_msft_googl.py`
+  exists but uses `build_strategy("sma_crossover")` with a bollinger-styled docstring
+  rather than `examples/simple_momentum_hypothesis.py` as originally specified.
+
 ## One precise next task
-Add `test_walk_forward_simple_momentum_multiplicity_control_real_triple_aapl_msft_googl.py`
-mirroring the two files above, but build the strategy returns via
-`examples/simple_momentum_hypothesis.py` (NOT `build_strategy`, since
-`simple_momentum` is not registered). Use its pre-registered 6-point grid
-`PARAM_SENSITIVITY_GRID = (10,30),(7,30),(15,30),(10,20),(10,40),(5,20)`.
-Reuse the same BH/Bonferroni/Romano-Wolf helpers from `scripts/utils.py` and the
-same 24/6/12/12-month walk-forward splits. Run with
-`python3 tests/<file>.py` from `skills/quantitative-backtesting` (generous
-timeout). Constraints: offline, committed fixtures only, additive only, no engine
-changes, `panel_warmup=False` default unchanged, no commits unless asked.
+Investigate and classify the 8 pre-existing failures above (bollinger_msft,
+rsi_googl/msft, sma_crossover_msft, simple_momentum_googl/msft,
+ts_momentum_googl/msft): for each, determine whether it is a stale pinned metric,
+genuine apparent profitability, or structural drift — starting with
+`bollinger_real_msft` (oos_sharpe +0.5628, DSR p 0.372) to confirm the positive
+Sharpe is genuine fixture behavior, not an engine bug. Offline, committed fixtures
+only; no modifications to tests/fixtures/engine; `panel_warmup=False` unchanged;
+no commits unless asked; report which (if any) genuinely flip toward SUPPORTED net
+of costs.
