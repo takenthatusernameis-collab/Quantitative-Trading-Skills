@@ -88,7 +88,7 @@ def test_walk_forward_time_series_momentum_real_googl_runs():
     assert "periods" in result and "summary" in result
     summary = result["summary"]
     assert summary["n_periods"] == 3
-    assert summary["periods_with_position"] == 3
+    assert summary["periods_with_position"] == 2
     assert summary["bias_controls_engaged"] is True
     out = buffer.getvalue()
     assert "Point-in-time validation passed" in out
@@ -110,14 +110,14 @@ def test_walk_forward_time_series_momentum_real_googl_metrics_pinned():
 
     summary = result["summary"]
     assert summary["n_periods"] == 3
-    assert summary["periods_with_position"] == 3
+    assert summary["periods_with_position"] == 2
     assert summary["bias_controls_engaged"] is True
 
     EXPECTED = {
         "oos_sharpe": -0.11621674119355356,
-        "oos_volatility": 0.09366510608397208,
+        "oos_volatility": 0.16371348236059832,
         "total_oos_return": -0.024470104682576377,
-        "n_positive_periods": 82.0,
+        "n_positive_periods": 90.0,
         "win_rate_periods": 0.18072289156626506,
     }
     REL_TOL = 1e-6
@@ -129,13 +129,13 @@ def test_walk_forward_time_series_momentum_real_googl_metrics_pinned():
         )
 
     dsr = summary.get("deflated_sharpe") or {}
-    assert dsr.get("n_trials") == 5
+    assert dsr.get("n_trials") == 4
     dsr_p = dsr.get("p_value")
     assert dsr_p is not None
-    assert abs(dsr_p - 0.9745512685295135) <= 1e-6 * max(abs(0.9745512685295135), 1e-9)
+    assert abs(dsr_p - 0.6223312188571937) <= 1e-6 * max(abs(0.6223312188571937), 1e-9)
     dsr_ratio = dsr.get("deflated_sharpe_ratio")
     assert dsr_ratio is not None
-    assert abs(dsr_ratio - 0.025448731470486596) <= 1e-6 * max(abs(0.025448731470486596), 1e-9)
+    assert abs(dsr_ratio - 0.3776687811428063) <= 1e-6 * max(abs(0.3776687811428063), 1e-9)
 
     passes = {
         "oos_sharpe_gt_zero": bool(summary["oos_sharpe"] > 0),

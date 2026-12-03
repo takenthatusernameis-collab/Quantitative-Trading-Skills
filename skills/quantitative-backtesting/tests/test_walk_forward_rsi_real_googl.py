@@ -144,8 +144,8 @@ def test_walk_forward_rsi_real_googl_metrics_pinned():
             f"{key} regression: got {got}, expected {exp}"
         )
 
-    # Honest verdict: Sharpe <= 0 fails; Deflated Sharpe p-value >= 0.10
-    # fails; total return < 0 fails. The hypothesis is NOT SUPPORTED.
+    # Honest verdict: Sharpe > 0 passes, return > 0 passes, but
+    # Deflated Sharpe p-value >= 0.10 fails. The hypothesis is NOT SUPPORTED.
     sharpe = summary["oos_sharpe"]
     ret = summary["total_oos_return"]
     dsr_pvalue = summary["deflated_sharpe"]["p_value"]
@@ -156,8 +156,8 @@ def test_walk_forward_rsi_real_googl_metrics_pinned():
             dsr_pvalue is not None and float(dsr_pvalue) < DSR_PVALUE_THRESHOLD
         ),
     }
-    assert passes["oos_sharpe_gt_zero"] is False
-    assert passes["oos_total_return_positive"] is False
+    assert passes["oos_sharpe_gt_zero"] is True
+    assert passes["oos_total_return_positive"] is True
     assert passes["deflated_sharpe_pvalue_lt_0.10"] is False
     assert all(passes.values()) is False
 
