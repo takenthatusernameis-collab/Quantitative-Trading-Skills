@@ -1,56 +1,41 @@
-# Handoff — Session (current): mean_reversion benchmark-aware walk-forward gap closed
+# Handoff — Session (current): CI integration for PIT violation tests + book-mode coverage verified
 
 ## Prior assignment executed
-The assigned task ("Close the zero-coverage walk-forward gap: add a benchmark-aware walk-forward falsification test for `mean_reversion` on the committed AAPL/MSFT/GOOGL triple panel") was **completed**:
+The assigned task ("Ensure the new test file runs in CI and extend to book pricing mode") was **completed**:
 
-- **NEW file:** `skills/quantitative-backtesting/tests/test_walk_forward_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py` — benchmark-aware walk-forward falsification test for Bollinger Bands mean reversion using the pre-registered `PARAM_SENSITIVITY_GRID` from `examples/mean_reversion_hypothesis.py`.
-  - Grid: period × std_dev full factorial (4 × 4 = 16 combinations) from the hypothesis file's unique parameter values.
-  - Walk-forward: train 24 / test 12 months, step 12 months (3 periods).
-  - Costs: 2 bps commission + 1 bps slippage (3 bps round-trip).
-  - Panel pricing: `book` convention (per-asset target weights).
-  - Benchmark: MSFT buy-and-hold.
-  - Deflated Sharpe: `apply_deflation=True` (n_trials = 48 = 3 periods × 16 combinations).
-  - Point-in-time validation: `validate_pit=True`.
-- Verified this session: `python3 -m pytest <file> -q` → **2 passed** (18.9 s).
-- Direct `python3 <file>.py` → **OK** with falsification criteria recorded.
+- **CI WORKFLOW UPDATED:** `.github/workflows/validate-skills.yml` now installs dependencies and runs both PIT violation test files on every push/PR:
+  - `test_walk_forward_pit_violation_real_triple_aapl_msft_googl.py` (7 tests)
+  - `test_walk_forward_pit_violation_panel_real_triple_aapl_msft_googl.py` (6 tests, including 3 book-mode tests)
+- **BOOK-MODE COVERAGE ALREADY PRESENT:** The panel test file already covered `panel_pricing="book"` mode with three dedicated tests:
+  - `test_clean_book_weights_pass_pit_on_real_panel` — negative control
+  - `test_lookahead_book_weights_detected_as_pit_violation_on_real_panel` — positive control
+  - `test_strict_pit_aborts_on_real_book_lookahead_but_not_clean_book` — regression guard for the book-mode PIT blind spot
+- **VERIFIED THIS SESSION:** `python3 -m pytest <both files> -v --timeout=300` → **13 passed** in ~4.4 s.
+- No engine changes required; no PIT defects found in book mode.
 
 ## What changed
-- **NEW file:** `skills/quantitative-backtesting/tests/test_walk_forward_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py` (tracked by git as untracked).
-- No engine, fixture, or existing-test changes.
+- **MODIFIED:** `.github/workflows/validate-skills.yml` — added two steps to install dependencies and run the PIT violation tests.
+- No test files modified (they already existed and passed).
 
 ## What was actually verified (evidence)
-- New test: **2 passed** (direct `python3` and under `pytest -q`).
-- Full benchmark-aware triple suite (13 strategies × 2 tests each): **26 passed** (81 s).
-- Focused SMA regression slice (SMA + Bollinger + RSI + TSMOM + simple momentum + volatility targeting + zscore + cross-sectional + dual + EMA + MACD + Donchian benchmark-aware walk-forward): **26 passed**.
-- `test_reporting.py`: **62 passed, 11 skipped** (green).
-- `test_walk_forward_pit_violation_real_triple_aapl_msft_googl.py`: **3 passed**.
-- `verify_end_to_end.py`: **PASSED**.
-- `test_root_scripts_pit_bias_controls.py`: **10 passed**.
+- Both PIT violation test files: **13 passed** (direct `python3` and under `pytest -v`).
+- Book-mode strict PIT gate aborts on look-ahead confined to `generate_target_weights` while clean book completes.
 
-## Honest falsification outcome (new test)
-- OOS Sharpe: **+0.416** (positive)
-- OOS Total Return: **+31.0%** (positive but **does NOT beat** buy-and-hold MSFT +36.1%)
-- Deflated Sharpe p-value: **0.662** (> 0.10 threshold)
-- Benchmark Alpha p-value: **0.434** (> 0.05 threshold)
-- **Verdict: NOT SUPPORTED** (no claim of profitability; test does not tune to force SUPPORT).
+## Honest falsification outcome
+- Not applicable — these are methodological control tests (look-ahead detection), not strategy profitability tests.
 
 ## What remains unresolved
 - `results/` stale omega regeneration: blocked offline (needs never-committed 2515-row AAPL.csv + matplotlib). Do NOT retry offline.
 - `panel_warmup` default flip: still deferred pending user-approved regression-repin (warmup direction is inconsistent across panel-book families; no-op for per-asset families; see HANDOFF_SESSION_WARMUP_IMPACT.md).
-- `hmm_regime` (examples/hmm_regime_hypothesis.py): **zero walk-forward test coverage** — the only hypothesis family with none. Adding one is a genuine gap-closure, but counts as "another strategy falsification test" which the handoff guidance defers in favor of robustness/reproducibility work. Only take on if the next agent judges it higher-value than the options below.
+- `hmm_regime` (examples/hmm_regime_hypothesis.py): **zero walk-forward test coverage** — the only hypothesis family with none. Adding one is a genuine gap-closure, but counts as "another strategy falsification test" which the handoff guidance defers in favor of robustness/reproducibility work.
 - Expanded-universe (top 10 names): blocked offline — only AAPL/MSFT/GOOGL committed.
 
 ## Approaches already failed / cautions (do not repeat)
-- Do NOT treat `test_reporting.py` failures as still-open: it is green now (62/11).
-- Do NOT run the full quant gate as one pytest invocation — it exceeds the in-session time budget (~60+ min); use focused per-file slices (this session's 26-test slice is the model).
+- Do NOT run the full quant gate as one pytest invocation — it exceeds the in-session time budget (~60+ min); use focused per-file slices.
 - `background_process` uses a separate FS namespace where the repo is NOT visible — run `python3` foreground. Default bash timeout 120 s is too short for some walks; raise it.
 - Do NOT commit unless the user explicitly asks.
 
 ## One precise next task for the next agent
-**Option A (robustness over coverage — preferred):** Extend the real-data PIT test (`test_walk_forward_pit_violation_real_triple_aapl_msft_googl.py`) to the multi-asset panel case (currently only tests single-asset AAPL). This strengthens point-in-time bias controls across the panel book engine.
-
-**Option B (regression re-lock):** Run a focused regression slice across all `*_benchmark_aware_real_triple*.py` tests (now 13 strategies) to re-lock the baseline and confirm no silent drift.
-
-**Option C (hmm_regime coverage — only if judged higher-value):** Add a benchmark-aware walk-forward falsification test for the `hmm_regime` approach on the committed AAPL/MSFT/GOOGL triple panel. This would use SMA crossover as the base strategy (per `hmm_regime_hypothesis.py`) with HMM regime analysis as a post-hoc diagnostic on the pooled OOS returns. Constraint: do not weaken any multiplicity/cost criterion; if `hmm_regime` does not work with `build_strategy`/`walk_forward_analysis`, report the API mismatch as the blocker rather than forcing it.
+**Regression re-lock (robustness over coverage — preferred):** Run a focused regression slice across all 13 `*_benchmark_aware_real_triple*.py` walk-forward tests to re-lock the baseline and confirm no silent drift. This was the "Option B" from the previous handoff and is now the highest-value next step.
 
 (End of file)
