@@ -871,7 +871,29 @@ def walk_forward_analysis(
     if validate_pit:
         pit_results = validate_point_in_time(data, lookahead_warning_threshold=lookahead_warning_threshold)
         try:
-            if not isinstance(data.columns, pd.MultiIndex):
+            if isinstance(data.columns, pd.MultiIndex):
+                _symbols = list(data.columns.get_level_values(1).unique())
+                for _sym in _symbols:
+                    try:
+                        _flat = data.xs(_sym, axis=1, level=1).copy()
+                        if param_grid:
+                            first_params = {k: (v[0] if isinstance(v, list) and v else v) for k, v in param_grid.items()}
+                        else:
+                            first_params = {}
+                        strategy = strategy_factory(first_params)
+                        _signals = strategy.generate_signals(_flat)
+                        _check = _flat.copy()
+                        _check["_pit_signal"] = _signals
+                        _sig = validate_point_in_time(_check, signal_column="_pit_signal", lookahead_warning_threshold=lookahead_warning_threshold)
+                        _sig["warnings"] = [w for w in _sig.get("warnings", []) if "identical values" not in w]
+                        if _sig.get("violations"):
+                            pit_results["violations"] = list(set(pit_results.get("violations", []) + _sig["violations"]))
+                        if _sig.get("warnings"):
+                            pit_results["warnings"] = list(set(pit_results.get("warnings", []) + _sig["warnings"]))
+                        pit_results["passed"] = len(pit_results.get("violations", [])) == 0
+                    except Exception:
+                        pass
+            else:
                 try:
                     if param_grid:
                         first_params = {k: (v[0] if isinstance(v, list) and v else v) for k, v in param_grid.items()}
@@ -4874,7 +4896,29 @@ def cpcv_analysis(
     if validate_pit:
         pit_results = validate_point_in_time(data, lookahead_warning_threshold=lookahead_warning_threshold)
         try:
-            if not isinstance(data.columns, pd.MultiIndex):
+            if isinstance(data.columns, pd.MultiIndex):
+                _symbols = list(data.columns.get_level_values(1).unique())
+                for _sym in _symbols:
+                    try:
+                        _flat = data.xs(_sym, axis=1, level=1).copy()
+                        if param_grid:
+                            first_params = {k: (v[0] if isinstance(v, list) and v else v) for k, v in param_grid.items()}
+                        else:
+                            first_params = {}
+                        strategy = strategy_factory(first_params)
+                        _signals = strategy.generate_signals(_flat)
+                        _check = _flat.copy()
+                        _check["_pit_signal"] = _signals
+                        _sig = validate_point_in_time(_check, signal_column="_pit_signal", lookahead_warning_threshold=lookahead_warning_threshold)
+                        _sig["warnings"] = [w for w in _sig.get("warnings", []) if "identical values" not in w]
+                        if _sig.get("violations"):
+                            pit_results["violations"] = list(set(pit_results.get("violations", []) + _sig["violations"]))
+                        if _sig.get("warnings"):
+                            pit_results["warnings"] = list(set(pit_results.get("warnings", []) + _sig["warnings"]))
+                        pit_results["passed"] = len(pit_results.get("violations", [])) == 0
+                    except Exception:
+                        pass
+            else:
                 try:
                     if param_grid:
                         first_params = {k: (v[0] if isinstance(v, list) and v else v) for k, v in param_grid.items()}
@@ -7396,7 +7440,29 @@ def out_of_sample_validation(
     if validate_pit:
         pit_results = validate_point_in_time(data, lookahead_warning_threshold=lookahead_warning_threshold)
         try:
-            if not isinstance(data.columns, pd.MultiIndex):
+            if isinstance(data.columns, pd.MultiIndex):
+                _symbols = list(data.columns.get_level_values(1).unique())
+                for _sym in _symbols:
+                    try:
+                        _flat = data.xs(_sym, axis=1, level=1).copy()
+                        if param_grid:
+                            first_params = {k: (v[0] if isinstance(v, list) and v else v) for k, v in param_grid.items()}
+                        else:
+                            first_params = {}
+                        strategy = strategy_factory(first_params)
+                        _signals = strategy.generate_signals(_flat)
+                        _check = _flat.copy()
+                        _check["_pit_signal"] = _signals
+                        _sig = validate_point_in_time(_check, signal_column="_pit_signal", lookahead_warning_threshold=lookahead_warning_threshold)
+                        _sig["warnings"] = [w for w in _sig.get("warnings", []) if "identical values" not in w]
+                        if _sig.get("violations"):
+                            pit_results["violations"] = list(set(pit_results.get("violations", []) + _sig["violations"]))
+                        if _sig.get("warnings"):
+                            pit_results["warnings"] = list(set(pit_results.get("warnings", []) + _sig["warnings"]))
+                        pit_results["passed"] = len(pit_results.get("violations", [])) == 0
+                    except Exception:
+                        pass
+            else:
                 try:
                     if param_grid:
                         first_params = {k: (v[0] if isinstance(v, list) and v else v) for k, v in param_grid.items()}
