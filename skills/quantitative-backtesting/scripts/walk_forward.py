@@ -13345,14 +13345,16 @@ def main():
         "--panel-warmup",
         action="store_true",
         help=(
-            "Opt-in cold-start correction for panel strategies in 'book' "
-            "pricing mode. When set, the training window is prepended to the "
-            "test window before signal/book generation and the result is sliced "
-            "back to the test index, so the early OOS bars carry real signals "
-            "(the CPCV-style warmup). Default off keeps every published "
-            "walk-forward number byte-for-byte unchanged; the flag only makes "
-            "the methodologically-correct mode available. Ignored for "
-            "single-asset data and for --panel-pricing != 'book'."
+            "WARNING: Default off (panel_warmup=False) uses a cold-start that "
+            "dilutes early OOS bars with zeros, which is methodologically "
+            "INCORRECT for panel book strategies and can FLIP OOS VERDICTS "
+            "qualitatively (e.g., TSMOM Sharpe -0.12 -> +0.43 at baseline "
+            "protocol). When set, the training window is prepended to the test "
+            "window before signal/book generation (CPCV-style warmup), so early "
+            "OOS bars carry real indicator signals. Default False keeps every "
+            "published walk-forward number byte-for-byte unchanged. See "
+            "WARMUP_ASYMMETRY_ANALYSIS.md and SKILL.md for measured asymmetry. "
+            "Ignored for single-asset data and --panel-pricing != 'book'."
         ),
     )
 
