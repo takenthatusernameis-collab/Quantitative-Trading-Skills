@@ -1,24 +1,18 @@
-# Handoff — Next Session
+# Handoff — next task: extend real-data PIT test to multi-asset panel case
 
-## Prior assignment executed (this session)
-Closed the zero-coverage walk-forward gap for `mean_reversion` on the committed AAPL/MSFT/GOOGL triple panel:
-- Created `test_walk_forward_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py` using the pre-registered `PARAM_SENSITIVITY_GRID` from `examples/mean_reversion_hypothesis.py` (16 combinations, train 24/test 12/step 12, book pricing, MSFT benchmark, deflated Sharpe, PIT validation).
-- Verdict: **NOT SUPPORTED** (OOS Sharpe +0.416, total return +31.0% vs benchmark +36.1%, DSR p=0.662, alpha p=0.434).
-- All 26 benchmark-aware triple tests pass (13 strategies × 2 tests each).
-- Regression slice green: test_reporting (62/11), PIT violation (3), end-to-end verify, pit_bias_controls (10).
+## Baseline verified
+- `test_walk_forward_pit_violation_real_triple_aapl_msft_googl.py`: 3 passed.
+- Focused regression slice (PIT single-asset) green.
 
-## Assigned task executed (this session)
-N/A — this was a continuation session completing the gap-closure task.
+## Precise next task
+Extend `skills/quantitative-backtesting/tests/test_walk_forward_pit_violation_real_triple_aapl_msft_googl.py` to a multi-asset panel case using the committed AAPL/MSFT/GOOGL panel (dict -> MultiIndex via `_dict_to_multiindex`), exercising the panel branch of `walk_forward_analysis` PIT validation (lines ~855-895). Requirements:
+- Build a panel dict from the three committed CSVs (AAPL/MSFT/GOOGL).
+- Clean signal factory: per-asset close[t]-based signal (no look-ahead).
+- Look-ahead factory: per-asset close[t+1]-based signal.
+- Assert strict PIT aborts on panel look-ahead, passes on clean.
+- Assert `validate_point_in_time` flags the look-ahead per asset.
+- Do not weaken multiplicity/cost criteria; reuse existing COMMISSION/SLIPPAGE.
 
-## One precise next task (bounded, evidence-based, this tree)
-**Option A (robustness over coverage — preferred):** Extend the real-data PIT test (`test_walk_forward_pit_violation_real_triple_aapl_msft_googl.py`) to the multi-asset panel case (currently only tests single-asset AAPL). This strengthens point-in-time bias controls across the panel book engine.
-
-**Option B (regression re-lock):** Run a focused regression slice across all `*_benchmark_aware_real_triple*.py` tests (now 13 strategies) to re-lock the baseline and confirm no silent drift.
-
-**Option C (hmm_regime coverage — only if judged higher-value):** Add a benchmark-aware walk-forward falsification test for the `hmm_regime` approach on the committed AAPL/MSFT/GOOGL triple panel. This would use SMA crossover as the base strategy (per `hmm_regime_hypothesis.py`) with HMM regime analysis as a post-hoc diagnostic on the pooled OOS returns. Constraint: do not weaken any multiplicity/cost criterion; if `hmm_regime` does not work with `build_strategy`/`walk_forward_analysis`, report the API mismatch as the blocker rather than forcing it.
-
-## What remains unresolved (background)
-- results/ stale omega regeneration (blocked offline).
-- panel_warmup default change (needs regression-repin + user approval).
-- hmm_regime walk-forward coverage (only if Option C chosen).
-- Expanded-universe (top 10 names): blocked offline — only AAPL/MSFT/GOOGL committed.
+## Constraints
+- Offline, committed fixtures only.
+- Do not modify engine unless a demonstrable defect is found; report API mismatch as blocker.
