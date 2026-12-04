@@ -873,13 +873,13 @@ def walk_forward_analysis(
         try:
             if isinstance(data.columns, pd.MultiIndex):
                 _symbols = list(data.columns.get_level_values(1).unique())
+                if param_grid:
+                    first_params = {k: (v[0] if isinstance(v, list) and v else v) for k, v in param_grid.items()}
+                else:
+                    first_params = {}
                 for _sym in _symbols:
                     try:
                         _flat = data.xs(_sym, axis=1, level=1).copy()
-                        if param_grid:
-                            first_params = {k: (v[0] if isinstance(v, list) and v else v) for k, v in param_grid.items()}
-                        else:
-                            first_params = {}
                         strategy = strategy_factory(first_params)
                         _signals = strategy.generate_signals(_flat)
                         _check = _flat.copy()
@@ -893,6 +893,33 @@ def walk_forward_analysis(
                         pit_results["passed"] = len(pit_results.get("violations", [])) == 0
                     except Exception:
                         pass
+                # The per-asset target book (panel_pricing="book") is the single
+                # source of truth for the book-mode return, so it must be
+                # screened for look-ahead too -- not only the scalar
+                # generate_signals net exposure. Without this, a look-ahead
+                # confined to generate_target_weights inflates the reported
+                # return while the strict PIT gate stays green.
+                try:
+                    _book = strategy_target_weights(strategy_factory(first_params), data)
+                except Exception:
+                    _book = None
+                if _book is not None:
+                    for _sym in _symbols:
+                        if _sym not in _book.columns:
+                            continue
+                        try:
+                            _flat = data.xs(_sym, axis=1, level=1).copy()
+                            _check = _flat.copy()
+                            _check["_pit_signal"] = _book[_sym].reindex(_flat.index)
+                            _sig = validate_point_in_time(_check, signal_column="_pit_signal", lookahead_warning_threshold=lookahead_warning_threshold)
+                            _sig["warnings"] = [w for w in _sig.get("warnings", []) if "identical values" not in w]
+                            if _sig.get("violations"):
+                                pit_results["violations"] = list(set(pit_results.get("violations", []) + _sig["violations"]))
+                            if _sig.get("warnings"):
+                                pit_results["warnings"] = list(set(pit_results.get("warnings", []) + _sig["warnings"]))
+                            pit_results["passed"] = len(pit_results.get("violations", [])) == 0
+                        except Exception:
+                            pass
             else:
                 try:
                     if param_grid:
@@ -4898,13 +4925,13 @@ def cpcv_analysis(
         try:
             if isinstance(data.columns, pd.MultiIndex):
                 _symbols = list(data.columns.get_level_values(1).unique())
+                if param_grid:
+                    first_params = {k: (v[0] if isinstance(v, list) and v else v) for k, v in param_grid.items()}
+                else:
+                    first_params = {}
                 for _sym in _symbols:
                     try:
                         _flat = data.xs(_sym, axis=1, level=1).copy()
-                        if param_grid:
-                            first_params = {k: (v[0] if isinstance(v, list) and v else v) for k, v in param_grid.items()}
-                        else:
-                            first_params = {}
                         strategy = strategy_factory(first_params)
                         _signals = strategy.generate_signals(_flat)
                         _check = _flat.copy()
@@ -4918,6 +4945,33 @@ def cpcv_analysis(
                         pit_results["passed"] = len(pit_results.get("violations", [])) == 0
                     except Exception:
                         pass
+                # The per-asset target book (panel_pricing="book") is the single
+                # source of truth for the book-mode return, so it must be
+                # screened for look-ahead too -- not only the scalar
+                # generate_signals net exposure. Without this, a look-ahead
+                # confined to generate_target_weights inflates the reported
+                # return while the strict PIT gate stays green.
+                try:
+                    _book = strategy_target_weights(strategy_factory(first_params), data)
+                except Exception:
+                    _book = None
+                if _book is not None:
+                    for _sym in _symbols:
+                        if _sym not in _book.columns:
+                            continue
+                        try:
+                            _flat = data.xs(_sym, axis=1, level=1).copy()
+                            _check = _flat.copy()
+                            _check["_pit_signal"] = _book[_sym].reindex(_flat.index)
+                            _sig = validate_point_in_time(_check, signal_column="_pit_signal", lookahead_warning_threshold=lookahead_warning_threshold)
+                            _sig["warnings"] = [w for w in _sig.get("warnings", []) if "identical values" not in w]
+                            if _sig.get("violations"):
+                                pit_results["violations"] = list(set(pit_results.get("violations", []) + _sig["violations"]))
+                            if _sig.get("warnings"):
+                                pit_results["warnings"] = list(set(pit_results.get("warnings", []) + _sig["warnings"]))
+                            pit_results["passed"] = len(pit_results.get("violations", [])) == 0
+                        except Exception:
+                            pass
             else:
                 try:
                     if param_grid:
@@ -7442,13 +7496,13 @@ def out_of_sample_validation(
         try:
             if isinstance(data.columns, pd.MultiIndex):
                 _symbols = list(data.columns.get_level_values(1).unique())
+                if param_grid:
+                    first_params = {k: (v[0] if isinstance(v, list) and v else v) for k, v in param_grid.items()}
+                else:
+                    first_params = {}
                 for _sym in _symbols:
                     try:
                         _flat = data.xs(_sym, axis=1, level=1).copy()
-                        if param_grid:
-                            first_params = {k: (v[0] if isinstance(v, list) and v else v) for k, v in param_grid.items()}
-                        else:
-                            first_params = {}
                         strategy = strategy_factory(first_params)
                         _signals = strategy.generate_signals(_flat)
                         _check = _flat.copy()
@@ -7462,6 +7516,33 @@ def out_of_sample_validation(
                         pit_results["passed"] = len(pit_results.get("violations", [])) == 0
                     except Exception:
                         pass
+                # The per-asset target book (panel_pricing="book") is the single
+                # source of truth for the book-mode return, so it must be
+                # screened for look-ahead too -- not only the scalar
+                # generate_signals net exposure. Without this, a look-ahead
+                # confined to generate_target_weights inflates the reported
+                # return while the strict PIT gate stays green.
+                try:
+                    _book = strategy_target_weights(strategy_factory(first_params), data)
+                except Exception:
+                    _book = None
+                if _book is not None:
+                    for _sym in _symbols:
+                        if _sym not in _book.columns:
+                            continue
+                        try:
+                            _flat = data.xs(_sym, axis=1, level=1).copy()
+                            _check = _flat.copy()
+                            _check["_pit_signal"] = _book[_sym].reindex(_flat.index)
+                            _sig = validate_point_in_time(_check, signal_column="_pit_signal", lookahead_warning_threshold=lookahead_warning_threshold)
+                            _sig["warnings"] = [w for w in _sig.get("warnings", []) if "identical values" not in w]
+                            if _sig.get("violations"):
+                                pit_results["violations"] = list(set(pit_results.get("violations", []) + _sig["violations"]))
+                            if _sig.get("warnings"):
+                                pit_results["warnings"] = list(set(pit_results.get("warnings", []) + _sig["warnings"]))
+                            pit_results["passed"] = len(pit_results.get("violations", [])) == 0
+                        except Exception:
+                            pass
             else:
                 try:
                     if param_grid:

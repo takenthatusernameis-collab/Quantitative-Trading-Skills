@@ -106,6 +106,82 @@ def _lookahead_factory(params):
     return _LookaheadSignalStrategy(StrategyConfig(name="lookahead", parameters=params or {}))
 
 
+def _panel_close(data):
+    """Per-asset close DataFrame (columns = symbols) from dict / MultiIndex / single."""
+    if isinstance(data, dict):
+        idx = None
+        for df in data.values():
+            idx = df.index if idx is None else idx.intersection(df.index)
+        if idx is None or len(idx) == 0:
+            return pd.DataFrame()
+        idx = idx.sort_values()
+        return pd.DataFrame({s: df.loc[idx, "close"] for s, df in data.items()}, index=idx)
+    if isinstance(data.columns, pd.MultiIndex):
+        return data["close"]
+    return pd.DataFrame({"close": data["close"]})
+
+
+class _CleanBookStrategy:
+    """Clean per-asset target book: weights are close[t]-based (no look-ahead).
+
+    ``generate_signals`` is a clean scalar net exposure; ``generate_target_weights``
+    is the per-asset book that actually drives the book-mode return.
+    """
+
+    def __init__(self, config):
+        self.config = config
+        self.name = config.name
+        self.parameters = config.parameters
+
+    def generate_signals(self, data):
+        close = _panel_close(data)
+        ret = close.pct_change().mean(axis=1)
+        return (ret > 0).astype(float).reindex(close.index).fillna(0.0)
+
+    def generate_target_weights(self, data):
+        close = _panel_close(data)
+        if close.empty:
+            return None
+        w = (close.pct_change() > 0).astype(float)
+        return w.reindex(close.index).fillna(0.0)
+
+
+class _BookLookaheadStrategy:
+    """Scalar signal is CLEAN but the per-asset book is LOOK-AHEAD.
+
+    ``generate_signals`` uses close[t] (passes the scalar PIT screen), while
+    ``generate_target_weights`` uses close[t+1] (next-period return). In book
+    mode the book is the single source of truth for the return, so a look-ahead
+    confined to the book must still abort the strict PIT gate.
+    """
+
+    def __init__(self, config):
+        self.config = config
+        self.name = config.name
+        self.parameters = config.parameters
+
+    def generate_signals(self, data):
+        close = _panel_close(data)
+        ret = close.pct_change().mean(axis=1)
+        return (ret > 0).astype(float).reindex(close.index).fillna(0.0)
+
+    def generate_target_weights(self, data):
+        close = _panel_close(data)
+        if close.empty:
+            return None
+        nxt = close.pct_change().shift(-1)  # look-ahead: next-period return
+        w = (nxt > 0).astype(float)
+        return w.reindex(close.index).fillna(0.0)
+
+
+def _clean_book_factory(params):
+    return _CleanBookStrategy(StrategyConfig(name="cleanbook", parameters=params or {}))
+
+
+def _book_lookahead_factory(params):
+    return _BookLookaheadStrategy(StrategyConfig(name="booklook", parameters=params or {}))
+
+
 def _pit_result(signals):
     """Run PIT validation on panel with a scalar signal column."""
     df = _build_panel()
@@ -207,6 +283,64 @@ def test_strict_pit_aborts_on_real_lookahead_but_not_clean_panel():
     assert raised, "strict PIT did not abort on the real-data look-ahead signal (panel)"
 
 
+def test_clean_book_weights_pass_pit_on_real_panel():
+    """Negative control: a close[t]-based per-asset book is not a look-ahead."""
+    panel = _build_panel()
+    book = _CleanBookStrategy(StrategyConfig(name="cleanbook", parameters={})).generate_target_weights(panel)
+    for sym, df in panel.items():
+        close = df["close"]
+        w = book[sym].reindex(close.index).fillna(0.0)
+        pit = validate_point_in_time(
+            pd.DataFrame({"close": close, "_pit_signal": w}),
+            signal_column="_pit_signal",
+            lookahead_warning_threshold=LOOKAHEAD_CORRELATION_THRESHOLD,
+        )
+        assert pit["passed"] is True, f"clean book flagged for {sym}: {pit}"
+        assert pit["violations"] == []
+
+
+def test_lookahead_book_weights_detected_as_pit_violation_on_real_panel():
+    """Positive control: a close[t+1]-based per-asset book is flagged per asset."""
+    panel = _build_panel()
+    book = _BookLookaheadStrategy(StrategyConfig(name="booklook", parameters={})).generate_target_weights(panel)
+    for sym, df in panel.items():
+        close = df["close"]
+        w = book[sym].reindex(close.index).fillna(0.0)
+        pit = validate_point_in_time(
+            pd.DataFrame({"close": close, "_pit_signal": w}),
+            signal_column="_pit_signal",
+            lookahead_warning_threshold=LOOKAHEAD_CORRELATION_THRESHOLD,
+        )
+        assert pit["passed"] is False, f"look-ahead book not detected for {sym}: {pit}"
+        combined = " ".join(pit.get("violations", [])).lower()
+        assert "correlat" in combined or "look-ahead" in combined or "look ahead" in combined, (
+            f"violation did not indicate look-ahead/correlation: {pit.get('violations')}"
+        )
+        assert f"threshold={LOOKAHEAD_CORRELATION_THRESHOLD:.3f}" in combined, (
+            f"threshold not reflected in violation: {combined}"
+        )
+
+
+def test_strict_pit_aborts_on_real_book_lookahead_but_not_clean_book():
+    """Regression guard for the book-mode PIT blind spot.
+
+    A look-ahead confined to ``generate_target_weights`` (the book that drives
+    the book-mode return) must abort under ``pit_strict=True`` even though the
+    scalar ``generate_signals`` is clean. The clean book must still complete.
+    """
+    clean_res, _ = _run_wf(_clean_book_factory, pit_strict=True)
+    clean_pit = clean_res.get("point_in_time_validation") or {}
+    assert clean_pit.get("passed") is True, f"clean book flagged under strict PIT: {clean_pit}"
+
+    raised = False
+    try:
+        _run_wf(_book_lookahead_factory, pit_strict=True)
+    except ValueError as exc:
+        raised = True
+        assert "point-in-time" in str(exc).lower(), f"unexpected abort reason: {exc}"
+    assert raised, "strict PIT did not abort on the real-data look-ahead book (panel book mode)"
+
+
 if __name__ == "__main__":
     test_clean_signal_passes_pit_on_real_panel()
     print("PASS  test_clean_signal_passes_pit_on_real_panel")
@@ -214,4 +348,10 @@ if __name__ == "__main__":
     print("PASS  test_lookahead_signal_detected_as_pit_violation_on_real_panel")
     test_strict_pit_aborts_on_real_lookahead_but_not_clean_panel()
     print("PASS  test_strict_pit_aborts_on_real_lookahead_but_not_clean_panel")
+    test_clean_book_weights_pass_pit_on_real_panel()
+    print("PASS  test_clean_book_weights_pass_pit_on_real_panel")
+    test_lookahead_book_weights_detected_as_pit_violation_on_real_panel()
+    print("PASS  test_lookahead_book_weights_detected_as_pit_violation_on_real_panel")
+    test_strict_pit_aborts_on_real_book_lookahead_but_not_clean_book()
+    print("PASS  test_strict_pit_aborts_on_real_book_lookahead_but_not_clean_book")
     print("OK")
