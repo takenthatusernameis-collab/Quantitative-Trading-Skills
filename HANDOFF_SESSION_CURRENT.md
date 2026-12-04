@@ -1,36 +1,60 @@
-# Handoff — `panel_warmup` default policy DECIDED
+# Handoff — SMA crossover parameter-selection (data-mining) bias quantified
 
-## Decision
-**Keep default `panel_warmup=False`** (preserves byte-identical reproduction of all 190+ session artifacts and published numbers).
+## What changed
+- **Added one test-only file** (additive, no engine/fixture/existing-test edits):
+  `skills/quantitative-backtesting/tests/test_walk_forward_sma_crossover_parameter_selection_data_mining_bias_real_triple_aapl_msft_googl.py`
+- Compares out-of-sample performance of two walk-forward runs on the committed
+  triple panel (AAPL/MSFT/GOOGL), `panel_pricing="book"`, `panel_warmup=False`,
+  advertised costs (2bp comm + 1bp slip), PIT validation + Deflated Sharpe
+  deflation engaged:
+  - (a) fixed fast=10/slow=30 (single config, no in-sample selection)
+  - (b) pre-registered grid fast∈{10,15} × slow∈{20,30,40} (6 valid combos,
+    cartesian) with in-sample per-window selection
 
-## Evidence Basis
-| Strategy | Cold (default) | Warm (`--panel-warmup`) | Delta | Verdict |
-|----------|----------------|-------------------------|-------|---------|
-| **TSMOM** (24/12/12) | Sharpe −0.124, Return −0.144 | Sharpe **+0.429**, Return **+0.381** | **+0.553 / +0.525** | **SIGN FLIP** (both) |
-| **CSMOM** (12/6/6, lookback 20/60/120) | Sharpe −1.463, Return −1.84% | Sharpe **+0.273**, Return **+22.60%** | **+1.736 / +24.44pp** | Warmup helps dramatically |
-| **DMOM** (12/6/6, lookback 20/60/120) | Sharpe +0.654, Return +51.93% | Sharpe +0.308, Return +32.73% | −0.347 / −19.20pp | Cold-start helps (accidental regime filter) |
-| **Multi-pair z-score** (24/12/12) | Sharpe +0.453, Return +0.251 | Sharpe +0.567, Return +0.319 | +0.114 / +0.068 | Warmup helps both |
-| **SMA crossover** (24/12/12) | Sharpe +0.132, Return −0.040 | Sharpe +0.060, Return −0.165 | −0.071 / −0.125 | Cold-start helps |
+## What was actually verified (offline, committed fixtures, direct python3)
+- New test → **2/2 passed, prints OK**
+- `[data-mining bias] fixed fast=10/slow=30 oos_sharpe=-0.264542
+  total_return=-0.437151 | grid oos_sharpe=-0.077224 total_return=-0.333159
+  selection_bias=+0.187318 | fixed_n_trials=3 fixed_p=0.969958 grid_n_trials=18
+  grid_p=0.975410`
+- In-sample selection inflated raw OOS Sharpe by +0.1873; deflation keeps both
+  verdicts NOT SUPPORTED (fixed p=0.970, grid p=0.975, both >= 0.10).
+- Tree clean apart from the new untracked test file; nothing else modified.
 
-## Rationale for Keeping Default `False`
-1. **No universal direction**: The asymmetry is strategy-dependent (helps CSMOM/TSMOM/z-score, hurts DMOM/SMA). No single "correct" default exists across strategies.
-2. **Byte-identical preservation**: All 190+ session artifacts and pinned tests were produced with `panel_warmup=False`. Changing the default would invalidate every published number.
-3. **Methodologically correct mode available**: `--panel-warmup` flag exposes the CPCV-style warmup path for users who need it.
-4. **Explicit documentation**: The CLI help now warns prominently that the default is methodologically incorrect for panel book strategies and can flip OOS verdicts.
+## Coverage now
+Parameter-selection / data-mining-bias quantification exists for **two**
+families: time_series_momentum (pre-existing) and sma_crossover (this session).
+Both confirm selection changes raw OOS Sharpe while Deflated Sharpe deflation
+honestly reports NOT SUPPORTED.
 
-## Actions Taken
-- Updated CLI help text for `--panel-warmup` in `walk_forward.py:13345-13357` with prominent warning about sign-flip risk and reference to `WARMUP_ASYMMETRY_ANALYSIS.md` / `SKILL.md`.
-- SKILL.md already documents the asymmetry comprehensively (lines 443-468).
-- Test `test_warmup_asymmetry_documented_numbers.py` guards the documented numbers against silent drift.
+## What remains unresolved (background, not this task)
+- `results/` stale omega regeneration — blocked offline (needs never-committed
+  2515-row AAPL.csv + matplotlib). Do NOT retry offline.
+- `panel_warmup` default flip — deferred; needs user-approved regression-repin.
+- `test_reporting.py` ~9 pre-existing failures (matplotlib/backend env issue),
+  unrelated.
+- `pytest-xdist` not pinned in any requirements file (minor).
+- Many families still lack cost/capacity/regime/borrow/benchmark-aware coverage
+  beyond base+multiplicity+protocol sensitivity.
 
-## What Remains
-- Users must explicitly opt into `--panel-warmup` for methodologically-correct panel book backtests.
-- Future research should run both modes and report both, stating which warmup convention produced each number.
-- If the team later decides to flip the default, a dedicated regression-repin session (re-running all 190+ artifacts with `--panel-warmup`) is required with explicit approval before committing.
+## Approaches already tried / failed (this session)
+- None — baseline TSMOM selection-bias test confirmed green, then the SMA variant
+  was added and passes on first run.
 
-## Next Task
-**None assigned — this decision closes the warmup-asymmetry investigation loop.** The next agent should select a new bounded methodological robustness gap from the extensive coverage (protocol sensitivity, capacity sensitivity, multiple-testing controls, regime diagnostics, borrow-cost realism, etc.) or pick up any open item from `HANDOFF_SESSION_NEXT.md` alternatives.
-
----
-
-*Decision recorded. Tree remains clean (only `walk_forward.py` CLI help text modified).*
+## One precise next task for the next agent
+**Extend parameter-selection/data-mining-bias quantification to a third family:**
+`cross_sectional_momentum` on the committed triple panel. New test file modeled
+on the TSMOM and SMA tests above:
+- fixed: single pre-registered CSMOM config (lookback from the committed
+  CSMOM study, e.g. the triple's lookback 60) vs grid of lookbacks
+  (e.g. {20, 60, 120}, matching the CSMOM protocol-sensitivity grid)
+- `walk_forward_analysis` with `build_strategy("cross_sectional_momentum", ...)`,
+  `param_grid={"lookback": [...]}`, train=24mo/test=12mo/step=12mo,
+  `panel_pricing="book"`, `apply_deflation=True`, `validate_pit=True`
+- Assert: both runs pass PIT, n_periods==3, bias_controls_engaged True,
+  grid n_trials >= fixed n_trials, print selection_bias = grid OOS Sharpe − fixed
+  OOS Sharpe, assert grid deflated p_value >= 0.10 (verdict stays NOT SUPPORTED).
+- Verify with `python3 tests/<new_file>.py` → 2/2 passed, OK.
+Constraints: offline; committed fixtures only; `panel_warmup=False` unchanged;
+do NOT weaken any multiplicity/cost/PIT criterion; verdicts must remain NOT
+SUPPORTED; do not commit unless explicitly asked.
