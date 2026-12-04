@@ -1,6 +1,6 @@
 # Handoff — Session (current): benchmark-aware walk-forward test for cross-sectional momentum triple
 
-## What changed (1 new file, uncommitted — no commit without user request)
+## What changed (1 new file, committed in 93b90d0)
 - **New** `skills/quantitative-backtesting/tests/test_walk_forward_cross_sectional_momentum_benchmark_aware_real_triple_aapl_msft_googl.py`
   - `build_strategy("cross_sectional_momentum", …)` with pre-registered grid
     `{"lookback":[10,20],"top_quantile":[0.4],"bottom_quantile":[0.2]}` (8 trials = 2 lookbacks × 4 periods), matching the existing non-benchmark triple walk-forward test exactly.
@@ -35,16 +35,22 @@ verdict **NOT SUPPORTED**. No profitability claim.
 - `python3 -m pytest tests/test_walk_forward_cross_sectional_momentum_benchmark_aware_real_triple_aapl_msft_googl.py -q` → **2 passed** (24 s)
 - `python3 -m pytest tests/ -k cross_sectional -q` → **71 passed, 1898 deselected** (11 min) — no regressions
 - `python3 -m py_compile <new test>` → OK
-- `git status` clean except the new test file
+- `git status` clean (file committed in 93b90d0)
+
+## Previously completed (prior session c76e6c7)
+- MACD capacity sensitivity sweep: `test_macd_capacity_sensitivity_real_triple_aapl_msft_googl.py` → **PASSED**
+- Donchian Breakout capacity sensitivity sweep: `test_donchian_breakout_capacity_sensitivity_real_triple_aapl_msft_googl.py` → **PASSED**
 
 ## What remains unresolved (background, not this task)
 - Base-family benchmark-aware walk-forward triple coverage now complete: dual,
   simple, rsi, tsmom, cross_sectional all NOT SUPPORTED vs MSFT B&H; DSR p-values
   all ≫ 0.10 and none beat the benchmark on this window.
-- Capacity sensitivity sweep tests missing for `macd` and `donchian_breakout`
-  on the committed triple panel (AAPL/MSFT/GOOGL) — see next task.
-- `results/` stale omega regeneration (blocked offline).
-- `panel_warmup` default change (needs regression-repin + user approval).
+- Capacity sensitivity sweep tests now complete for ALL base families on the
+  committed triple panel (RSI, Bollinger, MACD, Donchian, cross_sectional).
+- `results/` stale omega regeneration (blocked offline — needs never-committed
+  2515-row AAPL.csv + matplotlib).
+- `panel_warmup` default change (needs regression-repin + user approval; see
+  HANDOFF_SESSION_WARMUP_IMPACT.md for analysis).
 - Pre-existing `test_reporting.py` skips/failures (matplotlib/backend, env issue).
 - Root scratch probes (`debug_*.py`, `_probe_*.py`) duplicate committed tests; retirement cosmetic/deferred.
 
@@ -55,20 +61,15 @@ verdict **NOT SUPPORTED**. No profitability claim.
 - Cross-sectional benchmark-aware walk-forward uses 12/12/12 (NOT 24/12/12 like TSMOM — the 10/20 lookbacks need no long train window). Do not copy the TSMOM window protocol.
 
 ## One precise next task for the next agent
-**Add capacity sensitivity sweep tests for MACD and Donchian Breakout on the committed triple panel (AAPL/MSFT/GOOGL)** — the next two base families lacking execution-side capacity controls:
-- `skills/quantitative-backtesting/tests/test_macd_capacity_sensitivity_real_triple_aapl_msft_googl.py`
-- `skills/quantitative-backtesting/tests/test_donchian_breakout_capacity_sensitivity_real_triple_aapl_msft_googl.py`
-- Mirror the committed RSI/Bollinger pattern
-  (`tests/test_rsi_mean_reversion_capacity_sensitivity_real_triple_aapl_msft_googl.py`,
-  `tests/test_bollinger_bands_capacity_sensitivity_real_triple_aapl_msft_googl.py`):
-  - `build_strategy("macd", …)` grid `{"fast_period":[12],"slow_period":[26],"signal_period":[9]}`;
-    `build_strategy("donchian_breakout", …)` grid `{"period":[20]}` (match existing hypothesis test defaults).
-  - 12/12/12 walk-forward, `panel_pricing="book"`, 3 bps costs (2 bp comm + 1 bp slip),
-    `apply_deflation=True`, `validate_pit=True`, `impact_coefficient = [0.0, 0.05, 0.1, 0.2]`.
-  - Assertions: impact-disabled level reports `capacity=None`/`capacity_book=None`; capacity falls monotonically as impact rises; no flat-signal warnings; `periods_with_position > 0` at every level.
-- Verify: direct python3 and pytest pass; existing MACD/Donchian tests stay green.
-- Do NOT commit unless the user explicitly asks.
+**Read-only panel-warmup protocol sweep across remaining base families on the committed triple panel (AAPL/MSFT/GOOGL)** — per HANDOFF_SESSION_WARMUP_IMPACT.md:37-38:
+- Target families: SMA crossover, time-series momentum, dual momentum, multi-pair z-score
+- Use their pinned configs/lookbacks from existing `test_walk_forward_*_protocol_sensitivity*` files
+- Run `walk_forward_analysis` with `panel_warmup=False` (default) vs `panel_warmup=True`
+- Compare OOS Sharpe and total OOS return per family; record exact numbers in `/tmp/warmup_sweep/`
+- Check: (a) direction of warmup delta per family, (b) whether any cell flips sign (Sharpe crosses zero)
+- Do NOT change defaults or pinned tests; do NOT commit; write outputs to `/tmp`
+- Constraints: offline; committed fixtures only; `panel_pricing="book"`; 12/12/12 or 24/12/12 per family's pinned protocol
 
-Constraints: offline; committed fixtures only; no modifications to engine/existing tests; `panel_warmup=False` unchanged.
+This sweep will inform whether a future regression-repin session for `panel_warmup=True` default is warranted.
 
 (End of file)
