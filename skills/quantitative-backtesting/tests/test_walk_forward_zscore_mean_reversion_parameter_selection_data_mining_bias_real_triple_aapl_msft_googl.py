@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""Walk-forward parameter-selection (data-mining) bias on the committed triple
+panel (AAPL / MSFT / GOOGL), using z-score mean reversion.
+
+Compares out-of-sample performance of two walk-forward runs on the same data:
+
+  (a) fixed entry_z = 2.0 (single configuration, no in-sample selection)
+  (b) grid entry_z in {1.5, 2.0, 2.5} with in-sample per-window selection and
+      the Deflated Sharpe Ratio multiple-testing correction
+      (n_trials aggregated across windows)
+
+Both runs hold period=20, exit_z=0.5 fixed and price per
+long-and-short ``book`` so the per-asset portfolio takes a genuine directional
+net position. The grid is the entry_z axis of the pre-registered
+``PARAM_SENSITIVITY_GRID`` pinned in
+``examples/zscore_mean_reversion_hypothesis.py`` (entry_z 1.5 / 2.0 / 2.5 at the
+advertised period=20/exit_z=0.5); the fixed entry_z 2.0 is the advertised
+setting. ``period``/``exit_z`` are held fixed because entry_z is the axis the
+family is most sensitive to in the committed param-sensitivity sweep.
+
+Z-score mean reversion on a multi-asset panel uses
+``multi_pair_zscore_mean_reversion`` (trades every pair in the panel and
+aggregates into a book), priced with ``panel_pricing="book"`` (true per-asset
+book return, costs charged on the book), the same panel mode the pinned
+``test_walk_forward_zscore_triple_real_aapl_msft_googl.py`` uses.
+
+In-sample selection picks the entry_z that looked best on train, so the raw
+(undeflated) out-of-sample Sharpe of (b) is the data-mining-biased estimate.
+Data-mining bias = grid OOS Sharpe minus fixed OOS Sharpe.
+
+The grid is pre-registered (fixed before any result is inspected).
+
+Offline, committed fixtures only (AAPL/MSFT/GOOGL); no live network.
+"""
+import contextlib
+import io
+import json
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+SKILLS_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(SKILLS_DIR / "scripts"))
+
+from walk_forward import walk_forward_analysis  # noqa: E402
+from strategy_builder import build_strategy  # noqa: E402
+
+SRC = SKILLS_DIR / "assets" / "example_data" / "real_market_data"
+SYMBOLS = ("AAPL.csv", "MSFT.csv", "GOOGL.csv")
+
+COMMISSION = 0.0002   # 2 bps per trade
+SLIPPAGE = 0.0001     # 1 bps per trade
+TRAIN_MONTHS = 24
+TEST_MONTHS = 12
+STEP_MONTHS = 12
+DSR_PVALUE_THRESHOLD = 0.10
+
+# Pre-registered z-score mean reversion parameters (period/exit_z held
+# fixed at the advertised settings); only the entry_z is swept, matching the
+# entry_z axis of PARAM_SENSITIVITY_GRID in examples/zscore_mean_reversion_hypothesis.py.
+PERIOD = 20
+EXIT_Z = 0.5
+
+FIXED_ENTRY_Z = 2.0
+GRID_ENTRY_ZS = [1.5, 2.0, 2.5]
+
+FIXED_GRID = {
+    "period": [PERIOD],
+    "entry_z": [FIXED_ENTRY_Z],
+    "exit_z": [EXIT_Z],
+}
+PARAM_GRID = {
+    "period": [PERIOD],
+    "entry_z": GRID_ENTRY_ZS,
+    "exit_z": [EXIT_Z],
+}
+
+
+def _build_panel():
+    panel = {}
+    for name in SYMBOLS:
+        df = pd.read_csv(SRC / name)
+        df["date"] = pd.to_datetime(df["date"])
+        panel[Path(name).stem] = df.set_index("date").sort_index()
+    return panel
+
+
+def _factory(params):
+    return build_strategy("multi_pair_zscore_mean_reversion", json.dumps(params))
+
+
+def _run(param_grid):
+    return walk_forward_analysis(
+        data=_build_panel(),
+        strategy_factory=_factory,
+        param_grid=param_grid,
+        train_months=TRAIN_MONTHS,
+        test_months=TEST_MONTHS,
+        step_months=STEP_MONTHS,
+        commission=COMMISSION,
+        slippage=SLIPPAGE,
+        panel_pricing="book",
+        apply_deflation=True,
+        validate_pit=True,
+    )
+
+
+def _summary(result):
+    assert isinstance(result, dict)
+    assert "periods" in result and "summary" in result
+    return result["summary"]
+
+
+def test_parameter_selection_runs_and_passes_pit_on_triple_panel():
+    for name in SYMBOLS:
+        assert (SRC / name).exists()
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        fixed = _run(FIXED_GRID)
+        grid = _run(PARAM_GRID)
+    out = buffer.getvalue()
+    for label, res in (("fixed", fixed), ("grid", grid)):
+        summary = _summary(res)
+        assert summary["n_periods"] == 3, label
+        assert summary["bias_controls_engaged"] is True, label
+        assert "Point-in-time validation passed" in out, label
+    assert out.count("Point-in-time validation passed") == 2, out
+
+
+def test_data_mining_bias_quantified_and_deflation_keeps_not_supported():
+    for name in SYMBOLS:
+        assert (SRC / name).exists()
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        fixed = _run(FIXED_GRID)
+        grid = _run(PARAM_GRID)
+    fs, gs = _summary(fixed), _summary(grid)
+
+    fixed_oos_sharpe = fs.get("oos_sharpe")
+    grid_oos_sharpe = gs.get("oos_sharpe")
+    assert fixed_oos_sharpe is not None and grid_oos_sharpe is not None
+
+    f_dsr = fs.get("deflated_sharpe") or {}
+    g_dsr = gs.get("deflated_sharpe") or {}
+    f_n = f_dsr.get("n_trials")
+    g_n = g_dsr.get("n_trials")
+    f_p = f_dsr.get("p_value")
+    g_p = g_dsr.get("p_value")
+    assert f_n is not None and g_n is not None
+    assert g_n >= f_n, (f_n, g_n)
+
+    # Data-mining bias = change in raw OOS Sharpe from in-sample selection.
+    selection_bias = grid_oos_sharpe - fixed_oos_sharpe
+    print(
+        "[data-mining bias] fixed entry_z=2.0 oos_sharpe="
+        f"{fixed_oos_sharpe:+.6f} total_return={float(fs.get('total_oos_return') or 0.0):+.6f} "
+        f"grid entry_z={GRID_ENTRY_ZS} oos_sharpe={grid_oos_sharpe:+.6f} "
+        f"total_return={float(gs.get('total_oos_return') or 0.0):+.6f} "
+        f"selection_bias={selection_bias:+.6f} "
+        f"fixed_n_trials={f_n} fixed_p={f_p} grid_n_trials={g_n} grid_p={g_p}"
+    )
+
+    # Honest reporting: deflation must keep the multiplicity-corrected grid
+    # record NOT SUPPORTED regardless of the raw (selection-biased) OOS Sharpe.
+    assert g_p is not None
+    assert float(g_p) >= DSR_PVALUE_THRESHOLD, (
+        f"grid deflated Sharpe p-value {g_p} below threshold; "
+        "selection bias survived deflation"
+    )
+
+
+if __name__ == "__main__":
+    test_parameter_selection_runs_and_passes_pit_on_triple_panel()
+    test_data_mining_bias_quantified_and_deflation_keeps_not_supported()
+    print("OK")
