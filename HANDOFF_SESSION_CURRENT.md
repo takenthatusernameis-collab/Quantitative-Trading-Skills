@@ -1,87 +1,40 @@
-# Handoff — Session (current): read-only panel-warmup protocol sweep across base families
+# Handoff — Session (current): real-data point-in-time violation sensitivity
 
 ## Prior assignment executed
-`HANDOFF_SESSION_CURRENT.md` (commit 93b90d0; the later 028d281 was a handoff-doc-only /
-control-marker commit, no project progress) left one precise next task: a **read-only
-panel-warmup protocol sweep** across the remaining base families on the committed triple
-(AAPL/MSFT/GOOGL), per `HANDOFF_SESSION_WARMUP_IMPACT.md:37-38`. Done. No repo files
-changed; nothing committed (per the task's "do NOT commit" constraint).
+The assigned task ("Add a benchmark-aware WALK-FORWARD falsification test for SMA crossover on the committed triple AAPL/MSFT/GOOGL vs the MSFT buy-and-hold benchmark") was **already complete** before this session:
+- `skills/quantitative-backtesting/tests/test_walk_forward_sma_crossover_benchmark_aware_real_triple_aapl_msft_googl.py` exists, is tracked, and combines walk-forward (`walk_forward_analysis`, train 24/test 12/step 12) + benchmark-aware (MSFT buy-and-hold) + SMA + `apply_deflation=True` + `validate_pit=True`, with pinned NOT SUPPORTED metrics (oos_sharpe 0.2922, total return 0.1897 vs benchmark 0.3607, DSR p 0.8915, alpha p 0.8275).
+- Verified this session: `python3 -m pytest <file> -q` → **2 passed** (2.54 s).
 
 ## What changed
-- **No repo files modified.** `git status --short` empty before and after.
-- All outputs written outside the repo, in `/tmp/warmup_sweep/` (deletable):
-  - `run_sweep.py` — the sweep driver (mirrors each family's pinned protocol-sensitivity runner).
-  - `warmup_sweep_results.json` — full per-cell metrics, warmup OFF vs ON.
-  - `REPORT.md` — human-readable synthesis with delta / sign-flip tables.
+- **NEW file:** `skills/quantitative-backtesting/tests/test_walk_forward_pit_violation_real_triple_aapl_msft_googl.py` — real-data point-in-time violation sensitivity test (mirrors the synthetic `test_pit_violation_sensitivity_synthetic.py` but on committed AAPL/MSFT/GOOGL).
+  - Controlled pair on AAPL: clean `signal[t]=sign(close[t]-close[t-1])` vs deliberate look-ahead `signal[t]=sign(close[t+1]-close[t])`.
+  - Asserts clean passes PIT; look-ahead is flagged (correlation threshold 0.3); `walk_forward_analysis(..., validate_pit=True, pit_strict=True)` raises `ValueError` on look-ahead but completes on clean.
+- No engine, fixture, or existing-test changes. Working tree contains ONLY this new untracked file (`git status --short` shows just it).
 
 ## What was actually verified (evidence)
-- Environment: pandas 3.1.2, numpy 2.5.5; committed fixtures AAPL/MSFT/GOOGL.csv (1507 rows each).
-- Every **OFF** baseline reproduces the committed pinned protocol-sensitivity values exactly:
-  SMA 24/12/12 = 0.0363 / 0.0463; TSMOM MSFT 30/12/12 = 1.2195; dual 12/12/12 =
-  0.9481 / 0.3914 / DSRp 0.1002; zscore 24/12/12 = 0.4534 / 0.2507 / DSRp 0.6691.
-  => the sweep is consistent with the regression guards (no engine change, no drift).
-- Full sweep ran foreground to completion (all 4 families x informative protocols x {OFF,ON}).
+- New test: **3 passed** (direct `python3` and under `pytest -q`, ~1.4 s).
+- Focused SMA regression slice (`sma_crossover` benchmark-aware + protocol-sensitivity + cost-sensitivity + parameter-selection-data-mining-bias + `test_root_scripts_pit_bias_controls.py`): **22 passed** (49 s).
+- `verify_end_to_end.py` (`benchmark_cost_is_periodic` end-to-end): **passed**.
+- `test_reporting.py`: **62 passed, 11 skipped** (the "9 pre-existing failures" from an earlier handoff are no longer failing — resolved).
+- Regression guard context (prior session): all 58 `test_walk_forward_*.py` files, 0 failures.
 
-## The honest findings
-1. **Per-asset families (SMA crossover, TSMOM): panel_warmup is a NO-OP.** Every numeric
-   metric is byte-identical OFF vs ON; only `summary["panel_warmup"]` differs (False vs True).
-   Confirms `walk_forward.py:808-822,1037` (ignored for single-asset / non-book). The default
-   decision cannot affect these families.
-2. **Dual momentum (panel book): warmup LOWERS Sharpe in 3/4 protocols, RAISES total return
-   in 4/4, no sign flip.** Most warmup-sensitive family. At 12/12/12 warmup adds a 4th
-   positioned period (3->4), total return +0.4812, Sharpe -0.2004, DSR p 0.1002->0.7423,
-   n_trials 3->7 (cold-start dilution had suppressed the first OOS period; warmup recovers it
-   but adds trials). dSharpe: 12/12/12 -0.2004, 24/12/12 -0.5905, 36/12/12 +0.1275, 30/12/12 -0.3077.
-3. **Multi-pair z-score (panel book): MIXED direction; no sign flip; DSR p stays > 0.10.**
-   dSharpe: +0.1139, +0.1506, -0.2068, -0.2725, +0.0954, -0.0778 across the 6 protocols (3 up, 3 down).
-4. **NO sign flip in ANY cell of ANY family** on this triple panel (OOS Sharpe keeps its sign
-   OFF vs ON everywhere). Flipping the default would not reverse a verdict sign here.
-5. **Direction is NOT universal** across families: cross-sectional (prior session) warmup
-   RAISES Sharpe; dual momentum LOWERS it (3/4); z-score MIXED. Confirms the prior warning
-   "do NOT infer a universal rule from a few cells."
-
-## Recommendation (methodological, not a code change)
-Do **NOT** flip `panel_warmup` default to True on the strength of this sweep: (a) no-op for
-half the base families; (b) inconsistent direction across panel-book families; (c) it changes
-the multiple-testing trial count (periods_with_position) for dual momentum, which would force
-re-pinning every dual-momentum DSR number; (d) no sign flips => no verdict is rescued here.
-Any future flip needs a dedicated regression-repin session with explicit user approval.
+## What remains unresolved
+- `results/` stale omega regeneration: blocked offline (needs never-committed 2515-row AAPL.csv + matplotlib). Do NOT retry offline.
+- `panel_warmup` default flip: still deferred pending user-approved regression-repin (warmup direction is inconsistent across panel-book families; no-op for per-asset families; see HANDOFF_SESSION_WARMUP_IMPACT.md).
+- `hmm_regime` and `mean_reversion` (examples/`*_hypothesis.py`): **zero walk-forward test coverage** — the only hypothesis families with none. Adding one is a genuine gap-closure, but counts as "another strategy falsification test" which the handoff guidance defers in favor of robustness/reproducibility work. Only take on if the next agent judges it higher-value than the options below.
+- Expanded-universe (top 10 names): blocked offline — only AAPL/MSFT/GOOGL committed.
 
 ## Approaches already failed / cautions (do not repeat)
-- Do NOT read the per-asset "identical" result as a bug: it is the documented no-op; the two
-  runs differ only in the recorded `panel_warmup` flag.
-- Do NOT copy the TSMOM 6-month short-window protocols for warmup sign-flip claims (degenerate:
-  periods_with_position <= 1); the z-score 6-month cells ARE informative (20-day lookback).
-- Do NOT change defaults or pinned tests; do NOT commit (this session honored both).
-- `background_process` uses a separate FS namespace where the repo is NOT visible — run
-  foreground `python3`. Default bash timeout 120 s is too short for the full sweep; use a
-  large timeout (the sweep is ~1-2 min but the per-family `-k` pytest sweeps are 100-250 s).
-
-## What remains unresolved (background, not this task)
-- `panel_warmup` default flip: still deferred pending user-approved regression-repin (now with
-  evidence that direction is inconsistent and it is a no-op for per-asset families).
-- `results/` stale omega regeneration (blocked offline — needs never-committed 2515-row
-  AAPL.csv + matplotlib). Do NOT retry offline.
-- Pre-existing `test_reporting.py` skips/failures (matplotlib/backend env issue).
-- Root scratch probes (`debug_*.py`, `_probe_*.py`) duplicate committed tests; retirement cosmetic/deferred.
+- Do NOT treat `test_reporting.py` failures as still-open: it is green now (62/11).
+- Do NOT run the full quant gate as one pytest invocation — it exceeds the in-session time budget (~60+ min); use focused per-file slices (this session's 22-test slice is the model).
+- `background_process` uses a separate FS namespace where the repo is NOT visible — run `python3` foreground. Default bash timeout 120 s is too short for some walks; raise it.
+- Do NOT commit unless the user explicitly asks.
 
 ## One precise next task for the next agent
-**Add a benchmark-aware WALK-FORWARD falsification test for SMA crossover on the committed
-triple (AAPL/MSFT/GOOGL) vs the MSFT buy-and-hold benchmark** — the last base family lacking a
-benchmark-aware triple walk-forward guard (cross-sectional was done in 93b90d0; dual/simple/rsi/
-tsmom already done). Evidence:
-- `test_walk_forward_sma_crossover_real_triple_aapl_msft_googl.py` exists (walk-forward triple,
-  **NO benchmark**); `test_sma_crossover_benchmark_aware_real_triple_aapl_msft_googl.py` exists
-  (benchmark-aware, **NOT walk-forward**). No file combines both for SMA.
-- SMA is per-asset long-only: mirror the per-asset-then-equal-weight pool construction in
-  `test_walk_forward_sma_crossover_protocol_sensitivity_real_triple_aapl_msft_googl.py:156-219`
-  (build per-asset `walk_forward_analysis`, pool per-period OOS returns equal-weight), with
-  `PARAM_GRID={"fast_period":[20],"slow_period":[50]}`, train/test/step = 24/12/12, commission
-  2 bps + slippage 1 bps, `benchmark=` MSFT buy-and-hold, `apply_deflation=True`,
-  `validate_pit=True`; honest NOT SUPPORTED verdict; pin metrics captured by running first,
-  never tuned to force SUPPORT.
-- Verify: `python3 -m pytest <new test> -q` passes; `-k sma_crossover` and `-k cross_sectional`
-  stay green. Revert any `results/` timestamp churn. Do NOT commit unless the user explicitly asks.
-- (Equally-valid alternative: none — SMA is the last base family without the combined guard.)
+**Close the zero-coverage walk-forward gap:** add a benchmark-aware walk-forward falsification test for `mean_reversion` (preferred) or `hmm_regime` on the committed AAPL/MSFT/GOOGL triple panel — the only hypothesis families with no walk-forward test at all.
+- Mirror `test_walk_forward_sma_crossover_benchmark_aware_real_triple_aapl_msft_googl.py`: `walk_forward_analysis(data=panel, strategy_factory, param_grid=<pre-registered grid from examples/mean_reversion_hypothesis.py PARAM_SENSITIVITY_GRID>, train_months=24, test_months=12, step_months=12, commission=2bp, slippage=1bp, panel_pricing="book", benchmark=MSFT buy-and-hold, apply_deflation=True, validate_pit=True)`.
+- Verify: `python3 <new_file>.py` → 2/2 passed; verdict NOT SUPPORTED (record honest outcome, no tuning to force SUPPORT); `pit_bias`/`validate_pit` engaged.
+- Constraint: do not weaken any multiplicity/cost criterion; no commits unless asked; if `mean_reversion`/`hmm_regime` do not work with `build_strategy`/`walk_forward_analysis`, report the API mismatch as the blocker rather than forcing it.
+- (Equally-valid alternative if the next agent prefers robustness over coverage: extend the real-data PIT test to the multi-asset panel case, or run a focused regression slice across all `*_benchmark_aware_real_triple*.py` tests to re-lock the baseline.)
 
 (End of file)
