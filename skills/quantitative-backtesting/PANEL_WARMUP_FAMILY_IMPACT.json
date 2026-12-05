@@ -1,151 +1,324 @@
 {
-  "cross_sectional_momentum": {
-    "param_grid": {
-      "lookback": [
-        20,
-        100
-      ],
-      "top_quantile": [
-        0.4
-      ],
-      "bottom_quantile": [
-        0.2
-      ]
+  "windows": {
+    "train24_test12_step12": {
+      "cross_sectional_momentum": {
+        "train_months": 24,
+        "test_months": 12,
+        "step_months": 12,
+        "param_grid": {
+          "lookback": [
+            20,
+            100
+          ],
+          "top_quantile": [
+            0.4
+          ],
+          "bottom_quantile": [
+            0.2
+          ]
+        },
+        "cold_start_default": {
+          "panel_warmup": false,
+          "panel_pricing": "book",
+          "oos_sharpe": -0.3833840769066419,
+          "total_oos_return": -0.05507973740397831,
+          "oos_volatility": 0.09118876513833414,
+          "n_oos_periods": 3,
+          "deflated_sharpe_ratio": 0.021218208579588504,
+          "deflated_sharpe_p_value": 0.9787817914204116,
+          "sharpe_ci_lower": -1.3024336192898676,
+          "sharpe_ci_upper": 0.5805324677952165,
+          "min_detectable_sharpe": 1.5441825636867132,
+          "sharpe_status": "resolvable",
+          "total_leading_cold_start_zeros": 297
+        },
+        "panel_warmup": {
+          "panel_warmup": true,
+          "panel_pricing": "book",
+          "oos_sharpe": -0.5111870843925264,
+          "total_oos_return": -0.1421628831624735,
+          "oos_volatility": 0.1250381837205459,
+          "n_oos_periods": 3,
+          "deflated_sharpe_ratio": 0.012277025240205186,
+          "deflated_sharpe_p_value": 0.9877229747597949,
+          "sharpe_ci_lower": -1.4499100550325605,
+          "sharpe_ci_upper": 0.4516347512638788,
+          "min_detectable_sharpe": 1.5433628733212148,
+          "sharpe_status": "resolvable",
+          "total_leading_cold_start_zeros": 0
+        },
+        "delta": {
+          "oos_sharpe_delta": -0.12780300748588447,
+          "total_oos_return_delta": -0.08708314575849518,
+          "deflated_sharpe_ratio_delta": -0.008941183339383318,
+          "cold_start_zeros_removed": 297
+        }
+      },
+      "dual_momentum": {
+        "train_months": 24,
+        "test_months": 12,
+        "step_months": 12,
+        "param_grid": {
+          "lookback": [
+            126,
+            252
+          ],
+          "top_quantile": [
+            0.2,
+            0.4
+          ],
+          "risk_free_rate": [
+            0.0
+          ]
+        },
+        "cold_start_default": {
+          "panel_warmup": false,
+          "panel_pricing": "book",
+          "oos_sharpe": -0.8699037655474169,
+          "total_oos_return": -0.30769761632467385,
+          "oos_volatility": 0.15206320943631937,
+          "n_oos_periods": 3,
+          "deflated_sharpe_ratio": 0.00012943010004246025,
+          "deflated_sharpe_p_value": 0.9998705698999575,
+          "sharpe_ci_lower": -1.9517270973758274,
+          "sharpe_ci_upper": 0.3202823227557114,
+          "min_detectable_sharpe": 2.0018183729947174,
+          "sharpe_status": "resolvable",
+          "total_leading_cold_start_zeros": 392
+        },
+        "panel_warmup": {
+          "panel_warmup": true,
+          "panel_pricing": "book",
+          "oos_sharpe": -0.2783311492764741,
+          "total_oos_return": -0.18365193780996736,
+          "oos_volatility": 0.22577255015167902,
+          "n_oos_periods": 3,
+          "deflated_sharpe_ratio": 0.0006820707186475095,
+          "deflated_sharpe_p_value": 0.9993179292813525,
+          "sharpe_ci_lower": -1.3471011770009411,
+          "sharpe_ci_upper": 0.8550819726543625,
+          "min_detectable_sharpe": 2.362518051633858,
+          "sharpe_status": "resolvable",
+          "total_leading_cold_start_zeros": 43
+        },
+        "delta": {
+          "oos_sharpe_delta": 0.5915726162709427,
+          "total_oos_return_delta": 0.12404567851470649,
+          "deflated_sharpe_ratio_delta": 0.0005526406186050492,
+          "cold_start_zeros_removed": 349
+        }
+      },
+      "time_series_momentum": {
+        "train_months": 24,
+        "test_months": 12,
+        "step_months": 12,
+        "param_grid": {
+          "lookback": [
+            63,
+            126,
+            252
+          ],
+          "allow_short": [
+            false
+          ]
+        },
+        "cold_start_default": {
+          "panel_warmup": false,
+          "panel_pricing": "book",
+          "oos_sharpe": -0.15908995536581372,
+          "total_oos_return": -0.2147578211419916,
+          "oos_volatility": 0.3171075908672164,
+          "n_oos_periods": 3,
+          "deflated_sharpe_ratio": 0.046798078408066435,
+          "deflated_sharpe_p_value": 0.9532019215919336,
+          "sharpe_ci_lower": -1.1828494271571217,
+          "sharpe_ci_upper": 0.8863818189956638,
+          "min_detectable_sharpe": 1.6061219766625354,
+          "sharpe_status": "resolvable",
+          "total_leading_cold_start_zeros": 392
+        },
+        "panel_warmup": {
+          "panel_warmup": true,
+          "panel_pricing": "book",
+          "oos_sharpe": 0.39519880672785507,
+          "total_oos_return": 0.3233724887057039,
+          "oos_volatility": 0.46855284078958653,
+          "n_oos_periods": 3,
+          "deflated_sharpe_ratio": 0.13203210444062174,
+          "deflated_sharpe_p_value": 0.8679678955593783,
+          "sharpe_ci_lower": -0.6655155712797051,
+          "sharpe_ci_upper": 1.5061192065400986,
+          "min_detectable_sharpe": 1.8146961212711958,
+          "sharpe_status": "resolvable",
+          "total_leading_cold_start_zeros": 43
+        },
+        "delta": {
+          "oos_sharpe_delta": 0.5542887620936687,
+          "total_oos_return_delta": 0.5381303098476955,
+          "deflated_sharpe_ratio_delta": 0.08523402603255531,
+          "cold_start_zeros_removed": 349
+        }
+      }
     },
-    "cold_start_default": {
-      "panel_warmup": false,
-      "panel_pricing": "book",
-      "oos_sharpe": -0.3833840769066419,
-      "total_oos_return": -0.05507973740397831,
-      "oos_volatility": 0.09118876513833414,
-      "n_oos_periods": 3,
-      "deflated_sharpe_ratio": 0.021218208579588504,
-      "deflated_sharpe_p_value": 0.9787817914204116,
-      "sharpe_ci_lower": -1.3024336192898676,
-      "sharpe_ci_upper": 0.5805324677952165,
-      "min_detectable_sharpe": 1.5441825636867132,
-      "sharpe_status": "resolvable",
-      "total_leading_cold_start_zeros": 297
-    },
-    "panel_warmup": {
-      "panel_warmup": true,
-      "panel_pricing": "book",
-      "oos_sharpe": -0.5111870843925264,
-      "total_oos_return": -0.1421628831624735,
-      "oos_volatility": 0.1250381837205459,
-      "n_oos_periods": 3,
-      "deflated_sharpe_ratio": 0.012277025240205186,
-      "deflated_sharpe_p_value": 0.9877229747597949,
-      "sharpe_ci_lower": -1.4499100550325605,
-      "sharpe_ci_upper": 0.4516347512638788,
-      "min_detectable_sharpe": 1.5433628733212148,
-      "sharpe_status": "resolvable",
-      "total_leading_cold_start_zeros": 0
-    },
-    "delta": {
-      "oos_sharpe_delta": -0.12780300748588447,
-      "total_oos_return_delta": -0.08708314575849518,
-      "deflated_sharpe_ratio_delta": -0.008941183339383318,
-      "cold_start_zeros_removed": 297
-    }
-  },
-  "dual_momentum": {
-    "param_grid": {
-      "lookback": [
-        126,
-        252
-      ],
-      "top_quantile": [
-        0.2,
-        0.4
-      ],
-      "risk_free_rate": [
-        0.0
-      ]
-    },
-    "cold_start_default": {
-      "panel_warmup": false,
-      "panel_pricing": "book",
-      "oos_sharpe": -0.8699037655474169,
-      "total_oos_return": -0.30769761632467385,
-      "oos_volatility": 0.15206320943631937,
-      "n_oos_periods": 3,
-      "deflated_sharpe_ratio": 0.00012943010004246025,
-      "deflated_sharpe_p_value": 0.9998705698999575,
-      "sharpe_ci_lower": -1.9517270973758274,
-      "sharpe_ci_upper": 0.3202823227557114,
-      "min_detectable_sharpe": 2.0018183729947174,
-      "sharpe_status": "resolvable",
-      "total_leading_cold_start_zeros": 392
-    },
-    "panel_warmup": {
-      "panel_warmup": true,
-      "panel_pricing": "book",
-      "oos_sharpe": -0.2783311492764741,
-      "total_oos_return": -0.18365193780996736,
-      "oos_volatility": 0.22577255015167902,
-      "n_oos_periods": 3,
-      "deflated_sharpe_ratio": 0.0006820707186475095,
-      "deflated_sharpe_p_value": 0.9993179292813525,
-      "sharpe_ci_lower": -1.3471011770009411,
-      "sharpe_ci_upper": 0.8550819726543625,
-      "min_detectable_sharpe": 2.362518051633858,
-      "sharpe_status": "resolvable",
-      "total_leading_cold_start_zeros": 43
-    },
-    "delta": {
-      "oos_sharpe_delta": 0.5915726162709427,
-      "total_oos_return_delta": 0.12404567851470649,
-      "deflated_sharpe_ratio_delta": 0.0005526406186050492,
-      "cold_start_zeros_removed": 349
-    }
-  },
-  "time_series_momentum": {
-    "param_grid": {
-      "lookback": [
-        63,
-        126,
-        252
-      ],
-      "allow_short": [
-        false
-      ]
-    },
-    "cold_start_default": {
-      "panel_warmup": false,
-      "panel_pricing": "book",
-      "oos_sharpe": -0.15908995536581372,
-      "total_oos_return": -0.2147578211419916,
-      "oos_volatility": 0.3171075908672164,
-      "n_oos_periods": 3,
-      "deflated_sharpe_ratio": 0.046798078408066435,
-      "deflated_sharpe_p_value": 0.9532019215919336,
-      "sharpe_ci_lower": -1.1828494271571217,
-      "sharpe_ci_upper": 0.8863818189956638,
-      "min_detectable_sharpe": 1.6061219766625354,
-      "sharpe_status": "resolvable",
-      "total_leading_cold_start_zeros": 392
-    },
-    "panel_warmup": {
-      "panel_warmup": true,
-      "panel_pricing": "book",
-      "oos_sharpe": 0.39519880672785507,
-      "total_oos_return": 0.3233724887057039,
-      "oos_volatility": 0.46855284078958653,
-      "n_oos_periods": 3,
-      "deflated_sharpe_ratio": 0.13203210444062174,
-      "deflated_sharpe_p_value": 0.8679678955593783,
-      "sharpe_ci_lower": -0.6655155712797051,
-      "sharpe_ci_upper": 1.5061192065400986,
-      "min_detectable_sharpe": 1.8146961212711958,
-      "sharpe_status": "resolvable",
-      "total_leading_cold_start_zeros": 43
-    },
-    "delta": {
-      "oos_sharpe_delta": 0.5542887620936687,
-      "total_oos_return_delta": 0.5381303098476955,
-      "deflated_sharpe_ratio_delta": 0.08523402603255531,
-      "cold_start_zeros_removed": 349
+    "train12_test6_step6": {
+      "cross_sectional_momentum": {
+        "train_months": 12,
+        "test_months": 6,
+        "step_months": 6,
+        "param_grid": {
+          "lookback": [
+            20,
+            100
+          ],
+          "top_quantile": [
+            0.4
+          ],
+          "bottom_quantile": [
+            0.2
+          ]
+        },
+        "cold_start_default": {
+          "panel_warmup": false,
+          "panel_pricing": "book",
+          "oos_sharpe": -0.796648681801297,
+          "total_oos_return": -0.1996352415496151,
+          "oos_volatility": 0.08410975896632539,
+          "n_oos_periods": 9,
+          "deflated_sharpe_ratio": 9.414131360713229e-05,
+          "deflated_sharpe_p_value": 0.9999058586863929,
+          "sharpe_ci_lower": -1.5472544845197904,
+          "sharpe_ci_upper": 0.03913764904567848,
+          "min_detectable_sharpe": 1.6032399148477485,
+          "sharpe_status": "resolvable",
+          "total_leading_cold_start_zeros": 651
+        },
+        "panel_warmup": {
+          "panel_warmup": true,
+          "panel_pricing": "book",
+          "oos_sharpe": -0.43110961929562003,
+          "total_oos_return": -0.16823402702296564,
+          "oos_volatility": 0.12519736867183037,
+          "n_oos_periods": 9,
+          "deflated_sharpe_ratio": 0.0017463227254730374,
+          "deflated_sharpe_p_value": 0.998253677274527,
+          "sharpe_ci_lower": -1.2380686389059339,
+          "sharpe_ci_upper": 0.4172575875392338,
+          "min_detectable_sharpe": 1.5791339356500902,
+          "sharpe_status": "resolvable",
+          "total_leading_cold_start_zeros": 0
+        },
+        "delta": {
+          "oos_sharpe_delta": 0.36553906250567697,
+          "total_oos_return_delta": 0.03140121452664946,
+          "deflated_sharpe_ratio_delta": 0.001652181411865905,
+          "cold_start_zeros_removed": 651
+        }
+      },
+      "dual_momentum": {
+        "train_months": 12,
+        "test_months": 6,
+        "step_months": 6,
+        "param_grid": {
+          "lookback": [
+            126,
+            252
+          ],
+          "top_quantile": [
+            0.2,
+            0.4
+          ],
+          "risk_free_rate": [
+            0.0
+          ]
+        },
+        "cold_start_default": {
+          "panel_warmup": false,
+          "panel_pricing": "book",
+          "oos_sharpe": null,
+          "total_oos_return": null,
+          "oos_volatility": null,
+          "n_oos_periods": 9,
+          "deflated_sharpe_ratio": null,
+          "deflated_sharpe_p_value": null,
+          "sharpe_ci_lower": null,
+          "sharpe_ci_upper": null,
+          "min_detectable_sharpe": null,
+          "sharpe_status": "not_applicable",
+          "total_leading_cold_start_zeros": 0
+        },
+        "panel_warmup": {
+          "panel_warmup": true,
+          "panel_pricing": "book",
+          "oos_sharpe": 0.26772815999748656,
+          "total_oos_return": 0.2726846061654784,
+          "oos_volatility": 0.22298350841462095,
+          "n_oos_periods": 9,
+          "deflated_sharpe_ratio": 0.003953619116667195,
+          "deflated_sharpe_p_value": 0.9960463808833329,
+          "sharpe_ci_lower": -0.6368334946301433,
+          "sharpe_ci_upper": 1.1612628587280465,
+          "min_detectable_sharpe": 2.176520686528068,
+          "sharpe_status": "resolvable",
+          "total_leading_cold_start_zeros": 60
+        },
+        "delta": {
+          "oos_sharpe_delta": null,
+          "total_oos_return_delta": null,
+          "deflated_sharpe_ratio_delta": null,
+          "cold_start_zeros_removed": -60
+        }
+      },
+      "time_series_momentum": {
+        "train_months": 12,
+        "test_months": 6,
+        "step_months": 6,
+        "param_grid": {
+          "lookback": [
+            63,
+            126,
+            252
+          ],
+          "allow_short": [
+            false
+          ]
+        },
+        "cold_start_default": {
+          "panel_warmup": false,
+          "panel_pricing": "book",
+          "oos_sharpe": 1.041121172106927,
+          "total_oos_return": 2.3624295715522377,
+          "oos_volatility": 0.2839355817284743,
+          "n_oos_periods": 9,
+          "deflated_sharpe_ratio": 0.832136590997647,
+          "deflated_sharpe_p_value": 0.16786340900235297,
+          "sharpe_ci_lower": 0.2625981787604523,
+          "sharpe_ci_upper": 1.819845751156706,
+          "min_detectable_sharpe": 1.1927748765402453,
+          "sharpe_status": "resolvable",
+          "total_leading_cold_start_zeros": 579
+        },
+        "panel_warmup": {
+          "panel_warmup": true,
+          "panel_pricing": "book",
+          "oos_sharpe": 0.5274618950697497,
+          "total_oos_return": 1.0016364350589035,
+          "oos_volatility": 0.49328727535139427,
+          "n_oos_periods": 9,
+          "deflated_sharpe_ratio": 0.205534839149074,
+          "deflated_sharpe_p_value": 0.794465160850926,
+          "sharpe_ci_lower": -0.3890423372698373,
+          "sharpe_ci_upper": 1.4358136387667948,
+          "min_detectable_sharpe": 1.546184601210042,
+          "sharpe_status": "resolvable",
+          "total_leading_cold_start_zeros": 59
+        },
+        "delta": {
+          "oos_sharpe_delta": -0.5136592770371772,
+          "total_oos_return_delta": -1.360793136493334,
+          "deflated_sharpe_ratio_delta": -0.626601751848573,
+          "cold_start_zeros_removed": 520
+        }
+      }
     }
   }
 }
