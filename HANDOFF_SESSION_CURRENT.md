@@ -1,60 +1,53 @@
-# Handoff — cross-window walk-forward determinism guard ADDED (this session)
+# Handoff — time_series_momentum triple-panel falsifiable hypothesis test ADDED (this session)
 
 ## Prior assignment executed
-The previous `HANDOFF_SESSION_CURRENT.md` left one precise next task: add a
-**cross-window walk-forward reproducibility slice** — determinism guard for a
-second window (`train24/test12/step12`) and a different family
-(`cross_sectional_momentum`) — so the end-to-end determinism guard covers more
-than the single `time_series_momentum` train12/test12/step12 slice pinned in
-the prior session. This session executed that task.
+The previous `HANDOFF_SESSION_CURRENT.md` left one precise next task: target a
+different methodological item — a new falsification hypothesis on a
+strategy/fixture not yet covered. The HEAD commit `329cffd` already added
+`test_multi_pair_zscore_mean_reversion_hypothesis_real_triple_aapl_msft_googl.py`
+(verified 3/3 pass in this session). This session added a sibling test for the
+`time_series_momentum` family on the committed triple panel.
 
 ## What changed
 - **Added one new test file only** (no existing file modified, no default
   changed, no published number repinned):
-  `skills/quantitative-backtesting/tests/test_walk_forward_determinism_sensitivity_time_series_momentum_train12_test12_family_seed_999.py`
-- It mirrors the committed cross-sectional sensitivity slice for the **time_series_momentum** family
-  (train12/test12/step12, long-only grid `lookback` [63, 126], `allow_short` [False],
-  `apply_deflation=True`, `validate_pit=True`, seeded family bootstrap +
-  Romano-Wolf stepdown, `family_n_bootstrap=200`) and asserts:
-  1. two runs with `family_seed=999` are bit-identical (summary, every
-     period's `test_returns`, concatenated `oos_returns`);
-  2. the `family_seed=999` summary differs from the `family_seed=12345`
-     summary (negative control — the guard would fail if the engine ignored
-     its seed);
-  3. both runs are non-vacuous (`periods_with_position>0`, finite
-     `oos_sharpe`, recorded `family_reality_check` p∈[0,1] and
-     `family_stepdown`), so the difference is real pipeline output.
+  `skills/quantitative-backtesting/tests/test_time_series_momentum_hypothesis_real_triple_aapl_msft_googl.py`
+- Mirrors the committed multi_pair_zscore hypothesis test (same 24/12/12
+  protocol, book pricing, 2bp commission + 1bp slippage, deflation on, PIT
+  validation on, `panel_warmup=False` locked off) for the `time_series_momentum`
+  family with pinned grid `{lookback: [63], allow_short: [False]}` and asserts:
+  1. regression-guard on pinned OOS metrics (n_periods=3,
+     periods_with_position=3, oos_sharpe≈0.10118, total_oos_return≈-0.03871,
+     deflated_sharpe p≈0.83808, n_trials=3) — tolerance 1e-3, never exact
+     equality;
+  2. explicit falsification criteria: criterion 1 (net Sharpe>0) passes,
+     criteria 2 (net total return>0) and 3 (DSR p<0.10) fail → verdict NOT
+     SUPPORTED, consistent with the criterion conjunction;
+  3. non-vacuity (periods_with_position>0, finite oos_sharpe) and PIT engaged;
+  4. `panel_warmup=False` default recorded in summary (regression guard
+     against a silent default flip).
 
 ## Why this is a genuine gap (not duplication)
-The cross-sectional determinism guard already had a committed seed-999
-sensitivity test, but its sibling — the time_series_momentum train12/test12
-slice pinned in `test_walk_forward_end_to_end_determinism_real_triple_aapl_msft_googl.py`
-— had only a throwaway sensitivity note, never committed. Without it, that
-guard could pass trivially if the engine ignored `family_seed` (unseeded RNG
-or unconsumed seed), leaving a published OOS number irreproducible while the
-guard stayed green. This slice closes the asymmetry: both determinism guards
-are now proven sensitive.
+`time_series_momentum` has single-asset simple hypothesis tests and a
+benchmark-aware walk-forward triple test, but no simple pinned-protocol
+falsifiable hypothesis test on the committed triple panel. It complements the
+just-added TSMOM determinism guard (train12 slice) and the benchmark-aware
+triple test, using the same 24/12/12 footing as the multi_pair_zscore test so
+the two are directly comparable across families.
 
 ## What was actually verified (evidence)
 - `python3 -m py_compile` on the new file → OK.
-- Direct run: `python3 tests/<new file>.py` → **2/2 passed**; the negative
-  control `test_seed_change_alters_summary_sensitivity` genuinely detected a
-  summary difference between seed 12345 and seed 999 (guard is sensitive,
-  not vacuous).
-- `pytest` on all six determinism-related files together → **13 passed** in
-  159.5 s:
-  `test_walk_forward_end_to_end_determinism_real_triple_aapl_msft_googl.py`
-  (TSMOM baseline), `test_walk_forward_end_to_end_determinism_cross_sectional_train24_test12_real_triple_aapl_msft_googl.py`
-  (CSMOM baseline), both seed-999 sensitivity files,
-  `test_statistical_engine_determinism_regression.py`,
-  `test_deflated_sharpe_reproducibility.py`. Only pre-existing warnings
-  (`CrossSectionalMomentum`/`MeanReversionZScore` single-asset fallbacks,
-  `pytest-timeout` unknown-config) — none introduced here.
+- Direct run: `python3 <new file>.py` → **3/3 passed** (all three tests above).
+- Re-ran the just-committed multi_pair_zscore hypothesis test → **3/3 passed**
+  (HEAD commit `329cffd` confirmed green).
 - `git status --short` shows only the new untracked test file.
+- Pre-existing UserWarning (`MeanReversionZScore` single-asset fallback) is
+  unrelated and pre-existing.
 
 ## What remains unresolved (background, not this task)
-- `panel_warmup` default flip: still deferred (keep opt-in `False`; effect is
-  family- and window-specific).
+- `panel_warmup` default flip: still deferred — keep opt-in `False`; the TSMOM
+  sweep (24/12/12 sign flip) shows a blanket default change would flip a
+  published OOS verdict. Needs explicit user approval + full repin plan.
 - `results/` stale omega regeneration blocked offline (needs never-committed
   2515-row AAPL.csv + matplotlib). Do NOT retry offline.
 - Pre-existing `test_reporting.py` skips/failures (matplotlib/backend env).
@@ -62,21 +55,32 @@ are now proven sensitive.
   retirement cosmetic/deferred.
 
 ## Approaches already failed / cautions (do not repeat)
-- Do NOT flip `panel_warmup=True` by default.
+- Do NOT flip `panel_warmup=True` by default (evidence: TSMOM 24/12/12 sign
+  flip; non-uniform deltas; breaks all pinned panel numbers).
 - Do NOT recover the 2515-row data or regenerate `results/` offline.
 - `background_process` runs in a separate FS namespace where the repo is NOT
   visible — run scripts/tests foreground with `python3`.
-- `pytest-timeout` not installed (harmless warnings).
+- `pytest-timeout` not installed / `pytest`/`matplotlib` absent on PATH
+  (harmless env warnings).
 - Do not commit unless explicitly asked.
+- Avoid further determinism-sensitivity catalogue maintenance: both families
+  (TSMOM train12, CSMOM train24) already have seed-12345 baseline + seed-999
+  negative control.
 
 ## One precise next task
-The determinism-guard sensitivity stream is now complete for both windows
-and both families (TSMOM train12 and CSMOM train24, each with seed-12345
-baseline + seed-999 negative control). No further determinism-sensitivity
-work is pending. Per the high-value filter, the next bounded task should
-target a different methodological item — e.g. the deferred `panel_warmup`
-regression-repin (only with explicit user approval), or a new falsification
-hypothesis on a strategy/fixture not yet covered — not further determinism
-catalogue maintenance. Do not commit unless explicitly asked.
-
-(End of file)
+**Add a simple pre-registered falsifiable hypothesis test for `sma_crossover` on
+the committed triple panel**, train24/test12/step12, pinned grid
+`{fast_period: [20], slow_period: [50]}`, book pricing, 2bp commission +
+1bp slippage, deflation on, PIT validation on, `panel_warmup=False`, mirroring
+the TSMOM/multi_pair_zscore test structure. SMA has a benchmark-aware walk-forward
+triple test and a single-asset hypothesis test but no simple pinned-protocol
+hypothesis test on the triple panel; using the identical 24/12/12 footing enables
+direct cross-family comparison with TSMOM and multi_pair_zscore.
+Verification plan:
+1. Pilot run `walk_forward_analysis(...)` for SMA 24/12/12 to capture real
+   metrics (never guess) — expect seconds.
+2. Write the test file mirroring `test_time_series_momentum_hypothesis_real_triple_aapl_msft_googl.py`.
+3. Direct `python3` run → all pass; `python3 -m py_compile` OK;
+   `git status --short` shows only the new file.
+Constraints: do not flip `panel_warmup` default, do not repin published verdict
+numbers, do not modify existing tests, do not commit unless explicitly asked.
