@@ -43,12 +43,25 @@ All existing regression guards still pass:
 - Previous version of this test depended on `/tmp/wf_warmup_sweep/results.json`
   which is not persistent across sessions. New version is self-contained.
 
+## This session (additional verified work)
+
+- Re-verified `test_panel_warmup_default_locked_regression.py` → **3/3 passed** (guard still locks `panel_warmup=False`; pinned deltas intact).
+- Ran bounded regression sweep of walk-forward benchmark-aware + multiplicity-control falsification tests directly with `python3` (offline, committed fixtures, seconds each), all **exit 0 / pass**, all verdicts **NOT SUPPORTED**:
+  - sma_crossover benchmark (OK) + multiplicity (2/2)
+  - time_series_momentum benchmark (OK) + multiplicity (2/2)
+  - dual_momentum benchmark (OK, benign pre-existing `walk_forward.py:884` UserWarning in per-asset PIT validation only; main panel run unaffected) + multiplicity (2/2)
+  - zscore_mean_reversion multiplicity (2/2) — benchmark-aware triple test file is MISSING
+  - cross_sectional_momentum benchmark (OK) + multiplicity (2/2)
+- Working tree clean (`git status --short` empty); nothing committed.
+- Observed: `walk_forward.py:884` dual_momentum single-asset fallback warning occurs only inside the per-asset PIT validation loop, not the panel run — benign, pre-existing, no change needed.
+
 ## One precise next task
 
-None required for this guard — it is complete and verified. Future sessions
-should reference the pinned deltas and the TSMOM sign flip when evaluating
-any `panel_warmup` protocol change, and must not flip the default without
-re-running this guard and re-examining the sign-flip evidence.
+Add the missing
+`skills/quantitative-backtesting/tests/test_walk_forward_zscore_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py`
+benchmark-aware triple-panel falsification test, mirroring
+`test_walk_forward_sma_crossover_benchmark_aware_real_triple_aapl_msft_googl.py`
+(committed fixtures only, `panel_pricing="book"`, pre-registered grid, Deflated Sharpe multiple-testing correction, MSFT buy-and-hold benchmark, 3 bps round-trip cost, chronological train/test walk-forward). Then run it directly with `python3`, confirm it passes and reports `NOT SUPPORTED`. Do NOT commit unless explicitly asked. Template evidence: existing SMA crossover benchmark test; zscore multiplicity-control sibling already exists. Constraint: do not tune to force SUPPORT; honest NOT SUPPORTED verdict is the target.
 
 ## Constraints for next session
 
