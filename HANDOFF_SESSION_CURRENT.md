@@ -1,13 +1,7 @@
 # Handoff — CURRENT POINTER
 
-Latest authoritative handoff: `HANDOFF_SESSION_203.md`.
+Latest authoritative handoff: `HANDOFF_SESSION_204.md`.
 
-Summary: Protocol-soundness evaluation delivered with evidence. The committed
-24/6/6 short-lookback protocol is NOT a valid test of 12-month momentum (it tests
-3-5 month horizons); 24/12/12 with standard 252-day lookback is vacuous under
-panel_warmup=False but non-vacuous and methodologically correct under
-panel_warmup=True (n=3, underpowered). Ranking is protocol-dependent. Next task:
-add a committed regression test pinning protocol C (24/12/12, lookback=252,
-panel_warmup=True) with non-vacuity assertions.
+Summary: Protocol C regression test added and verified. The test pins 24/12/12 with lookback=252 and panel_warmup=True for all four families, asserting non-vacuity (pwp=n=3) and finite OOS Sharpe, with n=3 labeled UNDERPOWERED. Existing baseline test still passes; protocol-soundness probe still reproduces committed artifact exactly. No commits made.
 
 (End of file - total 7 lines)
