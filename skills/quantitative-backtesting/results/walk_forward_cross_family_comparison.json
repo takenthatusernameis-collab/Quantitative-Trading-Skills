@@ -1,0 +1,50 @@
+[
+  {
+    "family": "sma_crossover",
+    "protocol": [
+      24,
+      12,
+      12
+    ],
+    "periods_with_position": 3,
+    "n_periods": 3,
+    "oos_sharpe": 0.13153841609797182,
+    "oos_total_return": -0.0404421750673406
+  },
+  {
+    "family": "time_series_momentum",
+    "protocol": [
+      24,
+      12,
+      12
+    ],
+    "periods_with_position": 3,
+    "n_periods": 3,
+    "oos_sharpe": -0.12405262365200044,
+    "oos_total_return": -0.1442890398825709
+  },
+  {
+    "family": "dual_momentum",
+    "protocol": [
+      12,
+      12,
+      12
+    ],
+    "periods_with_position": 3,
+    "n_periods": 4,
+    "oos_sharpe": 0.9480562764754404,
+    "oos_total_return": 0.3914000783553224
+  },
+  {
+    "family": "multi_pair_zscore_mean_reversion",
+    "protocol": [
+      24,
+      12,
+      12
+    ],
+    "periods_with_position": 3,
+    "n_periods": 3,
+    "oos_sharpe": 0.4534039587143709,
+    "oos_total_return": 0.2507236638959742
+  }
+]

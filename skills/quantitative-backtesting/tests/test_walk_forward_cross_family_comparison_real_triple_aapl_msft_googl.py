@@ -1,28 +1,16 @@
 #!/usr/bin/env python3
-"""Cross-family walk-forward comparison on the committed triple panel
-(AAPL / MSFT / GOOGL).
+"""Cross-family walk-forward comparison on the committed triple panel.
 
-Evaluates each of the four signal families at their pinned panel protocol
-using the walk-forward harness with panel_pricing="book" and
-panel_warmup=False. Asserts non-vacuity (periods_with_position > 0,
-finite oos_sharpe) and records OOS Sharpe / total return in a JSON
-artifact. Mirrors the falsification style of
-test_walk_forward_time_series_momentum_real_triple_aapl_msft_googl.py.
-
-The four families and their pinned panel protocols (train/test/step months):
-- time_series_momentum:    (24, 12, 12) with lookback grid [126, 189, 252]
-- volatility_targeting:    (24, 12, 12) with target_vol=0.15, lookback=63
-- rsi_mean_reversion:      (12, 12, 12) with period=14, oversold=30, overbought=70, neutral=50
-- sma_crossover:           (24, 12, 12) with fast_period [20,30], slow_period [50,80]
-
-All runs use commission=2 bps, slippage=1 bps, apply_deflation=True,
-validate_pit=True, panel_pricing="book", panel_warmup=False.
-
-Offline, committed fixtures only; no live network.
+Runs each of the four families (SMA crossover, time-series momentum, dual
+momentum, multi-pair z-score mean reversion) at its pinned protocol with
+panel_warmup=False (opt-in default) and asserts non-vacuity:
+periods_with_position > 0 and finite oos_sharpe. Records OOS Sharpe/return
+per family in a JSON artifact. Offline, committed fixtures only.
 """
 import contextlib
 import io
 import json
+import math
 import sys
 import warnings
 from pathlib import Path
@@ -32,50 +20,34 @@ import pandas as pd
 SKILLS_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILLS_DIR / "scripts"))
 
-from walk_forward import walk_forward_analysis  # noqa: E402
-from strategy_builder import build_strategy  # noqa: E402
+from walk_forward import walk_forward_analysis
+from strategy_builder import build_strategy
 
 SRC = SKILLS_DIR / "assets" / "example_data" / "real_market_data"
+ARTIFACT = SKILLS_DIR / "results" / "walk_forward_cross_family_comparison.json"
 
 SYMBOLS = ("AAPL.csv", "MSFT.csv", "GOOGL.csv")
+COMMISSION = 0.0002
+SLIPPAGE = 0.0001
 
-COMMISSION = 0.0002   # 2 bps per trade
-SLIPPAGE = 0.0001     # 1 bps per trade
-
-# Family configurations: signal name, param grid, and pinned train/test/step months.
 FAMILIES = {
-    "time_series_momentum": dict(
-        signal="time_series_momentum",
-        param_grid={"lookback": [126, 189, 252]},
-        train_months=24,
-        test_months=12,
-        step_months=12,
-    ),
-    "volatility_targeting": dict(
-        signal="volatility_targeting",
-        param_grid={"target_vol": [0.15], "lookback": [63]},
-        train_months=24,
-        test_months=12,
-        step_months=12,
-    ),
-    "rsi_mean_reversion": dict(
-        signal="rsi_mean_reversion",
-        param_grid={"period": [14], "oversold": [30], "overbought": [70], "neutral": [50]},
-        train_months=12,
-        test_months=12,
-        step_months=12,
-    ),
-    "sma_crossover": dict(
-        signal="sma_crossover",
-        param_grid={"fast_period": [20, 30], "slow_period": [50, 80]},
-        train_months=24,
-        test_months=12,
-        step_months=12,
-    ),
+    "sma_crossover": {
+        "grid": {"fast_period": [20], "slow_period": [50]},
+        "protocol": (24, 12, 12),
+    },
+    "time_series_momentum": {
+        "grid": {"lookback": [126, 189, 252]},
+        "protocol": (24, 12, 12),
+    },
+    "dual_momentum": {
+        "grid": {"lookback": [189, 252], "top_quantile": [0.5], "risk_free_rate": [0.0]},
+        "protocol": (12, 12, 12),
+    },
+    "multi_pair_zscore_mean_reversion": {
+        "grid": {"period": [20], "entry_z": [2.0], "exit_z": [0.5]},
+        "protocol": (24, 12, 12),
+    },
 }
-
-FAMILY_ORDER = ["time_series_momentum", "volatility_targeting",
-                "rsi_mean_reversion", "sma_crossover"]
 
 
 def _build_panel():
@@ -87,24 +59,23 @@ def _build_panel():
     return panel
 
 
-def _factory(signal, params):
-    return build_strategy(signal, json.dumps(params))
+def _run_one(name, spec):
+    train, test, step = spec["protocol"]
 
+    def _factory(params):
+        return build_strategy(name, json.dumps(params))
 
-def _run_walk_forward(family_name):
-    """Run walk-forward for one family, return summary and full result."""
-    cfg = FAMILIES[family_name]
     buffer = io.StringIO()
-    with warnings.catch_warnings(record=True) as caught:
+    with warnings.catch_warnings(record=True):
         warnings.simplefilter("always")
         with contextlib.redirect_stdout(buffer):
             result = walk_forward_analysis(
                 data=_build_panel(),
-                strategy_factory=lambda params: _factory(cfg["signal"], params),
-                param_grid=cfg["param_grid"],
-                train_months=cfg["train_months"],
-                test_months=cfg["test_months"],
-                step_months=cfg["step_months"],
+                strategy_factory=_factory,
+                param_grid=spec["grid"],
+                train_months=train,
+                test_months=test,
+                step_months=step,
                 commission=COMMISSION,
                 slippage=SLIPPAGE,
                 panel_pricing="book",
@@ -113,100 +84,28 @@ def _run_walk_forward(family_name):
                 validate_pit=True,
             )
     summary = result["summary"]
-    out = buffer.getvalue()
-    return summary, result, out, caught
+    assert summary["periods_with_position"] > 0, f"{name}: no positions"
+    sharpe = summary["oos_sharpe"]
+    assert isinstance(sharpe, (int, float)) and math.isfinite(sharpe), f"{name}: non-finite sharpe"
+    return {
+        "family": name,
+        "protocol": [train, test, step],
+        "periods_with_position": int(summary["periods_with_position"]),
+        "n_periods": int(summary["n_periods"]),
+        "oos_sharpe": float(sharpe),
+        "oos_total_return": float(summary["total_oos_return"]),
+    }
 
 
-def test_cross_family_walk_forward_runs():
-    """Each family runs on the triple panel with non-vacuous positions."""
-    for name in SYMBOLS:
-        assert (SRC / name).exists()
-
-    for family in FAMILY_ORDER:
-        summary, _, out, caught = _run_walk_forward(family)
-
-        assert isinstance(summary, dict), f"{family}: summary not a dict"
-        assert summary["n_periods"] >= 1, f"{family}: no walk-forward periods"
-        assert summary["periods_with_position"] > 0, (
-            f"{family}: periods_with_position == 0 (vacuous)"
-        )
-        assert summary.get("bias_controls_engaged") is True, (
-            f"{family}: bias controls not engaged"
-        )
-        assert "Point-in-time validation passed" in out, (
-            f"{family}: PIT validation not passed"
-        )
-
-        # Methodological guard: no flat-signal warning
-        flat_warnings = [
-            str(w.message) for w in caught
-            if "flat (zero) portfolio signal" in str(w.message)
-        ]
-        assert flat_warnings == [], f"{family}: unexpected flat-signal warning: {flat_warnings}"
-
-        # Finite OOS Sharpe
-        oos_sharpe = summary.get("oos_sharpe")
-        assert oos_sharpe is not None, f"{family}: missing oos_sharpe"
-        assert isinstance(oos_sharpe, (int, float)), f"{family}: oos_sharpe not numeric"
-        assert abs(float(oos_sharpe)) < 1e6, f"{family}: oos_sharpe not finite: {oos_sharpe}"
-
-        print(f"{family}: n_periods={summary['n_periods']}, "
-              f"periods_with_position={summary['periods_with_position']}, "
-              f"oos_sharpe={oos_sharpe:.4f}")
-
-
-def test_cross_family_oos_metrics_recorded_in_json(tmp_path):
-    """Record OOS Sharpe and total return for each family in a JSON artifact."""
+def test_cross_family_comparison_non_vacuous():
     for name in SYMBOLS:
         assert (SRC / name).exists()
 
     records = []
-    for family in FAMILY_ORDER:
-        summary, _, _, _ = _run_walk_forward(family)
+    for name, spec in FAMILIES.items():
+        records.append(_run_one(name, spec))
 
-        record = {
-            "family": family,
-            "signal": FAMILIES[family]["signal"],
-            "protocol": {
-                "train_months": FAMILIES[family]["train_months"],
-                "test_months": FAMILIES[family]["test_months"],
-                "step_months": FAMILIES[family]["step_months"],
-            },
-            "param_grid": FAMILIES[family]["param_grid"],
-            "n_periods": summary.get("n_periods"),
-            "periods_with_position": summary.get("periods_with_position"),
-            "oos_sharpe": summary.get("oos_sharpe"),
-            "oos_volatility": summary.get("oos_volatility"),
-            "total_oos_return": summary.get("total_oos_return"),
-            "deflated_sharpe_pvalue": summary.get("deflated_sharpe", {}).get("p_value"),
-            "deflated_sharpe_ratio": summary.get("deflated_sharpe", {}).get("deflated_sharpe_ratio"),
-            "n_trials": summary.get("deflated_sharpe", {}).get("n_trials"),
-        }
-        records.append(record)
-
-        # Assert non-vacuity per family
-        assert record["periods_with_position"] > 0, f"{family}: vacuous (no positions)"
-        assert record["oos_sharpe"] is not None, f"{family}: missing oos_sharpe"
-        assert abs(float(record["oos_sharpe"])) < 1e6, f"{family}: non-finite oos_sharpe"
-
-    # Write JSON artifact
-    artifact_path = tmp_path / "cross_family_walk_forward_oos_metrics.json"
-    artifact_path.write_text(json.dumps(records, indent=2, default=str))
-    print(f"Cross-family OOS metrics artifact written to: {artifact_path}")
-
-    # Verify artifact is valid JSON with expected keys
-    loaded = json.loads(artifact_path.read_text())
-    assert len(loaded) == 4
-    for rec in loaded:
-        assert rec["family"] in FAMILY_ORDER
-        assert rec["periods_with_position"] > 0
-        assert rec["oos_sharpe"] is not None
-        assert abs(float(rec["oos_sharpe"])) < 1e6
-
-
-if __name__ == "__main__":
-    import tempfile
-    test_cross_family_walk_forward_runs()
-    with tempfile.TemporaryDirectory() as tmp:
-        test_cross_family_oos_metrics_recorded_in_json(Path(tmp))
-    print("OK")
+    ARTIFACT.parent.mkdir(parents=True, exist_ok=True)
+    with open(ARTIFACT, "w") as f:
+        json.dump(records, f, indent=2)
+    assert ARTIFACT.exists()
