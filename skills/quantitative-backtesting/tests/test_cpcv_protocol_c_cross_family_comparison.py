@@ -33,6 +33,7 @@ sys.path.insert(0, str(SKILLS_DIR / "scripts"))
 
 from walk_forward import cpcv_analysis
 from strategy_builder import build_strategy
+from utils import romano_wolf_stepdown
 
 SRC = SKILLS_DIR / "assets" / "example_data" / "real_market_data"
 SYMBOLS = ("AAPL.csv", "MSFT.csv", "GOOGL.csv")
@@ -189,6 +190,62 @@ def test_cpcv_protocol_c_zscore_mean_reversion_non_vacuous_finite_sharpe():
     assert n_folds == 5, "n=5 folds is UNDERPOWERED -- no significance claim"
 
 
+def test_cpcv_protocol_c_romano_wolf_stepdown_across_families():
+    """Romano-Wolf stepdown across the 4 Protocol C families on pooled OOS returns.
+
+    Pools each family's out-of-sample returns across its 5 CPCV folds into a
+    per-period performance matrix (one column per family), aligned on the
+    shared fold date grid, and runs the Romano-Wolf stepdown to control the
+    family-wise error rate across families.
+
+    This is a measurement scaffold only: n=5 folds is UNDERPOWERED, so the
+    test asserts finiteness and structural validity of the stepdown artifact,
+    not any rejection or superiority claim.
+    """
+    for name in SYMBOLS:
+        assert (SRC / name).exists(), f"missing fixture {name}"
+
+    family_oos = {}
+    for family, grid in PARAM_GRIDS.items():
+        result = _run_one(family, grid)
+        oos = result.get("oos_returns")
+        assert oos is not None and len(oos) > 0, f"{family}: no pooled OOS returns"
+        family_oos[family] = oos
+
+    # Align families on the union of the shared fold date grid. Rows where any
+    # family lacks a finite observation are dropped listwise by
+    # romano_wolf_stepdown, so no arbitrary fill is introduced.
+    frame = pd.concat(family_oos, axis=1)
+    frame.columns = [str(c) for c in frame.columns]
+    frame = frame.apply(pd.to_numeric, errors="coerce")
+    matrix = frame.to_numpy(dtype=float)
+    assert matrix.ndim == 2 and matrix.shape[1] == len(PARAM_GRIDS), (
+        f"expected (T, 4) family matrix, got {matrix.shape}"
+    )
+
+    stepdown = romano_wolf_stepdown(matrix, seed=42, n_bootstrap=200, alpha=0.05)
+
+    assert isinstance(stepdown, dict), f"stepdown artifact missing: {stepdown}"
+    assert stepdown.get("n_strategies") == 4, f"expected 4 strategies, got {stepdown.get('n_strategies')}"
+    n_obs = stepdown.get("n_observations")
+    assert isinstance(n_obs, int) and n_obs >= 2, f"need >= 2 aligned observations, got {n_obs}"
+    p_values = stepdown.get("p_values")
+    assert p_values is not None and len(p_values) == 4, f"expected 4 p-values, got {p_values}"
+    assert all(np.isfinite(p) for p in p_values), f"non-finite stepdown p-values: {p_values}"
+    adj_p = stepdown.get("adjusted_p_values")
+    assert adj_p is not None and len(adj_p) == 4 and all(np.isfinite(p) for p in adj_p)
+    rejected = stepdown.get("rejected")
+    assert rejected is not None and len(rejected) == 4, f"expected 4 rejection flags, got {rejected}"
+
+    # No significance claim: n=5 folds is UNDERPOWERED. Record only.
+    print(
+        "CPCV Protocol C Romano-Wolf stepdown (n=5 folds, UNDERPOWERED): "
+        f"n_observations={n_obs}, n_rejected={stepdown.get('n_rejected')}, "
+        f"p_values={[round(float(p), 6) for p in p_values]}, "
+        f"adjusted_p={[round(float(p), 6) for p in adj_p]}"
+    )
+
+
 def test_cpcv_protocol_c_all_families_non_vacuous_summary():
     """Summary test: all four families non-vacuous under CPCV Protocol C.
 
@@ -236,6 +293,7 @@ TEST_REGISTRY = [
     ("cpcv_protocol_c_time_series_momentum_non_vacuous_finite_sharpe", test_cpcv_protocol_c_time_series_momentum_non_vacuous_finite_sharpe),
     ("cpcv_protocol_c_dual_momentum_non_vacuous_finite_sharpe", test_cpcv_protocol_c_dual_momentum_non_vacuous_finite_sharpe),
     ("cpcv_protocol_c_zscore_mean_reversion_non_vacuous_finite_sharpe", test_cpcv_protocol_c_zscore_mean_reversion_non_vacuous_finite_sharpe),
+    ("cpcv_protocol_c_romano_wolf_stepdown_across_families", test_cpcv_protocol_c_romano_wolf_stepdown_across_families),
     ("cpcv_protocol_c_all_families_non_vacuous_summary", test_cpcv_protocol_c_all_families_non_vacuous_summary),
 ]
 
