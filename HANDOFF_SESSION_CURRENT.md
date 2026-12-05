@@ -1,76 +1,56 @@
-# Handoff — volatility_targeting parameter-selection (data-mining) bias quantified (10th family, complete)
+# Handoff — panel_warmup protocol sweep across signal families (read-only, complete)
 
 ## What changed
-- **Added one test-only file** (additive; no engine/fixture/existing-test edits):
-  `skills/quantitative-backtesting/tests/test_walk_forward_volatility_targeting_parameter_selection_data_mining_bias_real_triple_aapl_msft_googl.py`
-- Compares out-of-sample performance of two walk-forward runs on the committed
-  triple panel (AAPL/MSFT/GOOGL), `panel_pricing="book"` (per-asset book
-  pricing for the per-asset volatility-targeting target), advertised costs
-  (2bp comm + 1bp slip), PIT validation + Deflated Sharpe deflation engaged,
-  train=24mo/test=12mo/step=12mo (`n_periods==3`):
-  - (a) fixed target_vol=0.15, lookback=63 (single config, no in-sample
-    selection) -- the advertised volatility-targeting setting
-  - (b) pre-registered grid target_vol∈{0.10, 0.15, 0.20} (the target_vol axis
-    of the pinned `PARAM_SENSITIVITY_GRID` in
-    `examples/volatility_targeting_hypothesis.py` — rows (0.10,63)/(0.15,63)/
-    (0.20,63) all hold lookback=63 fixed), with in-sample per-window
-    selection; lookback=63 held fixed.
-- Reuses `build_strategy("volatility_targeting", json.dumps(params))` and
-  committed fixtures only; no live network.
+- **No repo changes** — read-only verification only; working tree clean (`git status --short` empty).
+- Ran `panel_warmup` ON vs OFF comparison for four signal families on the committed triple (AAPL/MSFT/GOOGL) at their pinned baseline protocols, using the `test_walk_forward_*_protocol_sensitivity*` files as the source of pinned configs.
+- All outputs written to `/tmp/warmup_sweep_results.{csv,json}` (outside repo).
 
 ## What was actually verified
-- `python3 <new_file>.py` → **2/2 passed, prints OK**
-- `pytest <new_file>.py` → **2 passed, 5.06s** (only benign pytest.ini
-  `timeout` config warnings; unrelated to this file)
-- Printed result:
-  `[data-mining bias] fixed target_vol=0.15 lookback=63 oos_sharpe=-0.089638
-  total_return=-0.140349 grid target_vol=[0.1, 0.15, 0.2] lookback=63
-  oos_sharpe=-0.074888 total_return=-0.228144 selection_bias=+0.014751
-  fixed_n_trials=3 fixed_p=0.7180044409774702 grid_n_trials=9
-  grid_p=0.7445018683217322`
-- **Honest finding:** for volatility_targeting, in-sample per-window selection
-  picked a slightly better target_vol than the advertised setting in
-  aggregate, so grid OOS Sharpe > fixed OOS Sharpe (selection_bias =
-  +0.0148) — selection did NOT inflate OOS into profitability; both Sharpe
-  estimates are negative. Grid deflated p = 0.7445 >= 0.10 → verdict stays
-  NOT SUPPORTED. No profitability claim; quantifies selection inflation (here
-  small/positive) and regression-guards deflation.
-- `grid n_trials (9) >= fixed n_trials (3)` ✓; PIT "Point-in-time validation
-  passed" count == 2 ✓; `bias_controls_engaged` True ✓; both runs
-  n_periods==3 ✓.
-- Tree clean apart from the new untracked test file; nothing else modified.
 
-## Coverage now
-Parameter-selection / data-mining-bias quantification exists for **ten**
-families: time_series_momentum, sma_crossover, cross_sectional_momentum,
-dual_momentum, rsi_mean_reversion, zscore_mean_reversion, donchian_breakout,
-ema_crossover, macd, volatility_targeting (this session).
+### Per-cell OOS Sharpe (warmup ON vs OFF)
 
-## What remains unresolved (background, not this task)
-- `results/` stale omega regeneration — blocked offline (needs never-committed
-  2515-row AAPL.csv + matplotlib). Do NOT retry offline.
-- `panel_warmup` default flip — deferred; needs user-approved regression-repin.
-- `test_reporting.py` ~9 pre-existing failures (matplotlib/backend env
-  issue), unrelated.
-- `pytest-xdist` not pinned in any requirements file (minor).
-- Remaining families still lack cost/capacity/regime/borrow/benchmark-aware
-  coverage beyond base+multiplicity+protocol sensitivity.
+| Family | Mode | Protocol | Sharpe ON | Sharpe OFF | Delta (ON−OFF) | Return ON | Return OFF | Sign Flip |
+|--------|------|----------|-----------|------------|----------------|-----------|------------|-----------|
+| SMA Crossover | pooled | 24/12/12 | 0.036332 | 0.036332 | **0.000000** | 0.046278 | 0.046278 | No |
+| TSMOM (AAPL) | per_asset | 24/12/12 | -0.388511 | -0.388511 | **0.000000** | -0.059843 | -0.059843 | No |
+| TSMOM (MSFT) | per_asset | 24/12/12 | -0.413811 | -0.413811 | **0.000000** | -0.101820 | -0.101820 | No |
+| TSMOM (GOOGL) | per_asset | 24/12/12 | -0.116217 | -0.116217 | **0.000000** | -0.024470 | -0.024470 | No |
+| Dual Momentum | panel | 12/12/12 | 0.747668 | 0.948056 | **-0.200388** | 0.872562 | 0.391400 | No |
+| Multi-Pair Z-Score | panel | 24/12/12 | 0.567298 | 0.453404 | **+0.113894** | 0.318910 | 0.250724 | No |
 
-## Approaches already tried / failed (this session)
-- None — the volatility_targeting data-mining-bias test passed on first run.
-  The target_vol grid reused the already-pinned PARAM_SENSITIVITY_GRID
-  lookback=63 rows so the result is reproducible rather than hand-tuned.
+### Key findings
+1. **Per-asset strategies (SMA Crossover, TSMOM)**: `panel_warmup` has **zero effect** (delta = 0.000000). This is expected — `panel_warmup` only activates when `panel_pricing="book"` (see `walk_forward.py:1086`), and these strategies run per-asset with default `panel_pricing="net-exposure"`.
+
+2. **Panel strategies with book pricing (Dual Momentum, Multi-Pair Z-Score)**: `panel_warmup` **does affect** results:
+   - **Dual Momentum**: warmup **reduces** OOS Sharpe (delta = -0.2004), but **increases** total return (+0.4812). Periods with position increases from 3 to 4.
+   - **Multi-Pair Z-Score**: warmup **increases** OOS Sharpe (delta = +0.1139) and total return (+0.0682). Periods with position unchanged (3/3).
+
+3. **No sign flips**: All six cells maintain the same Sharpe sign (positive for SMA/Dual/Z-Score, negative for TSMOM) under both warmup settings.
+
+4. **Direction is not consistent** across panel families: Dual Momentum delta is negative, Multi-Pair Z-Score delta is positive. This mirrors the non-monotonic lookback dependence observed for cross_sectional_momentum in `HANDOFF_SESSION_WARMUP_IMPACT.md`.
+
+5. **PIT validation engaged** on every cell (`bias_controls_engaged=True` verified).
+
+## What remains unresolved
+- The warmup delta direction is **mixed across panel families** (negative for Dual Momentum, positive for Multi-Pair Z-Score and cross_sectional_momentum). No universal rule can be inferred.
+- `panel_warmup` default remains `False` (unchanged); flipping it would change every published panel number and break pinned tests — deferred to a dedicated repin session.
+- `results/` stale omega regeneration — blocked offline (needs never-committed 2515-row AAPL.csv + matplotlib). Do NOT retry offline.
+- `pytest` absent on PATH; matplotlib absent (reporting-figure tests fail — environment only).
+
+## Approaches already failed / cautions (do not repeat)
+- Do NOT make `panel_warmup=True` the default without a full regression-repin plan (mixed Sharpe impact across protocols, breaks all pinned panel numbers).
+- Do NOT recover the 2515-row data from git or regenerate `results/` offline.
+- `background_process` runs in a separate FS namespace where the repo is NOT visible — run tests foreground with `python3 <file>`.
+- `--data` takes ONE path; `--multi-symbol` needs a `symbol`/`ticker` column (concatenate per-symbol CSVs first).
+- `walk-forward` requires `--param-grid` (JSON string, e.g. `'{"lookback":[20]}'`).
+- `panel_warmup` only takes effect when `panel_pricing="book"` — per-asset strategies are unaffected.
 
 ## One precise next task for the next agent
-**Read-only `panel_warmup` protocol sweep across signal families** (SMA
-crossover, time-series momentum, dual momentum, multi-pair z-score) on the
-committed triple (AAPL/MSFT/GOOGL) at pinned lookbacks, comparing
-`--panel-warmup` ON vs OFF. Confirm (a) the warmup-delta direction per family
-and (b) whether any cell flips sign. Report exact numbers; write outputs to
-`/tmp`; do NOT change defaults or pinned tests. Source pinned configs/verdicts
-from `test_walk_forward_*_protocol_sensitivity*` files. See
-`HANDOFF_SESSION_WARMUP_IMPACT.md`.
+Given the mixed warmup-delta direction across panel families, the safe bounded next step is **no default change**. If a future session wishes to revisit the default, it should:
+1. Run a broader warmup sweep across more lookback values per family (not just the single pinned baseline).
+2. Quantify the warmup delta across the full protocol matrix (as in `HANDOFF_SESSION_WARMUP_IMPACT.md` for cross_sectional_momentum).
+3. Only if the direction is consistent AND sign-safe across all families/protocols, schedule a dedicated repin session with user approval.
 
-Constraints: offline; committed fixtures only; `panel_warmup=False` unchanged;
-do NOT weaken any multiplicity/cost/PIT criterion; do not commit unless
-explicitly asked.
+Until then, the current `panel_warmup=False` default stands, and the read-only evidence above is preserved in `/tmp/warmup_sweep_results.{csv,json}`.
+
+(End of file)
