@@ -211,7 +211,16 @@ def test_cpcv_protocol_c_all_families_non_vacuous_summary():
         assert fwp > 0, f"{family}: vacuous (fwp={fwp}, n_folds={n_folds})"
         assert sharpe is not None and np.isfinite(sharpe), f"{family}: oos_sharpe not finite ({sharpe})"
 
-        results[family] = {"n_folds": n_folds, "folds_with_position": fwp, "oos_sharpe": float(sharpe)}
+        dsr = summary.get("deflated_sharpe")
+        dsr_val = float(dsr["deflated_sharpe_ratio"]) if isinstance(dsr, dict) else None
+        assert dsr is None or (isinstance(dsr, dict) and np.isfinite(dsr_val)), f"{family}: deflated_sharpe not finite ({dsr})"
+        results[family] = {
+            "n_folds": n_folds,
+            "folds_with_position": fwp,
+            "oos_sharpe": float(sharpe),
+            "deflated_sharpe_ratio": dsr_val,
+            "n_trials": (dsr.get("n_trials") if isinstance(dsr, dict) else None),
+        }
 
     # All families non-vacuous at n=5 folds (UNDERPOWERED)
     assert all(r["folds_with_position"] > 0 for r in results.values())
@@ -219,7 +228,7 @@ def test_cpcv_protocol_c_all_families_non_vacuous_summary():
     # Record for traceability (not asserted against fixed values to allow
     # numerical drift from environment changes; non-vacuity and finiteness
     # are the invariants)
-    print(f"CPCV Protocol C OOS Sharpe (n=5 folds, UNDERPOWERED): {json.dumps(results, indent=2)}")
+    print(f"CPCV Protocol C OOS Sharpe + Deflated Sharpe (n=5 folds, UNDERPOWERED): {json.dumps(results, indent=2)}")
 
 
 TEST_REGISTRY = [
