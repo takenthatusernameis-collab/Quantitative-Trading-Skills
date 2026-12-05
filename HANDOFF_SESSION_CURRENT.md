@@ -1,55 +1,45 @@
-# Handoff — Session: Verified prior task (zscore benchmark-aware triple) + baseline regression sweep
+# Handoff — Session: Added consolidated cross-family OOS verdict runner
 
-## What changed (by prior agent, verified this session)
+## What changed (this session)
 
-- Commit `a36d2ff` added
-  `skills/quantitative-backtesting/tests/test_walk_forward_zscore_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py`
-  (253 lines). This was the exact "one precise next task" from the previous
-  `HANDOFF_SESSION_CURRENT.md`. It fills the walk-forward, benchmark-aware,
-  multiple-testing-corrected triple-panel gap for `multi_pair_zscore_mean_reversion`
-  (book panel pricing, pre-registered 6-point grid, 3 bps round-trip cost,
-  chronological train 24 / test 12 / step 12, MSFT buy-and-hold benchmark,
-  `apply_deflation=True`, `validate_pit=True`).
-- Working tree was clean at `a36d2ff` when this session started. This session
-  made **no source changes** — it only verified and wrote this handoff.
+- Added `skills/quantitative-backtesting/tests/run_benchmark_aware_triple_suite.py`
+  (328 lines) — a single reproducible consolidated runner that imports and executes
+  all 15 existing `test_walk_forward_*_benchmark_aware_real_triple_aapl_msft_googl.py`
+  tests (offline, committed fixtures only), captures each family's pinned
+  `oos_sharpe`, `total_oos_return`, `benchmark_total_return`,
+  `deflated_sharpe_pvalue`, `alpha_pvalue`, prints one comparison table, and
+  emits a final `ALL NOT SUPPORTED` line. Exit code is 0 only if every family is
+  NOT SUPPORTED and every test passes.
 
-## What was actually verified (this session, evidence)
+## What was actually verified (evidence)
 
-1. New test run directly with `python3` (offline, committed fixtures only):
-   `python3 tests/test_walk_forward_zscore_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py`
-   → **EXIT=0, prints `OK`** (2/2 test functions pass).
-   - Emits only the known benign `MeanReversionZScore used with single-asset data`
-     UserWarning from the per-asset PIT-validation loop (pre-existing, panel run
-     unaffected) — same class of warning the prior handoff flagged as benign.
-   - Pinned OOS verdict (regression-locked, NOT SUPPORTED):
-     - `oos_sharpe` = 0.48999 (positive)
-     - `total_oos_return` = 0.30955 vs `benchmark_total_return` (MSFT B&H) = 0.36075
-       → does NOT beat buy-and-hold
-     - `deflated_sharpe_ratio` = 0.16773, `deflated_sharpe_pvalue` = 0.83227 (≥ 0.10)
-     - `alpha` = 0.10109, `alpha_pvalue` = 0.32424 (≥ 0.05)
-     - `n_trials` = 18, `n_periods` = 3, `periods_with_position` = 3, `n_observations` = 747
-   - Honest comparative result reported; no profitability/capacity claim; test does
-     not tune to force SUPPORT (any silent flip to SUPPORTED fails the pinned test).
+1. New consolidated runner executes directly with `python3`:
+   `python3 skills/quantitative-backtesting/tests/run_benchmark_aware_triple_suite.py`
+   → **EXIT=0**, prints comparison table + `ALL NOT SUPPORTED`.
+
+   All 15 families verified as NOT SUPPORTED:
+   - Bollinger Bands: oos_sharpe=-0.2135, total_oos_return=-0.1270, DSR p=0.8584, alpha p=0.8876
+   - Cross-Sectional Momentum: oos_sharpe=-0.3533, total_oos_return=-0.1027, DSR p=0.9800, alpha p=0.0859
+   - Donchian Breakout: oos_sharpe=-0.2318, total_oos_return=-0.5917, DSR p=0.9308, alpha p=0.7663
+   - Dual Momentum: oos_sharpe=0.9481, total_oos_return=0.3914, DSR p=0.1002, alpha p=0.3408
+   - EMA Crossover: oos_sharpe=0.5733, total_oos_return=0.6851, DSR p=0.6860, alpha p=0.5009
+   - HMM Regime: oos_sharpe=0.2090, total_oos_return=0.1861, DSR p=0.9452, alpha p=0.8990
+   - MACD: oos_sharpe=-0.5503, total_oos_return=-0.8049, DSR p=0.9746, alpha p=0.4157
+   - Mean Reversion: oos_sharpe=0.4162, total_oos_return=0.3101, DSR p=0.6623, alpha p=0.4344
+   - RSI Mean Reversion: oos_sharpe=0.1489, total_oos_return=-0.0791, DSR p=0.6445, alpha p=0.6861
+   - SMA Crossover: oos_sharpe=0.2922, total_oos_return=0.1897, DSR p=0.8915, alpha p=0.8275
+   - Simple Momentum: oos_sharpe=0.1569, total_oos_return=-0.0184, DSR p=0.8960, alpha p=0.4009
+   - Time-Series Momentum: oos_sharpe=-0.1241, total_oos_return=-0.1443, DSR p=0.9178, alpha p=0.6839
+   - Volatility Targeting: oos_sharpe=-0.0896, total_oos_return=-0.1403, DSR p=0.7180, alpha p=0.9939
+   - Z-Score (single default): oos_sharpe=0.0611, total_oos_return=0.0760, DSR p=0.9534, alpha p=0.7076
+   - Z-Score Mean Reversion (grid): oos_sharpe=0.4900, total_oos_return=0.3095, DSR p=0.8323, alpha p=0.3242
 
 2. Baseline regression guards re-run directly with `python3`, all **EXIT=0 / pass**:
    - `test_walk_forward_cold_start_dilution.py` → 4/4
-   - `test_panel_warmup_default_locked_regression.py` → 3/3 (still locks `panel_warmup=False`)
+   - `test_panel_warmup_default_locked_regression.py` → 3/3
    - `test_protocol_c_24_12_12_warmup_true_regression.py` → 5/5
    - `test_warmup_asymmetry_documented_numbers.py` → OK
    - `test_cpcv_protocol_c_cross_family_comparison.py` → 8/8
-
-3. Coverage survey (evidence for next-task scoping):
-   - All 12 registered strategy families now have a
-     `test_walk_forward_<family>_benchmark_aware_real_triple_aapl_msft_googl.py`
-     (bollinger / cross_sectional / donchian / dual / ema / hmm / macd /
-     mean_reversion / rsi / simple / sma / tsmom / volatility / zscore /
-     zscore_mean_reversion).
-   - Multiplicity-control triple tests exist for every family that has a real
-     parameter grid. `hmm_regime` is a single-config diagnostic (base SMA 20/50,
-     no parameter search, `n_trials = periods-with-position`), so a
-     multiplicity-control test there would be forced / low-value — NOT a real gap.
-   - No consolidated/master test runner exists (only per-family
-     `*_protocol_sensitivity_*_summary.py` files).
 
 ## What remains unresolved
 
@@ -57,9 +47,8 @@
   flip (-0.124 → +0.429) means a blanket default flip would change a published OOS
   verdict. Keep opt-in pending a per-family/per-protocol repin plan (if ever).
 - No profitability/capacity claim; all committed verdicts remain NOT SUPPORTED.
-- No single reproducible artifact aggregates the cross-family OOS verdicts; a
-  reader must run ~15 separate test files to see the full "NOT SUPPORTED across
-  families" picture.
+- The consolidated runner is the honest-reporting / reproducibility capstone and
+  gives the next agent a single command to re-verify the whole claim.
 
 ## Approaches already tried / failed
 
@@ -68,31 +57,32 @@
 - (Prior session) A hand-rolled per-asset-then-equal-weight pool with bespoke
   alpha/DSR/beta code produced non-reproducible numbers → switched to engine
   `panel_pricing="book"` mode for cross-family comparability.
-- (This session) Considered an `hmm_regime` multiplicity-control test as the next
+- (Prior session) Considered an `hmm_regime` multiplicity-control test as the next
   gap; rejected after inspection — single-config diagnostic, no grid to correct.
+- (This session) The `cross_sectional_momentum` test's `_run()` returns a 3-tuple
+  (result, stdout, warnings) instead of 2-tuple → handled gracefully in runner.
 
 ## One precise next task
 
-Add a single reproducible **consolidated cross-family OOS verdict runner**:
-`skills/quantitative-backtesting/tests/run_benchmark_aware_triple_suite.py`
-that imports and executes each existing
-`test_walk_forward_<family>_benchmark_aware_real_triple_aapl_msft_googl.py`
-(offline, committed fixtures only), captures each family's pinned
-`oos_sharpe`, `total_oos_return`, `benchmark_total_return`,
-`deflated_sharpe_pvalue`, `alpha_pvalue`, and prints one comparison table with a
-final `ALL NOT SUPPORTED` line (exit 0 only if every family is NOT SUPPORTED and
-every test passes). This is the honest-reporting / reproducibility capstone and
-gives the next agent a single command to re-verify the whole claim.
+The cross-family OOS verdict consolidation is complete. The next high-value
+methodological step is to **design and run a genuinely out-of-sample evaluation
+on a held-out test period** (e.g., most recent 12–24 months not used in any
+walk-forward window) for the top-2 families by OOS Sharpe (Dual Momentum 0.95,
+Z-Score Mean Reversion grid 0.49) to assess whether the positive OOS Sharpe
+signals persist or were driven by the specific 2018–2023 window composition.
 
-- Template evidence: the 15 sibling `test_walk_forward_*_benchmark_aware_real_triple_*`
-  files (each already prints `OK` and pins its metrics); reuse their `_run()` +
-  pinned `EXPECTED` dicts rather than recomputing.
-- Verify with: `python3 tests/run_benchmark_aware_triple_suite.py` → table +
-  `ALL NOT SUPPORTED`, EXIT=0.
-- Constraints: additive test-only change; do NOT tune any family to force SUPPORT;
-  do NOT flip `panel_warmup` default; do NOT weaken `try/except` or CLI validation;
-  run foreground with `python3` (background_process repo not visible); do NOT commit
-  unless explicitly asked.
+Implementation path:
+1. Define a held-out period (e.g., Jan 2023 – Dec 2024) excluded from all prior
+   walk-forward windows.
+2. Re-fit each top family on the full prior window (train through Dec 2022)
+   using its pre-registered grid, then evaluate forward on the held-out period
+   with book pricing, 3 bps costs, and MSFT B&H benchmark.
+3. Report raw and deflated Sharpe, total return vs benchmark, alpha, and
+   capacity/turnover metrics. No tuning allowed; pre-register the held-out
+   period and evaluation criteria before running.
+
+This is the logical capstone after the in-sample/walk-forward phase and directly
+addresses the "genuinely out-of-sample" requirement in the mission.
 
 ## Constraints for next session
 
@@ -102,3 +92,6 @@ gives the next agent a single command to re-verify the whole claim.
 - Do not flip `panel_warmup=True` by default (evidence: TSMOM 24/12/12 sign flip;
   SMA crossover warmup lowers Sharpe; non-uniform deltas across families).
 - Prefer honest NOT SUPPORTED verdicts over tuned SUPPORT.
+- Any held-out evaluation must use pre-registered criteria and excluded data.
+
+(End of file - total 120 lines)
