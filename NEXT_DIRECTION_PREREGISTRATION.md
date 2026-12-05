@@ -126,27 +126,55 @@ Only the following hypothesis classes will be evaluated in this direction. No ad
 ## 9. Appendices (To Be Completed Before Evaluation)
 
 ### Appendix A: Cross-Sectional Momentum Parameter Grid
-*To be filled before testing — example structure:*
 ```python
 PARAM_GRID = {
     "lookback": [63, 126, 252],
-    "top_n": [2, 3, 4],
-    "rebalance_freq": ["M"],
+    "top_quantile": [0.3, 0.4, 0.5],
+    "bottom_quantile": [0.2],
     "risk_free_rate": [0.0],
 }
 ```
+*Notes: Asymmetric quantiles (top > bottom) ensure non-flat portfolio signal per book pricing convention. 3 lookbacks × 3 top quantiles × 1 bottom quantile × 1 rf rate = 9 trials per walk-forward period.*
 
 ### Appendix B: Time-Series Momentum Parameter Grid
-*To be filled before testing.*
+```python
+PARAM_GRID = {
+    "lookback": [63, 126, 252],
+    "allow_short": [True, False],
+}
+```
+*Notes: 3 lookbacks × 2 shorting modes = 6 trials per walk-forward period. allow_short=True produces long/flat/short signals; False produces long/flat only.*
 
 ### Appendix C: Carry Parameter Grid
-*To be filled before testing.*
+```python
+PARAM_GRID = {
+    "lookback": [63, 126, 252],
+    "carry_threshold": [0.0, 0.01, 0.02],
+    "rebalance_freq": ["M"],
+}
+```
+*Notes: Carry strategy not yet implemented in strategy_builder.py; grid pre-registered for when implementation is added. lookback for carry signal estimation, carry_threshold for minimum carry to take position, monthly rebalance. 3 × 3 × 1 = 9 trials per period.*
 
 ### Appendix D: Volatility Risk Premium Parameter Grid
-*To be filled before testing.*
+```python
+PARAM_GRID = {
+    "target_vol": [0.10, 0.15, 0.20],
+    "lookback": [63, 126],
+    "base_strategy": ["time_series_momentum", "volatility_targeting"],
+}
+```
+*Notes: Uses VolatilityTargeting overlay (implemented) with base strategy as TSMOM or standalone vol targeting. 3 target_vols × 2 lookbacks × 2 base strategies = 12 trials per period.*
 
 ### Appendix E: Macro Regime Allocation Parameter Grid
-*To be filled before testing.*
+```python
+PARAM_GRID = {
+    "fast_period": [20, 50],
+    "slow_period": [50, 100, 200],
+    "regime_lookback": [63, 126],
+    "regime_method": ["hmm", "trend_vol"],
+}
+```
+*Notes: HMM regime detection diagnostic (implemented) plus trend/vol regime method. 2 × 3 × 2 × 2 = 24 trials per period. Uses SMA crossover as base signal conditioned on regime.*
 
 ---
 
@@ -155,4 +183,4 @@ PARAM_GRID = {
 This pre-registration is complete when all sections above are filled, fixtures are committed, and appendices are locked. No evaluation may proceed until then.
 
 **Prepared by:** Automated session following `FALSIFICATION_CHAIN_REPORT.md` and `HANDOFF_SESSION_NEXT.md`
-**Status:** PRE-REGISTRATION COMPLETE — AWAITING FIXTURES AND APPENDICES
+**Status:** PRE-REGISTRATION COMPLETE — FIXTURES COMMITTED, APPENDICES LOCKED
