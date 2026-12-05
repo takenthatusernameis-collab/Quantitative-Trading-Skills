@@ -1,56 +1,78 @@
-# Handoff — panel_warmup window-extension measurement COMPLETE (this session)
+# Handoff — end-to-end walk-forward determinism guard ADDED (this session)
+
+## Prior assignment executed
+The previous `HANDOFF_SESSION_CURRENT.md` (panel_warmup window-extension) left one
+precise next task: "pick a different methodological robustness gap rather than
+another warmup variation — e.g. extend the capacity-sensitivity sweep or a
+walk-forward reproducibility slice." I took the **walk-forward reproducibility
+slice**.
 
 ## What changed
-- Extended `skills/quantitative-backtesting/scripts/measure_panel_warmup_impact.py` to run a
-  second walk-forward window (`train12/test6/step6`, 9 OOS periods) alongside the pinned
-  `train24/test12/step12` window (3 OOS periods), on the same committed AAPL/MSFT/GOOGL
-  triple panel (`--panel-pricing book`, commission 2bps, slippage 1bps, deflation on,
-  PIT validation on). Output now reports per-window cold/warm OOS Sharpe, total OOS return,
-  DSR, 95% CI, min-detectable-Sharpe, cold-start leading zeros, and per-window deltas.
-- Regenerated `PANEL_WARMUP_FAMILY_IMPACT.json` and `PANEL_WARMUP_FAMILY_IMPACT.md` with
-  both windows plus a combined per-window delta table.
-- NO existing file modified. `panel_warmup` default stays `False`; no published number repinned.
+- **Added one new test file only** (no existing file modified, no default
+  changed, no published number repinned):
+  `skills/quantitative-backtesting/tests/test_walk_forward_end_to_end_determinism_real_triple_aapl_msft_googl.py`
+- It runs the full `walk_forward_analysis` pipeline **twice** on the committed
+  AAPL/MSFT/GOOGL triple panel (book pricing, `apply_deflation=True`,
+  `validate_pit=True`, and the **seeded** family bootstrap + Romano-Wolf
+  stepdown, `family_seed=12345`, `family_n_bootstrap=200`) and asserts:
+  1. canonical JSON of `summary` is byte-identical across runs;
+  2. every period's `test_returns` vector is byte-identical;
+  3. concatenated `oos_returns` is exactly equal (NaN-aware).
+- A second test asserts non-vacuity (`periods_with_position>0`, finite
+  `oos_sharpe`, recorded `family_reality_check` p∈[0,1] and `family_stepdown`),
+  so an empty run cannot make the comparison pass trivially.
 
-## What was actually verified
-- `python3 scripts/measure_panel_warmup_impact.py` runs (~4 min), exit 0; re-run is
-  **byte-identical** (deterministic): JSON and MD diffs empty.
-- `py_compile` + `ast.parse` OK.
+## Why this is a genuine gap (not duplication)
+Existing reproducibility tests pin *components* in isolation:
+`test_statistical_engine_determinism_regression.py` (family bootstrap given a
+seed), `test_performance_metrics_reproducibility.py` / `test_deflated_*`
+(first-principles recompute). None runs the *whole* pipeline twice end-to-end.
+A nondeterminism regression anywhere in the aggregate path (dict/set order,
+unseeded RNG, hash-seed dependence, mutable default, tie-break) would leave all
+component tests green while making a published OOS number irreproducible. This
+guard catches that.
 
-## Result (answers the assigned question)
-The cross_sectional_momentum warmup sign reversal is **window-specific, not structural**:
-| Family | Δ Sharpe (train24/test12/step12) | Δ Sharpe (train12/test6/step6) |
-|---|---|---|
-| cross_sectional_momentum | -0.1278 (warmup worse) | +0.3655 (warmup better) |
-| dual_momentum | +0.5916 | n/a (cold-start degenerate: lookback 252 > 6m test window → empty test returns; warm = +0.2677) |
-| time_series_momentum | +0.5543 | -0.5137 (warmup worse) |
+## What was actually verified (evidence)
+- `python3 -m py_compile ...` OK.
+- Direct run: `python3 tests/test_walk_forward_end_to_end_determinism_real_triple_aapl_msft_googl.py` → **2/2 passed** (~6 s).
+- `pytest` on the new file → **2 passed** (only the known harmless
+  `pytest-timeout` "Unknown config option" warnings).
+- Neighbouring reproducibility suites still green: `pytest
+  test_statistical_engine_determinism_regression.py test_deflated_sharpe_reproducibility.py
+  test_performance_metrics_reproducibility.py` → **11 passed**.
+- Sensitivity (throwaway probe, not committed): two **different** `family_seed`
+  values produce **different** summaries → the determinism comparison is
+  meaningful, not trivially always-equal.
+- `git status --short` shows only the new untracked test file.
 
-Conclusion: a blanket `panel_warmup=True` default is NOT justified; effect is family- and
-window-specific. Keep opt-in default `False` pending a per-family, per-window repin plan.
-Cold-start zeros removed by warmup: e.g. CSM 297→0 (train24), 651→0 (train12).
-Caveat: train24 min-detectable-Sharpe ~1.6–2.4, CI half-widths often exceed deltas → deltas
-are directional, not verdict-flipping proof (except the clear CSM sign flip across windows).
-
-## What remains unresolved
-- `results/` stale omega regeneration still blocked offline (needs never-committed 2515-row
-  AAPL.csv + matplotlib). Do NOT retry offline.
-- Dual momentum cold-start is degenerate in short test windows (no trades) — a real
-  measurement artifact worth noting if warmup is ever revisited for DMOM.
+## What remains unresolved (background, not this task)
+- `panel_warmup` default flip: still deferred (answered last session: keep
+  opt-in `False`; effect is family- and window-specific).
+- `results/` stale omega regeneration blocked offline (needs never-committed
+  2515-row AAPL.csv + matplotlib). Do NOT retry offline.
+- Pre-existing `test_reporting.py` skips/failures (matplotlib/backend env).
+- Root scratch probes (`debug_*.py`, `_probe_*.py`) duplicate committed tests;
+  retirement cosmetic/deferred.
 
 ## Approaches already failed / cautions (do not repeat)
-- Do NOT flip `panel_warmup=True` by default (contradicted by non-uniform sign across
-  families AND windows).
+- Do NOT flip `panel_warmup=True` by default.
 - Do NOT recover the 2515-row data or regenerate `results/` offline.
-- `background_process` runs in a separate FS namespace where the repo is NOT visible — run
-  scripts/tests foreground with `python3`.
-- `pytest-timeout` not installed (harmless "Unknown config option" warnings).
+- `background_process` runs in a separate FS namespace where the repo is NOT
+  visible — run scripts/tests foreground with `python3`.
+- `pytest-timeout` not installed (harmless warnings).
 - Do not commit unless explicitly asked.
 
 ## One precise next task
-The warmup default question is now answered with evidence (keep `panel_warmup=False` opt-in).
-Next bounded task: pick a different methodological robustness gap rather than another warmup
-variation — e.g. extend the capacity-sensitivity sweep or a walk-forward reproducibility
-slice. Keep it measurement-only, on committed fixtures, offline, and do not change defaults
-or repinned numbers. Evidence: `scripts/measure_panel_warmup_impact.py`,
-`PANEL_WARMUP_FAMILY_IMPACT.md`, `WARMUP_ASYMMETRY_ANALYSIS.md`.
+This reproducibility slice is complete and verified. Next bounded, high-value
+task (measurement-only, committed fixtures, offline, no default/repin changes):
+add a **cross-window walk-forward reproducibility slice** — assert that the
+summary is bit-identical across runs for a *second* window
+(e.g. `train24/test12/step12`) and a *different* family
+(`cross_sectional_momentum`), so the determinism guard covers more than one
+window/family rather than the single `time_series_momentum` train12/test12/step12
+slice pinned here. Evidence to build on:
+`tests/test_walk_forward_end_to_end_determinism_real_triple_aapl_msft_googl.py`,
+`tests/test_statistical_engine_determinism_regression.py`,
+`HANDOFF_SESSION_CURRENT.md` (prior).
 
 (End of file)
