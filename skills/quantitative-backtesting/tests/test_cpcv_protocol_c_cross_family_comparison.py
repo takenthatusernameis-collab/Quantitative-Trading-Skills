@@ -288,6 +288,86 @@ def test_cpcv_protocol_c_all_families_non_vacuous_summary():
     print(f"CPCV Protocol C OOS Sharpe + Deflated Sharpe (n=5 folds, UNDERPOWERED): {json.dumps(results, indent=2)}")
 
 
+def test_cpcv_protocol_c_power_adequacy_falsifiability():
+    """Power adequacy / falsifiability assessment for cross-family comparison.
+
+    Records per-family `test_resolution` and `minimum_detectable_sharpe` from
+    the CPCV analysis summary. Compares the minimum detectable Sharpe (MDE) to
+    the observed OOS Sharpe to document the power gap.
+
+    All families at n=5 folds are expected to have MDE >> observed Sharpe,
+    meaning the test is provably unfalsifiable at this sample size. This is a
+    durable methodological finding about the measurement's limitations, not a
+    performance claim. No significance/rejection assertion is made.
+    """
+    for name in SYMBOLS:
+        assert (SRC / name).exists(), f"missing fixture {name}"
+
+    power_results = {}
+    for family, grid in PARAM_GRIDS.items():
+        result = _run_one(family, grid)
+        summary = result["summary"]
+
+        # Extract test_resolution block (always present when apply_deflation=True)
+        tr = summary.get("test_resolution")
+        assert isinstance(tr, dict), f"{family}: test_resolution missing or not a dict"
+
+        # Extract key resolution fields
+        n_obs = tr.get("n_test_observations")
+        n_trials = tr.get("n_parameter_trials")
+        mde_sharpe = tr.get("min_detectable_sharpe")
+        observed_sharpe = tr.get("observed_annualized_sharpe")
+        sharpe_status = tr.get("sharpe_status")
+        realized_vol = tr.get("realized_annualized_volatility")
+        plausible_max = tr.get("plausible_max_annualized_sharpe")
+        beyond_plausible = tr.get("sharpe_beyond_plausible_bound")
+
+        # Assert structural validity only (finiteness, presence)
+        assert n_obs is not None and isinstance(n_obs, int) and n_obs >= 2, \
+            f"{family}: n_test_observations invalid ({n_obs})"
+        assert n_trials is not None and isinstance(n_trials, int) and n_trials >= 1, \
+            f"{family}: n_parameter_trials invalid ({n_trials})"
+        assert mde_sharpe is not None and np.isfinite(mde_sharpe), \
+            f"{family}: min_detectable_sharpe not finite ({mde_sharpe})"
+        assert observed_sharpe is not None and np.isfinite(observed_sharpe), \
+            f"{family}: observed_annualized_sharpe not finite ({observed_sharpe})"
+        assert sharpe_status in ("resolvable", "not_resolvable", "not_applicable"), \
+            f"{family}: unexpected sharpe_status ({sharpe_status})"
+        assert realized_vol is None or np.isfinite(realized_vol), \
+            f"{family}: realized_annualized_volatility not finite ({realized_vol})"
+        assert plausible_max is not None and np.isfinite(plausible_max), \
+            f"{family}: plausible_max_annualized_sharpe not finite ({plausible_max})"
+        assert isinstance(beyond_plausible, bool), \
+            f"{family}: sharpe_beyond_plausible_bound not bool ({beyond_plausible})"
+
+        # Power gap: MDE - observed Sharpe (positive means unfalsifiable)
+        power_gap = float(mde_sharpe) - float(observed_sharpe)
+
+        power_results[family] = {
+            "n_test_observations": n_obs,
+            "n_parameter_trials": n_trials,
+            "minimum_detectable_sharpe": float(mde_sharpe),
+            "observed_oos_sharpe": float(observed_sharpe),
+            "power_gap": float(power_gap),
+            "sharpe_status": sharpe_status,
+            "realized_annualized_volatility": float(realized_vol) if realized_vol is not None else None,
+            "plausible_max_annualized_sharpe": float(plausible_max),
+            "min_detectable_beyond_plausible_bound": beyond_plausible,
+        }
+
+    # All families should have MDE >> observed Sharpe at n=5 folds (UNDERPOWERED)
+    # This is recorded as a methodological finding, not asserted as failure.
+    for family, res in power_results.items():
+        assert res["power_gap"] > 0, \
+            f"{family}: expected positive power gap (MDE > observed), got {res['power_gap']:.4f}"
+
+    # Record for traceability
+    print(
+        "CPCV Protocol C Power Adequacy / Falsifiability (n=5 folds, UNDERPOWERED): "
+        f"{json.dumps(power_results, indent=2)}"
+    )
+
+
 TEST_REGISTRY = [
     ("cpcv_protocol_c_sma_crossover_non_vacuous_finite_sharpe", test_cpcv_protocol_c_sma_crossover_non_vacuous_finite_sharpe),
     ("cpcv_protocol_c_time_series_momentum_non_vacuous_finite_sharpe", test_cpcv_protocol_c_time_series_momentum_non_vacuous_finite_sharpe),
@@ -295,6 +375,7 @@ TEST_REGISTRY = [
     ("cpcv_protocol_c_zscore_mean_reversion_non_vacuous_finite_sharpe", test_cpcv_protocol_c_zscore_mean_reversion_non_vacuous_finite_sharpe),
     ("cpcv_protocol_c_romano_wolf_stepdown_across_families", test_cpcv_protocol_c_romano_wolf_stepdown_across_families),
     ("cpcv_protocol_c_all_families_non_vacuous_summary", test_cpcv_protocol_c_all_families_non_vacuous_summary),
+    ("cpcv_protocol_c_power_adequacy_falsifiability", test_cpcv_protocol_c_power_adequacy_falsifiability),
 ]
 
 

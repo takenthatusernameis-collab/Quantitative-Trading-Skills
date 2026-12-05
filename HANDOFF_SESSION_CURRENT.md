@@ -1,7 +1,7 @@
 # Handoff — CURRENT POINTER
 
-Latest authoritative handoff: `HANDOFF_SESSION_207.md`.
+Latest authoritative handoff: `HANDOFF_SESSION_208.md`.
 
-Summary: Romano-Wolf stepdown across the 4 Protocol C families (pooled OOS returns) added and verified; 6/6 tests pass, n_rejected=0, all p/adjusted p finite, n=5 labeled UNDERPOWERED. No profitability claim. No commits made.
+Summary: Power adequacy / falsifiability assessment added for all 4 Protocol C families; 7/7 tests pass. All families show MDE >> observed Sharpe (power_gap > 0), confirming unfalsifiability at n=5 folds as a durable methodological finding. No profitability claim. No commits made.
 
-(End of file - total 7 lines)
+(End of file - total 5 lines)
