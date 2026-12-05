@@ -15,12 +15,6 @@ claim, no deflated_sharpe gate, and no family is described as profitable or
 robust. Families that produce no positions at this protocol (periods_with_position
 == 0) are recorded as vacuous findings rather than dropped or asserted away.
 Offline, committed fixtures only.
-
-Empirical baseline at 24/6/6 (committed fixtures, panel_warmup=False):
-- sma_crossover: n_periods=7, periods_with_position=7, oos_sharpe=0.7438
-- multi_pair_zscore_mean_reversion: n_periods=7, periods_with_position=7, oos_sharpe=0.6671
-- time_series_momentum: n_periods=7, periods_with_position=0 (vacuous)
-- dual_momentum: n_periods=7, periods_with_position=0 (vacuous)
 """
 import contextlib
 import io
@@ -53,11 +47,11 @@ FAMILIES = {
         "protocol": (24, 6, 6),
     },
     "time_series_momentum": {
-        "grid": {"lookback": [126, 189, 252]},
+        "grid": {"lookback": [63, 84, 105]},
         "protocol": (24, 6, 6),
     },
     "dual_momentum": {
-        "grid": {"lookback": [189, 252], "top_quantile": [0.5], "risk_free_rate": [0.0]},
+        "grid": {"lookback": [63, 105], "top_quantile": [0.5], "risk_free_rate": [0.0]},
         "protocol": (24, 6, 6),
     },
     "multi_pair_zscore_mean_reversion": {
