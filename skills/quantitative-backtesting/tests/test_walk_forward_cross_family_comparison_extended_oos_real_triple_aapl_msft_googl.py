@@ -107,8 +107,8 @@ def _run_one(name, spec):
     summary = result["summary"]
     periods_with_position = int(summary["periods_with_position"])
     n_periods = int(summary["n_periods"])
-    sharpe = summary["oos_sharpe"]
-    ret = summary["total_oos_return"]
+    sharpe = summary.get("oos_sharpe")
+    ret = summary.get("total_oos_return")
     vacuous = periods_with_position == 0
     if not vacuous:
         assert isinstance(sharpe, (int, float)) and math.isfinite(sharpe), f"{name}: non-finite sharpe"

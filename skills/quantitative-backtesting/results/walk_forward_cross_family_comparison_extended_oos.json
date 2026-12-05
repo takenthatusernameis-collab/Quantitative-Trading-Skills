@@ -1,0 +1,93 @@
+{
+  "note": "UNDERPOWERED exploratory ranking only (n\u22487 OOS periods); no significance claim, no profitability/robustness claim. Vacuous families (periods_with_position==0) are excluded from ranking and documented explicitly.",
+  "families": [
+    {
+      "family": "sma_crossover",
+      "protocol": [
+        24,
+        6,
+        6
+      ],
+      "n_periods": 7,
+      "periods_with_position": 7,
+      "oos_sharpe": 0.7438443248442485,
+      "oos_total_return": 1.0346990958118911,
+      "vacuous": false,
+      "exploratory_rank": 1,
+      "rank_label": "UNDERPOWERED"
+    },
+    {
+      "family": "time_series_momentum",
+      "protocol": [
+        24,
+        6,
+        6
+      ],
+      "n_periods": 7,
+      "periods_with_position": 0,
+      "oos_sharpe": null,
+      "oos_total_return": null,
+      "vacuous": true
+    },
+    {
+      "family": "dual_momentum",
+      "protocol": [
+        24,
+        6,
+        6
+      ],
+      "n_periods": 7,
+      "periods_with_position": 0,
+      "oos_sharpe": null,
+      "oos_total_return": null,
+      "vacuous": true
+    },
+    {
+      "family": "multi_pair_zscore_mean_reversion",
+      "protocol": [
+        24,
+        6,
+        6
+      ],
+      "n_periods": 7,
+      "periods_with_position": 7,
+      "oos_sharpe": 0.6671257997206342,
+      "oos_total_return": 0.42547665798717826,
+      "vacuous": false,
+      "exploratory_rank": 2,
+      "rank_label": "UNDERPOWERED"
+    }
+  ],
+  "ranking": [
+    {
+      "family": "sma_crossover",
+      "protocol": [
+        24,
+        6,
+        6
+      ],
+      "n_periods": 7,
+      "periods_with_position": 7,
+      "oos_sharpe": 0.7438443248442485,
+      "oos_total_return": 1.0346990958118911,
+      "vacuous": false,
+      "exploratory_rank": 1,
+      "rank_label": "UNDERPOWERED"
+    },
+    {
+      "family": "multi_pair_zscore_mean_reversion",
+      "protocol": [
+        24,
+        6,
+        6
+      ],
+      "n_periods": 7,
+      "periods_with_position": 7,
+      "oos_sharpe": 0.6671257997206342,
+      "oos_total_return": 0.42547665798717826,
+      "vacuous": false,
+      "exploratory_rank": 2,
+      "rank_label": "UNDERPOWERED"
+    }
+  ]
+}
