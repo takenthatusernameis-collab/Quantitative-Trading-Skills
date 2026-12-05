@@ -1137,6 +1137,9 @@ def test_falsifiable_machinery_on_aapl_real_market_data_alt_benchmark():
     assert result["all_pass"] == all(c["passed"] for c in result["criteria"])
     assert result["verdict"] == ("SUPPORTED" if result["all_pass"] else "NOT SUPPORTED")
 
+
+def test_falsifiable_machinery_on_googl_real_market_data_msft_benchmark():
+    """Real-market machinery check on GOOGL primary, MSFT benchmark."""
     import contextlib
     import io
     import shutil
@@ -2315,6 +2318,7 @@ TEST_REGISTRY = [
     ("test_falsifiable_machinery_on_independent_real_market_data", test_falsifiable_machinery_on_independent_real_market_data),
     ("test_falsifiable_machinery_on_googl_real_market_data_alt_benchmark", test_falsifiable_machinery_on_googl_real_market_data_alt_benchmark),
     ("test_falsifiable_machinery_on_aapl_real_market_data_alt_benchmark", test_falsifiable_machinery_on_aapl_real_market_data_alt_benchmark),
+    ("test_falsifiable_machinery_on_googl_real_market_data_msft_benchmark", test_falsifiable_machinery_on_googl_real_market_data_msft_benchmark),
     ("test_falsifiable_machinery_on_aapl_real_market_data", test_falsifiable_machinery_on_aapl_real_market_data),
     ("test_falsifiable_machinery_on_msft_real_market_data", test_falsifiable_machinery_on_msft_real_market_data),
     ("test_real_market_cost_sensitivity_sweep", test_real_market_cost_sensitivity_sweep),
