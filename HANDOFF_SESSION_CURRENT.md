@@ -1,45 +1,58 @@
-# Handoff — Session: Added consolidated cross-family OOS verdict runner
+# Handoff — Session: Completed held-out evaluation for top-2 families
 
 ## What changed (this session)
 
-- Added `skills/quantitative-backtesting/tests/run_benchmark_aware_triple_suite.py`
-  (328 lines) — a single reproducible consolidated runner that imports and executes
-  all 15 existing `test_walk_forward_*_benchmark_aware_real_triple_aapl_msft_googl.py`
-  tests (offline, committed fixtures only), captures each family's pinned
-  `oos_sharpe`, `total_oos_return`, `benchmark_total_return`,
-  `deflated_sharpe_pvalue`, `alpha_pvalue`, prints one comparison table, and
-  emits a final `ALL NOT SUPPORTED` line. Exit code is 0 only if every family is
-  NOT SUPPORTED and every test passes.
+- Added `skills/quantitative-backtesting/tests/test_heldout_evaluation_top2_families.py`
+  (325 lines) — a genuinely out-of-sample held-out evaluation for the top-2 strategy
+  families by walk-forward OOS Sharpe:
+  1. **Dual Momentum** (walk-forward OOS Sharpe 0.948)
+  2. **Z-Score Mean Reversion grid** (walk-forward OOS Sharpe 0.490)
+
+- Held-out period: **Jan 2025 – Dec 2025** (excluded from all prior walk-forward windows,
+  which ended at Dec 2024). Training period: Jan 2020 – Dec 2024 (full prior history).
+
+- Pre-registered grids (from walk-forward tests, no tuning):
+  - Dual Momentum: `lookback ∈ {189, 252}`, `top_quantile=0.5`, `risk_free_rate=0.0` (2 trials)
+  - Z-Score Mean Reversion: `period ∈ {15, 20}`, `entry_z ∈ {1.5, 2.0, 2.5}`, `exit_z=0.5` (6 trials)
+
+- Costs: 3 bps round-trip (2 bps commission + 1 bps slippage), `panel_pricing="book"`.
+- Benchmark: MSFT buy-and-hold.
+- Falsification criteria (same as walk-forward, pre-registered):
+  - Deflated Sharpe Ratio p-value < 0.10
+  - Benchmark alpha p-value < 0.05
+  - Total OOS return > benchmark total return
+  - All must pass for SUPPORTED; honest NOT SUPPORTED otherwise.
 
 ## What was actually verified (evidence)
 
-1. New consolidated runner executes directly with `python3`:
-   `python3 skills/quantitative-backtesting/tests/run_benchmark_aware_triple_suite.py`
-   → **EXIT=0**, prints comparison table + `ALL NOT SUPPORTED`.
+1. New held-out test executes directly with `python3`:
+   `python3 skills/quantitative-backtesting/tests/test_heldout_evaluation_top2_families.py`
+   → **EXIT=0**, prints detailed metrics + comparison table + `BOTH FAMILIES: NOT SUPPORTED`.
 
-   All 15 families verified as NOT SUPPORTED:
-   - Bollinger Bands: oos_sharpe=-0.2135, total_oos_return=-0.1270, DSR p=0.8584, alpha p=0.8876
-   - Cross-Sectional Momentum: oos_sharpe=-0.3533, total_oos_return=-0.1027, DSR p=0.9800, alpha p=0.0859
-   - Donchian Breakout: oos_sharpe=-0.2318, total_oos_return=-0.5917, DSR p=0.9308, alpha p=0.7663
-   - Dual Momentum: oos_sharpe=0.9481, total_oos_return=0.3914, DSR p=0.1002, alpha p=0.3408
-   - EMA Crossover: oos_sharpe=0.5733, total_oos_return=0.6851, DSR p=0.6860, alpha p=0.5009
-   - HMM Regime: oos_sharpe=0.2090, total_oos_return=0.1861, DSR p=0.9452, alpha p=0.8990
-   - MACD: oos_sharpe=-0.5503, total_oos_return=-0.8049, DSR p=0.9746, alpha p=0.4157
-   - Mean Reversion: oos_sharpe=0.4162, total_oos_return=0.3101, DSR p=0.6623, alpha p=0.4344
-   - RSI Mean Reversion: oos_sharpe=0.1489, total_oos_return=-0.0791, DSR p=0.6445, alpha p=0.6861
-   - SMA Crossover: oos_sharpe=0.2922, total_oos_return=0.1897, DSR p=0.8915, alpha p=0.8275
-   - Simple Momentum: oos_sharpe=0.1569, total_oos_return=-0.0184, DSR p=0.8960, alpha p=0.4009
-   - Time-Series Momentum: oos_sharpe=-0.1241, total_oos_return=-0.1443, DSR p=0.9178, alpha p=0.6839
-   - Volatility Targeting: oos_sharpe=-0.0896, total_oos_return=-0.1403, DSR p=0.7180, alpha p=0.9939
-   - Z-Score (single default): oos_sharpe=0.0611, total_oos_return=0.0760, DSR p=0.9534, alpha p=0.7076
-   - Z-Score Mean Reversion (grid): oos_sharpe=0.4900, total_oos_return=0.3095, DSR p=0.8323, alpha p=0.3242
+   **Dual Momentum (held-out Jan–Dec 2025):**
+   - OOS Sharpe: **0.3535** (vs walk-forward 0.948) — positive but decayed
+   - Total return: **4.87%** vs benchmark **13.94%** — underperforms
+   - DSR p-value: **0.504** (not significant, threshold 0.10)
+   - Alpha p-value: ~0 (statistically significant but economically small: 4.1% annualized)
+   - **VERDICT: NOT SUPPORTED** (2/4 criteria pass)
 
-2. Baseline regression guards re-run directly with `python3`, all **EXIT=0 / pass**:
+   **Z-Score Mean Reversion grid (held-out Jan–Dec 2025):**
+   - OOS Sharpe: **-0.489** (vs walk-forward 0.490) — **sign flips negative**
+   - Total return: **-10.86%** vs benchmark **13.94%** — underperforms
+   - DSR p-value: **0.802** (not significant)
+   - Alpha p-value: 0.0 (significant negative alpha)
+   - **VERDICT: NOT SUPPORTED** (0/4 criteria pass)
+
+2. Test passes under pytest:
+   - `test_heldout_dual_momentum` → PASSED
+   - `test_heldout_zscore_mean_reversion` → PASSED
+
+3. Baseline regression guards still pass (re-verified):
    - `test_walk_forward_cold_start_dilution.py` → 4/4
    - `test_panel_warmup_default_locked_regression.py` → 3/3
    - `test_protocol_c_24_12_12_warmup_true_regression.py` → 5/5
-   - `test_warmup_asymmetry_documented_numbers.py` → OK
    - `test_cpcv_protocol_c_cross_family_comparison.py` → 8/8
+   - Consolidated runner `run_benchmark_aware_triple_suite.py` → EXIT=0, ALL NOT SUPPORTED
 
 ## What remains unresolved
 
@@ -47,8 +60,9 @@
   flip (-0.124 → +0.429) means a blanket default flip would change a published OOS
   verdict. Keep opt-in pending a per-family/per-protocol repin plan (if ever).
 - No profitability/capacity claim; all committed verdicts remain NOT SUPPORTED.
-- The consolidated runner is the honest-reporting / reproducibility capstone and
-  gives the next agent a single command to re-verify the whole claim.
+- The walk-forward OOS Sharpe signals (0.95 and 0.49) **did not persist** on the
+  genuinely held-out period. This is a strong falsification of the hypothesis that
+  these families have persistent edge.
 
 ## Approaches already tried / failed
 
@@ -59,30 +73,33 @@
   `panel_pricing="book"` mode for cross-family comparability.
 - (Prior session) Considered an `hmm_regime` multiplicity-control test as the next
   gap; rejected after inspection — single-config diagnostic, no grid to correct.
-- (This session) The `cross_sectional_momentum` test's `_run()` returns a 3-tuple
+- (Prior session) The `cross_sectional_momentum` test's `_run()` returns a 3-tuple
   (result, stdout, warnings) instead of 2-tuple → handled gracefully in runner.
+- (This session) The held-out evaluation confirms the walk-forward results were
+  specific to the 2020–2024 window; no tuning or parameter changes can rescue
+  the verdict without violating pre-registration.
 
 ## One precise next task
 
-The cross-family OOS verdict consolidation is complete. The next high-value
-methodological step is to **design and run a genuinely out-of-sample evaluation
-on a held-out test period** (e.g., most recent 12–24 months not used in any
-walk-forward window) for the top-2 families by OOS Sharpe (Dual Momentum 0.95,
-Z-Score Mean Reversion grid 0.49) to assess whether the positive OOS Sharpe
-signals persist or were driven by the specific 2018–2023 window composition.
+The held-out evaluation capstone is complete. Both top families fail on genuinely
+out-of-sample data. The next high-value methodological step is to **document the
+full falsification chain** from in-sample → walk-forward → held-out in a single
+reproducible report, and then **identify whether any family warrants further
+investigation** (e.g., capacity/turnover analysis, regime-conditional performance,
+or a new hypothesis on a different universe/asset class).
 
-Implementation path:
-1. Define a held-out period (e.g., Jan 2023 – Dec 2024) excluded from all prior
-   walk-forward windows.
-2. Re-fit each top family on the full prior window (train through Dec 2022)
-   using its pre-registered grid, then evaluate forward on the held-out period
-   with book pricing, 3 bps costs, and MSFT B&H benchmark.
-3. Report raw and deflated Sharpe, total return vs benchmark, alpha, and
-   capacity/turnover metrics. No tuning allowed; pre-register the held-out
-   period and evaluation criteria before running.
-
-This is the logical capstone after the in-sample/walk-forward phase and directly
-addresses the "genuinely out-of-sample" requirement in the mission.
+Suggested path:
+1. Generate a consolidated markdown report summarizing:
+   - In-sample hypothesis for each of the 15 families
+   - Walk-forward benchmark-aware results (pinned)
+   - Held-out results for top-2 (this session)
+   - Honest conclusion: no family survives the full chain
+2. If capacity/turnover analysis is desired for the top-2, add a diagnostic
+   module that computes book turnover, gross/net exposure, and capacity estimates
+   on the held-out period (no new optimization, measurement only).
+3. Consider whether a different asset universe (e.g., futures, ETFs, international
+   equities) or a different hypothesis class (e.g., carry, volatility risk premium)
+   should be the next research direction — but only with a fresh pre-registration.
 
 ## Constraints for next session
 
@@ -92,6 +109,8 @@ addresses the "genuinely out-of-sample" requirement in the mission.
 - Do not flip `panel_warmup=True` by default (evidence: TSMOM 24/12/12 sign flip;
   SMA crossover warmup lowers Sharpe; non-uniform deltas across families).
 - Prefer honest NOT SUPPORTED verdicts over tuned SUPPORT.
-- Any held-out evaluation must use pre-registered criteria and excluded data.
+- Any new evaluation must use pre-registered criteria and excluded data.
+- Do not re-use the held-out period (Jan–Dec 2025) for any further testing — it
+  is now contaminated by inspection.
 
 (End of file - total 120 lines)
