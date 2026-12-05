@@ -1270,6 +1270,60 @@ def test_falsifiable_machinery_on_msft_real_market_data():
     assert result["verdict"] == ("SUPPORTED" if result["all_pass"] else "NOT SUPPORTED")
 
 
+def test_real_market_machinery_tests_each_copy_one_named_pair_and_call_run_hypothesis_test_once():
+    """Structural guard against the copy-paste defect class: every
+    test_falsifiable_machinery_on_*_real_market_data* function must call
+    run_hypothesis_test exactly once, and when its docstring names a
+    (primary, benchmark) pair, the body must copy exactly those two files
+    into sample_ohlcv.csv / sample_benchmark.csv.
+
+    This would have caught the duplicated GOOGL/MSFT block appended to
+    test_falsifiable_machinery_on_aapl_real_market_data_alt_benchmark: that
+    body called run_hypothesis_test twice against a pair its docstring did
+    not name."""
+    import inspect
+    import re
+
+    targets = sorted(
+        name
+        for name, obj in globals().items()
+        if name.startswith("test_falsifiable_machinery_on_")
+        and "_real_market_data" in name
+        and callable(obj)
+    )
+    assert targets, "no real-market machinery tests found to guard"
+
+    doc_pair = re.compile(r"on ([A-Za-z0-9_]+) primary, ([A-Za-z0-9_]+) benchmark")
+    copy_primary = re.compile(
+        r'shutil\.copyfile\(src_dir / "([A-Za-z0-9_]+)\.csv", d / "sample_ohlcv\.csv"\)'
+    )
+    copy_benchmark = re.compile(
+        r'shutil\.copyfile\(src_dir / "([A-Za-z0-9_]+)\.csv", d / "sample_benchmark\.csv"\)'
+    )
+
+    for name in targets:
+        fn = globals()[name]
+        source = inspect.getsource(fn)
+        assert source.count("run_hypothesis_test(") == 1, (
+            f"{name} must call run_hypothesis_test exactly once; "
+            f"found {source.count('run_hypothesis_test(')}"
+        )
+        match = doc_pair.search(inspect.getdoc(fn) or "")
+        if not match:
+            # Docstring names no pair (synthetic / independent fixture): the
+            # pair-correspondence check does not apply.
+            continue
+        primary, benchmark = match.group(1), match.group(2)
+        assert copy_primary.findall(source) == [primary], (
+            f"{name} docstring names {primary} as primary but body copies "
+            f"{copy_primary.findall(source)} into sample_ohlcv.csv"
+        )
+        assert copy_benchmark.findall(source) == [benchmark], (
+            f"{name} docstring names {benchmark} as benchmark but body copies "
+            f"{copy_benchmark.findall(source)} into sample_benchmark.csv"
+        )
+
+
 def test_real_market_cost_sensitivity_sweep():
     """Transaction-cost sensitivity on committed real market data.
 
@@ -2321,6 +2375,7 @@ TEST_REGISTRY = [
     ("test_falsifiable_machinery_on_googl_real_market_data_msft_benchmark", test_falsifiable_machinery_on_googl_real_market_data_msft_benchmark),
     ("test_falsifiable_machinery_on_aapl_real_market_data", test_falsifiable_machinery_on_aapl_real_market_data),
     ("test_falsifiable_machinery_on_msft_real_market_data", test_falsifiable_machinery_on_msft_real_market_data),
+    ("test_real_market_machinery_tests_each_copy_one_named_pair_and_call_run_hypothesis_test_once", test_real_market_machinery_tests_each_copy_one_named_pair_and_call_run_hypothesis_test_once),
     ("test_real_market_cost_sensitivity_sweep", test_real_market_cost_sensitivity_sweep),
     ("test_real_market_cost_sensitivity_sweep_msft", test_real_market_cost_sensitivity_sweep_msft),
     ("test_real_market_cost_sensitivity_sweep_aapl", test_real_market_cost_sensitivity_sweep_aapl),
