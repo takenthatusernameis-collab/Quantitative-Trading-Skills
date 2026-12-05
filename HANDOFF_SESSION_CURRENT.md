@@ -1,7 +1,7 @@
 # Handoff — CURRENT POINTER
 
-Latest authoritative handoff: `HANDOFF_SESSION_209.md`.
+Latest authoritative handoff: `HANDOFF_SESSION_210.md`.
 
-Summary: Joint Romano-Wolf stepdown + power adequacy artifact added as `test_cpcv_protocol_c_joint_stepdown_and_power`; 8/8 tests pass. Single cached CPCV run per family feeds both the stepdown (n_rejected=0, all p/adjusted p in [0.125, 0.37]) and per-family power gaps (MDE >> observed Sharpe for all 4 families; joint_unfalsifiable_at_n5_folds=true). No profitability claim. No commits made.
+Summary: Protocol C cross-family comparison closed as explicitly underpowered scaffold. Joint Romano-Wolf stepdown + power adequacy artifact records n_rejected=0, all power gaps > 0 (0.26–1.60), joint_unfalsifiable_at_n5_folds=true. No panel expansion pursued (offline-only, 3 committed fixtures, 6-year horizon bounds effective sample size). 8/8 tests pass as regression guards. Scaffold delivers methodological template for cross-family comparison with proper FWER control and power assessment.
 
 (End of file - total 7 lines)
