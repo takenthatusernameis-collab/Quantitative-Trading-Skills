@@ -1,7 +1,7 @@
 # Handoff — CURRENT POINTER
 
-Latest authoritative handoff: `HANDOFF_SESSION_208.md`.
+Latest authoritative handoff: `HANDOFF_SESSION_209.md`.
 
-Summary: Power adequacy / falsifiability assessment added for all 4 Protocol C families; 7/7 tests pass. All families show MDE >> observed Sharpe (power_gap > 0), confirming unfalsifiability at n=5 folds as a durable methodological finding. No profitability claim. No commits made.
+Summary: Joint Romano-Wolf stepdown + power adequacy artifact added as `test_cpcv_protocol_c_joint_stepdown_and_power`; 8/8 tests pass. Single cached CPCV run per family feeds both the stepdown (n_rejected=0, all p/adjusted p in [0.125, 0.37]) and per-family power gaps (MDE >> observed Sharpe for all 4 families; joint_unfalsifiable_at_n5_folds=true). No profitability claim. No commits made.
 
-(End of file - total 5 lines)
+(End of file - total 7 lines)
