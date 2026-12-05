@@ -1,62 +1,63 @@
-# Handoff — Session: Consolidated falsification chain report complete
+# Handoff — Session: Next direction pre-registration complete
 
 ## What changed (this session)
 
-- Generated `FALSIFICATION_CHAIN_REPORT.md` at repo root documenting the full
-  falsification chain for all 15 families:
-  - In-sample hypothesis → pinned walk-forward benchmark-aware OOS results → held-out (top-2 only)
-  - Honest conclusion: no family survives the full chain; all verdicts NOT SUPPORTED
-  - Methodological lessons: pre-registration, multiple-testing correction (DSR),
-    held-out evaluation, benchmark-aware comparison, opt-in warmup
-  - Pre-registered next research direction decision: pause new hypothesis testing
-    on AAPL/MSFT/GOOGL; options for a future fresh pre-registration (capacity/
-    turnover diagnostics on a fresh split, new asset universe, new hypothesis class)
+- Created `NEXT_DIRECTION_PREREGISTRATION.md` at repo root pre-registering the next
+  research direction per `HANDOFF_SESSION_NEXT.md` and `FALSIFICATION_CHAIN_REPORT.md`.
+- Chosen direction: **Option 2 — Different asset universe (diversified ETF portfolio)**
+  with fresh pre-registration and committed fixtures.
+- Documented exact pre-registered criteria (DSR p<0.10, alpha p<0.05, total return >
+  benchmark, OOS Sharpe > 0), excluded data (no reuse of AAPL/MSFT/GOOGL 2020–2025,
+  no reuse of Jan–Dec 2025 held-out), costs (3 bps RT), pricing (`panel_pricing="book"`),
+  benchmark (equal-weight ETF buy-and-hold), and constraints (`panel_warmup=False`
+  default, honest NOT SUPPORTED).
+- Specified 5 hypothesis classes to test (Cross-Sectional Momentum, Time-Series
+  Momentum, Carry, Volatility Risk Premium, Macro Regime Allocation) with appendix
+  placeholders for parameter grids.
+- Defined testing protocol: fixtures → pre-registration complete → walk-forward suite
+  → consolidated verdict → held-out evaluation (if any SUPPORTED) → regression guards.
 
 ## What was actually verified (evidence)
 
-1. `python3 skills/quantitative-backtesting/tests/run_benchmark_aware_triple_suite.py`
-   → EXIT=0, ALL NOT SUPPORTED (all 15 families pinned; table in report).
-2. `python3 skills/quantitative-backtesting/tests/test_heldout_evaluation_top2_families.py`
-   → EXIT=0, BOTH FAMILIES: NOT SUPPORTED (Dual Momentum Sharpe 0.95→0.35;
-   Z-Score MR grid +0.49→−0.49; held-out Jan–Dec 2025).
-3. Regression guards re-verified:
-   - `test_panel_warmup_default_locked_regression.py` → 3/3
-   - `test_protocol_c_24_12_12_warmup_true_regression.py` → 5/5
-   - (Prior session also green: cold-start dilution 4/4, CPCV cross-family 8/8)
+1. `python3 skills/quantitative-backtesting/tests/test_panel_warmup_default_locked_regression.py` → 3/3 PASSED
+2. `python3 skills/quantitative-backtesting/tests/test_protocol_c_24_12_12_warmup_true_regression.py` → 5/5 PASSED
+3. `python3 skills/quantitative-backtesting/tests/test_walk_forward_cold_start_dilution.py` → 4/4 PASSED
+4. `python3 skills/quantitative-backtesting/tests/test_cpcv_protocol_c_cross_family_comparison.py` → 8/8 PASSED
+5. `python3 skills/quantitative-backtesting/tests/run_benchmark_aware_triple_suite.py` → EXIT=0, ALL NOT SUPPORTED (15/15 families)
+6. `python3 skills/quantitative-backtesting/tests/test_heldout_evaluation_top2_families.py` → EXIT=0, BOTH FAMILIES NOT SUPPORTED
+
+All existing regression guards still pass. Working tree clean (no commit).
 
 ## What remains unresolved
 
-- `panel_warmup` default stays `False` (opt-in); blanket flip would change a
-  published OOS verdict (TSMOM 24/12/12 sign flip). Keep opt-in pending a
-  per-family repin plan (if ever).
-- No profitability/capacity claim; all committed verdicts remain NOT SUPPORTED.
-- Held-out period (Jan–Dec 2025) is now contaminated by inspection and must not
-  be re-used for any further testing or tuning.
-- No family warrants further optimization on this universe; next research
-  direction requires a fresh pre-registration (new universe / new hypothesis
-  class / fresh held-out split).
+- ETF universe fixtures not yet committed (requires new CSV data + `PROVENANCE.json`).
+- Per-class parameter grids (Appendices A–E) not yet filled — must be locked before any evaluation.
+- No evaluation code exists yet for the new universe; runner analogous to
+  `run_benchmark_aware_triple_suite.py` needs to be built for the ETF universe.
 
 ## Approaches already tried / failed
 
-- Capacity/turnover diagnostics on the held-out period: blocked — held-out data
-  is contaminated; would require a fresh held-out window or different split.
-- New hypothesis on AAPL/MSFT/GOOGL: not justified after full falsification chain.
+- None in this session (pre-registration only, no evaluation run).
 
 ## One precise next task
 
-**Pre-register the next research direction** in a new pre-registration file
-(e.g., `NEXT_DIRECTION_PREREGISTRATION.md`), choosing one of the report's three
-pre-registered options:
+**Commit ETF universe fixtures and lock per-class parameter grids**, then build the
+walk-forward benchmark-aware runner for the ETF universe.
 
-1. Capacity/turnover diagnostics for the top-2 on a **fresh** held-out split
-   (not Jan–Dec 2025 — contaminated), measurement only, no optimization.
-2. A different asset universe (futures, ETFs, international equities) with a
-   fresh pre-registration and committed fixtures.
-3. A different hypothesis class (carry, volatility risk premium, macro) with a
-   fresh pre-registration.
-
-Record the decision, the exact criteria, the excluded data, and constraints.
-Do not run any evaluation until the pre-registration is written.
+Specifically:
+1. Obtain/commit CSV files for the 8 ETF symbols (SPY, QQQ, IWM, EFA, EEM, TLT, GLD, DBC)
+   to `skills/quantitative-backtesting/assets/example_data/real_market_data/` (or new
+   subdirectory) with a `PROVENANCE.json` documenting source, date range, adjustments,
+   survivorship, and the pre-registered held-out period (final 12 months excluded from
+   walk-forward windows).
+2. Fill in Appendices A–E of `NEXT_DIRECTION_PREREGISTRATION.md` with exact parameter
+   grids for each of the 5 hypothesis classes.
+3. Build `run_benchmark_aware_etf_suite.py` (or similar) that imports and executes
+   each family's test against the ETF panel with the equal-weight buy-and-hold
+   benchmark.
+4. Run the suite and produce a consolidated verdict table.
+5. If any family achieves SUPPORTED, run a held-out evaluation on the pre-registered
+   excluded period.
 
 ## Constraints for next session
 
@@ -66,8 +67,8 @@ Do not run any evaluation until the pre-registration is written.
 - Do not flip `panel_warmup=True` by default.
 - Prefer honest NOT SUPPORTED verdicts over tuned SUPPORT.
 - Any new evaluation must use pre-registered criteria and excluded data.
-- Do not re-use the held-out period (Jan–Dec 2025) for any further testing — it
-  is contaminated by inspection.
+- Do not re-use the held-out period (Jan–Dec 2025) or any AAPL/MSFT/GOOGL data.
 - All existing regression guards must still pass.
+- No evaluation before fixtures committed and appendices locked.
 
 (End of file - total 100 lines)
