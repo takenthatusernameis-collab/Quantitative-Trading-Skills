@@ -1,39 +1,55 @@
-# Handoff — Next Session: Document full falsification chain & decide next research direction
+# Handoff — Next Session: Pre-register next research direction (pause on this universe)
 
 ## Context
 
-The held-out evaluation capstone is complete. Both top families (Dual Momentum,
-Z-Score Mean Reversion grid) fail on genuinely out-of-sample data (Jan–Dec 2025).
-The walk-forward OOS Sharpe signals (0.95 and 0.49) did not persist.
+The consolidated falsification chain report (`FALSIFICATION_CHAIN_REPORT.md`) is
+complete. All 15 families on AAPL/MSFT/GOOGL are NOT SUPPORTED across
+in-sample → walk-forward → held-out. The held-out period (Jan–Dec 2025) is now
+contaminated and must not be re-used. No family warrants further optimization on
+this universe.
 
 ## Immediate Task
 
-1. **Generate a consolidated falsification report** (markdown) that documents:
-   - All 15 families: in-sample hypothesis → walk-forward benchmark-aware results (pinned) → held-out (top-2 only)
-   - Honest conclusion: no family survives the full chain
-   - Methodological lessons: pre-registration, multiple-testing correction, held-out evaluation
+Write `NEXT_DIRECTION_PREREGISTRATION.md` pre-registering the next research
+direction. Choose exactly one of:
 
-2. **Decide next research direction** (pre-register before implementing):
-   - Capacity/turnover diagnostics for top-2 on held-out (measurement only, no optimization)
-   - Different asset universe (futures, ETFs, international equities)
-   - Different hypothesis class (carry, volatility risk premium, macro)
-   - Cross-asset/class ensemble approaches
+1. Capacity/turnover diagnostics for the top-2 (Dual Momentum, Z-Score Mean
+   Reversion grid) on a **fresh** held-out split — not Jan–Dec 2025 (contaminated).
+   Measurement only (book turnover, gross/net exposure, capacity estimates),
+   no optimization.
+2. A different asset universe (futures, ETFs, international equities) with
+   committed fixtures.
+3. A different hypothesis class (carry, volatility risk premium, macro).
+
+The file must record:
+- The chosen direction and why (evidence from FALSIFICATION_CHAIN_REPORT.md)
+- Exact pre-registered criteria (DSR p<0.10, alpha p<0.05, total return >
+  benchmark return, OOS Sharpe > 0 — all must pass for SUPPORTED)
+- Exact excluded/held-out data period (must not overlap any data used so far)
+- Costs (3 bps RT), pricing (`panel_pricing="book"`), benchmark
+- Constraint: honest NOT SUPPORTED over tuned SUPPORT
+- Constraint: `panel_warmup=False` default
 
 ## Files to Reference
 
-- `skills/quantitative-backtesting/tests/run_benchmark_aware_triple_suite.py` — consolidated walk-forward runner
-- `skills/quantitative-backtesting/tests/test_heldout_evaluation_top2_families.py` — held-out evaluation
-- `HANDOFF_SESSION_CURRENT.md` — this session's evidence
+- `FALSIFICATION_CHAIN_REPORT.md` — full falsification chain and pinned numbers
+- `skills/quantitative-backtesting/tests/run_benchmark_aware_triple_suite.py`
+- `skills/quantitative-backtesting/tests/test_heldout_evaluation_top2_families.py`
 
 ## Constraints
 
-- Do not re-use the held-out period (Jan–Dec 2025) for any further testing.
-- Pre-register all criteria before running any new evaluation.
+- Do not commit unless explicitly asked.
+- Do not re-use the held-out period (Jan–Dec 2025).
+- Do not run any evaluation until the pre-registration is written.
 - No tuning to force SUPPORT.
 - Keep `panel_warmup=False` default.
+- All existing regression guards must still pass.
 
 ## Success Criteria
 
-- One reproducible markdown report summarizing the full falsification chain.
-- One pre-registered next hypothesis (or explicit decision to pause/redirect).
+- `NEXT_DIRECTION_PREREGISTRATION.md` exists with one chosen direction, exact
+  criteria, exact excluded data, costs/pricing/benchmark stated.
 - All existing regression guards still pass.
+- No evaluation run before pre-registration is complete.
+
+(End of file - total 65 lines)
