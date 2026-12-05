@@ -78,7 +78,7 @@ def estimate_optimal_block_size(
         if k < n:
             x = returns[:-k]
             y = returns[k:]
-            if x.std(ddof=1) <= 0 or y.std(ddof=1) <= 0:
+            if len(x) < 2 or len(y) < 2 or not np.isfinite(x.std(ddof=1)) or not np.isfinite(y.std(ddof=1)) or x.std(ddof=1) <= 0 or y.std(ddof=1) <= 0:
                 acf[k] = 0.0
             else:
                 acf[k] = np.corrcoef(x, y)[0, 1]
