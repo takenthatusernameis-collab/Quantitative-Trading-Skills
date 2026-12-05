@@ -11,44 +11,45 @@ the prior session. This session executed that task.
 ## What changed
 - **Added one new test file only** (no existing file modified, no default
   changed, no published number repinned):
-  `skills/quantitative-backtesting/tests/test_walk_forward_end_to_end_determinism_cross_sectional_train24_test12_real_triple_aapl_msft_googl.py`
-- It runs the full `walk_forward_analysis` pipeline **twice** on the committed
-  AAPL/MSFT/GOOGL triple panel (book pricing, `apply_deflation=True`,
-  `validate_pit=True`, seeded family bootstrap + Romano-Wolf stepdown,
-  `family_seed=12345`, `family_n_bootstrap=200`) for the **cross-sectional
-  momentum** family with an asymmetric 0.4/0.2 quantile grid
-  (`lookback` [10, 20], `top_quantile` [0.4], `bottom_quantile` [0.2]) and
-  the **train24/test12/step12** window, and asserts:
-  1. canonical JSON of `summary` is byte-identical across runs;
-  2. every period's `test_returns` vector is byte-identical;
-  3. concatenated `oos_returns` is exactly equal (NaN-aware).
-- A second test asserts non-vacuity (`periods_with_position>0`, finite
-  `oos_sharpe`, recorded `family_reality_check` p∈[0,1] and `family_stepdown`),
-  so an empty run cannot make the comparison pass trivially.
+  `skills/quantitative-backtesting/tests/test_walk_forward_determinism_sensitivity_time_series_momentum_train12_test12_family_seed_999.py`
+- It mirrors the committed cross-sectional sensitivity slice for the **time_series_momentum** family
+  (train12/test12/step12, long-only grid `lookback` [63, 126], `allow_short` [False],
+  `apply_deflation=True`, `validate_pit=True`, seeded family bootstrap +
+  Romano-Wolf stepdown, `family_n_bootstrap=200`) and asserts:
+  1. two runs with `family_seed=999` are bit-identical (summary, every
+     period's `test_returns`, concatenated `oos_returns`);
+  2. the `family_seed=999` summary differs from the `family_seed=12345`
+     summary (negative control — the guard would fail if the engine ignored
+     its seed);
+  3. both runs are non-vacuous (`periods_with_position>0`, finite
+     `oos_sharpe`, recorded `family_reality_check` p∈[0,1] and
+     `family_stepdown`), so the difference is real pipeline output.
 
 ## Why this is a genuine gap (not duplication)
-The existing end-to-end determinism guard covers only one window/family. A
-nondeterminism regression that triggers only for a different training-set size
-or a different strategy family (grid-selection tie-breaks, RNG consumption in
-the family bootstrap) would leave that guard green while making a published OOS
-number irreproducible. This slice closes it.
+The cross-sectional determinism guard already had a committed seed-999
+sensitivity test, but its sibling — the time_series_momentum train12/test12
+slice pinned in `test_walk_forward_end_to_end_determinism_real_triple_aapl_msft_googl.py`
+— had only a throwaway sensitivity note, never committed. Without it, that
+guard could pass trivially if the engine ignored `family_seed` (unseeded RNG
+or unconsumed seed), leaving a published OOS number irreproducible while the
+guard stayed green. This slice closes the asymmetry: both determinism guards
+are now proven sensitive.
 
 ## What was actually verified (evidence)
 - `python3 -m py_compile` on the new file → OK.
-- Direct run: `python3 tests/<new file>.py` → **2/2 passed**.
-- `pytest` on the new file → **2 passed** (only the known harmless
-  `pytest-timeout` "Unknown config option" warnings plus a pre-existing
-  "CrossSectionalMomentum used with single-asset data" UserWarning that the
-  pre-existing cross-sectional suite also emits — not introduced here).
-- Neighboring reproducibility suites still green: `pytest
-  test_walk_forward_end_to_end_determinism_real_triple_aapl_msft_googl.py
-  test_walk_forward_cross_sectional_momentum_real_triple_aapl_msft_googl.py
-  test_statistical_engine_determinism_regression.py
-  test_deflated_sharpe_reproducibility.py` → **9 passed**.
-- Probe output confirms a genuine, non-degenerate run: `n_periods=3`,
-  `periods_with_position=3`, `oos_sharpe=-0.796`, `total_oos_return=-0.216`
-  (honest negative outcome, not tuned), seeded family bootstrap recorded
-  (`p_value=0.0`, `n_bootstrap=200`), `family_stepdown` recorded.
+- Direct run: `python3 tests/<new file>.py` → **2/2 passed**; the negative
+  control `test_seed_change_alters_summary_sensitivity` genuinely detected a
+  summary difference between seed 12345 and seed 999 (guard is sensitive,
+  not vacuous).
+- `pytest` on all six determinism-related files together → **13 passed** in
+  159.5 s:
+  `test_walk_forward_end_to_end_determinism_real_triple_aapl_msft_googl.py`
+  (TSMOM baseline), `test_walk_forward_end_to_end_determinism_cross_sectional_train24_test12_real_triple_aapl_msft_googl.py`
+  (CSMOM baseline), both seed-999 sensitivity files,
+  `test_statistical_engine_determinism_regression.py`,
+  `test_deflated_sharpe_reproducibility.py`. Only pre-existing warnings
+  (`CrossSectionalMomentum`/`MeanReversionZScore` single-asset fallbacks,
+  `pytest-timeout` unknown-config) — none introduced here.
 - `git status --short` shows only the new untracked test file.
 
 ## What remains unresolved (background, not this task)
@@ -69,18 +70,13 @@ number irreproducible. This slice closes it.
 - Do not commit unless explicitly asked.
 
 ## One precise next task
-This cross-window determinism slice is complete and verified (two windows /
-two families now covered). Next bounded, high-value task (measurement-only,
-committed fixtures, offline, no default/repin changes): add a **negative
-control / sensitivity check** proving the determinism guard is *sensitive* —
-i.e. run the same cross-sectional train24/test12/step12 configuration with a
-different `family_seed` (e.g. 999) and assert the summary differs from the
-seed-12345 run, so the guard is shown to catch real change rather than
-trivially passing. Keep it a small throwaway-or-committed test in the same
-style; do not change defaults or repin any number. Evidence to build on:
-`tests/test_walk_forward_end_to_end_determinism_cross_sectional_train24_test12_real_triple_aapl_msft_googl.py`,
-prior session's throwaway sensitivity note (two different `family_seed` values
-produced different summaries for the time_series_momentum slice), and
-`HANDOFF_SESSION_CURRENT.md` (prior).
+The determinism-guard sensitivity stream is now complete for both windows
+and both families (TSMOM train12 and CSMOM train24, each with seed-12345
+baseline + seed-999 negative control). No further determinism-sensitivity
+work is pending. Per the high-value filter, the next bounded task should
+target a different methodological item — e.g. the deferred `panel_warmup`
+regression-repin (only with explicit user approval), or a new falsification
+hypothesis on a strategy/fixture not yet covered — not further determinism
+catalogue maintenance. Do not commit unless explicitly asked.
 
 (End of file)
