@@ -1,0 +1,242 @@
+{
+  "note": "Protocol-soundness evidence only. No profitability claim.",
+  "protocols": {
+    "A_24_6_6_short_warmupFalse": {
+      "protocol": [
+        24,
+        6,
+        6
+      ],
+      "panel_warmup": false,
+      "records": [
+        {
+          "family": "sma_crossover",
+          "protocol": [
+            24,
+            6,
+            6
+          ],
+          "panel_warmup": false,
+          "lookback_grid": {},
+          "n_periods": 7,
+          "periods_with_position": 7,
+          "oos_sharpe": 0.7438443248442485,
+          "oos_total_return": 1.0346990958118911,
+          "vacuous": false
+        },
+        {
+          "family": "time_series_momentum",
+          "protocol": [
+            24,
+            6,
+            6
+          ],
+          "panel_warmup": false,
+          "lookback_grid": {
+            "lookback": [
+              63,
+              84,
+              105
+            ]
+          },
+          "n_periods": 7,
+          "periods_with_position": 7,
+          "oos_sharpe": 1.324449844090878,
+          "oos_total_return": 1.5362554467876262,
+          "vacuous": false
+        },
+        {
+          "family": "dual_momentum",
+          "protocol": [
+            24,
+            6,
+            6
+          ],
+          "panel_warmup": false,
+          "lookback_grid": {
+            "lookback": [
+              63,
+              105
+            ]
+          },
+          "n_periods": 7,
+          "periods_with_position": 7,
+          "oos_sharpe": 0.18332656088899804,
+          "oos_total_return": 0.12347309608138524,
+          "vacuous": false
+        },
+        {
+          "family": "multi_pair_zscore_mean_reversion",
+          "protocol": [
+            24,
+            6,
+            6
+          ],
+          "panel_warmup": false,
+          "lookback_grid": {},
+          "n_periods": 7,
+          "periods_with_position": 7,
+          "oos_sharpe": 0.6671257997206342,
+          "oos_total_return": 0.42547665798717826,
+          "vacuous": false
+        }
+      ]
+    },
+    "B_24_12_12_std_warmupFalse": {
+      "protocol": [
+        24,
+        12,
+        12
+      ],
+      "panel_warmup": false,
+      "records": [
+        {
+          "family": "sma_crossover",
+          "protocol": [
+            24,
+            12,
+            12
+          ],
+          "panel_warmup": false,
+          "lookback_grid": {},
+          "n_periods": 3,
+          "periods_with_position": 3,
+          "oos_sharpe": 0.13153841609797182,
+          "oos_total_return": -0.0404421750673406,
+          "vacuous": false
+        },
+        {
+          "family": "time_series_momentum",
+          "protocol": [
+            24,
+            12,
+            12
+          ],
+          "panel_warmup": false,
+          "lookback_grid": {
+            "lookback": [
+              252
+            ]
+          },
+          "n_periods": 3,
+          "periods_with_position": 0,
+          "oos_sharpe": null,
+          "oos_total_return": null,
+          "vacuous": true
+        },
+        {
+          "family": "dual_momentum",
+          "protocol": [
+            24,
+            12,
+            12
+          ],
+          "panel_warmup": false,
+          "lookback_grid": {
+            "lookback": [
+              252
+            ]
+          },
+          "n_periods": 3,
+          "periods_with_position": 0,
+          "oos_sharpe": null,
+          "oos_total_return": null,
+          "vacuous": true
+        },
+        {
+          "family": "multi_pair_zscore_mean_reversion",
+          "protocol": [
+            24,
+            12,
+            12
+          ],
+          "panel_warmup": false,
+          "lookback_grid": {},
+          "n_periods": 3,
+          "periods_with_position": 3,
+          "oos_sharpe": 0.4534039587143709,
+          "oos_total_return": 0.2507236638959742,
+          "vacuous": false
+        }
+      ]
+    },
+    "C_24_12_12_std_warmupTrue": {
+      "protocol": [
+        24,
+        12,
+        12
+      ],
+      "panel_warmup": true,
+      "records": [
+        {
+          "family": "sma_crossover",
+          "protocol": [
+            24,
+            12,
+            12
+          ],
+          "panel_warmup": true,
+          "lookback_grid": {},
+          "n_periods": 3,
+          "periods_with_position": 3,
+          "oos_sharpe": 0.06020416478233427,
+          "oos_total_return": -0.16529807813797237,
+          "vacuous": false
+        },
+        {
+          "family": "time_series_momentum",
+          "protocol": [
+            24,
+            12,
+            12
+          ],
+          "panel_warmup": true,
+          "lookback_grid": {
+            "lookback": [
+              252
+            ]
+          },
+          "n_periods": 3,
+          "periods_with_position": 3,
+          "oos_sharpe": 0.240880933767155,
+          "oos_total_return": -0.012561171176857178,
+          "vacuous": false
+        },
+        {
+          "family": "dual_momentum",
+          "protocol": [
+            24,
+            12,
+            12
+          ],
+          "panel_warmup": true,
+          "lookback_grid": {
+            "lookback": [
+              252
+            ]
+          },
+          "n_periods": 3,
+          "periods_with_position": 3,
+          "oos_sharpe": -0.15889273392626016,
+          "oos_total_return": -0.11930270174249802,
+          "vacuous": false
+        },
+        {
+          "family": "multi_pair_zscore_mean_reversion",
+          "protocol": [
+            24,
+            12,
+            12
+          ],
+          "panel_warmup": true,
+          "lookback_grid": {},
+          "n_periods": 3,
+          "periods_with_position": 3,
+          "oos_sharpe": 0.5672979347809629,
+          "oos_total_return": 0.31890961051979483,
+          "vacuous": false
+        }
+      ]
+    }
+  }
+}
