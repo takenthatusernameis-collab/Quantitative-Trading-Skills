@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "description": "Provenance for the committed real-market commodity ETF fixtures used by the V9 pre-registration. These fixtures represent a new universe (US-listed commodity ETFs) distinct from all previously tested universes (equities, sector ETFs, FX, crypto, synthetic). Fetched live from Yahoo Finance chart API.",
+  "canonical_schema": [
+    "date",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "index": "tz-naive DatetimeIndex, sorted ascending, date granularity (business days)",
+  "all_fixtures": {
+    "start_date": "2015-01-02",
+    "end_date": "2025-12-30",
+    "rows": 2765,
+    "frequency": "daily business days",
+    "raw_source_note": "Fetched live from Yahoo Finance chart API (https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?period1=...&period2=...&interval=1d&events=div,splits) via data_loader.fetch_ohlcv_yahoo on 2026-12-06T19:55:29.936149Z, range 2015-01-01..2025-12-31. The fetch succeeded (HTTP 200 after bounded retry/backoff); the exact upstream response timestamp is not asserted here. The fixtures are committed real-market data, not synthetic, and are NOT evidence of strategy performance.",
+    "held_out_period": {
+      "start_date": "2024-01-01",
+      "end_date": "2025-12-31",
+      "description": "Final 24 months excluded from all walk-forward training windows per V9 pre-registration. Must not be inspected, tuned on, or used in any walk-forward test window. Commodity ETFs have never been used in any prior session - genuinely clean held-out.",
+      "common_dates_in_held_out": 501
+    }
+  },
+  "fixtures": {
+    "GLD.csv": {
+      "symbol": "GLD",
+      "name": "SPDR Gold Shares",
+      "category": "Commodity ETF",
+      "size_bytes": 254270,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "9f35ee0e249bd60f30b6d9af0849346d578aaecb6a5f3739b810918a4e72ea14"
+    },
+    "SLV.csv": {
+      "symbol": "SLV",
+      "name": "iShares Silver Trust",
+      "category": "Commodity ETF",
+      "size_bytes": 254642,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "7a9fd85847e52e0c89c3050e3259cacca1b1b11d90484d68ae3e855fe940cc78"
+    },
+    "USO.csv": {
+      "symbol": "USO",
+      "name": "United States Oil Fund",
+      "category": "Commodity ETF",
+      "size_bytes": 247415,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "5311c4dd05d973b1e1915a011c72e663c46dd9c04b57b6f5ca1b69233d807f76"
+    },
+    "UNG.csv": {
+      "symbol": "UNG",
+      "name": "United States Natural Gas Fund",
+      "category": "Commodity ETF",
+      "size_bytes": 249585,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "b10f2c37044150b45d22eed5730a1c5e642ce34d54cec3242e667e1d86e3bf57"
+    },
+    "DBA.csv": {
+      "symbol": "DBA",
+      "name": "Invesco DB Agriculture Fund",
+      "category": "Commodity ETF",
+      "size_bytes": 250104,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "e94659f3cd546f57b1545a9eb703fa9e05aa3939974088be62dada27e9481cd5"
+    },
+    "DBC.csv": {
+      "symbol": "DBC",
+      "name": "Invesco DB Commodity Index Tracking Fund",
+      "category": "Commodity ETF",
+      "size_bytes": 252387,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "9faae83c4196e5ef7f666a8dca04f255e2ec333b20eb45f30bf8ff62f0c92902"
+    }
+  },
+  "byte_identity": {}
+}
