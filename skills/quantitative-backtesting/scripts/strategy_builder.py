@@ -1084,6 +1084,194 @@ class CrossSectionalMomentum(StrategyBase):
         return signals
 
 
+class CrossSectionalMeanReversion(CrossSectionalMomentum):
+    """Cross-Sectional Mean Reversion (relative-strength reversal).
+
+    Each period, rank assets by trailing ``lookback``-day return; go long the
+    bottom ``long_quantile`` (recent losers, expected to mean-revert upward)
+    and short the top ``short_quantile`` (recent winners, expected to fade),
+    equal notional (``1 / n_assets``) within each book. This is the logical
+    inverse of :class:`CrossSectionalMomentum`, which longs winners and shorts
+    losers.
+
+    Multi-asset data formats (identical to the parent):
+    - Dict mapping symbol -> DataFrame with OHLCV columns
+    - DataFrame with MultiIndex columns: (field, symbol)
+
+    Single-asset DataFrame (backward compatible): inverts the parent's rolling
+    quantile momentum filter (long recent losers, short recent winners).
+    """
+
+    def generate_signals(self, data: pd.DataFrame | dict) -> pd.Series:
+        lookback = self.parameters.get("lookback", 252)
+        long_quantile = self.parameters.get("long_quantile", 0.2)
+        short_quantile = self.parameters.get("short_quantile", 0.3)
+
+        if isinstance(data, dict):
+            if not data:
+                return pd.Series(dtype=float)
+            return self._generate_mr_signals_dict(
+                data, lookback, long_quantile, short_quantile
+            )
+        elif isinstance(data.columns, pd.MultiIndex):
+            if "close" not in data.columns.get_level_values(0):
+                raise ValueError(
+                    "MultiIndex data must have 'close' as first level column"
+                )
+            close_data = data["close"]
+            returns_df = close_data.pct_change(lookback)
+            return self._generate_mr_signals_from_returns(
+                returns_df, lookback, long_quantile, short_quantile, data.index
+            )
+        else:
+            import warnings
+
+            warnings.warn(
+                "CrossSectionalMeanReversion used with single-asset data; "
+                "falling back to a rolling quantile reversal filter. "
+                "For true cross-sectional mean reversion, provide panel data "
+                "(MultiIndex columns or dict of DataFrames).",
+                UserWarning,
+                stacklevel=2,
+            )
+            return self._generate_single_asset_mr_signals(
+                data, lookback, long_quantile, short_quantile
+            )
+
+    def generate_target_weights(self, data) -> Optional[pd.DataFrame]:
+        lookback = self.parameters.get("lookback", 252)
+        long_quantile = self.parameters.get("long_quantile", 0.2)
+        short_quantile = self.parameters.get("short_quantile", 0.3)
+
+        if isinstance(data, dict):
+            if not data:
+                return None
+            common_index, returns_df = self._cross_sectional_returns(data, lookback)
+            if common_index is None or len(common_index) == 0:
+                return None
+            return self._mean_reversion_weight_frame(
+                returns_df, lookback, long_quantile, short_quantile,
+                list(data.keys()), common_index,
+            )
+        if isinstance(data.columns, pd.MultiIndex):
+            if "close" not in data.columns.get_level_values(0):
+                raise ValueError(
+                    "MultiIndex data must have 'close' as first level column"
+                )
+            close_data = data["close"]
+            returns_df = close_data.pct_change(lookback)
+            return self._mean_reversion_weight_frame(
+                returns_df, lookback, long_quantile, short_quantile,
+                list(close_data.columns), data.index,
+            )
+        return None
+
+    def _mean_reversion_selection(
+        self,
+        returns_df: pd.DataFrame,
+        lookback: int,
+        long_quantile: float,
+        short_quantile: float,
+    ):
+        """Long the bottom ``long_quantile`` / short the top ``short_quantile``.
+
+        Returns a list of ``(date, n_assets, long_symbols, short_symbols)``
+        tuples in date order. The long book holds the recent losers (lowest
+        trailing return) and the short book the recent winners (highest
+        trailing return), the inverse of the parent's momentum selection.
+        """
+        selections = []
+        for date in returns_df.index[lookback:]:
+            row = returns_df.loc[date].dropna()
+            if len(row) == 0:
+                continue
+
+            n_assets = len(row)
+            n_long = max(1, int(np.ceil(n_assets * long_quantile)))
+            n_short = max(1, int(np.ceil(n_assets * short_quantile)))
+
+            # Rank: highest returns get rank 1.
+            ranked = row.rank(ascending=False, method="first")
+            # Long the bottom n_long (recent losers); short the top n_short.
+            long_symbols = ranked[ranked > n_assets - n_long].index
+            short_symbols = ranked[ranked <= n_short].index
+
+            selections.append((date, n_assets, long_symbols, short_symbols))
+        return selections
+
+    def _generate_mr_signals_from_returns(
+        self, returns_df, lookback, long_quantile, short_quantile, index
+    ) -> pd.Series:
+        signals = pd.Series(0.0, index=index, dtype=float)
+        for date, n_assets, long_symbols, short_symbols in (
+            self._mean_reversion_selection(
+                returns_df, lookback, long_quantile, short_quantile
+            )
+        ):
+            signals.loc[date] = (len(long_symbols) - len(short_symbols)) / n_assets
+        return signals
+
+    def _generate_mr_signals_dict(
+        self, data_dict, lookback, long_quantile, short_quantile
+    ) -> pd.Series:
+        if not data_dict:
+            return pd.Series(dtype=float)
+        common_index, returns_df = self._cross_sectional_returns(data_dict, lookback)
+        if common_index is None or len(common_index) == 0:
+            return pd.Series(dtype=float)
+        return self._generate_mr_signals_from_returns(
+            returns_df, lookback, long_quantile, short_quantile, common_index
+        )
+
+    def _mean_reversion_weight_frame(
+        self,
+        returns_df,
+        lookback,
+        long_quantile,
+        short_quantile,
+        symbols,
+        index,
+    ) -> pd.DataFrame:
+        """Per-asset book: +1/n per long (loser), -1/n per short (winner)."""
+        weights = pd.DataFrame(0.0, index=index, columns=list(symbols))
+
+        for date, n_assets, long_symbols, short_symbols in (
+            self._mean_reversion_selection(
+                returns_df, lookback, long_quantile, short_quantile
+            )
+        ):
+            weight = 1.0 / n_assets
+            long_set = set(long_symbols)
+            short_set = set(short_symbols)
+            long_only = [s for s in long_symbols if s not in short_set]
+            short_only = [s for s in short_symbols if s not in long_set]
+            if long_only:
+                weights.loc[date, long_only] = weight
+            if short_only:
+                weights.loc[date, short_only] = -weight
+
+        return weights
+
+    def _generate_single_asset_mr_signals(
+        self, data, lookback, long_quantile, short_quantile
+    ) -> pd.Series:
+        """Backward-compatible single-asset reversal filter (inverse of parent)."""
+        returns = data["close"].pct_change(lookback)
+        signals = pd.Series(0, index=data.index)
+
+        rolling_window = (
+            min(lookback * 2, len(returns)) if len(returns) > lookback else lookback
+        )
+        upper = returns.rolling(rolling_window).quantile(1 - short_quantile)
+        lower = returns.rolling(rolling_window).quantile(long_quantile)
+
+        # Long recent losers (below lower), short recent winners (above upper).
+        signals[(returns < lower) & lower.notna()] = 1
+        signals[(returns > upper) & upper.notna()] = -1
+
+        return signals
+
+
 class DualMomentumStrategy(StrategyBase):
     """Dual Momentum (Gary Antonacci).
 
@@ -2469,6 +2657,7 @@ STRATEGY_REGISTRY = {
     "rsi_mean_reversion": RSIMeanReversion,
     "donchian_breakout": DonchianChannelBreakout,
     "cross_sectional_momentum": CrossSectionalMomentum,
+    "cross_sectional_mean_reversion": CrossSectionalMeanReversion,
     "dual_momentum": DualMomentumStrategy,
     "time_series_momentum": TimeSeriesMomentumStrategy,
     "zscore_mean_reversion": MeanReversionZScore,
@@ -2518,6 +2707,7 @@ def list_strategies() -> Dict[str, str]:
         "rsi_mean_reversion": "RSI Mean Reversion",
         "donchian_breakout": "Donchian Channel Breakout (Trend Following)",
         "cross_sectional_momentum": "Cross-Sectional Momentum (Multi-Asset Panel Data)",
+        "cross_sectional_mean_reversion": "Cross-Sectional Mean Reversion (Relative-Strength Reversal, Multi-Asset Panel Data)",
         "dual_momentum": "Dual Momentum (Absolute + Relative, Multi-Asset Panel Data)",
         "time_series_momentum": "Time-Series Momentum (TSMOM, Absolute Momentum)",
         "zscore_mean_reversion": "Z-Score Mean Reversion (Pairs Style)",
@@ -2536,6 +2726,7 @@ def get_strategy_defaults(strategy_type: str) -> Dict[str, Any]:
         "rsi_mean_reversion": {"period": 14, "oversold": 30, "overbought": 70, "neutral": 50},
         "donchian_breakout": {"period": 20, "exit_period": 10},
         "cross_sectional_momentum": {"lookback": 252, "top_quantile": 0.4, "bottom_quantile": 0.2},
+        "cross_sectional_mean_reversion": {"lookback": 252, "long_quantile": 0.2, "short_quantile": 0.3},
         "dual_momentum": {"lookback": 252, "top_quantile": 0.2, "risk_free_rate": 0.0},
         "time_series_momentum": {"lookback": 252, "allow_short": False},
         "zscore_mean_reversion": {"period": 20, "entry_z": 2.0, "exit_z": 0.5, "spread_method": "log_ratio", "hedge_ratio": 1.0, "hedge_lookback": 30},
