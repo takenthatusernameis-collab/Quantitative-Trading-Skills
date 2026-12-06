@@ -1030,9 +1030,9 @@ def fetch_ohlcv_yahoo(symbol: str, start: str, end: str, max_retries: int = 3,
                 "close": q["close"],
                 "volume": q["volume"],
             })
-            df = df.dropna(subset=["close"]).sort_values("date").reset_index(drop=True)
             if "adjclose" in result["indicators"]:
                 df["adj_close"] = result["indicators"]["adjclose"][0]["adjclose"]
+            df = df.dropna(subset=["close"]).sort_values("date").reset_index(drop=True)
 
             # Save to cache if cache_dir provided
             if cache_dir is not None:

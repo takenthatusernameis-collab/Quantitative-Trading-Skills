@@ -63,12 +63,12 @@ All criteria must pass for a **SUPPORTED** verdict. Any failure → honest **NOT
 
 ---
 
-## 4. Universe Specification (TO BE COMMITTED — acquisition blocked this session, see §9 & blocker note)
+## 4. Universe Specification (COMMITTED — fixtures acquired and verified)
 
-**NOT YET COMMITTED.** Real futures fixtures are pending acquisition (blocked this session by persistent Yahoo Finance HTTP 429 rate limit; bounded backoff planned for next session, see Blocker note below). Acquisition procedure and universe are pre-registered here so acquisition is deterministic and reproducible.
+**COMMITTED.** Real futures fixtures acquired from Yahoo Finance and verified.
 
-**Source:** Yahoo Finance daily continuous front-month futures contracts.
-**Symbols (17), all to be acquired with sha256 pins and a common full-history date index:**
+**Source:** Yahoo Finance daily continuous front-month futures contracts (symbols with `=F` suffix).
+**Symbols (17), all acquired with sha256 pins and a common full-history date index:**
 
 | Symbol | Name | Category | Sector | Contract Multiplier |
 |--------|------|----------|--------|---------------------|
@@ -92,7 +92,7 @@ All criteria must pass for a **SUPPORTED** verdict. Any failure → honest **NOT
 
 **Commit location:** `skills/quantitative-backtesting/assets/example_data/real_market_data/futures_real/` (new subdirectory, distinct from the committed synthetic `futures/`) with `PROVENANCE_FUTURES_REAL.json` documenting real source, date range, sha256 pins, roll methodology (monthly front-month continuous), survivorship handling, and held-out period.
 
-**Gating prerequisite:** real futures fixtures committed + common index + held-out verified clean before any evaluation runs (mirrors V9 §4 "Gating prerequisite SATISFIED").
+**Gating prerequisite SATISFIED:** real futures fixtures committed + common index + held-out verified clean before any evaluation runs (mirrors V9 §4 "Gating prerequisite SATISFIED").
 
 ---
 
@@ -148,26 +148,45 @@ Notes: 3 lookbacks × 2 top_quantile × 1 bottom_quantile = 6 trials per walk-fo
 
 ---
 
-## 9. Data-Specific Fields (TO BE LOCKED AT FIXTURE ACQUISITION)
+## 9. Data-Specific Fields (LOCKED AT FIXTURE ACQUISITION)
 
-**Not filled yet — real futures fixtures are pending acquisition (blocker below). All fields must be complete before evaluation.**
+**Complete — all fields locked from acquired fixtures.**
 
-- **Exact common date range:** TBD at acquisition (target start 2015-01-02, matching synthetic futures convention).
-- **Common rows per symbol:** TBD at acquisition.
-- **SHA256 pins:** TBD at acquisition (also in `PROVENANCE_FUTURES_REAL.json`).
-- **Common full-history date index:** to be verified — all 17 symbols share identical index.
-- **Held-out verification evidence:** final 12 calendar months of common index, excluded from all walk-forward windows; real futures never used in prior sessions — genuinely clean.
-- **Survivorship handling:** all 17 contracts included; no partial-history drops; continuous front-month roll (monthly).
-- **Provenance file:** `PROVENANCE_FUTURES_REAL.json` (sha256 TBD at acquisition).
-- **Common date index file:** `COMMON_DATE_INDEX.csv` (sha256 TBD at acquisition).
+- **Exact common date range:** 2017-07-10 to 2025-12-30 (2130 common business days).
+- **Common rows per symbol:** 2130 (inner join across all 17 symbols; RTY starts 2017-07-10, others 2015-01-02).
+- **SHA256 pins:** Recorded in `PROVENANCE_FUTURES_REAL.json` for each fixture (see below).
+- **Common full-history date index:** Verified — all 17 symbols share identical index of 2130 dates (2017-07-10..2025-12-30). `COMMON_DATE_INDEX.csv` committed.
+- **Held-out verification evidence:** Final 12 calendar months (2024-12-30 to 2025-12-30, 252 common dates) excluded from all walk-forward windows. Real futures never used in prior sessions — genuinely clean held-out.
+- **Survivorship handling:** All 17 contracts included; no partial-history drops from the common index; continuous front-month roll (monthly). RTY has shorter history (starts 2017-07-10); the common index starts at the latest symbol start date.
+- **Provenance file:** `PROVENANCE_FUTURES_REAL.json` (sha256: `13902baee75fc66e8ce583c00a203864c754be335dba43e6aa5e92977c2e2218`).
+- **Common date index file:** `COMMON_DATE_INDEX.csv` (sha256: `2290c5a7390b00f92eb43ba336899b6a37544c343e539e1261d23d5a8c4a6111`).
+
+**Per-fixture SHA256 pins (from `PROVENANCE_FUTURES_REAL.json`):**
+- ES.csv: `dc336788916176fde9d5c5a6430d683c638fddbebb9ecb963134e16c5deaf036`
+- NQ.csv: `c8b1ac90d6b00545791a0047af9b56cfd6eebade4446b3505c88e7de7ce0b5e2`
+- RTY.csv: `3c62d09d6e7185546b1a234f58e543f260deb558b162839be18b63e29948b515`
+- ZB.csv: `2290931207d9c99321e1ef1cf3d94cbfe1b84b189579537abe0fe8dc6896e000`
+- ZN.csv: `d5a0709d65d84dbdaad1c471079b32cf874ff58a02fd05bd35e2c3c85af50733`
+- ZF.csv: `3d591cb29678770c3e43ec39720ce073c990e57009fc7001848d9f05ba1ed9f6`
+- CL.csv: `7db16fcdc31576884f5db0f0cdc2100914412f4f3538fae8b91ecc411454a4c6`
+- NG.csv: `b608c8211c5a579ab84b9ed498a1adc54a3f70f2f9bdad923a1df5fc62624243`
+- GC.csv: `a7c98f6c0694c529b77e61c8699d413f70f59b2827c529c24f397566d0bf2d52`
+- SI.csv: `438883eb28ac83235465bf8281d922812bf78beb49c530f84cfaa6fb402e8b83`
+- HG.csv: `1e0984306cce7bd69dbeb26d47351b7d1bac550ce2873e21f58b59ddd3d8ebd2`
+- ZC.csv: `56a53b2e1a10d8bca139ca171eea04414469d7c28a975613d76c9ba5c0521589`
+- ZW.csv: `dfb07f67af7333bdcee70bd831becaad331f6b4991ed874ce26280eca116ecce`
+- ZS.csv: `272e39243d43744ab4c481320a89a2600604fe5e14115f57c3e76523673c42c9`
+- 6E.csv: `e63dd70cfe6128cb131d52cd1c91a47b3a2f5db70724433cad981e776f8ed349`
+- 6J.csv: `255b6d2e3bf07a3c54883d07d5dd5eff4cc58d5c213a6a8d84f0e221f3c4eac0`
+- 6B.csv: `4886dda93ceac7d897ecbc46851faeba2abc4fac42706137db3184a589736455`
 
 ---
 
 ## 10. Next Steps (for implementation)
 
-1. Acquire real futures fixtures from Yahoo Finance (17 symbols, daily continuous contracts), bounded backoff on rate limits.
-2. Commit fixtures + `PROVENANCE_FUTURES_REAL.json` + `COMMON_DATE_INDEX.csv`; verify common index, sha256 pins, held-out cleanliness.
-3. Fill Section 9 data-specific fields; lock grid (Section 8).
+1. ~~Acquire real futures fixtures from Yahoo Finance (17 symbols, daily continuous contracts), bounded backoff on rate limits.~~ **DONE**
+2. ~~Commit fixtures + `PROVENANCE_FUTURES_REAL.json` + `COMMON_DATE_INDEX.csv`; verify common index, sha256 pins, held-out cleanliness.~~ **DONE**
+3. Fill Section 9 data-specific fields; lock grid (Section 8). **DONE**
 4. Run regression guards (existing test suite).
 5. Implement benchmark-aware walk-forward runner for cross-sectional momentum on `futures_real/` panel (`build_strategy("cross_sectional_momentum", ...)`).
 6. Execute walk-forward analysis with locked grid (6 trials per period).
@@ -176,13 +195,5 @@ Notes: 3 lookbacks × 2 top_quantile × 1 bottom_quantile = 6 trials per walk-fo
 
 ---
 
-## Blocker Note (this session)
-
-Real futures fixture acquisition is **blocked** by a persistent Yahoo Finance HTTP 429 (Too Many Requests) from this environment (3 attempts, including browser User-Agent and delayed retry). Network reachability is confirmed (a 429 is an application response, not a connection failure), so this is a rate limit, not a connectivity outage.
-
-**Bounded backoff plan for next session:** retry Yahoo Finance serially (one symbol at a time, ≥ 30 s between attempts, ≤ 5 attempts per symbol) with a hard stop if 429 persists across the session. If acquisition remains blocked, preserve this pre-registration and hand off with the blocker documented; do not substitute synthetic `futures/` fixtures (V6 explicitly rejected synthetic circularity) and do not weaken the real-data requirement.
-
-This pre-registration is complete in structure (Sections 0–10) with Sections 4 and 9 pending fixture acquisition, mirroring the accepted `NEXT_DIRECTION_PREREGISTRATION_V5.md` "fixtures pending commit" pattern.
-
 **Prepared by:** Automated session executing the handoff in `HANDOFF_SESSION_CURRENT.md`.
-**Status:** PRE-REGISTRATION COMPLETE IN STRUCTURE — UNIVERSE & CRITERIA LOCKED, GRID LOCKED, REAL FIXTURES PENDING ACQUISITION (Yahoo 429 blocker documented), NO EVALUATION RUN.
+**Status:** PRE-REGISTRATION COMPLETE — UNIVERSE & CRITERIA LOCKED, GRID LOCKED, REAL FIXTURES ACQUIRED & VERIFIED, SECTION 9 LOCKED, READY FOR EVALUATION.

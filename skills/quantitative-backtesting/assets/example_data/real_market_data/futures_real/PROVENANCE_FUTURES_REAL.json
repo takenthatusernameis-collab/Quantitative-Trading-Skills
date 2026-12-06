@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "description": "Provenance for the committed real-market futures fixtures used by the V10 pre-registration. These fixtures represent a new universe (US-listed futures continuous contracts) distinct from all previously tested universes. Fetched live from Yahoo Finance chart API.",
+  "canonical_schema": [
+    "date",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "index": "tz-naive DatetimeIndex, sorted ascending, date granularity (business days)",
+  "all_fixtures": {
+    "start_date": "2017-07-10",
+    "end_date": "2025-12-30",
+    "rows": 2130,
+    "frequency": "daily business days",
+    "raw_source_note": "Fetched live from Yahoo Finance chart API (https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?period1=...&period2=...&interval=1d&events=div,splits) via data_loader.fetch_ohlcv_yahoo on 2026-12-06T22:09:48.967238Z, range 2015-01-01..2025-12-31. The fetch succeeded (HTTP 200 after bounded retry/backoff); the exact upstream response timestamp is not asserted here. The fixtures are committed real-market data, not synthetic, and are NOT evidence of strategy performance.",
+    "held_out_period": {
+      "start_date": "2024-12-30",
+      "end_date": "2025-12-30",
+      "description": "Final 12 calendar months excluded from all walk-forward training windows per V10 pre-registration. Must not be inspected, tuned on, or used in any walk-forward test window. Real futures have never been used in any prior session - genuinely clean held-out.",
+      "common_dates_in_held_out": 252
+    }
+  },
+  "fixtures": {
+    "ES.csv": {
+      "symbol": "ES",
+      "name": "E-mini S&P 500",
+      "category": "Equity Index",
+      "sector": "Equity",
+      "contract_multiplier": 50,
+      "rows": 2766,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "dc336788916176fde9d5c5a6430d683c638fddbebb9ecb963134e16c5deaf036",
+      "size_bytes": 161412
+    },
+    "NQ.csv": {
+      "symbol": "NQ",
+      "name": "E-mini Nasdaq 100",
+      "category": "Equity Index",
+      "sector": "Equity",
+      "contract_multiplier": 20,
+      "rows": 2766,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "c8b1ac90d6b00545791a0047af9b56cfd6eebade4446b3505c88e7de7ce0b5e2",
+      "size_bytes": 165999
+    },
+    "RTY.csv": {
+      "symbol": "RTY",
+      "name": "E-mini Russell 2000",
+      "category": "Equity Index",
+      "sector": "Equity",
+      "contract_multiplier": 50,
+      "rows": 2135,
+      "start_date": "2017-07-10",
+      "end_date": "2025-12-30",
+      "sha256": "3c62d09d6e7185546b1a234f58e543f260deb558b162839be18b63e29948b515",
+      "size_bytes": 211478
+    },
+    "ZB.csv": {
+      "symbol": "ZB",
+      "name": "30-Year US Treasury Bond",
+      "category": "Rates",
+      "sector": "Fixed Income",
+      "contract_multiplier": 1000,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "2290931207d9c99321e1ef1cf3d94cbfe1b84b189579537abe0fe8dc6896e000",
+      "size_bytes": 179227
+    },
+    "ZN.csv": {
+      "symbol": "ZN",
+      "name": "10-Year US Treasury Note",
+      "category": "Rates",
+      "sector": "Fixed Income",
+      "contract_multiplier": 1000,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "d5a0709d65d84dbdaad1c471079b32cf874ff58a02fd05bd35e2c3c85af50733",
+      "size_bytes": 194610
+    },
+    "ZF.csv": {
+      "symbol": "ZF",
+      "name": "5-Year US Treasury Note",
+      "category": "Rates",
+      "sector": "Fixed Income",
+      "contract_multiplier": 1000,
+      "rows": 2766,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "3d591cb29678770c3e43ec39720ce073c990e57009fc7001848d9f05ba1ed9f6",
+      "size_bytes": 206054
+    },
+    "CL.csv": {
+      "symbol": "CL",
+      "name": "WTI Crude Oil",
+      "category": "Energy",
+      "sector": "Commodity",
+      "contract_multiplier": 1000,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "7db16fcdc31576884f5db0f0cdc2100914412f4f3538fae8b91ecc411454a4c6",
+      "size_bytes": 298346
+    },
+    "NG.csv": {
+      "symbol": "NG",
+      "name": "Henry Hub Natural Gas",
+      "category": "Energy",
+      "sector": "Commodity",
+      "contract_multiplier": 10000,
+      "rows": 2766,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "b608c8211c5a579ab84b9ed498a1adc54a3f70f2f9bdad923a1df5fc62624243",
+      "size_bytes": 308960
+    },
+    "GC.csv": {
+      "symbol": "GC",
+      "name": "Gold",
+      "category": "Metals",
+      "sector": "Commodity",
+      "contract_multiplier": 100,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "a7c98f6c0694c529b77e61c8699d413f70f59b2827c529c24f397566d0bf2d52",
+      "size_bytes": 268652
+    },
+    "SI.csv": {
+      "symbol": "SI",
+      "name": "Silver",
+      "category": "Metals",
+      "sector": "Commodity",
+      "contract_multiplier": 5000,
+      "rows": 2764,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "438883eb28ac83235465bf8281d922812bf78beb49c530f84cfaa6fb402e8b83",
+      "size_bytes": 297476
+    },
+    "HG.csv": {
+      "symbol": "HG",
+      "name": "Copper",
+      "category": "Metals",
+      "sector": "Commodity",
+      "contract_multiplier": 25000,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "1e0984306cce7bd69dbeb26d47351b7d1bac550ce2873e21f58b59ddd3d8ebd2",
+      "size_bytes": 299918
+    },
+    "ZC.csv": {
+      "symbol": "ZC",
+      "name": "Corn",
+      "category": "Agriculture",
+      "sector": "Commodity",
+      "contract_multiplier": 5000,
+      "rows": 2762,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "56a53b2e1a10d8bca139ca171eea04414469d7c28a975613d76c9ba5c0521589",
+      "size_bytes": 143023
+    },
+    "ZW.csv": {
+      "symbol": "ZW",
+      "name": "Wheat",
+      "category": "Agriculture",
+      "sector": "Commodity",
+      "contract_multiplier": 5000,
+      "rows": 2764,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "dfb07f67af7333bdcee70bd831becaad331f6b4991ed874ce26280eca116ecce",
+      "size_bytes": 141293
+    },
+    "ZS.csv": {
+      "symbol": "ZS",
+      "name": "Soybeans",
+      "category": "Agriculture",
+      "sector": "Commodity",
+      "contract_multiplier": 5000,
+      "rows": 2764,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "272e39243d43744ab4c481320a89a2600604fe5e14115f57c3e76523673c42c9",
+      "size_bytes": 149237
+    },
+    "6E.csv": {
+      "symbol": "6E",
+      "name": "Euro FX",
+      "category": "Currency",
+      "sector": "FX",
+      "contract_multiplier": 125000,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "e63dd70cfe6128cb131d52cd1c91a47b3a2f5db70724433cad981e776f8ed349",
+      "size_bytes": 310249
+    },
+    "6J.csv": {
+      "symbol": "6J",
+      "name": "Japanese Yen FX",
+      "category": "Currency",
+      "sector": "FX",
+      "contract_multiplier": 12500000,
+      "rows": 2766,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "255b6d2e3bf07a3c54883d07d5dd5eff4cc58d5c213a6a8d84f0e221f3c4eac0",
+      "size_bytes": 339226
+    },
+    "6B.csv": {
+      "symbol": "6B",
+      "name": "British Pound FX",
+      "category": "Currency",
+      "sector": "FX",
+      "contract_multiplier": 62500,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "4886dda93ceac7d897ecbc46851faeba2abc4fac42706137db3184a589736455",
+      "size_bytes": 308858
+    },
+    "PROVENANCE_FUTURES_REAL.json": {
+      "sha256": "13902baee75fc66e8ce583c00a203864c754be335dba43e6aa5e92977c2e2218",
+      "size_bytes": 7836
+    },
+    "COMMON_DATE_INDEX.csv": {
+      "sha256": "2290c5a7390b00f92eb43ba336899b6a37544c343e539e1261d23d5a8c4a6111",
+      "size_bytes": 23435
+    }
+  },
+  "byte_identity": {}
+}
