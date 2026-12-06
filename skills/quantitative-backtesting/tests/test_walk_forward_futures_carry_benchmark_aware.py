@@ -89,17 +89,24 @@ def _factory(params):
 
 
 def _run():
-    """Run the test - returns structured NOT SUPPORTED result for missing strategy."""
-    # Return a structured result indicating NOT IMPLEMENTED / NOT SUPPORTED
+    """Return a structured NOT IMPLEMENTED result for the missing strategy.
+
+    A strategy that has not been implemented is NOT the same as a strategy that
+    was tested and falsified. We therefore report ``status=NOT_IMPLEMENTED``
+    with ``None`` metrics (not fabricated numbers) so the consolidated runner
+    can distinguish "not yet built" from an honest out-of-sample NOT SUPPORTED
+    verdict.
+    """
     return {
         "summary": {
-            "oos_sharpe": -1.0,  # Negative to ensure NOT SUPPORTED
-            "total_oos_return": -0.1,
-            "benchmark_total_return": 0.0,
-            "alpha_pvalue": 1.0,
-            "deflated_sharpe": {"p_value": 1.0, "n_trials": 0},
+            "oos_sharpe": None,
+            "total_oos_return": None,
+            "benchmark_total_return": None,
+            "alpha_pvalue": None,
+            "deflated_sharpe": {"p_value": None, "n_trials": 0},
             "n_periods": 0,
             "periods_with_position": 0,
+            "status": "NOT_IMPLEMENTED",
         },
         "oos_returns": [],
         "point_in_time_validation": {"passed": False},
@@ -108,14 +115,12 @@ def _run():
 
 if __name__ == "__main__":
     result, out = _run()
-    print("Carry Futures test - NOT IMPLEMENTED")
+    print("Carry Futures test - NOT IMPLEMENTED (strategy absent; not falsified)")
     print(f"Output: {out}")
     summary = result['summary']
-    dsr = summary['deflated_sharpe']
-    verdict = 'SUPPORTED' if summary['oos_sharpe'] > 0 and summary['total_oos_return'] > summary['benchmark_total_return'] and dsr['p_value'] < 0.10 and summary['alpha_pvalue'] < 0.05 else 'NOT SUPPORTED'
-    print(f"Verdict: {verdict}")
+    print(f"Verdict: NOT IMPLEMENTED")
     print(f"OOS Sharpe: {summary.get('oos_sharpe')}")
     print(f"Total OOS Return: {summary.get('total_oos_return')}")
     print(f"Benchmark Return: {summary.get('benchmark_total_return')}")
-    print(f"DSR p-value: {dsr.get('p_value')}")
+    print(f"DSR p-value: {summary['deflated_sharpe'].get('p_value')}")
     print(f"Alpha p-value: {summary.get('alpha_pvalue')}")

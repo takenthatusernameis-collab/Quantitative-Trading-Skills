@@ -5,9 +5,13 @@ committed futures universe (17 liquid contracts across Equity, Rates, Commodity,
 Imports and executes each pre-registered futures hypothesis-class walk-forward
 benchmark-aware test (offline, committed fixtures only), captures each class's
 pinned oos_sharpe, total_oos_return, benchmark_total_return,
-deflated_sharpe_pvalue, alpha_pvalue, and prints one comparison table with a
-final ALL NOT SUPPORTED line (exit 0 only if every class runs and every class
-is NOT SUPPORTED).
+deflated_sharpe_pvalue, alpha_pvalue, and prints one comparison table.
+
+A class whose strategy is not yet implemented is reported as NOT IMPLEMENTED
+(not as NOT SUPPORTED): an unbuilt strategy has not been tested and must not be
+counted as falsified. The runner prints "ALL NOT SUPPORTED" only when every
+class actually ran and was falsified; otherwise it prints an honest PARTIAL
+summary naming the NOT IMPLEMENTED classes.
 
 This runner executes the pre-registered grids locked in
 NEXT_DIRECTION_PREREGISTRATION_V3.md Appendices A–E against the committed futures
@@ -62,6 +66,23 @@ def run_class_test(module):
     else:
         result, _ = run_result
     summary = result["summary"]
+
+    # A class whose strategy is not implemented yet is NOT the same as one that
+    # was tested and falsified. Report it distinctly with null metrics.
+    if summary.get("status") == "NOT_IMPLEMENTED":
+        return {
+            "oos_sharpe": None,
+            "total_oos_return": None,
+            "benchmark_total_return": None,
+            "deflated_sharpe_pvalue": None,
+            "alpha_pvalue": None,
+            "verdict": "NOT IMPLEMENTED",
+            "criteria": {},
+            "n_trials": 0,
+            "n_periods": summary.get("n_periods"),
+            "periods_with_position": summary.get("periods_with_position"),
+        }
+
     dsr = summary["deflated_sharpe"]
 
     oos_sharpe = summary.get("oos_sharpe")
@@ -117,6 +138,7 @@ def main():
     results = {}
     all_passed = True
     all_not_supported = True
+    not_implemented = []
 
     for module_name in CLASS_MODULES:
         class_key = extract_class_name(module_name)
@@ -128,7 +150,9 @@ def main():
             metrics = run_class_test(module)
             results[class_key] = {"display_name": display_name, **metrics}
             print(f"OK (verdict: {metrics['verdict']})")
-            if metrics["verdict"] != "NOT SUPPORTED":
+            if metrics["verdict"] == "NOT IMPLEMENTED":
+                not_implemented.append(display_name)
+            elif metrics["verdict"] != "NOT SUPPORTED":
                 all_not_supported = False
         except Exception as e:
             print(f"FAILED: {e}")
@@ -157,6 +181,8 @@ def main():
         r = results[class_key]
         if "error" in r:
             print(f"{r['display_name']:<32} {'ERROR':>10} {'ERROR':>12} {'ERROR':>12} {'ERROR':>10} {'ERROR':>11} {'ERROR':>14}")
+        elif r["verdict"] == "NOT IMPLEMENTED":
+            print(f"{r['display_name']:<32} {'n/a':>10} {'n/a':>12} {'n/a':>12} {'n/a':>10} {'n/a':>11} {'NOT IMPLEMENTED':>14}")
         else:
             print(
                 f"{r['display_name']:<32} "
@@ -171,7 +197,31 @@ def main():
     print("-" * len(header))
     print()
 
-    if all_passed and all_not_supported:
+    n_supported = sum(1 for r in results.values() if r.get("verdict") == "SUPPORTED")
+    n_not_supported = sum(1 for r in results.values() if r.get("verdict") == "NOT SUPPORTED")
+
+    if not all_passed:
+        print("ERROR: One or more class tests failed to execute.")
+        print()
+        return 1
+
+    if not_implemented:
+        # Honest partial result: some classes were not falsified because their
+        # strategy is not implemented. This is NOT a full ALL NOT SUPPORTED.
+        print(
+            f"PARTIAL: {n_not_supported} NOT SUPPORTED, "
+            f"{len(not_implemented)} NOT IMPLEMENTED ({', '.join(not_implemented)})."
+        )
+        print()
+        print("The NOT IMPLEMENTED classes were not tested and are NOT falsified;")
+        print("they must not be reported as NOT SUPPORTED until their strategies")
+        print("are implemented and evaluated out-of-sample.")
+        if n_supported > 0:
+            print(f"WARNING: {n_supported} class(es) produced a SUPPORTED verdict.")
+            return 1
+        return 0
+
+    if all_not_supported:
         print("ALL NOT SUPPORTED")
         print()
         print("Every hypothesis class ran and produced a NOT SUPPORTED verdict. No")
@@ -180,10 +230,7 @@ def main():
         print("correction (alpha p>=0.05) net of 3 bps round-trip costs.")
         return 0
     else:
-        if not all_passed:
-            print("ERROR: One or more class tests failed to execute.")
-        if not all_not_supported:
-            print("WARNING: One or more classes produced a SUPPORTED verdict.")
+        print("WARNING: One or more classes produced a SUPPORTED verdict.")
         print()
         return 1
 
