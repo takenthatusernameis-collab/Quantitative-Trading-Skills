@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Walk-forward out-of-sample benchmark-aware falsification test for
+funding-rate carry on the committed crypto universe
+(BTC / ETH / SOL / BNB / XRP / ADA / AVAX / DOGE / LINK / MATIC)
+vs the equal-weight buy-and-hold benchmark.
+
+Evaluates the registered ``carry`` strategy (funding-rate carry signal using
+the per-asset ``funding_rate_8h`` column, annualized) as a cross-sectional
+carry portfolio across chronological walk-forward windows
+(train 24 / test 12 months, stepping 12 months) with the pre-registered grid
+(NEXT_DIRECTION_PREREGISTRATION_V4.md Appendix C: carry_lookback 21/63/126,
+carry_threshold 0.0/0.005/0.01, position_sizing carry_weighted/equal_weight/
+vol_targeted, rebalance_freq monthly = 27 trials per walk-forward period), the
+Deflated Sharpe Ratio multiple-testing correction applied to the pooled
+out-of-sample record, and a buy-and-hold equal-weight crypto benchmark
+comparison. All figures are net of 5 bps round-trip trading costs (3 bps
+commission + 2 bps slippage) applied per notional, priced with the
+book panel convention.
+
+The held-out period (2024-01-01 to 2024-12-31) is excluded from all walk-forward
+training windows per the pre-registration.
+
+Offline, committed fixtures only; no live network; no tuning to force SUPPORT.
+"""
+import contextlib
+import io
+import json
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+SKILLS_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(SKILLS_DIR / "scripts"))
+
+from walk_forward import walk_forward_analysis
+from strategy_builder import build_strategy
+
+SRC = SKILLS_DIR / "assets" / "example_data" / "real_market_data" / "crypto"
+
+COMMISSION = 0.0003   # 3 bps per trade, applied per notional
+SLIPPAGE = 0.0002     # 2 bps per trade, applied per notional
+
+# Pre-registered grid from NEXT_DIRECTION_PREREGISTRATION_V4.md Appendix C
+PARAM_GRID = {
+    "carry_lookback": [21, 63, 126],
+    "carry_threshold": [0.0, 0.005, 0.01],
+    "position_sizing": ["carry_weighted", "equal_weight", "vol_targeted"],
+    "rebalance_freq": ["M"],
+}
+
+# Protocol C: 24m train / 12m test / 12m step
+TRAIN_MONTHS = 24
+TEST_MONTHS = 12
+STEP_MONTHS = 12
+
+# Falsification thresholds, pre-registered.
+DSR_PVALUE_THRESHOLD = 0.10
+ALPHA_PVALUE_THRESHOLD = 0.05
+
+# Held-out period (final 12 months) excluded from all walk-forward windows.
+HELD_OUT_START = pd.Timestamp("2024-01-01")
+
+
+def _build_panel():
+    panel = {}
+    for name in (
+        "BTC.csv", "ETH.csv", "SOL.csv", "BNB.csv", "XRP.csv",
+        "ADA.csv", "AVAX.csv", "DOGE.csv", "LINK.csv", "MATIC.csv",
+    ):
+        df = pd.read_csv(SRC / name)
+        df["date"] = pd.to_datetime(df["date"])
+        df = df.set_index("date").sort_index()
+        df = df[df.index < HELD_OUT_START]
+        # Ensure annualized_carry column exists (convert from 8h funding rate)
+        if "funding_rate_8h" in df.columns:
+            # Annualize 8-hour funding rate: 3 periods per day * 365 days
+            df["annualized_carry"] = df["funding_rate_8h"] * 3 * 365
+        panel[Path(name).stem] = df
+    return panel
+
+
+def _build_benchmark():
+    """Equal-weight buy-and-hold benchmark of all crypto constituents."""
+    panel = _build_panel()
+    returns = {}
+    for symbol, df in panel.items():
+        returns[symbol] = df["close"].pct_change()
+    returns_df = pd.DataFrame(returns)
+    ew_returns = returns_df.mean(axis=1)
+    ew_prices = (1 + ew_returns.fillna(0)).cumprod() * 100
+    benchmark_df = pd.DataFrame({"close": ew_prices}, index=ew_prices.index)
+    return benchmark_df
+
+
+def _factory(params):
+    return build_strategy("carry", json.dumps(params))
+
+
+def _run():
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        result = walk_forward_analysis(
+            data=_build_panel(),
+            strategy_factory=_factory,
+            param_grid=PARAM_GRID,
+            train_months=TRAIN_MONTHS,
+            test_months=TEST_MONTHS,
+            step_months=STEP_MONTHS,
+            commission=COMMISSION,
+            slippage=SLIPPAGE,
+            panel_pricing="book",
+            benchmark=_build_benchmark(),
+            apply_deflation=True,
+            validate_pit=True,
+        )
+    return result, buffer.getvalue()
+
+
+if __name__ == "__main__":
+    result, out = _run()
+    print("Carry crypto test completed")
+    summary = result['summary']
+    dsr = summary['deflated_sharpe']
+    verdict = 'SUPPORTED' if summary['oos_sharpe'] > 0 and summary['total_oos_return'] > summary['benchmark_total_return'] and dsr['p_value'] < 0.10 and summary['alpha_pvalue'] < 0.05 else 'NOT SUPPORTED'
+    print(f"Verdict: {verdict}")
+    print(f"OOS Sharpe: {summary.get('oos_sharpe')}")
+    print(f"Total OOS Return: {summary.get('total_oos_return')}")
+    print(f"Benchmark Return: {summary.get('benchmark_total_return')}")
+    print(f"DSR p-value: {dsr.get('p_value')}")
+    print(f"Alpha p-value: {summary.get('alpha_pvalue')}")
