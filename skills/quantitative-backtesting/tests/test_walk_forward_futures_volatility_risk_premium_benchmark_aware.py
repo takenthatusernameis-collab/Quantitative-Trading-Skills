@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Walk-forward out-of-sample benchmark-aware falsification test for
 Volatility Risk Premium strategy on the committed futures universe
-(17 contracts across Equity, Rates, Commodity, FX sectors) vs the equal-weight
-buy-and-hold benchmark.
+(ES / NQ / RTY / ZB / ZN / ZF / CL / NG / GC / SI / HG / ZC / ZW / ZS / 6E / 6J / 6B)
+vs the equal-weight buy-and-hold benchmark.
 
 Uses the VolatilityTargeting overlay (implemented) with base strategy as
-TSMOM or standalone vol targeting. The VolatilityRiskPremium is a conceptual
+TSMOM, carry, or combined. The VolatilityRiskPremium is a conceptual
 strategy class that uses volatility targeting to capture the variance risk
 premium.
 
@@ -16,11 +16,6 @@ PARAM_GRID = {
     "base_strategy": ["time_series_momentum", "carry", "combined"],
     "vol_overlay": ["realized_vol", "ewma_vol"],
 }
-
-Notes: Uses VolatilityTargeting overlay (implemented) with base strategy as TSMOM,
-carry, or combined. 3 target_vols × 2 lookbacks × 3 base strategies × 2 vol overlays
-= 36 trials per period. The "carry" and "combined" base strategies fall back to
-the TSMOM base when carry is not implemented.
 
 Offline, committed fixtures only; no live network; no tuning to force SUPPORT.
 """
@@ -64,15 +59,9 @@ ALPHA_PVALUE_THRESHOLD = 0.05
 
 def _build_panel():
     panel = {}
-    futures_symbols = [
-        "ES.csv", "NQ.csv", "RTY.csv",      # Equity Index
-        "ZB.csv", "ZN.csv", "ZF.csv",       # Rates
-        "CL.csv", "NG.csv",                  # Energy
-        "GC.csv", "SI.csv", "HG.csv",       # Metals
-        "ZC.csv", "ZW.csv", "ZS.csv",       # Agriculture
-        "6E.csv", "6J.csv", "6B.csv",       # FX
-    ]
-    for name in futures_symbols:
+    for name in ("ES.csv", "NQ.csv", "RTY.csv", "ZB.csv", "ZN.csv", "ZF.csv",
+                 "CL.csv", "NG.csv", "GC.csv", "SI.csv", "HG.csv", "ZC.csv",
+                 "ZW.csv", "ZS.csv", "6E.csv", "6J.csv", "6B.csv"):
         df = pd.read_csv(SRC / name)
         df["date"] = pd.to_datetime(df["date"])
         panel[Path(name).stem] = df.set_index("date").sort_index()
@@ -108,23 +97,20 @@ def _factory(params):
         )
         base_strategy = TimeSeriesMomentumStrategy(base_config)
     elif base_strategy_name == "carry":
-        # Carry not implemented - fall back to TSMOM
+        # Carry not implemented, fall back to TSMOM
         base_config = StrategyConfig(
             name="time_series_momentum",
             parameters={"lookback": lookback, "allow_short": False},
-            description="TSMOM base (carry fallback) for vol targeting"
+            description="Carry fallback (not implemented)"
         )
         base_strategy = TimeSeriesMomentumStrategy(base_config)
-    elif base_strategy_name == "combined":
-        # Combined not implemented - fall back to TSMOM
+    else:  # "combined" - use TSMOM as base
         base_config = StrategyConfig(
             name="time_series_momentum",
-            parameters={"lookback": lookback, "allow_short": True},
-            description="TSMOM base (combined fallback) for vol targeting"
+            parameters={"lookback": lookback, "allow_short": False},
+            description="Combined fallback (TSMOM)"
         )
         base_strategy = TimeSeriesMomentumStrategy(base_config)
-    else:  # standalone mode
-        base_strategy = None  # Will use _standalone_base in VolatilityTargeting
 
     # Create VolatilityTargeting config
     vt_config = StrategyConfig(

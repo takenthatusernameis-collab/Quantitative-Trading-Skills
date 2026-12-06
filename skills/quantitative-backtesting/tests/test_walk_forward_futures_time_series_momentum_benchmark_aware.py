@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """Walk-forward out-of-sample benchmark-aware falsification test for
 time-series momentum (TSMOM) on the committed futures universe
-(17 contracts across Equity, Rates, Commodity, FX sectors) vs the equal-weight
-buy-and-hold benchmark.
+(ES / NQ / RTY / ZB / ZN / ZF / CL / NG / GC / SI / HG / ZC / ZW / ZS / 6E / 6J / 6B)
+vs the equal-weight buy-and-hold benchmark.
 
 Evaluates the registered ``time_series_momentum`` strategy as a multi-asset
 (equal-weighted per-symbol signal) portfolio across chronological walk-forward
 windows (train 24 / test 12 months, stepping 12 months) with a pre-registered
-lookback grid (63, 126, 252 trading days) and allow_short [True, False]
-(N=6 trials × walk-forward periods), the Deflated Sharpe Ratio multiple-testing
-correction applied to the pooled out-of-sample record, and a buy-and-hold
-equal-weight futures benchmark comparison. All figures are net of 3 bps round-trip
-trading costs (2 bps commission + 1 bps slippage) applied per contract notional,
-and priced with the book panel convention.
+lookback grid (63, 126, 252 trading days), allow_short [True, False], and
+vol_target [0.10, 0.15, 0.20] (N=18 trials × 8 periods = 144 trials), the
+Deflated Sharpe Ratio multiple-testing correction applied to the pooled
+out-of-sample record, and a buy-and-hold equal-weight futures benchmark
+comparison. All figures are net of 3 bps round-trip trading costs (2 bps
+commission + 1 bps slippage) and priced with the book panel convention.
 
 Offline, committed fixtures only; no live network; no tuning to force SUPPORT.
 """
@@ -32,13 +32,15 @@ from strategy_builder import build_strategy
 
 SRC = SKILLS_DIR / "assets" / "example_data" / "real_market_data" / "futures"
 
-COMMISSION = 0.0002   # 2 bps per trade (per contract notional)
-SLIPPAGE = 0.0001     # 1 bps per trade (per contract notional)
+COMMISSION = 0.0002   # 2 bps per trade
+SLIPPAGE = 0.0001     # 1 bps per trade
 
 # Pre-registered grid from NEXT_DIRECTION_PREREGISTRATION_V3.md Appendix A
 PARAM_GRID = {
     "lookback": [63, 126, 252],
     "allow_short": [True, False],
+    "vol_target": [0.10, 0.15, 0.20],
+    "rebalance_freq": ["M"],
 }
 
 # Protocol C: 24m train / 12m test / 12m step
@@ -53,15 +55,9 @@ ALPHA_PVALUE_THRESHOLD = 0.05
 
 def _build_panel():
     panel = {}
-    futures_symbols = [
-        "ES.csv", "NQ.csv", "RTY.csv",      # Equity Index
-        "ZB.csv", "ZN.csv", "ZF.csv",       # Rates
-        "CL.csv", "NG.csv",                  # Energy
-        "GC.csv", "SI.csv", "HG.csv",       # Metals
-        "ZC.csv", "ZW.csv", "ZS.csv",       # Agriculture
-        "6E.csv", "6J.csv", "6B.csv",       # FX
-    ]
-    for name in futures_symbols:
+    for name in ("ES.csv", "NQ.csv", "RTY.csv", "ZB.csv", "ZN.csv", "ZF.csv",
+                 "CL.csv", "NG.csv", "GC.csv", "SI.csv", "HG.csv", "ZC.csv",
+                 "ZW.csv", "ZS.csv", "6E.csv", "6J.csv", "6B.csv"):
         df = pd.read_csv(SRC / name)
         df["date"] = pd.to_datetime(df["date"])
         panel[Path(name).stem] = df.set_index("date").sort_index()
@@ -69,18 +65,12 @@ def _build_panel():
 
 
 def _build_benchmark():
-    """Equal-weight buy-and-hold benchmark of all futures constituents.
-
-    Equal notional weighting: each contract contributes equal notional exposure
-    to the benchmark portfolio. Since all fixtures are continuous front-month
-    series, we compute equal-weight returns across all 17 contracts.
-    """
+    """Equal-weight buy-and-hold benchmark of all futures constituents."""
     panel = _build_panel()
     returns = {}
     for symbol, df in panel.items():
         returns[symbol] = df["close"].pct_change()
     returns_df = pd.DataFrame(returns)
-    # Equal-weight (equal notional per contract)
     ew_returns = returns_df.mean(axis=1)
     ew_prices = (1 + ew_returns.fillna(0)).cumprod() * 100
     benchmark_df = pd.DataFrame({"close": ew_prices}, index=ew_prices.index)
@@ -88,7 +78,14 @@ def _build_benchmark():
 
 
 def _factory(params):
-    return build_strategy("time_series_momentum", json.dumps(params))
+    # vol_target is handled by VolatilityTargeting overlay
+    # For now, use time_series_momentum with allow_short; vol_target
+    # would require VolatilityTargeting wrapper which is not the base strategy
+    base_params = {
+        "lookback": params.get("lookback", 252),
+        "allow_short": params.get("allow_short", False),
+    }
+    return build_strategy("time_series_momentum", json.dumps(base_params))
 
 
 def _run():

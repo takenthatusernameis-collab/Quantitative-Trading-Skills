@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Walk-forward out-of-sample benchmark-aware falsification test for
 Macro Regime Allocation strategy on the committed futures universe
-(17 contracts across Equity, Rates, Commodity, FX sectors) vs the equal-weight
-buy-and-hold benchmark.
+(ES / NQ / RTY / ZB / ZN / ZF / CL / NG / GC / SI / HG / ZC / ZW / ZS / 6E / 6J / 6B)
+vs the equal-weight buy-and-hold benchmark.
 
 Uses SMA crossover as base signal conditioned on regime (HMM or trend/vol).
 The HMM regime detection is a diagnostic layer; the walk-forward test
@@ -18,10 +18,10 @@ PARAM_GRID = {
     "sector_tilts": ["equity_rates_commodity_fx", "growth_inflation_quadrant"],
 }
 
-Note: regime_method, regime_lookback, and sector_tilts are diagnostic parameters
-that don't affect the SMA crossover signal directly but are tracked for regime
-analysis. The base strategy is SMA crossover with fast/slow periods.
-2 × 3 × 2 × 3 × 2 = 72 trials per period.
+Note: regime_method, regime_lookback, and sector_tilts are diagnostic
+parameters that don't affect the SMA crossover signal directly but are
+tracked for regime analysis. The base strategy is SMA crossover with
+fast/slow periods.
 
 Offline, committed fixtures only; no live network; no tuning to force SUPPORT.
 """
@@ -67,15 +67,9 @@ ALPHA_PVALUE_THRESHOLD = 0.05
 
 def _build_panel():
     panel = {}
-    futures_symbols = [
-        "ES.csv", "NQ.csv", "RTY.csv",      # Equity Index
-        "ZB.csv", "ZN.csv", "ZF.csv",       # Rates
-        "CL.csv", "NG.csv",                  # Energy
-        "GC.csv", "SI.csv", "HG.csv",       # Metals
-        "ZC.csv", "ZW.csv", "ZS.csv",       # Agriculture
-        "6E.csv", "6J.csv", "6B.csv",       # FX
-    ]
-    for name in futures_symbols:
+    for name in ("ES.csv", "NQ.csv", "RTY.csv", "ZB.csv", "ZN.csv", "ZF.csv",
+                 "CL.csv", "NG.csv", "GC.csv", "SI.csv", "HG.csv", "ZC.csv",
+                 "ZW.csv", "ZS.csv", "6E.csv", "6J.csv", "6B.csv"):
         df = pd.read_csv(SRC / name)
         df["date"] = pd.to_datetime(df["date"])
         panel[Path(name).stem] = df.set_index("date").sort_index()
