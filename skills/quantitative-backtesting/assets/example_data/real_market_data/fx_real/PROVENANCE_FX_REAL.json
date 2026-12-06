@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "description": "Provenance for the committed REAL-market FX spot daily OHLCV fixtures used by the quantitative-backtesting skill for the fresh pre-registered research direction (v7: real FX universe). These are REAL-market data fetched live from Yahoo Finance, NOT synthetic, and represent a new asset universe distinct from all previously tested universes (equities, sector ETFs, synthetic ETFs, futures, crypto, and FX).",
+  "canonical_schema": [
+    "date",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "adj_close"
+  ],
+  "index": "tz-naive DatetimeIndex, sorted ascending, date granularity (business days)",
+  "all_fixtures": {
+    "start_date": "2015-01-01",
+    "end_date": "2025-12-31",
+    "rows_per_symbol": {
+      "AUDJPY.csv": 2865,
+      "AUDUSD.csv": 2863,
+      "EURGBP.csv": 2864,
+      "EURJPY.csv": 2864,
+      "EURUSD.csv": 2863,
+      "GBPUSD.csv": 2863,
+      "NZDUSD.csv": 2863,
+      "USDCAD.csv": 2863,
+      "USDCHF.csv": 2863,
+      "USDJPY.csv": 2863
+    },
+    "frequency": "daily business days",
+    "raw_source_note": "REAL-MARKET DATA - Fetched live from Yahoo Finance chart API (https://query1.finance.yahoo.com/v8/finance/chart/{symbol}=X?period1=...&period2=...&interval=1d&events=div,splits) via custom fetcher on 2026-12-06, range 2015-01-01..2025-12-31. The fetch succeeded for all 10 major/cross pairs (HTTP 200). These are committed real-market fixtures, NOT synthetic, and are NOT evidence of strategy performance.",
+    "held_out_period": {
+      "start_date": "2024-01-01",
+      "end_date": "2025-12-31",
+      "description": "Final 24 months (2024-01-01 to 2025-12-31) excluded from all walk-forward training windows per pre-registration v7. Must not be inspected, tuned on, or used in any walk-forward test window. This held-out period is genuinely clean (real FX has never been used in any prior session) and does not overlap any previously tested universe data."
+    },
+    "survivorship_note": "Major and cross currency pairs are used (not emerging market pairs with shorter histories) to minimize survivorship bias: all 10 pairs have continuous listings over 2015-2025. Pairs with partial history (e.g., USDCNY, USDHKD) are EXCLUDED to keep a common 2015-2025 panel with no partial-history survivorship artifacts. Row counts vary slightly (2863-2865) due to different holiday calendars; alignment to common index will use inner join.",
+    "data_notes": "Prices are Yahoo Finance spot FX mid-prices (not central-bank fixing rates); volume is not meaningful for OTC spot FX and is reported as 0 by Yahoo. adj_close equals close (no splits/dividends for FX). Business-day frequency aligns with Protocol C (24/12/12 months). Quotation convention: base/quote (e.g., EURUSD = USD per EUR)."
+  },
+  "fixtures": {
+    "AUDJPY.csv": {
+      "symbol": "AUDJPY",
+      "name": "Australian Dollar / Japanese Yen",
+      "category": "Cross",
+      "size_bytes": 296994,
+      "rows": 2865,
+      "start_date": "2015-01-01",
+      "end_date": "2025-12-31",
+      "sha256": "77ddd4ec7786db413de3db6f5ffa23beecd168d397bcee393987ba5a1d102030"
+    },
+    "AUDUSD.csv": {
+      "symbol": "AUDUSD",
+      "name": "Australian Dollar / US Dollar",
+      "category": "Major",
+      "size_bytes": 313136,
+      "rows": 2863,
+      "start_date": "2015-01-01",
+      "end_date": "2025-12-31",
+      "sha256": "92ce3c275126046c8ba4343f37c679588272ea0f78333bc026cc5d48d84671e2"
+    },
+    "EURGBP.csv": {
+      "symbol": "EURGBP",
+      "name": "Euro / British Pound",
+      "category": "Cross",
+      "size_bytes": 313195,
+      "rows": 2864,
+      "start_date": "2015-01-01",
+      "end_date": "2025-12-31",
+      "sha256": "70c2a7334fe08a489893d038304379bb2004c18ae1f16a94f984cc39ed04f03b"
+    },
+    "EURJPY.csv": {
+      "symbol": "EURJPY",
+      "name": "Euro / Japanese Yen",
+      "category": "Cross",
+      "size_bytes": 307769,
+      "rows": 2864,
+      "start_date": "2015-01-01",
+      "end_date": "2025-12-31",
+      "sha256": "eade6293788d8dbbe8d66bda2fdb1118a59e583caf17b132d12b007e218ac7bc"
+    },
+    "EURUSD.csv": {
+      "symbol": "EURUSD",
+      "name": "Euro / US Dollar",
+      "category": "Major",
+      "size_bytes": 311545,
+      "rows": 2863,
+      "start_date": "2015-01-01",
+      "end_date": "2025-12-31",
+      "sha256": "260bef85ce2a9ddeb9ec5c4aa5e3f949efb89ddfec37e365d606aa2513d37659"
+    },
+    "GBPUSD.csv": {
+      "symbol": "GBPUSD",
+      "name": "British Pound / US Dollar",
+      "category": "Major",
+      "size_bytes": 311242,
+      "rows": 2863,
+      "start_date": "2015-01-01",
+      "end_date": "2025-12-31",
+      "sha256": "553c23111ddd2b64ca24b73523bb965992c968b2d013a817db8648fa5f120d83"
+    },
+    "NZDUSD.csv": {
+      "symbol": "NZDUSD",
+      "name": "New Zealand Dollar / US Dollar",
+      "category": "Major",
+      "size_bytes": 313084,
+      "rows": 2863,
+      "start_date": "2015-01-01",
+      "end_date": "2025-12-31",
+      "sha256": "96061f8bc781996c59f200d392056ec04a9c13c74fd151dc4024a2609b06b76a"
+    },
+    "USDCAD.csv": {
+      "symbol": "USDCAD",
+      "name": "US Dollar / Canadian Dollar",
+      "category": "Major",
+      "size_bytes": 311394,
+      "rows": 2863,
+      "start_date": "2015-01-01",
+      "end_date": "2025-12-31",
+      "sha256": "24dfa0334232cdacf0174d70deeec39c8e9a50557325eb3d4ce2297d04ba4256"
+    },
+    "USDCHF.csv": {
+      "symbol": "USDCHF",
+      "name": "US Dollar / Swiss Franc",
+      "category": "Major",
+      "size_bytes": 312909,
+      "rows": 2863,
+      "start_date": "2015-01-01",
+      "end_date": "2025-12-31",
+      "sha256": "526b8e01eb87015473346d84d55063c4fafa0b0d703e8fd589060ce0116dd8c1"
+    },
+    "USDJPY.csv": {
+      "symbol": "USDJPY",
+      "name": "US Dollar / Japanese Yen",
+      "category": "Major",
+      "size_bytes": 309658,
+      "rows": 2863,
+      "start_date": "2015-01-01",
+      "end_date": "2025-12-31",
+      "sha256": "108bbc348312ccd4f254cb06a3b306d08c6d5306658c407aeca7698ad603c1e7"
+    }
+  },
+  "byte_identity": {}
+}

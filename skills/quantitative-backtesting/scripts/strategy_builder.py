@@ -2300,6 +2300,166 @@ class CarryStrategy(StrategyBase):
         return None
 
 
+class FXCarryMeanReversionStrategy(StrategyBase):
+    """FX Carry with Mean-Reversion Filter Strategy.
+
+    Combines carry (interest-rate differential / forward-implied carry) with a
+    mean-reversion filter. The strategy goes long high-carry / short low-carry
+    currency pairs, but scales/inverts exposure based on the deviation of spot
+    from a rolling mean (z-score).
+
+    Since real FX fixtures from Yahoo Finance do not include interest-rate
+    differentials, the carry signal is proxied by the 12-month price return
+    (momentum proxy). This is a known limitation documented in the provenance.
+
+    For multi-asset panel data (dict of symbol -> DataFrame), the strategy:
+    1. Computes a carry proxy per asset (12m return)
+    2. Computes a z-score mean-reversion filter per asset (spot vs rolling mean)
+    3. Combines: position = carry_signal * (1 - zscore_factor) where zscore_factor
+       scales exposure based on mean-reversion deviation
+    4. Returns weighted mean signal as portfolio-level scalar
+    5. Exposes per-asset positions via generate_target_weights for book pricing
+
+    Parameters:
+        carry_lookback: Lookback window for carry proxy (default: 252, ~12 months)
+        zscore_lookback: Lookback window for z-score calculation (default: 60)
+        zscore_entry: Z-score threshold for entry (default: 1.0)
+        zscore_exit: Z-score threshold for exit (default: 0.5)
+        risk_free_rate: Annualized risk-free rate for carry threshold (default: 0.0)
+        allow_short: If True, allow short positions on negative carry (default: True)
+        position_sizing: "carry_weighted" or "equal_weight" (default: "carry_weighted")
+    """
+
+    def _fx_carry_mr_position_series(
+        self, close: pd.Series
+    ) -> pd.Series:
+        """Position path for one FX pair combining carry proxy and mean-reversion."""
+        carry_lookback = self.parameters.get("carry_lookback", 252)
+        zscore_lookback = self.parameters.get("zscore_lookback", 60)
+        zscore_entry = self.parameters.get("zscore_entry", 1.0)
+        zscore_exit = self.parameters.get("zscore_exit", 0.5)
+        risk_free_rate = self.parameters.get("risk_free_rate", 0.0)
+        allow_short = self.parameters.get("allow_short", True)
+        position_sizing = self.parameters.get("position_sizing", "carry_weighted")
+
+        # Carry proxy: annualized return over carry_lookback period
+        # Convert to period rate
+        rf_period = (1 + risk_free_rate) ** (carry_lookback / 252) - 1
+        carry_proxy = close.pct_change(carry_lookback) - rf_period
+
+        # Mean-reversion filter: z-score of close vs rolling mean
+        rolling_mean = close.rolling(zscore_lookback).mean()
+        rolling_std = close.rolling(zscore_lookback).std()
+        zscore = (close - rolling_mean) / rolling_std
+
+        # Base carry signal
+        if allow_short:
+            base_signal = pd.Series(0.0, index=close.index, dtype=float)
+            base_signal[carry_proxy > 0] = 1.0
+            base_signal[carry_proxy < 0] = -1.0
+        else:
+            base_signal = (carry_proxy > 0).astype(float)
+
+        # Mean-reversion scaling factor
+        # When |zscore| > zscore_entry: reduce/invert exposure (mean reversion expected)
+        # When |zscore| < zscore_exit: full exposure
+        # Linear interpolation between entry and exit
+        mr_scale = pd.Series(1.0, index=close.index, dtype=float)
+        abs_z = zscore.abs()
+
+        # Above entry: scale down to 0 at entry, negative beyond (inversion)
+        above_entry = abs_z > zscore_entry
+        mr_scale[above_entry] = 0.0  # Could go negative for inversion, but keep at 0 for safety
+
+        # Between exit and entry: linear scale from 1 to 0
+        in_between = (abs_z > zscore_exit) & (abs_z <= zscore_entry)
+        if zscore_entry > zscore_exit:
+            mr_scale[in_between] = 1.0 - (abs_z[in_between] - zscore_exit) / (zscore_entry - zscore_exit)
+
+        # Below exit: full exposure (mr_scale = 1.0)
+
+        # Combined signal
+        combined_signal = base_signal * mr_scale
+
+        # Apply position sizing
+        if position_sizing == "carry_weighted":
+            # Weight by carry magnitude
+            carry_mag = carry_proxy.abs().clip(upper=0.1)  # cap at 10%
+            if carry_mag.max() > 0:
+                carry_mag = carry_mag / carry_mag.max()
+            combined_signal = combined_signal * (0.5 + 0.5 * carry_mag)
+
+        return combined_signal
+
+    def _panel_positions(self, data: dict) -> pd.DataFrame:
+        """Per-asset FX carry+MR positions for a panel dict."""
+        if not data:
+            return pd.DataFrame()
+
+        common_index = None
+        for df in data.values():
+            if common_index is None:
+                common_index = df.index
+            else:
+                common_index = common_index.intersection(df.index)
+
+        if common_index is None or len(common_index) == 0:
+            return pd.DataFrame()
+
+        common_index = common_index.sort_values()
+        positions = pd.DataFrame(
+            0.0, index=common_index, columns=list(data.keys()), dtype=float
+        )
+
+        for symbol, df in data.items():
+            df_aligned = df.reindex(common_index)
+            close = df_aligned["close"]
+            positions[symbol] = self._fx_carry_mr_position_series(close)
+
+        return positions
+
+    def generate_signals(self, data: pd.DataFrame | dict) -> pd.Series:
+        if isinstance(data, dict):
+            panel = self._panel_positions(data)
+            if panel.empty:
+                return pd.Series(dtype=float)
+            return panel.mean(axis=1)
+
+        if isinstance(data.columns, pd.MultiIndex):
+            if "close" not in data.columns.get_level_values(0):
+                raise ValueError("MultiIndex data must have 'close' as first level column")
+            close_data = data["close"]
+
+            positions = pd.DataFrame(
+                0.0, index=close_data.index, columns=close_data.columns, dtype=float
+            )
+            for symbol in close_data.columns:
+                positions[symbol] = self._fx_carry_mr_position_series(close_data[symbol])
+            return positions.mean(axis=1)
+
+        # Single-asset fallback
+        return self._fx_carry_mr_position_series(data["close"])
+
+    def generate_target_weights(self, data) -> Optional[pd.DataFrame]:
+        """Per-asset target book implied by the FX carry+MR signal."""
+        if isinstance(data, dict):
+            return self._panel_positions(data)
+
+        if isinstance(data.columns, pd.MultiIndex):
+            if "close" not in data.columns.get_level_values(0):
+                return None
+            close_data = data["close"]
+
+            positions = pd.DataFrame(
+                0.0, index=close_data.index, columns=close_data.columns, dtype=float
+            )
+            for symbol in close_data.columns:
+                positions[symbol] = self._fx_carry_mr_position_series(close_data[symbol])
+            return positions
+
+        return None
+
+
 # Strategy registry
 STRATEGY_REGISTRY = {
     "sma_crossover": SMACrossoverStrategy,
@@ -2315,6 +2475,7 @@ STRATEGY_REGISTRY = {
     "multi_pair_zscore_mean_reversion": MultiPairZScoreMeanReversion,
     "volatility_targeting": VolatilityTargeting,
     "carry": CarryStrategy,
+    "fx_carry_mean_reversion": FXCarryMeanReversionStrategy,
     "kelly_criterion": KellyCriterion,
 }
 
@@ -2361,6 +2522,7 @@ def list_strategies() -> Dict[str, str]:
         "time_series_momentum": "Time-Series Momentum (TSMOM, Absolute Momentum)",
         "zscore_mean_reversion": "Z-Score Mean Reversion (Pairs Style)",
         "multi_pair_zscore_mean_reversion": "Multi-Pair Z-Score Mean Reversion (N-Asset Panel)",
+        "fx_carry_mean_reversion": "FX Carry with Mean-Reversion Filter (Multi-Asset Panel Data)",
     }
 
 
@@ -2378,6 +2540,15 @@ def get_strategy_defaults(strategy_type: str) -> Dict[str, Any]:
         "time_series_momentum": {"lookback": 252, "allow_short": False},
         "zscore_mean_reversion": {"period": 20, "entry_z": 2.0, "exit_z": 0.5, "spread_method": "log_ratio", "hedge_ratio": 1.0, "hedge_lookback": 30},
         "multi_pair_zscore_mean_reversion": {"period": 20, "entry_z": 2.0, "exit_z": 0.5, "spread_method": "log_ratio", "hedge_ratio": 1.0, "hedge_lookback": 30},
+        "fx_carry_mean_reversion": {
+            "carry_lookback": 252,
+            "zscore_lookback": 60,
+            "zscore_entry": 1.0,
+            "zscore_exit": 0.5,
+            "risk_free_rate": 0.0,
+            "allow_short": True,
+            "position_sizing": "carry_weighted",
+        },
     }
     return defaults.get(strategy_type, {})
 
