@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "description": "Provenance for the committed REAL-market crypto spot daily OHLCV fixtures used by the quantitative-backtesting skill for the fresh pre-registered research direction (v8: real crypto spot universe). These are REAL-market data fetched live from Yahoo Finance, NOT synthetic, and represent a new asset universe distinct from all previously tested universes (equities, sector ETFs, real FX spot, synthetic ETFs, futures, crypto, FX).",
+  "canonical_schema": [
+    "date",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "adj_close"
+  ],
+  "index": "tz-naive DatetimeIndex, sorted ascending, date granularity (daily, 7-day weeks including weekends)",
+  "all_fixtures": {
+    "start_date": "2017-11-09",
+    "end_date": "2025-12-31",
+    "rows_per_symbol": {
+      "BTC-USD.csv": 4018,
+      "ETH-USD.csv": 2975
+    },
+    "common_panel_rows": 2975,
+    "common_panel_start": "2017-11-09",
+    "common_panel_end": "2025-12-31",
+    "frequency": "daily (7-day weeks, crypto trades 24/7)",
+    "raw_source_note": "REAL-MARKET DATA - Fetched live from Yahoo Finance chart API (https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?period1=...&period2=...&interval=1d&events=div,splits) via custom fetcher on 2026-12-06, range 2015-01-01..2025-12-31 for BTC-USD and 2017-11-09..2025-12-31 for ETH-USD. The fetches succeeded for both symbols (HTTP 200). These are committed real-market fixtures, NOT synthetic, and are NOT evidence of strategy performance.",
+    "held_out_period": {
+      "start_date": "2024-01-01",
+      "end_date": "2025-12-31",
+      "description": "Final 24 months (2024-01-01 to 2025-12-31) excluded from all walk-forward training windows per pre-registration v8. Must not be inspected, tuned on, or used in any walk-forward test window. This held-out period is genuinely clean (real crypto has never been used in any prior session) and does not overlap any previously tested universe data.",
+      "common_rows_in_held_out": 731
+    },
+    "survivorship_note": "BTC-USD has data from 2015-01-01; ETH-USD from 2017-11-09 (Ethereum launch ~2015, but Yahoo data available from late 2017). The common panel uses the inner join starting 2017-11-09 to avoid survivorship/look-ahead artifacts from ETH's shorter history. Both symbols have continuous listings over the common period. No other crypto symbols are included to keep a common full-history panel with no partial-history survivorship artifacts.",
+    "data_notes": "Prices are Yahoo Finance spot crypto mid-prices; volume is reported by Yahoo. adj_close equals close (no splits/dividends for crypto). Daily frequency includes weekends (crypto trades 24/7) — alignment to common index uses inner join. Quotation convention: USD per crypto unit (e.g., BTC-USD = USD per BTC). Known limitation: Yahoo spot crypto does not include funding rates (perpetual futures funding), which is an economic factor in crypto markets analogous to V7's carry-proxy caveat — this conflates time-series momentum with funding dynamics and weakens the test of the pure absolute momentum hypothesis."
+  },
+  "fixtures": {
+    "BTC-USD.csv": {
+      "symbol": "BTC-USD",
+      "name": "Bitcoin / US Dollar",
+      "category": "Crypto",
+      "size_bytes": 329922,
+      "rows": 4018,
+      "start_date": "2015-01-01",
+      "end_date": "2025-12-31",
+      "sha256": "02b41d35bacbea93533638b40584e01f8a67d16ca391d3e98be32e204063e5f0"
+    },
+    "ETH-USD.csv": {
+      "symbol": "ETH-USD",
+      "name": "Ethereum / US Dollar",
+      "category": "Crypto",
+      "size_bytes": 244609,
+      "rows": 2975,
+      "start_date": "2017-11-09",
+      "end_date": "2025-12-31",
+      "sha256": "5db149045cec44906ca3cb6c5092babce43c6f98927d9a6672d5ee6334e2eee8"
+    }
+  },
+  "byte_identity": {}
+}
