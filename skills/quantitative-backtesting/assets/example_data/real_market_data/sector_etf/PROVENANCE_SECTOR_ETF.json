@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "description": "Provenance for the committed REAL-market US sector SPDR ETF daily OHLCV fixtures used by the quantitative-backtesting skill for the fresh pre-registered research direction (v6: real sector-ETF universe). These are REAL-market data fetched live from Yahoo Finance, NOT synthetic, and represent a new asset universe distinct from the falsified equities, synthetic ETF, futures, crypto, and FX universes.",
+  "canonical_schema": [
+    "date",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "index": "tz-naive DatetimeIndex, sorted ascending, date granularity (business days)",
+  "all_fixtures": {
+    "start_date": "2015-01-02",
+    "end_date": "2025-12-30",
+    "rows": 2765,
+    "frequency": "daily business days",
+    "raw_source_note": "REAL-MARKET DATA - Fetched live from Yahoo Finance chart API (https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?period1=...&period2=...&interval=1d&events=div,splits) via data_loader.fetch_ohlcv_yahoo on 2026-12-06, range 2015-01-01..2025-12-31. The fetch succeeded for all 9 symbols (HTTP 200). These are committed real-market fixtures, NOT synthetic, and are NOT evidence of strategy performance.",
+    "held_out_period": {
+      "start_date": "2024-01-01",
+      "end_date": "2025-12-31",
+      "description": "Final 24 months (2024-01-01 to 2025-12-31) excluded from all walk-forward training windows per pre-registration v6. Must not be inspected, tuned on, or used in any walk-forward test window. This held-out period is genuinely clean (never used in any prior session) and does not overlap any previously tested universe data."
+    },
+    "survivorship_note": "Sector SPDR ETFs are used (not individual stocks) to minimize survivorship bias: all 9 sector funds have continuous listings over 2015-2025. XLRE (Real Estate, launched Dec 2015) and XLC (Communication Services, launched 2018) are EXCLUDED to keep a common 2015-2025 panel with no partial-history survivorship artifacts.",
+    "data_notes": "Prices are Yahoo Finance close (not dividend-adjusted); total-return effects from dividends are NOT included, consistent with the committed root real-market fixtures (AAPL/MSFT/GOOGL). Volume is consolidated exchange volume. Business-day frequency aligns with Protocol C (24/12/12 months)."
+  },
+  "fixtures": {
+    "XLK.csv": {
+      "symbol": "XLK",
+      "name": "Technology Select Sector SPDR ETF",
+      "category": "US Sector Equity ETF",
+      "size_bytes": 252201,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "ad8ea75b324d54997283df4c0fe1f12504bcadb65c9f9bf06409459871aefc8d"
+    },
+    "XLF.csv": {
+      "symbol": "XLF",
+      "name": "Financials Select Sector SPDR ETF",
+      "category": "US Sector Equity ETF",
+      "size_bytes": 254942,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "9ce90c314b40cb41473bf1b0b1f672a4bb927d7cf230eaa741727becf164ec66"
+    },
+    "XLE.csv": {
+      "symbol": "XLE",
+      "name": "Energy Select Sector SPDR ETF",
+      "category": "US Sector Equity ETF",
+      "size_bytes": 253001,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "cf5a3a1431c06d812c6383e101567a2c3e74f8ef8dba768bbfe14782cab63db7"
+    },
+    "XLV.csv": {
+      "symbol": "XLV",
+      "name": "Health Care Select Sector SPDR ETF",
+      "category": "US Sector Equity ETF",
+      "size_bytes": 250237,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "db757b4a21e0899aad54e42ed1ce6357f1273fe4a06851264e7a7c607c61d4aa"
+    },
+    "XLI.csv": {
+      "symbol": "XLI",
+      "name": "Industrials Select Sector SPDR ETF",
+      "category": "US Sector Equity ETF",
+      "size_bytes": 249693,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "bc05d14db7cbd13f5e8ff59307fa16841b423147c92270042d480ac0cd50256b"
+    },
+    "XLY.csv": {
+      "symbol": "XLY",
+      "name": "Consumer Discretionary Select Sector SPDR ETF",
+      "category": "US Sector Equity ETF",
+      "size_bytes": 249144,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "8db56afb68316729d003264712678a3b39ee6976366c44557e065a96f8dd3b3c"
+    },
+    "XLP.csv": {
+      "symbol": "XLP",
+      "name": "Consumer Staples Select Sector SPDR ETF",
+      "category": "US Sector Equity ETF",
+      "size_bytes": 248073,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "c54a798bc586ff0ec515435cd5a16342dc0ec0d632e65650f7146020229f987d"
+    },
+    "XLU.csv": {
+      "symbol": "XLU",
+      "name": "Utilities Select Sector SPDR ETF",
+      "category": "US Sector Equity ETF",
+      "size_bytes": 253790,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "6846fa78aef348f8c22f049b523751852f1aeba71873f4a9101380d6939fe4af"
+    },
+    "XLB.csv": {
+      "symbol": "XLB",
+      "name": "Materials Select Sector SPDR ETF",
+      "category": "US Sector Equity ETF",
+      "size_bytes": 252985,
+      "rows": 2765,
+      "start_date": "2015-01-02",
+      "end_date": "2025-12-30",
+      "sha256": "0c86eb15a8fe8d6827c3c21ea7e6ac7b7b37f44328ab2e5c24070ece9886f75f"
+    }
+  }
+}
