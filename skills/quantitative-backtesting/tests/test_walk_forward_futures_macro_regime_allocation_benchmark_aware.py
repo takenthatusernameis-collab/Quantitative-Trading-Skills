@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Walk-forward out-of-sample benchmark-aware falsification test for
 Macro Regime Allocation strategy on the committed futures universe
-(ES / NQ / RTY / ZB / ZN / ZF / CL / NG / GC / SI / HG / ZC / ZW / ZS / 6E / 6J / 6B)
-vs the equal-weight buy-and-hold benchmark.
+(ES/NQ/RTY/ZB/ZN/ZF/CL/NG/GC/SI/HG/ZC/ZW/ZS/6E/6J/6B) vs the equal-weight
+buy-and-hold benchmark (monthly roll, equal notional).
 
-Uses SMA crossover as base signal conditioned on regime (HMM or trend/vol).
-The HMM regime detection is a diagnostic layer; the walk-forward test
-evaluates the base strategy net of costs against the buy-and-hold benchmark
-with Deflated Sharpe Ratio multiple-testing correction.
+Uses SMA crossover as base signal conditioned on regime (HMM or trend/vol
+or macro_proxy). The regime detection is a diagnostic layer; the walk-forward
+test evaluates the base strategy net of costs against the buy-and-hold
+benchmark with Deflated Sharpe Ratio multiple-testing correction.
 
 Pre-registered grid from NEXT_DIRECTION_PREREGISTRATION_V3.md Appendix E:
 PARAM_GRID = {
@@ -46,7 +46,7 @@ SLIPPAGE = 0.0001     # 1 bps per trade
 
 # Pre-registered grid from NEXT_DIRECTION_PREREGISTRATION_V3.md Appendix E
 # Note: regime_method, regime_lookback, and sector_tilts are diagnostic;
-# only fast_period and slow_period affect the signal
+# only fast_period and slow_period affect the SMA crossover signal
 PARAM_GRID = {
     "fast_period": [20, 50],
     "slow_period": [50, 100, 200],
@@ -67,9 +67,12 @@ ALPHA_PVALUE_THRESHOLD = 0.05
 
 def _build_panel():
     panel = {}
-    for name in ("ES.csv", "NQ.csv", "RTY.csv", "ZB.csv", "ZN.csv", "ZF.csv",
-                 "CL.csv", "NG.csv", "GC.csv", "SI.csv", "HG.csv", "ZC.csv",
-                 "ZW.csv", "ZS.csv", "6E.csv", "6J.csv", "6B.csv"):
+    futures_symbols = [
+        "ES.csv", "NQ.csv", "RTY.csv", "ZB.csv", "ZN.csv", "ZF.csv",
+        "CL.csv", "NG.csv", "GC.csv", "SI.csv", "HG.csv",
+        "ZC.csv", "ZW.csv", "ZS.csv", "6E.csv", "6J.csv", "6B.csv"
+    ]
+    for name in futures_symbols:
         df = pd.read_csv(SRC / name)
         df["date"] = pd.to_datetime(df["date"])
         panel[Path(name).stem] = df.set_index("date").sort_index()
@@ -91,7 +94,7 @@ def _build_benchmark():
 
 def _factory(params):
     # Only fast_period and slow_period affect the SMA crossover signal
-    # regime_lookback, regime_method, sector_tilts are tracked for diagnostic purposes
+    # regime_lookback, regime_method, and sector_tilts are tracked for diagnostic purposes
     signal_params = {
         "fast_period": params.get("fast_period", 20),
         "slow_period": params.get("slow_period", 50),

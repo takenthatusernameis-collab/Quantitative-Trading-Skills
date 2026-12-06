@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Walk-forward out-of-sample benchmark-aware falsification test for
 Volatility Risk Premium strategy on the committed futures universe
-(ES / NQ / RTY / ZB / ZN / ZF / CL / NG / GC / SI / HG / ZC / ZW / ZS / 6E / 6J / 6B)
-vs the equal-weight buy-and-hold benchmark.
+(ES/NQ/RTY/ZB/ZN/ZF/CL/NG/GC/SI/HG/ZC/ZW/ZS/6E/6J/6B) vs the equal-weight
+buy-and-hold benchmark (monthly roll, equal notional).
 
 Uses the VolatilityTargeting overlay (implemented) with base strategy as
 TSMOM, carry, or combined. The VolatilityRiskPremium is a conceptual
@@ -16,6 +16,10 @@ PARAM_GRID = {
     "base_strategy": ["time_series_momentum", "carry", "combined"],
     "vol_overlay": ["realized_vol", "ewma_vol"],
 }
+
+Note: carry base strategy is not yet implemented; "combined" uses both
+TSMOM and carry when available. For now, "carry" and "combined" fall back
+to TSMOM.
 
 Offline, committed fixtures only; no live network; no tuning to force SUPPORT.
 """
@@ -32,7 +36,7 @@ SKILLS_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILLS_DIR / "scripts"))
 
 from walk_forward import walk_forward_analysis
-from strategy_builder import build_strategy, VolatilityTargeting, TimeSeriesMomentumStrategy, StrategyConfig
+from strategy_builder import build_strategy, VolatilityTargeting, TimeSeriesMomentumStrategy, CrossSectionalMomentum, StrategyConfig
 
 SRC = SKILLS_DIR / "assets" / "example_data" / "real_market_data" / "futures"
 
@@ -59,9 +63,12 @@ ALPHA_PVALUE_THRESHOLD = 0.05
 
 def _build_panel():
     panel = {}
-    for name in ("ES.csv", "NQ.csv", "RTY.csv", "ZB.csv", "ZN.csv", "ZF.csv",
-                 "CL.csv", "NG.csv", "GC.csv", "SI.csv", "HG.csv", "ZC.csv",
-                 "ZW.csv", "ZS.csv", "6E.csv", "6J.csv", "6B.csv"):
+    futures_symbols = [
+        "ES.csv", "NQ.csv", "RTY.csv", "ZB.csv", "ZN.csv", "ZF.csv",
+        "CL.csv", "NG.csv", "GC.csv", "SI.csv", "HG.csv",
+        "ZC.csv", "ZW.csv", "ZS.csv", "6E.csv", "6J.csv", "6B.csv"
+    ]
+    for name in futures_symbols:
         df = pd.read_csv(SRC / name)
         df["date"] = pd.to_datetime(df["date"])
         panel[Path(name).stem] = df.set_index("date").sort_index()
@@ -92,23 +99,23 @@ def _factory(params):
     if base_strategy_name == "time_series_momentum":
         base_config = StrategyConfig(
             name="time_series_momentum",
-            parameters={"lookback": lookback, "allow_short": False},
+            parameters={"lookback": lookback, "allow_short": True},
             description="TSMOM base for vol targeting"
         )
         base_strategy = TimeSeriesMomentumStrategy(base_config)
     elif base_strategy_name == "carry":
-        # Carry not implemented, fall back to TSMOM
+        # Carry not implemented - fall back to TSMOM
         base_config = StrategyConfig(
             name="time_series_momentum",
-            parameters={"lookback": lookback, "allow_short": False},
-            description="Carry fallback (not implemented)"
+            parameters={"lookback": lookback, "allow_short": True},
+            description="TSMOM fallback for carry base"
         )
         base_strategy = TimeSeriesMomentumStrategy(base_config)
-    else:  # "combined" - use TSMOM as base
+    else:  # "combined" - use TSMOM as primary, could add carry when implemented
         base_config = StrategyConfig(
             name="time_series_momentum",
-            parameters={"lookback": lookback, "allow_short": False},
-            description="Combined fallback (TSMOM)"
+            parameters={"lookback": lookback, "allow_short": True},
+            description="TSMOM base for combined vol targeting"
         )
         base_strategy = TimeSeriesMomentumStrategy(base_config)
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Walk-forward out-of-sample benchmark-aware falsification test for
-Carry strategy on the committed futures universe
-(ES / NQ / RTY / ZB / ZN / ZF / CL / NG / GC / SI / HG / ZC / ZW / ZS / 6E / 6J / 6B)
-vs the equal-weight buy-and-hold benchmark.
+Carry (Term Structure Carry) strategy on the committed futures universe
+(ES/NQ/RTY/ZB/ZN/ZF/CL/NG/GC/SI/HG/ZC/ZW/ZS/6E/6J/6B) vs the equal-weight
+buy-and-hold benchmark (monthly roll, equal notional).
 
 NOTE: Carry strategy is NOT YET IMPLEMENTED in strategy_builder.py.
 This test is a placeholder that returns a structured NOT SUPPORTED result
@@ -32,7 +32,7 @@ SLIPPAGE = 0.0001     # 1 bps per trade
 # Pre-registered grid from NEXT_DIRECTION_PREREGISTRATION_V3.md Appendix C
 PARAM_GRID = {
     "carry_lookback": [21, 63, 126],
-    "carry_threshold": [0.0, 0.005, 0.01],  # Annualized carry threshold
+    "carry_threshold": [0.0, 0.005, 0.01],
     "position_sizing": ["carry_weighted", "equal_weight", "vol_targeted"],
     "rebalance_freq": ["M"],
 }
@@ -50,9 +50,12 @@ ALPHA_PVALUE_THRESHOLD = 0.05
 def _build_panel():
     import pandas as pd
     panel = {}
-    for name in ("ES.csv", "NQ.csv", "RTY.csv", "ZB.csv", "ZN.csv", "ZF.csv",
-                 "CL.csv", "NG.csv", "GC.csv", "SI.csv", "HG.csv", "ZC.csv",
-                 "ZW.csv", "ZS.csv", "6E.csv", "6J.csv", "6B.csv"):
+    futures_symbols = [
+        "ES.csv", "NQ.csv", "RTY.csv", "ZB.csv", "ZN.csv", "ZF.csv",
+        "CL.csv", "NG.csv", "GC.csv", "SI.csv", "HG.csv",
+        "ZC.csv", "ZW.csv", "ZS.csv", "6E.csv", "6J.csv", "6B.csv"
+    ]
+    for name in futures_symbols:
         df = pd.read_csv(SRC / name)
         df["date"] = pd.to_datetime(df["date"])
         panel[Path(name).stem] = df.set_index("date").sort_index()
