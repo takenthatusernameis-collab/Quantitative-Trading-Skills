@@ -62,6 +62,12 @@ CRYPTO_SYMBOLS = (
     "BTC-USD.csv", "ETH-USD.csv",
 )
 
+# Pre-registered held-out period (NEXT_DIRECTION_PREREGISTRATION_V8.md Section 3):
+# 2024-01-01..2025-12-31 is EXCLUDED from all walk-forward training/test windows.
+# The walk-forward evaluation below runs ONLY on data strictly before this date;
+# the held-out is a separate final step run only if walk-forward is SUPPORTED.
+HELD_OUT_START = pd.Timestamp("2024-01-01")
+
 
 def _build_panel():
     panel = {}
@@ -77,6 +83,9 @@ def _build_panel():
         else:
             common_index = common_index.intersection(df.index)
     common_index = common_index.sort_values()
+    # Enforce the pre-registered held-out exclusion: drop every bar on or after
+    # HELD_OUT_START so no walk-forward training or test window touches 2024-2025.
+    common_index = common_index[common_index < HELD_OUT_START]
     for sym in panel:
         panel[sym] = panel[sym].reindex(common_index)
     return panel
