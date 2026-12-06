@@ -1272,6 +1272,226 @@ class CrossSectionalMeanReversion(CrossSectionalMomentum):
         return signals
 
 
+class CrossSectionalLowVolatility(StrategyBase):
+    """Cross-Sectional Low-Volatility (Defensive) Strategy.
+
+    Each period, rank assets by trailing ``lookback``-day realized volatility;
+    go **long the bottom ``long_quantile`` (lowest-volatility / defensive)**
+    and **short the top ``short_quantile`` (highest-volatility / aggressive)**
+    with equal notional (``1 / n_assets``) within each book. Monthly rebalance.
+
+    This tests the **volatility anomaly** (defensive / low-volatility return
+    source) against the equal-weight buy-and-hold benchmark. It is distinct
+    from:
+    - Cross-sectional momentum (long winners / short losers; ranks by return)
+    - Cross-sectional mean reversion (long losers / short winners; ranks by return inverse)
+    - Volatility-managed momentum (ranks by momentum, scales by vol; still momentum-based)
+
+    Multi-asset data formats:
+    - Dict mapping symbol -> DataFrame with OHLCV columns
+    - DataFrame with MultiIndex columns: (field, symbol)
+
+    Single-asset DataFrame (backward compatible): falls back to a rolling
+    quantile volatility filter with a warning.
+    """
+
+    def _realized_vol(self, close: pd.Series, lookback: int) -> pd.Series:
+        """Trailing realized volatility (annualized) for one close series."""
+        returns = close.pct_change()
+        vol = returns.rolling(lookback).std() * np.sqrt(252)
+        return vol
+
+    def _low_vol_selection(
+        self,
+        vol_df: pd.DataFrame,
+        lookback: int,
+        long_quantile: float,
+        short_quantile: float,
+    ):
+        """Long the bottom ``long_quantile`` / short the top ``short_quantile`` by realized vol.
+
+        Returns a list of ``(date, n_assets, long_symbols, short_symbols)``
+        tuples in date order. The long book holds the lowest-volatility assets
+        (defensive) and the short book the highest-volatility assets (aggressive).
+        """
+        selections = []
+        for date in vol_df.index[lookback:]:
+            row = vol_df.loc[date].dropna()
+            if len(row) == 0:
+                continue
+
+            n_assets = len(row)
+            n_long = max(1, int(np.ceil(n_assets * long_quantile)))
+            n_short = max(1, int(np.ceil(n_assets * short_quantile)))
+
+            # Rank: lowest volatility gets rank 1 (ascending=True)
+            ranked = row.rank(ascending=True, method="first")
+            long_symbols = ranked[ranked <= n_long].index
+            short_symbols = ranked[ranked > n_assets - n_short].index
+
+            selections.append((date, n_assets, long_symbols, short_symbols))
+        return selections
+
+    def _low_vol_weight_frame(
+        self,
+        vol_df: pd.DataFrame,
+        lookback: int,
+        long_quantile: float,
+        short_quantile: float,
+        symbols,
+        index,
+    ) -> pd.DataFrame:
+        """Per-asset book: +1/n per long (low-vol), -1/n per short (high-vol)."""
+        weights = pd.DataFrame(0.0, index=index, columns=list(symbols))
+
+        for date, n_assets, long_symbols, short_symbols in (
+            self._low_vol_selection(
+                vol_df, lookback, long_quantile, short_quantile
+            )
+        ):
+            weight = 1.0 / n_assets
+            long_set = set(long_symbols)
+            short_set = set(short_symbols)
+            long_only = [s for s in long_symbols if s not in short_set]
+            short_only = [s for s in short_symbols if s not in long_set]
+            if long_only:
+                weights.loc[date, long_only] = weight
+            if short_only:
+                weights.loc[date, short_only] = -weight
+
+        return weights
+
+    def generate_signals(self, data: pd.DataFrame | dict) -> pd.Series:
+        lookback = self.parameters.get("lookback", 252)
+        long_quantile = self.parameters.get("long_quantile", 0.2)
+        short_quantile = self.parameters.get("short_quantile", 0.3)
+
+        if isinstance(data, dict):
+            if not data:
+                return pd.Series(dtype=float)
+            return self._generate_lv_signals_dict(
+                data, lookback, long_quantile, short_quantile
+            )
+        elif isinstance(data.columns, pd.MultiIndex):
+            if "close" not in data.columns.get_level_values(0):
+                raise ValueError(
+                    "MultiIndex data must have 'close' as first level column"
+                )
+            close_data = data["close"]
+            vol_df = self._panel_vol(close_data, lookback)
+            return self._generate_lv_signals_from_vol(
+                vol_df, lookback, long_quantile, short_quantile, data.index
+            )
+        else:
+            import warnings
+
+            warnings.warn(
+                "CrossSectionalLowVolatility used with single-asset data; "
+                "falling back to a rolling quantile volatility filter. "
+                "For true cross-sectional low-volatility, provide panel data "
+                "(MultiIndex columns or dict of DataFrames).",
+                UserWarning,
+                stacklevel=2,
+            )
+            return self._generate_single_asset_lv_signals(
+                data, lookback, long_quantile, short_quantile
+            )
+
+    def generate_target_weights(self, data) -> Optional[pd.DataFrame]:
+        lookback = self.parameters.get("lookback", 252)
+        long_quantile = self.parameters.get("long_quantile", 0.2)
+        short_quantile = self.parameters.get("short_quantile", 0.3)
+
+        if isinstance(data, dict):
+            if not data:
+                return None
+            common_index, vol_df = self._panel_vol(data, lookback)
+            if common_index is None or len(common_index) == 0:
+                return None
+            return self._low_vol_weight_frame(
+                vol_df, lookback, long_quantile, short_quantile,
+                list(data.keys()), common_index,
+            )
+        if isinstance(data.columns, pd.MultiIndex):
+            if "close" not in data.columns.get_level_values(0):
+                raise ValueError(
+                    "MultiIndex data must have 'close' as first level column"
+                )
+            close_data = data["close"]
+            vol_df = self._panel_vol(close_data, lookback)
+            return self._low_vol_weight_frame(
+                vol_df, lookback, long_quantile, short_quantile,
+                list(close_data.columns), data.index,
+            )
+        return None
+
+    def _panel_vol(self, data_dict: dict, lookback: int):
+        """Align a dict panel and compute per-asset realized volatility."""
+        common_index = None
+        for df in data_dict.values():
+            if common_index is None:
+                common_index = df.index
+            else:
+                common_index = common_index.intersection(df.index)
+
+        if common_index is None or len(common_index) == 0:
+            return None, None
+
+        common_index = common_index.sort_values()
+
+        vol_dict = {}
+        for symbol, df in data_dict.items():
+            df_aligned = df.reindex(common_index)
+            close = df_aligned["close"]
+            vol_dict[symbol] = self._realized_vol(close, lookback)
+
+        vol_df = pd.DataFrame(vol_dict, index=common_index)
+        return common_index, vol_df
+
+    def _generate_lv_signals_from_vol(
+        self, vol_df, lookback, long_quantile, short_quantile, index
+    ) -> pd.Series:
+        signals = pd.Series(0.0, index=index, dtype=float)
+        for date, n_assets, long_symbols, short_symbols in (
+            self._low_vol_selection(
+                vol_df, lookback, long_quantile, short_quantile
+            )
+        ):
+            signals.loc[date] = (len(long_symbols) - len(short_symbols)) / n_assets
+        return signals
+
+    def _generate_lv_signals_dict(
+        self, data_dict, lookback, long_quantile, short_quantile
+    ) -> pd.Series:
+        if not data_dict:
+            return pd.Series(dtype=float)
+        common_index, vol_df = self._panel_vol(data_dict, lookback)
+        if common_index is None or len(common_index) == 0:
+            return pd.Series(dtype=float)
+        return self._generate_lv_signals_from_vol(
+            vol_df, lookback, long_quantile, short_quantile, common_index
+        )
+
+    def _generate_single_asset_lv_signals(
+        self, data, lookback, long_quantile, short_quantile
+    ) -> pd.Series:
+        """Backward-compatible single-asset volatility filter."""
+        vol = self._realized_vol(data["close"], lookback)
+        signals = pd.Series(0, index=data.index)
+
+        rolling_window = (
+            min(lookback * 2, len(vol)) if len(vol) > lookback else lookback
+        )
+        upper = vol.rolling(rolling_window).quantile(1 - short_quantile)
+        lower = vol.rolling(rolling_window).quantile(long_quantile)
+
+        # Long low vol (below lower), short high vol (above upper).
+        signals[(vol < lower) & lower.notna()] = 1
+        signals[(vol > upper) & upper.notna()] = -1
+
+        return signals
+
+
 class DualMomentumStrategy(StrategyBase):
     """Dual Momentum (Gary Antonacci).
 
@@ -2658,6 +2878,7 @@ STRATEGY_REGISTRY = {
     "donchian_breakout": DonchianChannelBreakout,
     "cross_sectional_momentum": CrossSectionalMomentum,
     "cross_sectional_mean_reversion": CrossSectionalMeanReversion,
+    "cross_sectional_low_volatility": CrossSectionalLowVolatility,
     "dual_momentum": DualMomentumStrategy,
     "time_series_momentum": TimeSeriesMomentumStrategy,
     "zscore_mean_reversion": MeanReversionZScore,
@@ -2708,6 +2929,7 @@ def list_strategies() -> Dict[str, str]:
         "donchian_breakout": "Donchian Channel Breakout (Trend Following)",
         "cross_sectional_momentum": "Cross-Sectional Momentum (Multi-Asset Panel Data)",
         "cross_sectional_mean_reversion": "Cross-Sectional Mean Reversion (Relative-Strength Reversal, Multi-Asset Panel Data)",
+        "cross_sectional_low_volatility": "Cross-Sectional Low-Volatility / Defensive (Multi-Asset Panel Data)",
         "dual_momentum": "Dual Momentum (Absolute + Relative, Multi-Asset Panel Data)",
         "time_series_momentum": "Time-Series Momentum (TSMOM, Absolute Momentum)",
         "zscore_mean_reversion": "Z-Score Mean Reversion (Pairs Style)",
@@ -2727,6 +2949,7 @@ def get_strategy_defaults(strategy_type: str) -> Dict[str, Any]:
         "donchian_breakout": {"period": 20, "exit_period": 10},
         "cross_sectional_momentum": {"lookback": 252, "top_quantile": 0.4, "bottom_quantile": 0.2},
         "cross_sectional_mean_reversion": {"lookback": 252, "long_quantile": 0.2, "short_quantile": 0.3},
+        "cross_sectional_low_volatility": {"lookback": 252, "long_quantile": 0.2, "short_quantile": 0.3, "rebalance_freq": "M"},
         "dual_momentum": {"lookback": 252, "top_quantile": 0.2, "risk_free_rate": 0.0},
         "time_series_momentum": {"lookback": 252, "allow_short": False},
         "zscore_mean_reversion": {"period": 20, "entry_z": 2.0, "exit_z": 0.5, "spread_method": "log_ratio", "hedge_ratio": 1.0, "hedge_lookback": 30},

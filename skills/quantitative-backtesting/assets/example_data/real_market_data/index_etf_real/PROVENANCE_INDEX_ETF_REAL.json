@@ -1,0 +1,148 @@
+{
+  "source": "Yahoo Finance chart API (v8/finance/chart)",
+  "fetch_timestamp": "2026-12-06T23:16:59.248888Z",
+  "fetch_parameters": {
+    "start": "2015-01-01",
+    "end": "2025-12-31",
+    "interval": "1d",
+    "events": "div,splits"
+  },
+  "universe": "US broad index ETF cross-section (6 ETFs spanning distinct asset-class exposures)",
+  "symbols": [
+    "SPY",
+    "QQQ",
+    "IWM",
+    "EFA",
+    "EEM",
+    "VNQ"
+  ],
+  "held_out_period": "2024-01-01 to 2025-12-31 (excluded from all walk-forward windows)",
+  "survivorship_handling": "All 6 index ETFs included; common index is intersection of all symbols. No survivorship bias from delisting as index ETFs persist; any partial-history truncation documented as availability artifact.",
+  "files": {
+    "SPY": {
+      "file": "SPY.csv",
+      "sha256": "66675cf64532e857e9a14be16a86ca217d1445c20d15ac5961f80830c380ff40",
+      "file_size_bytes": 301522,
+      "rows": 2765,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "adj_close"
+      ],
+      "date_range": {
+        "start": "2015-01-02 00:00:00",
+        "end": "2025-12-30 00:00:00"
+      }
+    },
+    "QQQ": {
+      "file": "QQQ.csv",
+      "sha256": "0035efaff368e1a4c7cdfe18d3408918d29f4db48e46e57233bdf828d9bbd588",
+      "file_size_bytes": 303201,
+      "rows": 2765,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "adj_close"
+      ],
+      "date_range": {
+        "start": "2015-01-02 00:00:00",
+        "end": "2025-12-30 00:00:00"
+      }
+    },
+    "IWM": {
+      "file": "IWM.csv",
+      "sha256": "d4db778614a9244aa60e9495f44c5568bf2439cee01a12e34b37d5d7661a9652",
+      "file_size_bytes": 307296,
+      "rows": 2765,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "adj_close"
+      ],
+      "date_range": {
+        "start": "2015-01-02 00:00:00",
+        "end": "2025-12-30 00:00:00"
+      }
+    },
+    "EFA": {
+      "file": "EFA.csv",
+      "sha256": "581d27300e48fa0d7c9e31b4f891cccba8bbad3af71b99432210d53bdbaec7ac",
+      "file_size_bytes": 298038,
+      "rows": 2765,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "adj_close"
+      ],
+      "date_range": {
+        "start": "2015-01-02 00:00:00",
+        "end": "2025-12-30 00:00:00"
+      }
+    },
+    "EEM": {
+      "file": "EEM.csv",
+      "sha256": "b3a485c83dd8e531af6c5ebbb8bcde2a1dbf56ac3f75db624b0c4e300fc0808b",
+      "file_size_bytes": 303325,
+      "rows": 2765,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "adj_close"
+      ],
+      "date_range": {
+        "start": "2015-01-02 00:00:00",
+        "end": "2025-12-30 00:00:00"
+      }
+    },
+    "VNQ": {
+      "file": "VNQ.csv",
+      "sha256": "72009d71369fd439dd39941a621bc57691314996e4c65a41c0c31a3cbf1796d0",
+      "file_size_bytes": 293940,
+      "rows": 2765,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "adj_close"
+      ],
+      "date_range": {
+        "start": "2015-01-02 00:00:00",
+        "end": "2025-12-30 00:00:00"
+      }
+    }
+  },
+  "common_index": {
+    "start": "2015-01-02 00:00:00",
+    "end": "2025-12-30 00:00:00",
+    "rows": 2765,
+    "identical_across_all_symbols": true
+  },
+  "held_out_verification": {
+    "held_out_rows_present_in_raw": true,
+    "held_out_start": "2024-01-01",
+    "held_out_end": "2025-12-31"
+  }
+}
