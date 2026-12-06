@@ -2116,6 +2116,190 @@ class KellyCriterion(StrategyBase):
         return (close > close.rolling(self.lookback).mean()).astype(float) * 2.0 - 1.0
 
 
+class CarryStrategy(StrategyBase):
+    """Term Structure Carry Strategy.
+
+    Uses the annualized carry (roll yield / term structure slope) as signal.
+    Goes long assets with positive carry above threshold, short assets with
+    negative carry below threshold (or flat if allow_short=False).
+
+    This strategy requires panel data with an 'annualized_carry' column
+    in each asset's DataFrame (or MultiIndex panel with 'carry' field).
+
+    Parameters:
+        carry_lookback: Lookback window for smoothing carry signal (default: 63)
+        carry_threshold: Annualized carry threshold for position entry (default: 0.0)
+        allow_short: If True, go short when carry < -threshold; if False,
+            go flat when carry < threshold (default: False)
+        position_sizing: "carry_weighted" (proportional to carry magnitude),
+            "equal_weight" (equal notional per leg), "vol_targeted" (vol-scaled
+            to 15% target) (default: "carry_weighted")
+        vol_lookback: Lookback for vol targeting when position_sizing="vol_targeted"
+        target_vol: Target volatility for vol_targeted sizing (default: 0.15)
+
+    For multi-asset panel data (dict or MultiIndex columns), the strategy
+    computes the carry signal per asset and returns the weighted mean
+    signal as the portfolio-level scalar. The per-asset positions are exposed
+    via ``generate_target_weights`` for book pricing.
+
+    For single-asset DataFrame (backward compatible): returns the scalar
+    long/flat/short signal directly using the 'annualized_carry' column
+    if available, otherwise falls back to price momentum.
+    """
+
+    def _carry_position_series(self, carry: pd.Series, close: pd.Series) -> pd.Series:
+        """Position path for one asset's carry series."""
+        carry_lookback = self.parameters.get("carry_lookback", 63)
+        carry_threshold = self.parameters.get("carry_threshold", 0.0)
+        allow_short = self.parameters.get("allow_short", False)
+        position_sizing = self.parameters.get("position_sizing", "carry_weighted")
+        vol_lookback = self.parameters.get("vol_lookback", 63)
+        target_vol = self.parameters.get("target_vol", 0.15)
+
+        # Smooth the carry signal
+        carry_smooth = carry.rolling(carry_lookback).mean()
+
+        # Base signal: long when carry > threshold, short when carry < -threshold
+        if allow_short:
+            base_signal = pd.Series(0.0, index=carry.index, dtype=float)
+            base_signal[carry_smooth > carry_threshold] = 1.0
+            base_signal[carry_smooth < -carry_threshold] = -1.0
+        else:
+            base_signal = (carry_smooth > carry_threshold).astype(float)
+
+        # Apply position sizing
+        if position_sizing == "carry_weighted":
+            # Position proportional to carry magnitude (capped)
+            carry_magnitude = carry_smooth.abs().clip(upper=carry_threshold * 5 if carry_threshold > 0 else 0.05)
+            if carry_threshold > 0:
+                carry_magnitude = carry_magnitude / carry_threshold
+            else:
+                carry_magnitude = carry_magnitude / 0.01  # normalize
+            carry_magnitude = carry_magnitude.clip(0, 2)  # cap at 2x
+            return base_signal * carry_magnitude
+
+        elif position_sizing == "vol_targeted":
+            # Volatility targeting
+            returns = close.pct_change()
+            realized_vol = returns.rolling(vol_lookback).std() * np.sqrt(252)
+            vol_multiplier = (target_vol / realized_vol).clip(0, 2)
+            return base_signal * vol_multiplier
+
+        else:  # equal_weight
+            return base_signal
+
+    def _panel_positions(self, data: dict) -> pd.DataFrame:
+        """Per-asset carry positions for a panel dict."""
+        positions = pd.DataFrame(
+            0.0, index=None, columns=list(data.keys()), dtype=float
+        )
+        common_index = None
+        for df in data.values():
+            if common_index is None:
+                common_index = df.index
+            else:
+                common_index = common_index.intersection(df.index)
+
+        if common_index is None or len(common_index) == 0:
+            return pd.DataFrame()
+
+        common_index = common_index.sort_values()
+        positions = pd.DataFrame(
+            0.0, index=common_index, columns=list(data.keys()), dtype=float
+        )
+
+        for symbol, df in data.items():
+            df_aligned = df.reindex(common_index)
+            if "annualized_carry" in df_aligned.columns:
+                carry = df_aligned["annualized_carry"]
+            else:
+                # Fallback: estimate carry from price momentum (not true carry)
+                import warnings
+                warnings.warn(
+                    f"CarryStrategy: {symbol} missing 'annualized_carry' column; "
+                    "falling back to price momentum proxy. This conflates carry with momentum.",
+                    UserWarning,
+                    stacklevel=3,
+                )
+                carry = df_aligned["close"].pct_change(252)  # 12m return as proxy
+            close = df_aligned["close"]
+            positions[symbol] = self._carry_position_series(carry, close)
+
+        return positions
+
+    def generate_signals(self, data: pd.DataFrame | dict) -> pd.Series:
+        if isinstance(data, dict):
+            panel = self._panel_positions(data)
+            if panel.empty:
+                return pd.Series(dtype=float)
+            return panel.mean(axis=1)
+
+        if isinstance(data.columns, pd.MultiIndex):
+            if "carry" not in data.columns.get_level_values(0):
+                # Check for annualized_carry in second level
+                try:
+                    carry_data = data["annualized_carry"]
+                except KeyError:
+                    raise ValueError(
+                        "MultiIndex data must have 'carry' or 'annualized_carry' as first level column "
+                        "for CarryStrategy"
+                    )
+            else:
+                carry_data = data["carry"]
+
+            if "close" not in data.columns.get_level_values(0):
+                raise ValueError("MultiIndex data must have 'close' as first level column")
+            close_data = data["close"]
+
+            positions = pd.DataFrame(
+                0.0, index=carry_data.index, columns=carry_data.columns, dtype=float
+            )
+            for symbol in carry_data.columns:
+                positions[symbol] = self._carry_position_series(carry_data[symbol], close_data[symbol])
+            return positions.mean(axis=1)
+
+        # Single-asset fallback
+        if "annualized_carry" in data.columns:
+            carry = data["annualized_carry"]
+        else:
+            import warnings
+            warnings.warn(
+                "CarryStrategy used with single-asset data missing 'annualized_carry'; "
+                "falling back to price momentum proxy. This conflates carry with momentum.",
+                UserWarning,
+                stacklevel=2,
+            )
+            carry = data["close"].pct_change(252)
+        return self._carry_position_series(carry, data["close"])
+
+    def generate_target_weights(self, data) -> Optional[pd.DataFrame]:
+        """Per-asset target book implied by the carry signal."""
+        if isinstance(data, dict):
+            return self._panel_positions(data)
+
+        if isinstance(data.columns, pd.MultiIndex):
+            if "carry" not in data.columns.get_level_values(0):
+                try:
+                    carry_data = data["annualized_carry"]
+                except KeyError:
+                    return None
+            else:
+                carry_data = data["carry"]
+
+            if "close" not in data.columns.get_level_values(0):
+                return None
+            close_data = data["close"]
+
+            positions = pd.DataFrame(
+                0.0, index=carry_data.index, columns=carry_data.columns, dtype=float
+            )
+            for symbol in carry_data.columns:
+                positions[symbol] = self._carry_position_series(carry_data[symbol], close_data[symbol])
+            return positions
+
+        return None
+
+
 # Strategy registry
 STRATEGY_REGISTRY = {
     "sma_crossover": SMACrossoverStrategy,
