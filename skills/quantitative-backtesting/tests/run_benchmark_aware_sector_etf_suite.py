@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """Consolidated out-of-sample benchmark-aware falsification runner for the
-committed real-market sector ETF universe (XLK / XLF / XLE / XLV / XLI / XLY / XLP / XLU / XLB).
+committed REAL-market US sector SPDR ETF universe (XLK, XLF, XLE, XLV,
+XLI, XLY, XLP, XLU, XLB).
 
-Imports and executes each pre-registered sector-ETF hypothesis-class walk-forward
-benchmark-aware test (offline, committed fixtures only), captures each class's
-pinned oos_sharpe, total_oos_return, benchmark_total_return,
-deflated_sharpe_pvalue, alpha_pvalue, and prints one comparison table with a
-final ALL NOT SUPPORTED line (exit 0 only if every class runs and every class
-is NOT SUPPORTED).
+Imports and executes each pre-registered sector-ETF hypothesis-class
+walk-forward benchmark-aware test (offline, committed fixtures only),
+captures each class's pinned oos_sharpe, total_oos_return,
+benchmark_total_return, deflated_sharpe_pvalue, alpha_pvalue, and prints
+one comparison table with a final line.
 
 This runner executes the pre-registered grids locked in
 NEXT_DIRECTION_PREREGISTRATION_V6.md Appendices A-B against the committed
-sector-ETF fixtures with 3 bps round-trip costs, book panel pricing, deflation
-applied, and point-in-time validation enabled. It does not tune parameters and
-does not touch the held-out period (2024-01-01 to 2025-12-31).
+sector-ETF fixtures with 3 bps round-trip costs, book panel pricing,
+deflation applied, and point-in-time validation enabled. It does not tune
+parameters and does not touch the held-out period (2024-01-01 to
+2025-12-31).
 """
 import importlib.util
 import sys
@@ -33,7 +34,7 @@ DISPLAY_NAMES = {
 
 
 def extract_class_name(module_name: str) -> str:
-    prefix = "test_walk_forward_"
+    prefix = "test_walk_forward_sector_etf_"
     suffix = "_benchmark_aware"
     if module_name.startswith(prefix) and module_name.endswith(suffix):
         return module_name[len(prefix):-len(suffix)]
@@ -97,15 +98,18 @@ def run_class_test(module):
 
 def main():
     print("=" * 120)
-    print("CONSOLIDATED BENCHMARK-AWARE WALK-FORWARD OOS VERDICTS — SECTOR ETF UNIVERSE (V6)")
+    print("CONSOLIDATED BENCHMARK-AWARE WALK-FORWARD OOS VERDICTS — SECTOR ETF UNIVERSE")
     print("=" * 120)
     print()
-    print("Universe: XLK / XLF / XLE / XLV / XLI / XLY / XLP / XLU / XLB (equal-weight buy-and-hold benchmark)")
-    print("Fixtures: committed REAL-market sector ETFs (2015-01-02 to 2025-12-30), held-out 2024-2025 excluded")
+    print("Universe: XLK / XLF / XLE / XLV / XLI / XLY / XLP / XLU / XLB "
+          "(equal-weight buy-and-hold benchmark)")
+    print("Fixtures: committed REAL-market sector SPDR ETFs "
+          "(2015-01-02 to 2025-12-30), held-out 2024-01-01..2025-12-31 EXCLUDED")
     print("Costs: 3 bps round-trip (2 bps commission + 1 bps slippage)")
     print("Pricing: panel_pricing='book', apply_deflation=True, validate_pit=True")
     print("Protocol C: train 24m / test 12m / step 12m")
-    print("Criteria for SUPPORT: oos_sharpe > 0, total return > benchmark, DSR p < 0.10, alpha p < 0.05")
+    print("Criteria for SUPPORT: oos_sharpe > 0, total return > benchmark, "
+          "DSR p < 0.10, alpha p < 0.05")
     print()
 
     results = {}
@@ -150,7 +154,8 @@ def main():
     for class_key in sorted(results.keys(), key=lambda k: DISPLAY_NAMES.get(k, k)):
         r = results[class_key]
         if "error" in r:
-            print(f"{r['display_name']:<32} {'ERROR':>10} {'ERROR':>12} {'ERROR':>12} {'ERROR':>10} {'ERROR':>11} {'ERROR':>14}")
+            print(f"{r['display_name']:<32} {'ERROR':>10} {'ERROR':>12} {'ERROR':>12} "
+                  f"{'ERROR':>10} {'ERROR':>11} {'ERROR':>14}")
         else:
             print(
                 f"{r['display_name']:<32} "
@@ -169,8 +174,8 @@ def main():
         print("ALL NOT SUPPORTED")
         print()
         print("Every hypothesis class ran and produced a NOT SUPPORTED verdict. No")
-        print("strategy beats the equal-weight buy-and-hold sector ETF benchmark after")
-        print("multiple-testing correction (DSR p>=0.10) and benchmark alpha")
+        print("strategy beats the equal-weight buy-and-hold sector-ETF benchmark")
+        print("after multiple-testing correction (DSR p>=0.10) and benchmark alpha")
         print("correction (alpha p>=0.05) net of 3 bps round-trip costs.")
         return 0
     else:
@@ -178,6 +183,9 @@ def main():
             print("ERROR: One or more class tests failed to execute.")
         if not all_not_supported:
             print("WARNING: One or more classes produced a SUPPORTED verdict.")
+            print("Per pre-registration Section 6 step 5, a held-out evaluation on")
+            print("2024-01-01..2025-12-31 is NOT run unless a class is SUPPORTED "
+                  "in walk-forward.")
         print()
         return 1
 

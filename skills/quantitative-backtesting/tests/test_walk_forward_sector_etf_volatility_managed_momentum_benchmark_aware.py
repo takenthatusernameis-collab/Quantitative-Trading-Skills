@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
 """Walk-forward out-of-sample benchmark-aware falsification test for
-Volatility-Managed Sector Momentum on the committed real-market sector ETF universe
-(XLK / XLF / XLE / XLV / XLI / XLY / XLP / XLU / XLB) vs the equal-weight
-buy-and-hold benchmark.
+volatility-managed cross-sectional sector momentum on the committed
+REAL-market US sector SPDR ETF universe (XLK, XLF, XLE, XLV, XLI, XLY,
+XLP, XLU, XLB) vs the equal-weight buy-and-hold benchmark.
 
-Uses the VolatilityTargeting overlay (implemented) with base strategy as
-CrossSectionalMomentum. The volatility-managed cross-sectional momentum tests
-whether risk management improves risk-adjusted OOS performance vs. the
-equal-weight benchmark.
+Uses the same cross-sectional momentum signal (long top_quantile / short
+bottom_quantile sectors by trailing return, monthly rebalance, equal
+notional within each book) wrapped in a VolatilityTargeting overlay that
+scales net exposure to a fixed annualized target (target_vol 0.10 / 0.15)
+using trailing realized volatility, testing whether risk management
+improves risk-adjusted OOS performance vs. the benchmark.
 
 Pre-registered grid from NEXT_DIRECTION_PREREGISTRATION_V6.md Appendix B:
-PARAM_GRID = {
-    "lookback": [63, 126, 252],
-    "top_quantile": [0.3, 0.4],
-    "bottom_quantile": [0.2],
-    "target_vol": [0.10, 0.15],
-    "risk_free_rate": [0.0],
-}
+lookback [63, 126, 252] × top_quantile [0.3, 0.4] × bottom_quantile
+[0.2] × target_vol [0.10, 0.15] × risk_free_rate [0.0] = 12 trials per
+walk-forward period.
+
+Protocol C: 24m train / 12m test / 12m step. Net of 3 bps round-trip
+costs, book panel pricing, deflation applied, point-in-time validation
+enabled. Held-out period 2024-01-01..2025-12-31 EXCLUDED.
 
 Offline, committed fixtures only; no live network; no tuning to force SUPPORT.
 """
@@ -27,13 +29,17 @@ import sys
 from pathlib import Path
 
 import pandas as pd
-import numpy as np
 
 SKILLS_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILLS_DIR / "scripts"))
 
 from walk_forward import walk_forward_analysis
-from strategy_builder import build_strategy, VolatilityTargeting, CrossSectionalMomentum, StrategyConfig
+from strategy_builder import (
+    build_strategy,
+    CrossSectionalMomentum,
+    StrategyConfig,
+    VolatilityTargeting,
+)
 
 SRC = SKILLS_DIR / "assets" / "example_data" / "real_market_data" / "sector_etf"
 
@@ -58,10 +64,15 @@ STEP_MONTHS = 12
 DSR_PVALUE_THRESHOLD = 0.10
 ALPHA_PVALUE_THRESHOLD = 0.05
 
+SECTOR_SYMBOLS = (
+    "XLK.csv", "XLF.csv", "XLE.csv", "XLV.csv", "XLI.csv",
+    "XLY.csv", "XLP.csv", "XLU.csv", "XLB.csv",
+)
+
 
 def _build_panel():
     panel = {}
-    for name in ("XLK.csv", "XLF.csv", "XLE.csv", "XLV.csv", "XLI.csv", "XLY.csv", "XLP.csv", "XLU.csv", "XLB.csv"):
+    for name in SECTOR_SYMBOLS:
         df = pd.read_csv(SRC / name)
         df["date"] = pd.to_datetime(df["date"])
         panel[Path(name).stem] = df.set_index("date").sort_index()
@@ -82,66 +93,72 @@ def _build_benchmark():
 
 
 def _factory(params):
-    """Build VolatilityTargeting strategy with CrossSectionalMomentum as base."""
-    lookback = params.get("lookback", 126)
-    top_quantile = params.get("top_quantile", 0.3)
+    """Build VolatilityTargeting(CrossSectionalMomentum) from params."""
+    lookback = params.get("lookback", 252)
+    top_quantile = params.get("top_quantile", 0.4)
     bottom_quantile = params.get("bottom_quantile", 0.2)
     target_vol = params.get("target_vol", 0.15)
-    risk_free_rate = params.get("risk_free_rate", 0.0)
 
-    # Build base strategy: CrossSectionalMomentum
     base_config = StrategyConfig(
         name="cross_sectional_momentum",
         parameters={
             "lookback": lookback,
             "top_quantile": top_quantile,
             "bottom_quantile": bottom_quantile,
-            "risk_free_rate": risk_free_rate,
+            "risk_free_rate": params.get("risk_free_rate", 0.0),
         },
-        description="Cross-sectional momentum base for vol targeting"
+        description="Cross-sectional momentum base for vol targeting",
     )
     base_strategy = CrossSectionalMomentum(base_config)
 
-    # Create VolatilityTargeting config
     vt_config = StrategyConfig(
         name="volatility_targeting",
         parameters={
             "target_vol": target_vol,
             "lookback": lookback,
         },
-        description="Volatility targeting overlay on cross-sectional momentum"
+        description="Volatility targeting overlay on cross-sectional momentum",
     )
-
     return VolatilityTargeting(vt_config, base_strategy=base_strategy)
 
 
 def _run():
+    import warnings
+
     buffer = io.StringIO()
-    with contextlib.redirect_stdout(buffer):
-        result = walk_forward_analysis(
-            data=_build_panel(),
-            strategy_factory=_factory,
-            param_grid=PARAM_GRID,
-            train_months=TRAIN_MONTHS,
-            test_months=TEST_MONTHS,
-            step_months=STEP_MONTHS,
-            commission=COMMISSION,
-            slippage=SLIPPAGE,
-            panel_pricing="book",
-            benchmark=_build_benchmark(),
-            apply_deflation=True,
-            validate_pit=True,
-            panel_warmup=False,
-        )
-    return result, buffer.getvalue()
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        with contextlib.redirect_stdout(buffer):
+            result = walk_forward_analysis(
+                data=_build_panel(),
+                strategy_factory=_factory,
+                param_grid=PARAM_GRID,
+                train_months=TRAIN_MONTHS,
+                test_months=TEST_MONTHS,
+                step_months=STEP_MONTHS,
+                commission=COMMISSION,
+                slippage=SLIPPAGE,
+                panel_pricing="book",
+                benchmark=_build_benchmark(),
+                apply_deflation=True,
+                validate_pit=True,
+            )
+    return result, buffer.getvalue(), caught
 
 
 if __name__ == "__main__":
-    result, out = _run()
-    print("Volatility-Managed Sector Momentum test completed")
-    summary = result['summary']
-    dsr = summary['deflated_sharpe']
-    verdict = 'SUPPORTED' if summary['oos_sharpe'] > 0 and summary['total_oos_return'] > summary['benchmark_total_return'] and dsr['p_value'] < 0.10 and summary['alpha_pvalue'] < 0.05 else 'NOT SUPPORTED'
+    result, out, caught = _run()
+    print("Volatility-Managed Sector Momentum benchmark-aware test completed")
+    summary = result["summary"]
+    dsr = summary["deflated_sharpe"]
+    verdict = (
+        "SUPPORTED"
+        if summary["oos_sharpe"] > 0
+        and summary["total_oos_return"] > summary["benchmark_total_return"]
+        and dsr["p_value"] < 0.10
+        and summary["alpha_pvalue"] < 0.05
+        else "NOT SUPPORTED"
+    )
     print(f"Verdict: {verdict}")
     print(f"OOS Sharpe: {summary.get('oos_sharpe')}")
     print(f"Total OOS Return: {summary.get('total_oos_return')}")

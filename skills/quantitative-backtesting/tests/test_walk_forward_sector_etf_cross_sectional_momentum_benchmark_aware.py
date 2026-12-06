@@ -1,25 +1,26 @@
 #!/usr/bin/env python3
 """Walk-forward out-of-sample benchmark-aware falsification test for
-cross-sectional sector momentum on the committed real-market sector ETF universe
-(XLK / XLF / XLE / XLV / XLI / XLY / XLP / XLU / XLB) vs the equal-weight
-buy-and-hold benchmark.
+cross-sectional sector momentum on the committed REAL-market US sector
+SPDR ETF universe (XLK, XLF, XLE, XLV, XLI, XLY, XLP, XLU, XLB) vs the
+equal-weight buy-and-hold benchmark.
 
 Evaluates the registered ``cross_sectional_momentum`` strategy as a
 long/short (top_quantile vs bottom_quantile) portfolio across chronological
-walk-forward windows (train 24 / test 12 months, stepping 12 months) with a
-pre-registered grid (lookback 63/126/252, top_quantile 0.3/0.4,
-bottom_quantile 0.2, N=6 trials × 8 periods = 48 trials), the Deflated Sharpe
-Ratio multiple-testing correction applied to the pooled out-of-sample record,
-and a buy-and-hold equal-weight sector ETF benchmark comparison. All figures are net
-of 3 bps round-trip trading costs (2 bps commission + 1 bps slippage) and
-priced with the book panel convention.
+walk-forward windows (train 24 / test 12 months, stepping 12 months —
+Protocol C) with a pre-registered grid (lookback 63/126/252,
+top_quantile 0.3/0.4, bottom_quantile 0.2, risk_free_rate 0.0 = 6 trials
+per walk-forward period), the Deflated Sharpe Ratio multiple-testing
+correction applied to the pooled out-of-sample record, and a buy-and-hold
+equal-weight sector-ETF benchmark comparison. All figures are net of 3 bps
+round-trip trading costs (2 bps commission + 1 bps slippage) and priced
+with the book panel convention.
 
 The asymmetric quantiles (top > bottom) keep the long and short books
-differently sized so the portfolio signal is non-zero by construction and no
-"flat (zero) portfolio signal" warning fires.
+differently sized so the portfolio signal is non-zero by construction and
+no "flat (zero) portfolio signal" warning fires.
 
-Held-out period (2024-01-01 to 2025-12-31) is excluded from all walk-forward
-windows per pre-registration v6.
+Held-out period 2024-01-01..2025-12-31 is EXCLUDED from all walk-forward
+training/test windows per NEXT_DIRECTION_PREREGISTRATION_V6.md.
 
 Offline, committed fixtures only; no live network; no tuning to force SUPPORT.
 """
@@ -59,10 +60,15 @@ STEP_MONTHS = 12
 DSR_PVALUE_THRESHOLD = 0.10
 ALPHA_PVALUE_THRESHOLD = 0.05
 
+SECTOR_SYMBOLS = (
+    "XLK.csv", "XLF.csv", "XLE.csv", "XLV.csv", "XLI.csv",
+    "XLY.csv", "XLP.csv", "XLU.csv", "XLB.csv",
+)
+
 
 def _build_panel():
     panel = {}
-    for name in ("XLK.csv", "XLF.csv", "XLE.csv", "XLV.csv", "XLI.csv", "XLY.csv", "XLP.csv", "XLU.csv", "XLB.csv"):
+    for name in SECTOR_SYMBOLS:
         df = pd.read_csv(SRC / name)
         df["date"] = pd.to_datetime(df["date"])
         panel[Path(name).stem] = df.set_index("date").sort_index()
@@ -106,17 +112,23 @@ def _run():
                 benchmark=_build_benchmark(),
                 apply_deflation=True,
                 validate_pit=True,
-                panel_warmup=False,
             )
     return result, buffer.getvalue(), caught
 
 
 if __name__ == "__main__":
     result, out, caught = _run()
-    print("Cross-Sectional Sector Momentum test completed")
-    summary = result['summary']
-    dsr = summary['deflated_sharpe']
-    verdict = 'SUPPORTED' if summary['oos_sharpe'] > 0 and summary['total_oos_return'] > summary['benchmark_total_return'] and dsr['p_value'] < 0.10 and summary['alpha_pvalue'] < 0.05 else 'NOT SUPPORTED'
+    print("Cross-Sectional Sector Momentum benchmark-aware test completed")
+    summary = result["summary"]
+    dsr = summary["deflated_sharpe"]
+    verdict = (
+        "SUPPORTED"
+        if summary["oos_sharpe"] > 0
+        and summary["total_oos_return"] > summary["benchmark_total_return"]
+        and dsr["p_value"] < 0.10
+        and summary["alpha_pvalue"] < 0.05
+        else "NOT SUPPORTED"
+    )
     print(f"Verdict: {verdict}")
     print(f"OOS Sharpe: {summary.get('oos_sharpe')}")
     print(f"Total OOS Return: {summary.get('total_oos_return')}")
