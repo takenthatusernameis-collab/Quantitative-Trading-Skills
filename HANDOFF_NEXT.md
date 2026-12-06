@@ -1,38 +1,34 @@
-# Handoff — Session 154: walk-forward cost-aware capacity breakdown per period tested
-
-## What changed
-
-- Added focused test `test_walk_forward_analysis_surfaces_cost_drag_and_holding_period_per_period` in `skills/quantitative-backtesting/tests/test_walk_forward.py:7672` verifying that each per-period capacity dict in walk-forward results carries `cost_drag` and `holding_period_years`, and that borrow/funding costs reduce `cost_adjusted_capacity` relative to `impact_capacity` per period.
-- The existing `test_walk_forward_summary_capacity_surfaces_cost_drag_and_holding_period` already covers the summary-level breakdown.
-- The per-period capacity breakdown (impact vs participation vs cost drag) is already surfaced in the JSON summary output (`walk_forward_summary.json`) under `periods[i]["capacity"]` and `summary["capacity"]` — no code changes needed in `walk_forward.py`.
-
-## What was actually verified
-
-- `test_walk_forward.py::test_walk_forward_analysis_surfaces_cost_drag_and_holding_period_per_period` → **PASSED**
-- `test_walk_forward.py::test_walk_forward_summary_capacity_surfaces_cost_drag_and_holding_period` → **PASSED**
-- `test_walk_forward.py -k "capacity or participation_rate or cost_drag"` → **49 passed**
-- `test_run_backtest.py -k "capacity or participation_rate or cost_drag"` → **12 passed**
-- Full `test_walk_forward.py` → **227 passed**
-- Full `test_run_backtest.py` → **127 passed**
-- JSON output confirmed to include `impact_capacity`, `participation_capacity`, `cost_adjusted_capacity`, `cost_drag`, `holding_period_years` for both summary and every period.
-
-## What remains unresolved
-
-- 9 pre-existing `test_reporting.py` failures (tear sheet/heatmap generation). These are environment/backend issues, not regressions.
-- No CSV export for summaries (JSON only).
-- No profitability/capacity claim. Committed-fixture verdicts remain `NOT SUPPORTED`.
-
-## Approaches already tried / failed
-
-- None; the capacity model with borrow/funding cost and participation-rate cap was already complete per HANDOFF_SESSION_153.md.
+# Handoff — Next Session: Document Complete Falsification Chain
 
 ## One precise next task
 
-Consider adding a CLI flag `--output-format {json,csv}` to emit `walk_forward_summary.csv` with flattened per-period capacity rows (period, impact_capacity, participation_capacity, cost_adjusted_capacity, cost_drag, holding_period_years) alongside the existing JSON. This would make the cost-aware capacity breakdown directly consumable by spreadsheet tools. Baseline: 1538+ passed (ignoring 9 pre-existing reporting failures).
+**Document the complete falsification chain across all three universes.**
+
+1. Create a consolidated report (`FALSIFICATION_CHAIN_COMPLETE.md`) summarizing:
+   - All three universes tested with pre-registered criteria
+   - All walk-forward OOS results with costs, DSR, alpha p-values
+   - Cross-universe comparison table (15 + 5 + 5 = 25 total hypothesis class evaluations)
+   - Methodological controls applied (point-in-time, deflation, panel_warmup=False, held-out exclusion)
+   - Synthetic vs real data provenance for each universe
+   - Final consolidated verdict: ALL NOT SUPPORTED across all universes
+
+2. The report should make explicit that no strategy family has survived falsification across three distinct asset classes (equities, ETFs, futures) with rigorous controls.
 
 ## Constraints for next session
 
 - Do not commit unless explicitly asked.
-- Do not weaken existing `try/except` or CLI validation.
-- The capacity cost-drag is a *measurement*, not a charged cost — it must never change backtest returns, P&L, or Sharpe.
-- If adding CSV export, ensure it includes all capacity fields for both summary and per-period data.
+- Do not run held-out evaluation on any 2024/2025 period (no family achieved SUPPORTED).
+- Do not weaken existing validation or flip `panel_warmup=True`.
+- All existing regression guards must continue to pass.
+- Foreground `python3` only; working tree must stay clean unless committing is explicitly requested.
+- Foreground the completed falsification chain as the primary evidence artifact.
+
+## Context from current session
+
+- All 4 regression guard suites verified: 20/20 tests pass on AAPL/MSFT/GOOGL
+- ETF suite: 5/5 classes NOT SUPPORTED (held-out 2024 preserved)
+- Futures suite: 5/5 classes NOT SUPPORTED (held-out 2024 preserved, synthetic fixtures)
+- Equities (AAPL/MSFT/GOOGL): 15 families NOT SUPPORTED (held-out 2025 contaminated)
+- Total: 25 hypothesis class evaluations, ALL NOT SUPPORTED
+
+(End of file - total 40 lines)
