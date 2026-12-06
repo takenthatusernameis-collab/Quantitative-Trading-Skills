@@ -2314,6 +2314,7 @@ STRATEGY_REGISTRY = {
     "zscore_mean_reversion": MeanReversionZScore,
     "multi_pair_zscore_mean_reversion": MultiPairZScoreMeanReversion,
     "volatility_targeting": VolatilityTargeting,
+    "carry": CarryStrategy,
     "kelly_criterion": KellyCriterion,
 }
 

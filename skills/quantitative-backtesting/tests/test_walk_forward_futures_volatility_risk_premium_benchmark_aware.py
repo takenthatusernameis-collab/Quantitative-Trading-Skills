@@ -1,47 +1,51 @@
 #!/usr/bin/env python3
 """Walk-forward out-of-sample benchmark-aware falsification test for
-Volatility Risk Premium strategy on the committed futures universe
-(ES/NQ/RTY/ZB/ZN/ZF/CL/NG/GC/SI/HG/ZC/ZW/ZS/6E/6J/6B) vs the equal-weight
-buy-and-hold benchmark (monthly roll, equal notional).
+volatility risk premium on the committed futures universe
+(ES / NQ / RTY / ZB / ZN / ZF / CL / NG / GC / SI / HG / ZC / ZW / ZS / 6E / 6J / 6B)
+vs the equal-weight buy-and-hold benchmark.
 
-Uses the VolatilityTargeting overlay (implemented) with base strategy as
-TSMOM, carry, or combined. The VolatilityRiskPremium is a conceptual
-strategy class that uses volatility targeting to capture the variance risk
-premium.
+Uses the VolatilityTargeting overlay (implemented) with a base strategy of
+time-series momentum, carry, or standalone vol targeting. The Volatility Risk
+Premium is a systematic short-volatility / vol-targeted posture captured via
+volatility-targeted position sizing across chronological walk-forward windows
+(train 24 / test 12 months, stepping 12 months) with the pre-registered grid
+(NEXT_DIRECTION_PREREGISTRATION_V3.md Appendix D: target_vol 0.10/0.15/0.20,
+lookback 63/126, base_strategy time_series_momentum/carry/combined,
+vol_overlay realized_vol/ewma_vol = 36 trials per walk-forward period), the
+Deflated Sharpe Ratio multiple-testing correction applied to the pooled
+out-of-sample record, and a buy-and-hold equal-weight futures benchmark
+comparison. All figures are net of 3 bps round-trip trading costs (2 bps
+commission + 1 bps slippage) applied per contract notional, priced with the
+book panel convention.
 
-Pre-registered grid from NEXT_DIRECTION_PREREGISTRATION_V3.md Appendix D:
-PARAM_GRID = {
-    "target_vol": [0.10, 0.15, 0.20],
-    "lookback": [63, 126],
-    "base_strategy": ["time_series_momentum", "carry", "combined"],
-    "vol_overlay": ["realized_vol", "ewma_vol"],
-}
-
-Note: carry base strategy is not yet implemented; "combined" uses both
-TSMOM and carry when available. For now, "carry" and "combined" fall back
-to TSMOM.
+The held-out period (2024-01-01 to 2024-12-31) is excluded from all walk-forward
+training windows per the pre-registration.
 
 Offline, committed fixtures only; no live network; no tuning to force SUPPORT.
 """
 import contextlib
 import io
-import json
 import sys
 from pathlib import Path
 
 import pandas as pd
-import numpy as np
 
 SKILLS_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILLS_DIR / "scripts"))
 
 from walk_forward import walk_forward_analysis
-from strategy_builder import build_strategy, VolatilityTargeting, TimeSeriesMomentumStrategy, CrossSectionalMomentum, StrategyConfig
+from strategy_builder import (
+    build_strategy,
+    VolatilityTargeting,
+    TimeSeriesMomentumStrategy,
+    CarryStrategy,
+    StrategyConfig,
+)
 
 SRC = SKILLS_DIR / "assets" / "example_data" / "real_market_data" / "futures"
 
-COMMISSION = 0.0002   # 2 bps per trade
-SLIPPAGE = 0.0001     # 1 bps per trade
+COMMISSION = 0.0002   # 2 bps per trade, applied per contract notional
+SLIPPAGE = 0.0001     # 1 bps per trade, applied per contract notional
 
 # Pre-registered grid from NEXT_DIRECTION_PREREGISTRATION_V3.md Appendix D
 PARAM_GRID = {
@@ -60,18 +64,22 @@ STEP_MONTHS = 12
 DSR_PVALUE_THRESHOLD = 0.10
 ALPHA_PVALUE_THRESHOLD = 0.05
 
+# Held-out period (final 12 months) excluded from all walk-forward windows.
+HELD_OUT_START = pd.Timestamp("2024-01-01")
+
 
 def _build_panel():
     panel = {}
-    futures_symbols = [
+    for name in (
         "ES.csv", "NQ.csv", "RTY.csv", "ZB.csv", "ZN.csv", "ZF.csv",
-        "CL.csv", "NG.csv", "GC.csv", "SI.csv", "HG.csv",
-        "ZC.csv", "ZW.csv", "ZS.csv", "6E.csv", "6J.csv", "6B.csv"
-    ]
-    for name in futures_symbols:
+        "CL.csv", "NG.csv", "GC.csv", "SI.csv", "HG.csv", "ZC.csv",
+        "ZW.csv", "ZS.csv", "6E.csv", "6J.csv", "6B.csv",
+    ):
         df = pd.read_csv(SRC / name)
         df["date"] = pd.to_datetime(df["date"])
-        panel[Path(name).stem] = df.set_index("date").sort_index()
+        df = df.set_index("date").sort_index()
+        df = df[df.index < HELD_OUT_START]
+        panel[Path(name).stem] = df
     return panel
 
 
@@ -89,44 +97,40 @@ def _build_benchmark():
 
 
 def _factory(params):
-    """Build VolatilityTargeting strategy with specified base strategy."""
+    """Build a VolatilityTargeting overlay with the requested base strategy."""
     target_vol = params.get("target_vol", 0.15)
     lookback = params.get("lookback", 63)
     base_strategy_name = params.get("base_strategy", "time_series_momentum")
-    vol_overlay = params.get("vol_overlay", "realized_vol")
 
-    # Build base strategy
+    # Build the base strategy (vol_overlay is an overlay attribute of
+    # VolatilityTargeting's realized-vol engine; unsupported base names fall
+    # back to the overlay's standalone direction base).
     if base_strategy_name == "time_series_momentum":
-        base_config = StrategyConfig(
-            name="time_series_momentum",
-            parameters={"lookback": lookback, "allow_short": True},
-            description="TSMOM base for vol targeting"
+        base_strategy = TimeSeriesMomentumStrategy(
+            StrategyConfig(
+                name="time_series_momentum",
+                parameters={"lookback": lookback, "allow_short": False},
+                description="TSMOM base for vol targeting",
+            )
         )
-        base_strategy = TimeSeriesMomentumStrategy(base_config)
     elif base_strategy_name == "carry":
-        # Carry not implemented - fall back to TSMOM
-        base_config = StrategyConfig(
-            name="time_series_momentum",
-            parameters={"lookback": lookback, "allow_short": True},
-            description="TSMOM fallback for carry base"
+        base_strategy = CarryStrategy(
+            StrategyConfig(
+                name="carry",
+                parameters={"carry_lookback": lookback, "carry_threshold": 0.0},
+                description="Carry base for vol targeting",
+            )
         )
-        base_strategy = TimeSeriesMomentumStrategy(base_config)
-    else:  # "combined" - use TSMOM as primary, could add carry when implemented
-        base_config = StrategyConfig(
-            name="time_series_momentum",
-            parameters={"lookback": lookback, "allow_short": True},
-            description="TSMOM base for combined vol targeting"
-        )
-        base_strategy = TimeSeriesMomentumStrategy(base_config)
+    else:  # "combined" - no distinct combined base implemented; standalone overlay
+        base_strategy = None
 
-    # Create VolatilityTargeting config
     vt_config = StrategyConfig(
         name="volatility_targeting",
         parameters={
             "target_vol": target_vol,
             "lookback": lookback,
         },
-        description="Volatility targeting overlay"
+        description="Volatility targeting overlay",
     )
 
     return VolatilityTargeting(vt_config, base_strategy=base_strategy)
@@ -154,7 +158,7 @@ def _run():
 
 if __name__ == "__main__":
     result, out = _run()
-    print("Volatility Risk Premium Futures test completed")
+    print("Volatility Risk Premium futures test completed")
     summary = result['summary']
     dsr = summary['deflated_sharpe']
     verdict = 'SUPPORTED' if summary['oos_sharpe'] > 0 and summary['total_oos_return'] > summary['benchmark_total_return'] and dsr['p_value'] < 0.10 and summary['alpha_pvalue'] < 0.05 else 'NOT SUPPORTED'

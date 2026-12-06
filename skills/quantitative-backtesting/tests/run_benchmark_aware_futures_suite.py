@@ -12,9 +12,10 @@ is NOT SUPPORTED).
 
 This runner executes the pre-registered grids locked in
 NEXT_DIRECTION_PREREGISTRATION_V3.md Appendices A-E against the committed
-futures fixtures with 3 bps round-trip costs, book panel pricing, deflation
-applied, and point-in-time validation enabled. It does not tune parameters and
-does not touch the held-out period (final 12 months, 2024-01-01 to 2024-12-31).
+futures fixtures with 3 bps round-trip costs (2 bps commission + 1 bps slippage)
+applied per contract notional, book panel pricing, deflation applied, and
+point-in-time validation enabled. It does not tune parameters and does not
+touch the held-out period (final 12 months, 2024-01-01 to 2024-12-31).
 """
 import importlib.util
 import sys
@@ -178,7 +179,7 @@ def main():
         print("Every hypothesis class ran and produced a NOT SUPPORTED verdict. No")
         print("strategy beats the equal-weight buy-and-hold futures benchmark after")
         print("multiple-testing correction (DSR p>=0.10) and benchmark alpha")
-        print("correction (alpha p>=0.05) net of 3 bps round-trip costs.")
+        print("correction (alpha p>=0.05) net of 3 bps round-trip costs per contract notional.")
         return 0
     else:
         if not all_passed:
