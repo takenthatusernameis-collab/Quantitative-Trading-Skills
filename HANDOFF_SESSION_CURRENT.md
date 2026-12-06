@@ -1,43 +1,34 @@
-# Handoff — V10 Real Futures Fixtures Acquired & Walk-Forward Evaluation Complete (NOT SUPPORTED)
+# Handoff — V11 Sector-ETF Cross-Sectional Mean Reversion Evaluated (NOT SUPPORTED)
 
 ## What changed
-- **Fixtures acquired**: All 17 real US futures continuous contracts (ES, NQ, RTY, ZB, ZN, ZF, CL, NG, GC, SI, HG, ZC, ZW, ZS, 6E, 6J, 6B) fetched from Yahoo Finance into `skills/quantitative-backtesting/assets/example_data/real_market_data/futures_real/` with common date index 2017-07-10..2025-12-30 (2130 business days). RTY has shorter history (starts 2017-07-10); the common index starts at the latest symbol start date.
-- **Provenance committed**: `PROVENANCE_FUTURES_REAL.json` with sha256 pins for all 17 fixtures, held-out verification (252 common dates in 2024-12-30..2025-12-30), survivorship handling documented. `COMMON_DATE_INDEX.csv` also committed.
-- **Pre-registration updated**: `NEXT_DIRECTION_PREREGISTRATION_V10.md` Sections 4, 9 now complete — universe specification filled, parameter grid LOCKED (lookback ∈ {63, 126, 252}, top_quantile ∈ {0.3, 0.4}, bottom_quantile = 0.2), data-specific fields complete with exact date ranges, sha256 pins, and held-out evidence.
-- **Walk-forward evaluation implemented**: `skills/quantitative-backtesting/tests/test_walk_forward_csmom_benchmark_aware_futures_real.py` with three tests:
-  1. Basic run test (completes on futures panel)
-  2. Falsification criteria test (evaluates all 4 pre-registered criteria)
-  3. Metrics-pinned regression guard (pins NOT SUPPORTED verdict)
-- **Evaluation executed**: Protocol C 24/12/12, 1 bps round-trip, book pricing, `panel_warmup=False`, equal notional buy-and-hold futures benchmark (contract-multiplier normalized).
+- **V11 evaluation executed**: `skills/quantitative-backtesting/tests/test_walk_forward_sector_etf_cross_sectional_mean_reversion_benchmark_aware.py` now has 4 tests (basic run, **held-out-excluded integrity**, falsification criteria, **metrics-pinned regression guard** added this session on top of the prior agent's committed run/held-out/criteria tests).
+- **Held-out exclusion enforced in code** (not docstring-only): `_build_panel` truncates the common index to `< 2024-01-01`; a dedicated test asserts max panel date 2023-12-29 < 2024-01-01, asserts the raw fixture still contains held-out rows (non-vacuous), and asserts the latest OOS window ends before the held-out start.
+- **Completion record written**: `V11_COMPLETION_RECORD.md` (verdict table, pinned metrics, limitations, constraints honored).
 
 ## What was verified
-- All 17 fixtures acquired successfully with common date index verified across all symbols (2130 common dates).
-- Held-out period 2024-12-30..2025-12-31 confirmed clean (252 common dates, real futures never used in prior sessions).
-- Survivorship handling: all 17 contracts included; no partial-history drops from common index; continuous front-month roll (monthly).
-- All regression guards pass (cold-start dilution, panel_warmup default, Protocol C warmup, CPCV cross-family).
-- V10 evaluation completes and produces honest NOT SUPPORTED verdict.
+- `python3 -m pytest tests/test_walk_forward_sector_etf_cross_sectional_mean_reversion_benchmark_aware.py` → **4 passed**.
+- Regression guards re-run: **23 passed** across 4 suites (cold-start dilution, panel_warmup default ×2, Protocol C warmup, CPCV cross-family). Shared code untouched.
+- `git diff --stat`: only the V11 test file modified + new `V11_COMPLETION_RECORD.md`.
 
-## Evaluation results (V10 Futures Cross-Sectional Momentum — Protocol C 24/12/12, 1 bps, book pricing)
+## Evaluation results (V11 Sector-ETF Cross-Sectional Mean Reversion — Protocol C 24/12/12, 3 bps, book pricing, panel_warmup=False, held-out 2024-01-01..2025-12-31 excluded)
 
 | Criterion | Threshold | Result | Status |
 |-----------|-----------|--------|--------|
-| 1. OOS Sharpe Ratio | > 0 | 0.0206 | **PASS** |
-| 2. Total OOS Return > Benchmark | Strategy > Benchmark | 0.1072 vs 1.3099 | **FAIL** |
-| 3. DSR p-value (multiple-testing corrected) | < 0.10 | 0.9971 | **FAIL** |
-| 4. Benchmark Alpha p-value | < 0.05 | 0.3772 | **FAIL** |
+| 1. OOS Sharpe Ratio | > 0 | -0.2405 | **FAIL** |
+| 2. Total OOS Return > Benchmark | Strategy > Benchmark | 0.0595 vs 0.6730 | **FAIL** |
+| 3. DSR p-value (multiple-testing corrected) | < 0.10 | 0.9625 | **FAIL** |
+| 4. Benchmark Alpha p-value | < 0.05 | 0.4212 | **FAIL** |
 
-**Overall verdict: NOT SUPPORTED** (honest, no tuning)
-
-- n_periods: 6, periods_with_position: 6, n_trials (DSR): 24
-- OOS volatility: 0.1026, correlation with benchmark: -0.1804
-- Beta vs benchmark: -0.0893 (near-zero net exposure to futures benchmark)
-- Deflated Sharpe Ratio: 0.0029 (essentially zero after multiple-testing correction)
-- Point-in-time validation: PASSED
+**Overall verdict: NOT SUPPORTED** (honest, no tuning). n_periods=6, periods_with_position=6, n_trials (DSR)=12, n_observations=1498.
 
 ## What remains unresolved
-- Held-out evaluation (2024-12-30..2025-12-30) is NOT RUN — only triggered if walk-forward achieves SUPPORTED (it did not).
+- Held-out evaluation (2024-01-01..2025-12-31) is NOT RUN — only triggered if walk-forward achieves SUPPORTED (it did not).
 - No further parameter tuning permitted (grid locked in Section 8).
-- This direction (real futures, cross-sectional momentum) is falsified.
+- This direction (sector ETFs, cross-sectional mean reversion) is falsified.
+
+## Approaches already failed (do not repeat)
+- 11 universes/classes now falsified (V1–V11): equities/ETFs/futures/crypto/FX synthetic; real sector ETFs (momentum V6, mean reversion V11); real FX spot; real crypto spot; real commodity ETFs; real futures. Every direction → honest NOT SUPPORTED.
+- Do NOT re-test momentum or mean-reversion on any already-tested universe.
 
 ## One precise next task (for next agent)
-Per the decision rule (10 universes × NOT SUPPORTED → fresh pre-registration required): create `NEXT_DIRECTION_PREREGISTRATION_V11.md` for a **genuinely distinct direction** (new universe, new hypothesis class, or both) with real-market fixtures, exact criteria, clean held-out, costs/book pricing/`panel_warmup=False`, honest NOT SUPPORTED over tuned SUPPORT. Do not re-test commodity ETFs, real futures, or time-series/cross-sectional momentum on these universes. The next pre-registration must differ on at least one axis (universe or hypothesis class) from all 10 prior directions.
+Per the decision rule, create `NEXT_DIRECTION_PREREGISTRATION_V12.md` for a **genuinely distinct direction** (new universe, new hypothesis class, or both) differing on at least one axis from all 11 prior directions. Requirements: real-market fixtures (sha256-pinned provenance), **held-out exclusion enforced in code AND verified by a dedicated test**, exact pre-registered criteria, locked grid before evaluation, costs/book pricing/`panel_warmup=False`, honest NOT SUPPORTED over tuned SUPPORT, all regression guards passing. Candidate new axes: real sovereign-bond/interest-rate futures or a broad real equity-index cross-section, paired with a new class (carry/term-structure, low-volatility/defensive, or calendar/seasonal). No evaluation may run until that pre-registration is complete and committed.

@@ -250,8 +250,76 @@ def test_walk_forward_benchmark_aware_csmr_sector_etf_falsification_criteria():
     ])
 
 
+# Pinned from the first locked-grid run (held-out excluded); see
+# V11_COMPLETION_RECORD.md. Relative tolerance only, never exact equality.
+_EXPECTED = {
+    "oos_sharpe": -0.2404576119214002,
+    "oos_volatility": 0.03952943267502499,
+    "total_oos_return": 0.05945143459140856,
+    "benchmark_total_return": 0.6730029073361559,
+    "benchmark_annualized_return": 0.09042945675495173,
+    "alpha": 0.012969609525697177,
+    "alpha_pvalue": 0.4211573490927787,
+    "correlation_with_benchmark": -0.1158573197667493,
+    "beta": -0.023370789837797994,
+    "r_squared": 0.013422918543534834,
+    "deflated_sharpe_ratio": 0.03746039321140027,
+    "deflated_sharpe_pvalue": 0.9625396067885997,
+    "expected_max_sharpe": 0.49585737272082037,
+    "n_periods": 6,
+    "periods_with_position": 6,
+    "n_observations": 1498,
+    "n_trials": 12,
+}
+
+
+def test_walk_forward_benchmark_aware_csmr_sector_etf_metrics_pinned():
+    """Regression guard: the benchmark-aware walk-forward run on the committed
+    sector-ETF panel (held-out excluded) must reproduce the pinned
+    out-of-sample vs-benchmark metrics (net of costs) so a silent change to the
+    backtest numbers is caught. Relative tolerance only, never exact equality.
+
+    The verdict is pinned as NOT SUPPORTED to enforce 'do not tune to force
+    SUPPORT': any future change that silently flips this to SUPPORTED fails
+    this test.
+    """
+    result, _ = _run()
+    summary = result["summary"]
+    dsr = summary["deflated_sharpe"]
+
+    REL_TOL = 1e-3
+    for key, exp in _EXPECTED.items():
+        got = _get(dsr, summary, key)
+        assert got is not None, f"missing {key}"
+        if key == "benchmark_total_return":
+            assert abs(got - exp) <= 1e-6, f"{key} regression: got {got}, expected {exp}"
+        elif key in ("deflated_sharpe_pvalue", "alpha_pvalue"):
+            assert abs(got - exp) <= 5e-4, f"{key} regression: got {got}, expected {exp}"
+        elif key in ("total_oos_return", "alpha"):
+            assert abs(got - exp) <= 1e-3, f"{key} regression: got {got}, expected {exp}"
+        elif key in ("n_periods", "periods_with_position", "n_observations", "n_trials"):
+            assert got == exp, f"{key} regression: got {got}, expected {exp}"
+        else:
+            assert abs(got - exp) <= REL_TOL * max(abs(exp), 1e-9), (
+                f"{key} regression: got {got}, expected {exp}"
+            )
+
+    # Honest verdict, recorded explicitly: NOT SUPPORTED, never SUPPORTED.
+    assert summary["oos_sharpe"] < 0.0
+    assert summary["total_oos_return"] <= summary["benchmark_total_return"]
+    assert dsr["p_value"] >= DSR_PVALUE_THRESHOLD
+    assert summary["alpha_pvalue"] >= ALPHA_PVALUE_THRESHOLD
+    assert not (
+        summary["oos_sharpe"] > 0.0
+        and summary["total_oos_return"] > summary["benchmark_total_return"]
+        and dsr["p_value"] < DSR_PVALUE_THRESHOLD
+        and summary["alpha_pvalue"] < ALPHA_PVALUE_THRESHOLD
+    ), "V11 verdict flipped to SUPPORTED; do not tune to force SUPPORT"
+
+
 if __name__ == "__main__":
     test_walk_forward_benchmark_aware_csmr_sector_etf_runs()
     test_walk_forward_benchmark_aware_csmr_sector_etf_held_out_excluded()
     test_walk_forward_benchmark_aware_csmr_sector_etf_falsification_criteria()
+    test_walk_forward_benchmark_aware_csmr_sector_etf_metrics_pinned()
     print("\nOK - V11 sector-ETF cross-sectional mean reversion walk-forward test completed")
