@@ -13,8 +13,7 @@
 - **Regression guards green:** panel_warmup default locked regression (3/3), Protocol C warmup-true regression (5/5), CPCV Protocol C cross-family comparison (8/8). V29's own `metrics_pinned` guard passes (4/4).
 
 ## What remains unresolved
-- **V30 not yet pre-registered** — next agent must author a fresh pre-registration for a genuinely distinct direction (fresh universe, fresh hypothesis class, or both), per the decision rule.
-- Held-out (2024-01-01..2025-12-31) not run for any class (none achieved SUPPORTED); remains clean.
+- **V30 pre-registered** as `NEXT_DIRECTION_PREREGISTRATION_V30.md` (real US sector SPDR ETFs + cross-sectional carry). Execution pending — next agent must implement `test_walk_forward_carry_benchmark_aware_sector_etf_real.py` mirroring V24–V29, lock grid, run walk-forward, pin `_EXPECTED`, confirm regression guards pass. Held-out evaluation only if SUPPORTED.- Held-out (2024-01-01..2025-12-31) not run for any class (none achieved SUPPORTED); remains clean.
 - No class in V1–V29 has achieved SUPPORTED; the honest result of the chain so far is all NOT SUPPORTED.
 
 ## Approaches already failed (do not repeat)
