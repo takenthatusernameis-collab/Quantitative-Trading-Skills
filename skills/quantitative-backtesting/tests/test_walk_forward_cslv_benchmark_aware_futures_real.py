@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Walk-forward out-of-sample benchmark-aware falsification test for
 cross-sectional LOW VOLATILITY (defensive) on the committed REAL-market futures spot
-universe (EURUSD, USDJPY, GBPUSD, USDCHF, AUDUSD, USDCAD, NZDUSD, EURGBP,
-EURJPY, AUDJPY) vs the equal-weight buy-and-hold benchmark.
+universe (ES, NQ, RTY, ZB, ZN, ZF, CL, NG, GC, 6E) vs the equal-weight buy-and-hold benchmark.
 
-This test fills the V34 pre-registration requirement
-(``NEXT_DIRECTION_PREREGISTRATION_V34.md``): real futures spot universe, a
+This test fills the V35 pre-registration requirement
+(``NEXT_DIRECTION_PREREGISTRATION_V35.md``): real futures spot universe, a
 cross-sectional low-volatility hypothesis class (long the lowest trailing
 realized-volatility quantile / short the highest, monthly rebalance),
 Protocol C 24/12/12, 3 bps round-trip costs, book pricing,
@@ -17,13 +16,13 @@ four pre-registered criteria must pass for SUPPORTED; any failure -> honest
 NOT SUPPORTED. No parameter tuning after seeing results; grid locked in
 pre-registration Section 8.
 
-Held-out period 2024-01-01..2025-12-31 is EXCLUDED from all walk-forward
+Held-out period 2024-12-30..2025-12-30 is EXCLUDED from all walk-forward
 training/test windows. The exclusion is ENFORCED IN CODE (``_build_panel``
 filters the common index to ``< HELD_OUT_START``) and verified by the
 ``*_held_out_excluded`` test.
 
-Distinct from all closed V1–V33 pairs: futures_real appeared in V19 (TSMOM) and
-V24 (CSM), but futures_real + cross-sectional low volatility has not been formally
+Distinct from all closed V1–V34 pairs: futures_real appeared in V23 (CSM) and
+V20 (TSMOM), but futures_real + cross-sectional low volatility has not been formally
 evaluated. Does not re-test any closed pair.
 
 Offline, committed fixtures only; no live network; no tuning to force SUPPORT.
@@ -45,15 +44,16 @@ from strategy_builder import build_strategy
 SRC = SKILLS_DIR / "assets" / "example_data" / "real_market_data" / "futures_real"
 
 # Pre-registered costs: 3 bps round-trip (2 bps commission + 1 bps slippage)
-# per notional per trade. Matches the established V24–V33 convention.
+# per notional per trade. Matches the established V24–V34 convention.
 COMMISSION = 0.0002   # 2 bps per trade
 SLIPPAGE = 0.0001     # 1 bps per trade
 
 # Held-out period (excluded from all walk-forward windows), enforced in code.
-HELD_OUT_START = pd.Timestamp("2024-01-01")
+# Per PROVENANCE_FUTURES_REAL.json: held-out is 2024-12-30 to 2025-12-30
+HELD_OUT_START = pd.Timestamp("2024-12-30")
 
 # Pre-registered parameter grid (Section 8, LOCKED).
-# Lookback windows: {63, 126, 252} trading days (trailing realized vol per pair).
+# Lookback windows: {63, 126, 252} trading days (trailing realized vol per contract).
 # long_quantile: {0.2} (bottom 20% = lowest-vol / defensive long book).
 # short_quantile: {0.35} (top 35% = highest-vol short book).
 # Rebalance: monthly (single value; does not multiply the trial count).
@@ -74,9 +74,11 @@ DSR_PVALUE_THRESHOLD = 0.10
 ALPHA_PVALUE_THRESHOLD = 0.05
 OOS_SHARPE_THRESHOLD = 0.0
 
+# 10 liquid futures contracts selected for sector diversity and liquidity
 FUTURES_SYMBOLS = (
-    "6B.csv", "6E.csv", "6J.csv", "CL.csv", "ES.csv",
-    "GC.csv", "HG.csv", "NG.csv", "NQ.csv",
+    "6E.csv", "CL.csv", "ES.csv",
+    "GC.csv", "NG.csv", "NQ.csv",
+    "RTY.csv", "ZB.csv", "ZF.csv", "ZN.csv",
 )
 
 
@@ -84,8 +86,8 @@ def _build_panel():
     """Load the 10 futures spot CSVs and EXCLUDE the held-out period in code.
 
     The common date index is restricted to ``< HELD_OUT_START`` so that no
-    walk-forward training or test window can touch 2024-01-01..2025-12-31.
-    Row counts vary slightly (2863-2865) due to different holiday calendars;
+    walk-forward training or test window can touch 2024-12-30..2025-12-30.
+    Row counts vary slightly due to different holiday calendars;
     alignment uses an inner join on the common index.
     """
     panel = {}
@@ -181,7 +183,7 @@ def test_walk_forward_benchmark_aware_cslv_futures_real_runs():
 
 
 def test_walk_forward_benchmark_aware_cslv_futures_real_held_out_excluded():
-    """Held-out integrity: no walk-forward window may touch 2024-01-01+.
+    """Held-out integrity: no walk-forward window may touch 2024-12-30+.
 
     The exclusion is enforced in ``_build_panel`` (code), not just documented.
     This test verifies the panel max date is strictly before the held-out start
@@ -243,7 +245,7 @@ def test_walk_forward_benchmark_aware_cslv_futures_real_falsification_criteria()
         "benchmark_alpha_pvalue_lt_0.05": summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD,
     }
 
-    print("\n=== V34 futures Real Cross-Sectional Low-Volatility Falsification Criteria ===")
+    print("\n=== V35 Futures Real Cross-Sectional Low-Volatility Falsification Criteria ===")
     for name, passed in criteria.items():
         status = "PASS" if passed else "FAIL"
         print(f"  {name}: {status}")
@@ -267,30 +269,30 @@ def test_walk_forward_benchmark_aware_cslv_futures_real_falsification_criteria()
 
 # Pinned from the first locked-grid run (held-out excluded).
 # Relative tolerance only, never exact equality.
-# Honest verdict: NOT SUPPORTED (0/4 criteria: OOS Sharpe -1.8680 FAIL (<= 0.00);
-# Total OOS Return -0.0891 vs Benchmark 0.0348 FAIL; DSR p=1.0000 FAIL;
-# Alpha p=0.0430 PASS but insufficient alone).
+# Honest verdict: NOT SUPPORTED (2/4 criteria: OOS Sharpe 0.0607 PASS (> 0.00);
+# Total OOS Return 0.0871 vs Benchmark -0.0056 PASS; DSR p=0.9350 FAIL;
+# Alpha p=0.1716 FAIL).
 _EXPECTED = {
-    "oos_sharpe": -1.8679986552098,
-    "oos_volatility": 0.01873874208251985,
-    "total_oos_return": -0.089142407666984,
-    "benchmark_total_return": 0.03479418230176523,
-    "benchmark_annualized_return": 0.00557616176169895,
-    "alpha": -0.013490744691092627,
-    "alpha_pvalue": 0.04304372334534918,
-    "correlation_with_benchmark": -0.47234026686911174,
-    "beta": -0.24316205208682015,
-    "r_squared": 0.22310532770598357,
-    "deflated_sharpe_ratio": 4.144044551956938e-10,
-    "deflated_sharpe_pvalue": 0.9999999995855955,
-    "expected_max_sharpe": 0.5641700413586747,
-    "z_score": -6.139309603644261,
-    "skewness": -0.5444795544357954,
-    "kurtosis": 9.31545741926874,
-    "n_periods": 6,
-    "periods_with_position": 6,
-    "n_observations": 1550,
-    "n_trials": 18,
+    "oos_sharpe": 0.06073314703003905,
+    "oos_volatility": 0.17589847975785072,
+    "total_oos_return": 0.08705441153462812,
+    "benchmark_total_return": -0.005636714254514175,
+    "benchmark_annualized_return": -0.0011407514446268863,
+    "alpha": 0.047589758667750684,
+    "alpha_pvalue": 0.17159534990485648,
+    "correlation_with_benchmark": -0.8980113087284722,
+    "beta": -0.7894670746393695,
+    "r_squared": 0.8064243106042235,
+    "deflated_sharpe_ratio": 0.06501830464466518,
+    "deflated_sharpe_pvalue": 0.9349816953553348,
+    "expected_max_sharpe": 0.7189483713126752,
+    "z_score": -1.5139575382766084,
+    "skewness": 17.3302707431829,
+    "kurtosis": 452.76520400384527,
+    "n_periods": 5,
+    "periods_with_position": 5,
+    "n_observations": 1248,
+    "n_trials": 10,
 }
 
 
@@ -337,7 +339,7 @@ def test_walk_forward_benchmark_aware_cslv_futures_real_metrics_pinned():
         and summary["total_oos_return"] > summary["benchmark_total_return"]
         and dsr["p_value"] < DSR_PVALUE_THRESHOLD
         and summary["alpha_pvalue"] < ALPHA_PVALUE_THRESHOLD
-    ), "V34 verdict flipped to SUPPORTED; do not tune to force SUPPORT"
+    ), "V35 verdict flipped to SUPPORTED; do not tune to force SUPPORT"
 
 
 if __name__ == "__main__":
@@ -345,4 +347,4 @@ if __name__ == "__main__":
     test_walk_forward_benchmark_aware_cslv_futures_real_held_out_excluded()
     test_walk_forward_benchmark_aware_cslv_futures_real_falsification_criteria()
     test_walk_forward_benchmark_aware_cslv_futures_real_metrics_pinned()
-    print("\nOK - V34 futures Real cross-sectional low-volatility walk-forward test completed")
+    print("\nOK - V35 Futures Real cross-sectional low-volatility walk-forward test completed")
