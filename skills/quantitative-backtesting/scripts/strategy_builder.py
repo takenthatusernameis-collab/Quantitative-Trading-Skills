@@ -1891,6 +1891,108 @@ class TimeSeriesMomentumStrategy(StrategyBase):
         return None
 
 
+class VolatilityManagedMomentumStrategy(StrategyBase):
+    """Volatility-Managed Time-Series Momentum (Absolute Momentum with Vol Targeting).
+
+    Long a name when its trailing N-day return is positive, flat when negative
+    (long/flat only, ``allow_short=False``). Each name's position is scaled by
+    the inverse of its trailing realized volatility (vol targeting), so
+    low-volatility names are sized up and high-volatility names sized down,
+    capped at 2x leverage. The portfolio signal is the equal-weighted mean of
+    per-name vol-scaled positions; the per-asset target book exposes the same
+    vol-scaled weights for ``panel_pricing="book"``.
+
+    Parameters:
+        lookback: Trailing window for the momentum return (default: 252)
+        vol_lookback: Trailing window for realized volatility (default: 20)
+        target_vol: Annualized volatility target for sizing (default: 0.15)
+        allow_short: If True, go short when trailing return < 0 (default: False)
+    """
+
+    def __init__(self, config: StrategyConfig):
+        super().__init__(config)
+        self.lookback = self.parameters.get("lookback", 252)
+        self.vol_lookback = self.parameters.get("vol_lookback", 20)
+        self.target_vol = self.parameters.get("target_vol", 0.15)
+        self.allow_short = self.parameters.get("allow_short", False)
+
+    def _sized_signal_for_close(self, close: pd.Series) -> pd.Series:
+        """Vol-scaled time-series momentum signal for one close series."""
+        trailing = close.pct_change(self.lookback)
+        if self.allow_short:
+            base = np.sign(trailing)
+        else:
+            base = (trailing > 0).astype(float)
+        daily = close.pct_change()
+        realized_vol = daily.rolling(self.vol_lookback).std() * np.sqrt(252)
+        vol_multiplier = (self.target_vol / realized_vol).clip(0.0, 2.0)
+        return base * vol_multiplier
+
+    def generate_signals(self, data: pd.DataFrame | dict) -> pd.Series:
+        if isinstance(data, dict):
+            return self._multi_asset_signals_dict(data)
+        elif isinstance(data.columns, pd.MultiIndex):
+            return self._multi_asset_signals_multiindex(data)
+        else:
+            return self._sized_signal_for_close(data["close"])
+
+    def _multi_asset_signals_dict(self, data_dict: dict) -> pd.Series:
+        if not data_dict:
+            return pd.Series(dtype=float)
+        common_index = None
+        for df in data_dict.values():
+            common_index = df.index if common_index is None else common_index.intersection(df.index)
+        if common_index is None or len(common_index) == 0:
+            return pd.Series(dtype=float)
+        common_index = common_index.sort_values()
+        per_asset = pd.DataFrame(
+            0.0, index=common_index, columns=list(data_dict.keys()), dtype=float
+        )
+        for symbol, df in data_dict.items():
+            per_asset[symbol] = self._sized_signal_for_close(df.loc[common_index, "close"])
+        return per_asset.mean(axis=1)
+
+    def _multi_asset_signals_multiindex(self, data: pd.DataFrame) -> pd.Series:
+        if "close" not in data.columns.get_level_values(0):
+            raise ValueError("MultiIndex data must have 'close' as first level column")
+        close_df = data["close"]
+        per_asset = pd.DataFrame(
+            0.0, index=close_df.index, columns=close_df.columns, dtype=float
+        )
+        for symbol in close_df.columns:
+            per_asset[symbol] = self._sized_signal_for_close(close_df[symbol])
+        return per_asset.mean(axis=1)
+
+    def generate_target_weights(self, data) -> Optional[pd.DataFrame]:
+        """Per-asset target book of vol-scaled time-series momentum positions."""
+        if isinstance(data, dict):
+            if not data:
+                return None
+            common_index = None
+            for df in data.values():
+                common_index = df.index if common_index is None else common_index.intersection(df.index)
+            if common_index is None or len(common_index) == 0:
+                return None
+            common_index = common_index.sort_values()
+            weights = pd.DataFrame(
+                0.0, index=common_index, columns=list(data.keys()), dtype=float
+            )
+            for symbol, df in data.items():
+                weights[symbol] = self._sized_signal_for_close(df.loc[common_index, "close"])
+            return weights
+        if isinstance(data.columns, pd.MultiIndex):
+            if "close" not in data.columns.get_level_values(0):
+                raise ValueError("MultiIndex data must have 'close' as first level column")
+            close_df = data["close"]
+            weights = pd.DataFrame(
+                0.0, index=close_df.index, columns=close_df.columns, dtype=float
+            )
+            for symbol in close_df.columns:
+                weights[symbol] = self._sized_signal_for_close(close_df[symbol])
+            return weights
+        return None
+
+
 class MeanReversionZScore(StrategyBase):
     """Z-Score Mean Reversion (Pairs Trading style).
 
@@ -2890,6 +2992,7 @@ STRATEGY_REGISTRY = {
     "cross_sectional_low_volatility": CrossSectionalLowVolatility,
     "dual_momentum": DualMomentumStrategy,
     "time_series_momentum": TimeSeriesMomentumStrategy,
+    "volatility_managed_momentum": VolatilityManagedMomentumStrategy,
     "zscore_mean_reversion": MeanReversionZScore,
     "multi_pair_zscore_mean_reversion": MultiPairZScoreMeanReversion,
     "volatility_targeting": VolatilityTargeting,
@@ -2961,6 +3064,7 @@ def get_strategy_defaults(strategy_type: str) -> Dict[str, Any]:
         "cross_sectional_low_volatility": {"lookback": 252, "long_quantile": 0.2, "short_quantile": 0.35, "rebalance_freq": "M"},
         "dual_momentum": {"lookback": 252, "top_quantile": 0.2, "risk_free_rate": 0.0},
         "time_series_momentum": {"lookback": 252, "allow_short": False},
+        "volatility_managed_momentum": {"lookback": 252, "vol_lookback": 20, "target_vol": 0.15, "allow_short": False},
         "zscore_mean_reversion": {"period": 20, "entry_z": 2.0, "exit_z": 0.5, "spread_method": "log_ratio", "hedge_ratio": 1.0, "hedge_lookback": 30},
         "multi_pair_zscore_mean_reversion": {"period": 20, "entry_z": 2.0, "exit_z": 0.5, "spread_method": "log_ratio", "hedge_ratio": 1.0, "hedge_lookback": 30},
         "fx_carry_mean_reversion": {
