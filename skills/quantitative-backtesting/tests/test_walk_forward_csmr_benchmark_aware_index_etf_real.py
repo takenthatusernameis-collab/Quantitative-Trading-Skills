@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """Walk-forward out-of-sample benchmark-aware falsification test for
-cross-sectional MEAN REVERSION (relative-strength reversal) on the committed
-REAL-market US broad index ETF universe (SPY, QQQ, IWM, EFA, EEM, VNQ) vs the
-equal-weight buy-and-hold index ETF benchmark.
+CROSS-SECTIONAL MEAN REVERSION on the committed REAL-market US broad index
+ETF universe (SPY, QQQ, IWM, EFA, EEM, VNQ) vs the equal-weight buy-and-hold
+benchmark.
 
 This test fills the V28 pre-registration requirement
 (``NEXT_DIRECTION_PREREGISTRATION_V28.md``): real index ETF universe, a
-cross-sectional mean-reversion hypothesis class (long bottom quantile = recent
-losers, short top quantile = recent winners; equal weight ``1 / n_assets``
-within each leg; monthly rebalance), Protocol C 24/12/12, 3 bps round-trip
-costs, book pricing, ``panel_warmup=False``, Deflated Sharpe Ratio
-multiple-testing correction, and a benchmark alpha test vs equal-weight
-buy-and-hold index ETF benchmark.
+cross-sectional mean-reversion hypothesis class (rank the 6 ETFs by trailing
+N-day return, go long the bottom 0.2 = recent losers, short the top 0.4 =
+recent winners, equal weight 1/n_assets within each leg, monthly rebalance),
+Protocol C 24/12/12, 3 bps round-trip costs, book pricing, ``panel_warmup=False``,
+Deflated Sharpe Ratio multiple-testing correction, and a benchmark alpha test
+vs equal-weight buy-and-hold benchmark.
 
-The honest comparative result is reported as a falsification outcome: all four
-pre-registered criteria must pass for SUPPORTED; any failure → honest
+The honest comparative result is reported as a falsification outcome: all
+four pre-registered criteria must pass for SUPPORTED; any failure -> honest
 NOT SUPPORTED. No parameter tuning after seeing results; grid locked in
 pre-registration Section 8.
 
@@ -23,9 +23,11 @@ training/test windows. The exclusion is ENFORCED IN CODE (``_build_panel``
 filters the common index to ``< HELD_OUT_START``) and verified by the
 ``*_held_out_excluded`` test.
 
-Distinct from all closed V1–V27 pairs: index ETFs are a committed universe
-(CSM V21 and TSMOM V22 are closed on this universe; mean reversion is new).
-Does not re-test any closed pair.
+Parameter naming note: V28 Section 8 names the quantiles
+``top_quantile=0.4`` (short winners) and ``bottom_quantile=0.2`` (long losers).
+``CrossSectionalMeanReversion`` exposes these as ``short_quantile`` and
+``long_quantile`` respectively; the grid below uses the strategy's parameter
+names with the pre-registered values.
 
 Offline, committed fixtures only; no live network; no tuning to force SUPPORT.
 """
@@ -45,8 +47,8 @@ from strategy_builder import build_strategy
 
 SRC = SKILLS_DIR / "assets" / "example_data" / "real_market_data" / "index_etf_real"
 
-# Pre-registered costs: 3 bps round-trip (2 bps commission + 1 bps slippage)
-# per notional per trade. Matches the established real-index-ETF convention.
+# Pre-registered costs: 3 bps round-trip (2 bps commission + 1 bps slippage) per ETF notional
+# Matches the established real-ETF convention from the falsification chain.
 COMMISSION = 0.0002   # 2 bps per trade
 SLIPPAGE = 0.0001     # 1 bps per trade
 
@@ -54,16 +56,14 @@ SLIPPAGE = 0.0001     # 1 bps per trade
 HELD_OUT_START = pd.Timestamp("2024-01-01")
 
 # Pre-registered parameter grid (Section 8, LOCKED)
-# Lookback windows: {63, 126, 252} trading days
-# Long book = bottom quantile (recent losers): 0.2 (fixed)
-# Short book = top quantile (recent winners): 0.4 (fixed)
-# Rebalance: monthly (handled by the walk-forward step; does not multiply
-# the trial count). risk_free_rate: 0.0 (fixed).
+# Lookback windows: {63, 126, 252} trading days (trailing return per ETF)
+# long_quantile: 0.2 (fixed; long bottom-0.2 = recent losers)
+# short_quantile: 0.4 (fixed; short top-0.4 = recent winners)
+# V28 Section 8 names these bottom_quantile=0.2 / top_quantile=0.4.
 PARAM_GRID = {
     "lookback": [63, 126, 252],
     "long_quantile": [0.2],
     "short_quantile": [0.4],
-    "risk_free_rate": [0.0],
 }
 
 # Protocol C: train 24 months / test 12 months / step 12 months
@@ -75,7 +75,7 @@ STEP_MONTHS = 12
 DSR_PVALUE_THRESHOLD = 0.10
 ALPHA_PVALUE_THRESHOLD = 0.05
 
-INDEX_ETF_SYMBOLS = (
+ETF_SYMBOLS = (
     "SPY.csv", "QQQ.csv", "IWM.csv", "EFA.csv", "EEM.csv", "VNQ.csv",
 )
 
@@ -87,20 +87,12 @@ def _build_panel():
     walk-forward training or test window can touch 2024-01-01..2025-12-31.
     """
     panel = {}
-    common_index = None
-    for name in INDEX_ETF_SYMBOLS:
+    for name in ETF_SYMBOLS:
         df = pd.read_csv(SRC / name)
         df["date"] = pd.to_datetime(df["date"])
         df = df.set_index("date").sort_index()
+        df = df[df.index < HELD_OUT_START]
         panel[Path(name).stem] = df
-        if common_index is None:
-            common_index = df.index
-        else:
-            common_index = common_index.intersection(df.index)
-    common_index = common_index.sort_values()
-    common_index = common_index[common_index < HELD_OUT_START]
-    for sym in panel:
-        panel[sym] = panel[sym].reindex(common_index)
     return panel
 
 
@@ -148,7 +140,7 @@ def _run():
 
 def test_walk_forward_benchmark_aware_csmr_index_etf_real_runs():
     """Basic run test: the walk-forward completes on the index ETF panel."""
-    for name in INDEX_ETF_SYMBOLS:
+    for name in ETF_SYMBOLS:
         assert (SRC / name).exists(), f"Missing {name}"
 
     result, out = _run()
@@ -212,7 +204,6 @@ def test_walk_forward_benchmark_aware_csmr_index_etf_real_held_out_excluded():
 
 def _get(dsr, summary, key):
     actual_key = "p_value" if key == "deflated_sharpe_pvalue" else key
-    actual_key = "ratio" if key == "deflated_sharpe_ratio" else actual_key
     if key in ("deflated_sharpe_ratio", "deflated_sharpe_pvalue", "p_value",
                "expected_max_sharpe", "n_trials", "n_observations", "skewness",
                "kurtosis", "z_score"):
@@ -242,7 +233,7 @@ def test_walk_forward_benchmark_aware_csmr_index_etf_real_falsification_criteria
         "benchmark_alpha_pvalue_lt_0.05": summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD,
     }
 
-    print("\n=== V28 Index ETF Cross-Sectional Mean Reversion Falsification Criteria ===")
+    print("\n=== V28 Index ETF Real Cross-Sectional Mean Reversion Falsification Criteria ===")
     for name, passed in criteria.items():
         status = "PASS" if passed else "FAIL"
         print(f"  {name}: {status}")
@@ -266,6 +257,7 @@ def test_walk_forward_benchmark_aware_csmr_index_etf_real_falsification_criteria
 
 # Pinned from the first locked-grid run (held-out excluded).
 # Relative tolerance only, never exact equality.
+# Honest verdict: NOT SUPPORTED (all four criteria fail).
 _EXPECTED = {
     "oos_sharpe": -1.3512996921102969,
     "oos_volatility": 0.03875806781574335,
@@ -277,21 +269,24 @@ _EXPECTED = {
     "correlation_with_benchmark": -0.3124531141811494,
     "beta": -0.06104782260953355,
     "r_squared": 0.09762694856149834,
-    "deflated_sharpe_ratio": None,
+    "deflated_sharpe_ratio": 5.987993863310059e-06,
     "deflated_sharpe_pvalue": 0.9999940120061367,
     "expected_max_sharpe": 0.48871703038812575,
+    "z_score": -4.378024524009384,
+    "skewness": 0.4160616961467131,
+    "kurtosis": 8.675519709885041,
     "n_periods": 6,
     "periods_with_position": 6,
-    "n_observations": None,
+    "n_observations": 1498,
     "n_trials": 12,
 }
 
 
 def test_walk_forward_benchmark_aware_csmr_index_etf_real_metrics_pinned():
     """Regression guard: the benchmark-aware walk-forward run on the committed
-    index ETF panel (held-out excluded) must reproduce the pinned out-of-sample
-    vs benchmark metrics (net of costs) so a silent change to the backtest
-    numbers is caught. Relative tolerance only, never exact equality.
+    index ETF panel (held-out excluded) must reproduce the pinned
+    out-of-sample vs-benchmark metrics (net of costs) so a silent change to the
+    backtest numbers is caught. Relative tolerance only, never exact equality.
 
     The verdict is pinned as NOT SUPPORTED to enforce 'do not tune to force
     SUPPORT': any future change that silently flips this to SUPPORTED fails
@@ -311,22 +306,14 @@ def test_walk_forward_benchmark_aware_csmr_index_etf_real_metrics_pinned():
     for key, exp in _EXPECTED.items():
         got = _get(dsr, summary, key)
         assert got is not None, f"missing {key}"
-        if exp is None:
-            assert got is None, f"{key} regression: got {got}, expected None"
-            continue
         if key == "benchmark_total_return":
             assert abs(got - exp) <= 1e-6, f"{key} regression: got {got}, expected {exp}"
         elif key in ("deflated_sharpe_pvalue", "alpha_pvalue"):
             assert abs(got - exp) <= 5e-4, f"{key} regression: got {got}, expected {exp}"
         elif key in ("total_oos_return", "alpha"):
             assert abs(got - exp) <= 1e-3, f"{key} regression: got {got}, expected {exp}"
-        elif key in ("n_periods", "periods_with_position", "n_trials"):
+        elif key in ("n_periods", "periods_with_position", "n_observations", "n_trials"):
             assert got == exp, f"{key} regression: got {got}, expected {exp}"
-        elif key == "n_observations":
-            # n_observations may be None; just check type match
-            assert (got is None) == (exp is None), f"{key} regression: got {got}, expected {exp}"
-            if got is not None:
-                assert got == exp, f"{key} regression: got {got}, expected {exp}"
         else:
             assert abs(got - exp) <= REL_TOL * max(abs(exp), 1e-9), (
                 f"{key} regression: got {got}, expected {exp}"
@@ -346,4 +333,5 @@ if __name__ == "__main__":
     test_walk_forward_benchmark_aware_csmr_index_etf_real_runs()
     test_walk_forward_benchmark_aware_csmr_index_etf_real_held_out_excluded()
     test_walk_forward_benchmark_aware_csmr_index_etf_real_falsification_criteria()
-    print("\nOK - V28 index ETF cross-sectional mean reversion walk-forward test completed")
+    test_walk_forward_benchmark_aware_csmr_index_etf_real_metrics_pinned()
+    print("\nOK - V28 index ETF real cross-sectional mean reversion walk-forward test completed")
