@@ -1,0 +1,228 @@
+{
+  "source": "Yahoo Finance chart API (v8/finance/chart)",
+  "fetch_timestamp": "2026-12-07T00:28:10.153947Z",
+  "fetch_parameters": {
+    "start": "2015-01-01",
+    "end": "2025-12-31",
+    "interval": "1d",
+    "events": "div,splits"
+  },
+  "universe": "US large-cap single-name equity cross-section (10 liquid names)",
+  "symbols": [
+    "AMZN",
+    "META",
+    "NVDA",
+    "TSLA",
+    "JPM",
+    "JNJ",
+    "XOM",
+    "PG",
+    "UNH",
+    "HD"
+  ],
+  "held_out_period": "2024-01-01 to 2025-12-31 (excluded from all walk-forward windows)",
+  "survivorship_handling": "All 10 large-cap names included; common index is intersection of all symbols. No survivorship bias from delisting as large-caps persist; any partial-history truncation documented as availability artifact.",
+  "files": {
+    "AMZN": {
+      "file": "AMZN.csv",
+      "sha256": "184b9369cde2243d3927a4787a87709fb9feaf44714aaf22901201c87820efa5",
+      "file_size_bytes": 301036,
+      "rows": 2765,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "adj_close"
+      ],
+      "date_range": {
+        "start": "2015-01-02 00:00:00",
+        "end": "2025-12-30 00:00:00"
+      }
+    },
+    "META": {
+      "file": "META.csv",
+      "sha256": "28d0be1091bee357385128c4cbe46128faedb6befe6a7fa1a3efead8b243e0b3",
+      "file_size_bytes": 297551,
+      "rows": 2765,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "adj_close"
+      ],
+      "date_range": {
+        "start": "2015-01-02 00:00:00",
+        "end": "2025-12-30 00:00:00"
+      }
+    },
+    "NVDA": {
+      "file": "NVDA.csv",
+      "sha256": "9767ce3d5402e33f0127f4483ee483186a69d33ee93dccfd5a82a652a8ece65c",
+      "file_size_bytes": 310304,
+      "rows": 2765,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "adj_close"
+      ],
+      "date_range": {
+        "start": "2015-01-02 00:00:00",
+        "end": "2025-12-30 00:00:00"
+      }
+    },
+    "TSLA": {
+      "file": "TSLA.csv",
+      "sha256": "41f2aa6b37a41dfd8eba0dd82704efefbd381128be90143db905b0d0de47938f",
+      "file_size_bytes": 305932,
+      "rows": 2765,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "adj_close"
+      ],
+      "date_range": {
+        "start": "2015-01-02 00:00:00",
+        "end": "2025-12-30 00:00:00"
+      }
+    },
+    "JPM": {
+      "file": "JPM.csv",
+      "sha256": "07af129db9ed608764a04d9c925c3a1138594470137a1fd57132728f931d9fcf",
+      "file_size_bytes": 300338,
+      "rows": 2765,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "adj_close"
+      ],
+      "date_range": {
+        "start": "2015-01-02 00:00:00",
+        "end": "2025-12-30 00:00:00"
+      }
+    },
+    "JNJ": {
+      "file": "JNJ.csv",
+      "sha256": "e5c98aaa8e33d03990866d371489d3592853eda17a3eb09dcdbb1150b3067884",
+      "file_size_bytes": 299728,
+      "rows": 2765,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "adj_close"
+      ],
+      "date_range": {
+        "start": "2015-01-02 00:00:00",
+        "end": "2025-12-30 00:00:00"
+      }
+    },
+    "XOM": {
+      "file": "XOM.csv",
+      "sha256": "6442c790e25caeb1318172f7e0a33cb5263ada70fd1e5b74c332a396e8c07b35",
+      "file_size_bytes": 299121,
+      "rows": 2765,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "adj_close"
+      ],
+      "date_range": {
+        "start": "2015-01-02 00:00:00",
+        "end": "2025-12-30 00:00:00"
+      }
+    },
+    "PG": {
+      "file": "PG.csv",
+      "sha256": "0de93bb7e7dc119bb6b16fa66e2b5c9b5d8189befdf4cbd8863d2bbf185b4240",
+      "file_size_bytes": 299098,
+      "rows": 2765,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "adj_close"
+      ],
+      "date_range": {
+        "start": "2015-01-02 00:00:00",
+        "end": "2025-12-30 00:00:00"
+      }
+    },
+    "UNH": {
+      "file": "UNH.csv",
+      "sha256": "f79f82bea81a00fb9a4cb549ee63eca29a7530b2ccbd52a8cbef65264ae478b3",
+      "file_size_bytes": 292927,
+      "rows": 2765,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "adj_close"
+      ],
+      "date_range": {
+        "start": "2015-01-02 00:00:00",
+        "end": "2025-12-30 00:00:00"
+      }
+    },
+    "HD": {
+      "file": "HD.csv",
+      "sha256": "9a6d7fa3f2ffa0dd012947dd4d4fc69d5c357cfc7732839a37dc2128b251523d",
+      "file_size_bytes": 295704,
+      "rows": 2765,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "adj_close"
+      ],
+      "date_range": {
+        "start": "2015-01-02 00:00:00",
+        "end": "2025-12-30 00:00:00"
+      }
+    }
+  },
+  "common_index": {
+    "start": "2015-01-02 00:00:00",
+    "end": "2025-12-30 00:00:00",
+    "rows": 2765,
+    "identical_across_all_symbols": true
+  },
+  "held_out_verification": {
+    "held_out_rows_present_in_raw": true,
+    "held_out_start": "2024-01-01",
+    "held_out_end": "2025-12-31"
+  }
+}
