@@ -1,54 +1,30 @@
-# Handoff — Next Session: Author V21 Pre-Registration
+# Handoff — Next Session: Author V23 Pre-Registration
+
+## State (verified this session)
+- V21 (real index ETFs + cross-sectional momentum): **NOT SUPPORTED** (0/4), `_EXPECTED` pinned; `test_walk_forward_csm_benchmark_aware_index_etf_real.py` — 4 tests pass.
+- V22 (real index ETFs + time-series momentum): **NOT SUPPORTED** (1/4: OOS Sharpe 0.0623 > 0 passes; return/DSR/alpha fail), `_EXPECTED` pinned; `tests/test_walk_forward_tsmom_benchmark_aware_index_etf_real.py` — **4 tests pass under pytest**.
+- Program total: **22 universes/classes, all NOT SUPPORTED** (V1–V22). No class has achieved SUPPORTED.
+- `time_series_momentum` confirmed registered in `STRATEGY_REGISTRY`.
+- Regression-guard baseline green: panel_warmup default locked (3/3), Protocol C warmup-true regression (5/5).
 
 ## One precise next task
+**Author V23 pre-registration (`NEXT_DIRECTION_PREREGISTRATION_V23.md`)** for a genuinely distinct direction (fresh universe, fresh hypothesis class, or both), per the decision rule and Sections 0–10 template, then execute it per the V21/V22 cadence.
 
-**Author V21 pre-registration (`NEXT_DIRECTION_PREREGISTRATION_V21.md`)** for a genuinely distinct direction per the decision rule (fresh universe, fresh hypothesis class, or both).
+Leading candidate (confirm distinctness before finalizing): **real futures + cross-sectional momentum** on the committed `futures_real` fixtures — same universe as V20 but different hypothesis class (CSM vs TSMOM), distinct on the hypothesis axis. Must not re-test any closed V1–V22 pair.
 
-## Requirements for V21 pre-registration
-
-1. **Genuinely distinct** from all 20 prior directions (V1–V20):
-   - V1–V6: synthetic universes (all closed)
-   - V7: real FX spot + Carry+MR (closed)
-   - V8: synthetic equity + volatility targeting (closed)
-   - V9: real commodity ETFs + TSMOM (closed)
-   - V10: real futures fixtures committed but never evaluated (now V20 evaluated)
-   - V11–V12: synthetic equity variations (closed)
-   - V13–V18: real large-cap single-name + 6 hypothesis classes (all closed)
-   - V19: real FX spot + TSMOM (closed)
-   - V20: real futures + TSMOM (closed, just executed)
-
-2. **Must specify** (template Sections 0–10):
-   - Section 0: Why distinct (universe axis, hypothesis axis, or both)
-   - Section 1: Chosen direction (universe, hypothesis, benchmark)
-   - Section 2: Four falsification criteria (OOS Sharpe > 0, OOS Return > Benchmark, DSR p < 0.10, Alpha p < 0.05)
-   - Section 3: Exact held-out period (clean, never used)
-   - Section 4: Universe specification (committed fixtures or new fetch with provenance)
-   - Section 5: Hypothesis & falsification
-   - Section 6: Methodological controls (PIT, deflation, book pricing, panel_warmup=False, held-out exclusion in code)
-   - Section 7: Implementation notes (builder, test file name, factory pattern)
-   - Section 8: Locked parameter grid (pre-registered, not tuned)
-   - Section 9: Data provenance
-   - Section 10: Sign-off
-
-3. **Must use real-market fixtures** (committed or newly fetched with sha256 provenance).
-
-4. **Must not run evaluation** until pre-registration reviewed and all regression guards pass.
-
-## Context from current session
-
-- V20 executed (git HEAD): real futures TSMOM → NOT SUPPORTED (DSR p=0.8911, Alpha p=0.2652; 2/4 passed).
-- Program total: 20 universes, 64 evaluations, 64/64 NOT SUPPORTED.
-- `futures_real` fixtures (17 contracts) evaluated in V20; held-out 2024-12-30..2025-12-30 clean.
-- All 20+ regression guards pass (baseline green for V21).
-- V20 test file: `skills/quantitative-backtesting/tests/test_walk_forward_tsmom_benchmark_aware_futures_real.py` with pinned `_EXPECTED` metrics.
+Execution steps once pre-registered:
+- Verify the strategy is registered in `STRATEGY_REGISTRY` (`strategy_builder.py`).
+- Implement the benchmark-aware walk-forward test mirroring V21/V22 (`_build_panel` with held-out filter `< HELD_OUT_START`, equal-weight benchmark, Protocol C 24/12/12, 3 bps round-trip, book pricing, `panel_warmup=False`, `apply_deflation=True`, `validate_pit=True`).
+- Lock Section 8 grid before any run; run walk-forward; produce verdict table; pin `_EXPECTED` from first locked-grid run; confirm all regression guards pass.
+- Held-out evaluation only if SUPPORTED.
 
 ## Constraints for next session
-
 - Do not commit unless explicitly asked.
-- Do not run held-out evaluation on 2024-12-30..2025-12-30 (no class has achieved SUPPORTED).
+- Do not run held-out evaluation (no class has achieved SUPPORTED).
 - Do not weaken existing validation or flip `panel_warmup=True`.
-- Do not re-test any closed V1–V20 universe/class pair.
+- Do not re-test any closed V1–V22 universe/class pair.
 - Foreground `python3` only; working tree clean unless committing is explicitly requested.
 - Regression guard suites take 1–3 minutes each; use generous timeout (>300s).
+- Canonical runner: `python3 -m pytest <test_file>` (4-test suite per V21/V22 pattern).
 
-(End of file - total 34 lines)
+(End of file)
