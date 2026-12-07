@@ -29,11 +29,7 @@
 - **Do NOT use:** synthetic fixtures for real-universe tests; parameter tuning after seeing results; `panel_warmup=True` without justification; net-exposure pricing for long/short books.
 
 ## One precise next task (for next agent)
-**Author V21 pre-registration** (`NEXT_DIRECTION_PREREGISTRATION_V21.md`) for a genuinely distinct direction per the decision rule:
-- Must be new universe, new hypothesis class, or both (not re-testing any closed pair).
-- Must use real-market fixtures (committed or newly fetched with provenance).
-- Must specify: universe, hypothesis class, benchmark, exact 4 falsification criteria, Protocol C 24/12/12, costs, book pricing, `panel_warmup=False`, `apply_deflation=True`, `validate_pit=True`, clean held-out period, locked parameter grid.
-- Must not run evaluation until pre-registration reviewed and all regression guards pass.
+**Execute V21** per `NEXT_DIRECTION_PREREGISTRATION_V21.md`: verify `cross_sectional_momentum` registered in `STRATEGY_REGISTRY`; implement `test_walk_forward_csm_benchmark_aware_index_etf_real.py` mirroring V20 structure with held-out filter `< 2024-01-01`, equal-weight benchmark, Protocol C 24/12/12, 3 bps round-trip, book pricing, `panel_warmup=False`, `apply_deflation=True`, `validate_pit=True`; lock Section 8 grid; run walk-forward; produce verdict table; pin `_EXPECTED`; confirm regression guards pass. Held-out evaluation only if SUPPORTED.
 
 ## Constraints for next session
 - Do not commit unless explicitly asked.
