@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Walk-forward out-of-sample benchmark-aware falsification test for
 TIME-SERIES MOMENTUM (absolute momentum) on the committed REAL-market
-US futures universe (AUDJPY, AUDUSD, EURGBP, EURJPY, EURUSD, GBPUSD,
-NZDUSD, USDCAD, USDCHF, USDJPY) vs the equal-weight buy-and-hold benchmark.
+US-listed futures universe (ES, NQ, RTY, ZB, ZN, ZF, CL, NG, GC, SI, HG,
+ZC, ZW, ZS, 6E, 6J, 6B) vs the equal-weight buy-and-hold benchmark.
 
 This test fills the V20 pre-registration requirement
 (``NEXT_DIRECTION_PREREGISTRATION_V20.md``): real futures universe, a
-time-series momentum hypothesis class (per pair, long when trailing
+time-series momentum hypothesis class (per contract, long when trailing
 lookback return > 0, else flat; equal notional per long position;
-monthly rebalance; no shorting), Protocol C 24/12/12, 1 bps round-trip
+monthly rebalance; no shorting), Protocol C 24/12/12, 3 bps round-trip
 costs, book pricing, ``panel_warmup=False``, Deflated Sharpe Ratio
 multiple-testing correction, and a benchmark alpha test vs equal-weight
 buy-and-hold benchmark.
@@ -18,7 +18,7 @@ four pre-registered criteria must pass for SUPPORTED; any failure → honest
 NOT SUPPORTED. No parameter tuning after seeing results; grid locked in
 pre-registration Section 8.
 
-Held-out period 2024-01-01..2025-12-31 is EXCLUDED from all walk-forward
+Held-out period 2024-12-30..2025-12-30 is EXCLUDED from all walk-forward
 training/test windows. The exclusion is ENFORCED IN CODE (``_build_panel``
 filters the common index to ``< HELD_OUT_START``) and verified by the
 ``*_held_out_excluded`` test.
@@ -41,8 +41,8 @@ from strategy_builder import build_strategy
 
 SRC = SKILLS_DIR / "assets" / "example_data" / "real_market_data" / "futures_real"
 
-# Pre-registered costs: 1 bps round-trip (0.5 bps commission + 0.5 bps slippage) per notional
-# Matches the established real-futures convention from V7 on the same committed fx_real fixtures.
+# Pre-registered costs: 3 bps round-trip (2 bps commission + 1 bps slippage) per notional
+# Matches the established real-futures convention from the falsification chain on synthetic futures.
 COMMISSION = 0.0002   # 2 bps per trade
 SLIPPAGE = 0.0001     # 1 bps per trade
 
@@ -72,10 +72,10 @@ FUTURES_SYMBOLS = (
 
 
 def _build_panel():
-    """Load the 10 futures CSVs and EXCLUDE the held-out period in code.
+    """Load the 17 futures CSVs and EXCLUDE the held-out period in code.
 
     The common date index is restricted to ``< HELD_OUT_START`` so that no
-    walk-forward training or test window can touch 2024-01-01..2025-12-31.
+    walk-forward training or test window can touch 2024-12-30..2025-12-30.
     """
     panel = {}
     for name in FUTURES_SYMBOLS:
@@ -88,7 +88,7 @@ def _build_panel():
 
 
 def _build_benchmark():
-    """Equal-weight buy-and-hold benchmark of all 10 futures contracts.
+    """Equal-weight buy-and-hold benchmark of all 17 futures contracts.
 
     Derived from the same held-out-excluded panel as the strategy, so the
     benchmark and the strategy see an identical date range.
@@ -162,7 +162,7 @@ def test_walk_forward_benchmark_aware_tsmom_futures_real_runs():
 
 
 def test_walk_forward_benchmark_aware_tsmom_futures_real_held_out_excluded():
-    """Held-out integrity: no walk-forward window may touch 2024-01-01+.
+    """Held-out integrity: no walk-forward window may touch 2024-12-30+.
 
     The exclusion is enforced in ``_build_panel`` (code), not just documented.
     This test verifies the panel max date is strictly before the held-out start
