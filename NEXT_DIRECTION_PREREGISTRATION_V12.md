@@ -153,25 +153,25 @@ This class is distinct from:
 PARAM_GRID = {
     "lookback": [63, 126, 252],        # trailing N-day realized-volatility ranking window (trading days)
     "long_quantile": [0.2],            # long book = bottom volatility quantile (lowest-vol / defensive)
-    "short_quantile": [0.3],           # short book = top volatility quantile (highest-vol / aggressive)
+    "short_quantile": [0.35],          # short book = top volatility quantile (highest-vol / aggressive); 0.35 with 6 assets gives ceil(6*0.35)=3 short vs ceil(6*0.2)=2 long for non-zero net signal
     "rebalance_freq": ["M"],           # monthly rebalance
 }
 ```
 
-Notes: 3 lookbacks × 1 long_quantile × 1 short_quantile = 3 trials per walk-forward period for DSR correction. Asymmetric quantiles (short 0.3 > long 0.2) keep the long/short books differently sized so the net low-vol signal is non-zero. `allow_short=True` inherent to long/short construction. This grid tests the volatility anomaly across the same lookback grid used by the momentum / mean-reversion classes in V6/V10/V11 for a like-for-like comparison.
+Notes: 3 lookbacks × 1 long_quantile × 1 short_quantile = 3 trials per walk-forward period for DSR correction. Asymmetric quantiles (short 0.35 > long 0.2) keep the long/short books differently sized so the net low-vol signal is non-zero (with 6 assets: ceil(6*0.2)=2 long, ceil(6*0.35)=3 short). `allow_short=True` inherent to long/short construction. This grid tests the volatility anomaly across the same lookback grid used by the momentum / mean-reversion classes in V6/V10/V11 for a like-for-like comparison.
 
 ---
 
 ## 9. Data-Specific Fields (LOCKED AT FIXTURE ACQUISITION)
 
-**PENDING — to be completed from the committed `index_etf_real/` fixtures (Section 4 gate).**
+**COMPLETED from the committed `index_etf_real/` fixtures (Section 4 gate).**
 
-- **Exact common date range:** TBD from fetch (expected 2015-01-02 .. 2025-12-30, business days).
-- **Common rows per symbol:** TBD (must be identical across all 6 symbols after intersection).
-- **SHA256 pins:** To be recorded in `PROVENANCE_INDEX_ETF_REAL.json` for each fixture.
-- **Common full-history date index:** To be verified identical across all 6 symbols.
-- **Held-out verification evidence:** Final 24 calendar months (2024-01-01 to 2025-12-31) excluded from all walk-forward windows; clean and unused (new real universe).
-- **Survivorship handling:** All 6 index ETFs included; any partial-history truncation documented as an availability artifact.
+- **Exact common date range:** 2015-01-02 .. 2025-12-30 (business days), held-out excluded gives 2015-01-02 .. 2023-12-29.
+- **Common rows per symbol:** 2765 rows in raw fixtures; 2264 rows after held-out exclusion (identical across all 6 symbols after intersection).
+- **SHA256 pins:** Recorded in `PROVENANCE_INDEX_ETF_REAL.json` for each fixture (SPY: 66675cf64532e857e9a14be16a86ca217d1445c20d15ac5961f80830c380ff40, QQQ: 0035efaff368e1a4c7cdfe18d3408918d29f4db48e46e57233bdf828d9bbd588, IWM: d4db778614a9244aa60e9495f44c5568bf2439cee01a12e34b37d5d7661a9652, EFA: 581d27300e48fa0d7c9e31b4f891cccba8bbad3af71b99432210d53bdbaec7ac, EEM: b3a485c83dd8e531af6c5ebbb8bcde2a1dbf56ac3f75db624b0c4e300fc0808b, VNQ: 72009d71369fd439dd39941a621bc57691314996e4c65a41c0c31a3cbf1796d0).
+- **Common full-history date index:** Verified identical across all 6 symbols (2015-01-02 to 2025-12-30, 2765 rows).
+- **Held-out verification evidence:** Final 24 calendar months (2024-01-01 to 2025-12-31) excluded from all walk-forward windows; clean and unused (new real universe). Raw fixtures confirmed to contain held-out rows (non-vacuous).
+- **Survivorship handling:** All 6 index ETFs included; any partial-history truncation documented as an availability artifact. No survivorship bias from delisting as index ETFs persist.
 - **Provenance file:** `PROVENANCE_INDEX_ETF_REAL.json`.
 
 ---

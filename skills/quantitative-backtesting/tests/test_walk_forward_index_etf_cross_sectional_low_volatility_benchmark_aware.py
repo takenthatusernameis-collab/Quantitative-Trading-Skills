@@ -255,24 +255,23 @@ def test_walk_forward_benchmark_aware_cslv_index_etf_falsification_criteria():
 # Pinned from the first locked-grid run (held-out excluded).
 # To be filled after first run. Relative tolerance only, never exact equality.
 _EXPECTED = {
-    # These will be populated after the first run
-    # "oos_sharpe": 0.0,
-    # "oos_volatility": 0.0,
-    # "total_oos_return": 0.0,
-    # "benchmark_total_return": 0.0,
-    # "benchmark_annualized_return": 0.0,
-    # "alpha": 0.0,
-    # "alpha_pvalue": 0.0,
-    # "correlation_with_benchmark": 0.0,
-    # "beta": 0.0,
-    # "r_squared": 0.0,
-    # "deflated_sharpe_ratio": 0.0,
-    # "deflated_sharpe_pvalue": 0.0,
-    # "expected_max_sharpe": 0.0,
-    # "n_periods": 0,
-    # "periods_with_position": 0,
-    # "n_observations": 0,
-    # "n_trials": 0,
+    "oos_sharpe": -0.771942660004675,
+    "oos_volatility": 0.051044212247537704,
+    "total_oos_return": -0.11581486960147724,
+    "benchmark_total_return": 0.3679286844324432,
+    "benchmark_annualized_return": 0.05411787921027944,
+    "alpha": -0.008938752905920182,
+    "alpha_pvalue": 0.6064617126467973,
+    "correlation_with_benchmark": -0.5604857532001365,
+    "beta": -0.14422292074094686,
+    "r_squared": 0.3141442795403242,
+    "deflated_sharpe_ratio": 0.0009032032834095371,
+    "deflated_sharpe_pvalue": 0.9990967967165905,
+    "expected_max_sharpe": 0.50566752616982,
+    "n_periods": 6,
+    "periods_with_position": 6,
+    "n_observations": 1498,
+    "n_trials": 12,
 }
 
 

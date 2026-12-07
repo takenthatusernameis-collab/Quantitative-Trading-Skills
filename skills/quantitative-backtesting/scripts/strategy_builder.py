@@ -1364,7 +1364,7 @@ class CrossSectionalLowVolatility(StrategyBase):
     def generate_signals(self, data: pd.DataFrame | dict) -> pd.Series:
         lookback = self.parameters.get("lookback", 252)
         long_quantile = self.parameters.get("long_quantile", 0.2)
-        short_quantile = self.parameters.get("short_quantile", 0.3)
+        short_quantile = self.parameters.get("short_quantile", 0.35)
 
         if isinstance(data, dict):
             if not data:
@@ -1378,7 +1378,7 @@ class CrossSectionalLowVolatility(StrategyBase):
                     "MultiIndex data must have 'close' as first level column"
                 )
             close_data = data["close"]
-            vol_df = self._panel_vol(close_data, lookback)
+            vol_df = self._panel_vol_multiindex(close_data, lookback)
             return self._generate_lv_signals_from_vol(
                 vol_df, lookback, long_quantile, short_quantile, data.index
             )
@@ -1400,7 +1400,7 @@ class CrossSectionalLowVolatility(StrategyBase):
     def generate_target_weights(self, data) -> Optional[pd.DataFrame]:
         lookback = self.parameters.get("lookback", 252)
         long_quantile = self.parameters.get("long_quantile", 0.2)
-        short_quantile = self.parameters.get("short_quantile", 0.3)
+        short_quantile = self.parameters.get("short_quantile", 0.35)
 
         if isinstance(data, dict):
             if not data:
@@ -1418,7 +1418,7 @@ class CrossSectionalLowVolatility(StrategyBase):
                     "MultiIndex data must have 'close' as first level column"
                 )
             close_data = data["close"]
-            vol_df = self._panel_vol(close_data, lookback)
+            vol_df = self._panel_vol_multiindex(close_data, lookback)
             return self._low_vol_weight_frame(
                 vol_df, lookback, long_quantile, short_quantile,
                 list(close_data.columns), data.index,
@@ -1447,6 +1447,15 @@ class CrossSectionalLowVolatility(StrategyBase):
 
         vol_df = pd.DataFrame(vol_dict, index=common_index)
         return common_index, vol_df
+
+    def _panel_vol_multiindex(self, close_data: pd.DataFrame, lookback: int):
+        """Compute per-asset realized volatility from a close DataFrame (symbols as columns)."""
+        # close_data is already aligned (from MultiIndex data["close"])
+        vol_dict = {}
+        for symbol in close_data.columns:
+            vol_dict[symbol] = self._realized_vol(close_data[symbol], lookback)
+        vol_df = pd.DataFrame(vol_dict, index=close_data.index)
+        return vol_df
 
     def _generate_lv_signals_from_vol(
         self, vol_df, lookback, long_quantile, short_quantile, index
@@ -2949,7 +2958,7 @@ def get_strategy_defaults(strategy_type: str) -> Dict[str, Any]:
         "donchian_breakout": {"period": 20, "exit_period": 10},
         "cross_sectional_momentum": {"lookback": 252, "top_quantile": 0.4, "bottom_quantile": 0.2},
         "cross_sectional_mean_reversion": {"lookback": 252, "long_quantile": 0.2, "short_quantile": 0.3},
-        "cross_sectional_low_volatility": {"lookback": 252, "long_quantile": 0.2, "short_quantile": 0.3, "rebalance_freq": "M"},
+        "cross_sectional_low_volatility": {"lookback": 252, "long_quantile": 0.2, "short_quantile": 0.35, "rebalance_freq": "M"},
         "dual_momentum": {"lookback": 252, "top_quantile": 0.2, "risk_free_rate": 0.0},
         "time_series_momentum": {"lookback": 252, "allow_short": False},
         "zscore_mean_reversion": {"period": 20, "entry_z": 2.0, "exit_z": 0.5, "spread_method": "log_ratio", "hedge_ratio": 1.0, "hedge_lookback": 30},
