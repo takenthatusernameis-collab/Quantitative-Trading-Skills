@@ -45,7 +45,9 @@ def _third_party_runtime_imports():
     # third-party, even though they are not installed packages.
     local = {p.stem for p in SCRIPTS_DIR.glob("*.py")}
     local |= {p.stem for p in EXAMPLES_DIR.glob("*.py")}
+    local.add("scripts")
     imported = _imported_top_level_modules(sorted(SCRIPTS_DIR.glob("*.py")))
+    imported |= _imported_top_level_modules(sorted(EXAMPLES_DIR.glob("*.py")))
     return sorted(m for m in imported if m and m not in stdlib and m not in local)
 
 
