@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """Walk-forward out-of-sample benchmark-aware falsification test for
-SMA CROSSOVER on the committed REAL-market US index ETF spot universe
-(SPY, QQQ, IWM, EFA, EEM, VNQ) vs the equal-weight buy-and-hold index
-benchmark.
+SMA CROSSOVER on the committed REAL-market US futures spot universe
+(6E, CL, ES, GC, NG, NQ, RTY, ZB, ZF, ZN) vs the equal-weight
+buy-and-hold futures benchmark.
 
 This test fills the V43 pre-registration requirement
-(``NEXT_DIRECTION_PREREGISTRATION_V43.md``): real index ETF universe, an
-sma_crossover hypothesis class (per-asset fast/slow SMA crossover; long
+(``NEXT_DIRECTION_PREREGISTRATION_V43.md``): real futures spot universe,
+an sma_crossover hypothesis class (per-asset fast/slow SMA crossover; long
 when fast > slow, flat otherwise; per-asset target book priced with
 ``panel_pricing="book"``; equal-weight mean of per-asset positions;
-monthly rebalance via walk-forward step), Protocol C 24/12/12, 1 bps
-round-trip costs, book pricing, ``panel_warmup=False``, Deflated Sharpe
-Ratio multiple-testing correction, and a benchmark alpha test vs the
-equal-weight buy-and-hold index benchmark.
+monthly rebalance via walk-forward step), Protocol C 24/12/12, 3 bps
+round-trip costs (2 bps commission + 1 bps slippage, matching the V40
+futures_real convention), book pricing, ``panel_warmup=False``, Deflated
+Sharpe Ratio multiple-testing correction, and a benchmark alpha test vs
+the equal-weight buy-and-hold futures benchmark.
 
 The honest comparative result is reported as a falsification outcome: all
 four pre-registered criteria must pass for SUPPORTED; any failure -> honest
@@ -242,7 +243,7 @@ def test_walk_forward_benchmark_aware_sma_crossover_futures_real_falsification_c
         "benchmark_alpha_pvalue_lt_0.05": summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD,
     }
 
-    print("\n=== V43 Index ETF SMA Crossover Falsification Criteria ===")
+    print("\n=== V43 futures SMA Crossover Falsification Criteria ===")
     for name, passed in criteria.items():
         status = "PASS" if passed else "FAIL"
         print(f"  {name}: {status}")
@@ -266,14 +267,23 @@ def test_walk_forward_benchmark_aware_sma_crossover_futures_real_falsification_c
 
 # Pinned from the first locked-grid run (held-out excluded).
 # Relative tolerance only, never exact equality.
-# Honest verdict: NOT SUPPORTED (1/4 criteria: only OOS Sharpe > 0 passes;
-# total OOS return vs benchmark, DSR p, alpha p fail).
-_EXPECTED = {}
+# Honest verdict: NOT SUPPORTED (2/4 criteria: OOS Sharpe > 0 passes;
+# total OOS return vs benchmark passes; DSR p-value and alpha p-value fail).
+_EXPECTED = {
+    "oos_sharpe": 0.6500094026421591,
+    "total_oos_return": 2.059190864309973,
+    "benchmark_total_return": -0.005636714254514175,
+    "deflated_sharpe_pvalue": 0.3595921547088703,
+    "alpha_pvalue": 0.12319875939589375,
+    "n_periods": 5,
+    "periods_with_position": 5,
+    "n_trials": 5,
+}
 
 
 def test_walk_forward_benchmark_aware_sma_crossover_futures_real_metrics_pinned():
-    """Regression guard: the benchmark-aware walk-forward run on the committed
-    index ETF panel (held-out excluded) must reproduce the pinned
+    """Regression guard:     the benchmark-aware walk-forward run on the committed
+    futures panel (held-out excluded) must reproduce the pinned
     out-of-sample vs-benchmark metrics (net of costs) so a silent change to the
     backtest numbers is caught. Relative tolerance only, never exact equality.
 
