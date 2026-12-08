@@ -164,7 +164,15 @@ def test_walk_forward_benchmark_aware_dual_momentum_index_etf_real_falsification
     ])
 
 
-_EXPECTED = {}
+_EXPECTED = {
+    "oos_sharpe": 0.20515140431056383,
+    "total_oos_return": 0.24411515567071929,
+    "benchmark_total_return": 0.3679286844324432,
+    "deflated_sharpe_pvalue": 0.9767241711470963,
+    "alpha_pvalue": 0.5193250525433383,
+    "n_periods": 6,
+    "n_trials": 12,
+}
 
 
 def test_walk_forward_benchmark_aware_dual_momentum_index_etf_real_metrics_pinned():
