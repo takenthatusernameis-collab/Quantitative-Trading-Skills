@@ -288,7 +288,15 @@ def test_walk_forward_benchmark_aware_carry_index_etf_real_real_falsification_cr
 # Relative tolerance only, never exact equality.
 # Honest verdict: NOT SUPPORTED (1/4 criteria: only total OOS return vs
 # benchmark passes; OOS Sharpe 0.4308 < 0.50, DSR p 0.8180, alpha p 0.3919 fail).
-_EXPECTED = {}
+_EXPECTED = {
+    "oos_sharpe": 0.2918579862341374,
+    "total_oos_return": 0.22731561832275848,
+    "benchmark_total_return": 0.3679286844324432,
+    "deflated_sharpe_pvalue": 0.9439357612971657,
+    "alpha_pvalue": 0.39210540433974395,
+    "n_periods": 6,
+    "n_trials": 13,
+}
 
 def test_walk_forward_benchmark_aware_carry_index_etf_real_real_metrics_pinned():
     """Regression guard: the benchmark-aware walk-forward run on the committed
