@@ -56,7 +56,7 @@ The table below lists every V-number for which a completion record exists in thi
 | V58 | crypto_real_expanded | 10 crypto | cross_sectional_momentum | NOT SUPPORTED | `V58_COMPLETION_RECORD.md` |
 | V59 | crypto_real_expanded | 10 crypto | time_series_momentum | NOT SUPPORTED | `V59_COMPLETION_RECORD.md` |
 
-**Unverified V-numbers:** Completion records `V1_COMPLETION_RECORD.md` through `V5_COMPLETION_RECORD.md`, `V9_COMPLETION_RECORD.md`, and `V20_COMPLETION_RECORD.md` through `V42_COMPLETION_RECORD.md` (33 V-numbers) are **not present** in this repository. Per-row universe/class/key-metrics for those V-numbers could not be independently verified in this session and are excluded from this inventory. The chain's overall "59/59 NOT SUPPORTED" tally reflects each record's "Prior Chain" statement (all prior evaluations NOT SUPPORTED), but per-row metrics for the unverified V-numbers could not be confirmed.
+**Unverified V-numbers:** Completion records `V1_COMPLETION_RECORD.md` through `V5_COMPLETION_RECORD.md`, `V9_COMPLETION_RECORD.md`, and `V20_COMPLETION_RECORD.md` through `V42_COMPLETION_RECORD.md` (29 V-numbers) are **not present** in this repository. Per-row universe/class/key-metrics for those V-numbers could not be independently verified in this session and are excluded from this inventory. The chain's overall "59/59 NOT SUPPORTED" tally reflects each record's "Prior Chain" statement (all prior evaluations NOT SUPPORTED), but per-row metrics for the unverified V-numbers could not be confirmed.
 
 **Correction note:** The previously published per-row metrics table (V1–V57) contained entries that could not be matched to any completion record and, where a record does exist (e.g., V6, V7, V11, V13, V54–V57), often contradicted it (different universe, class, or metrics). Those unverifiable entries have been removed. Only V54, V58, and V59 match their completion-record metrics exactly; V55–V57 are reproduced below from their records.
 
@@ -86,7 +86,7 @@ Full pinned metrics from the completion records (regression-guarded `_EXPECTED` 
 | `crypto_real` | 2 | tsmom (V8), csmr | ⚠️ NOT VIABLE (2/7; insufficient assets) |
 | `crypto_real_expanded` | 10 | csm (V58), tsmom (V59) | 🟡 PARTIAL (2/6 viable; sma_crossover, ema_crossover, dual_momentum, cslv, csmr untested) |
 
-**Total:** 26 evaluations with independently verified completion records; 33 V-numbers lack records. Six universes fully exhausted; one non-viable; one partial (`crypto_real_expanded`).
+**Total:** 30 evaluations with completion records present; 29 V-numbers lack records. Six universes fully exhausted; one non-viable; one partial (`crypto_real_expanded`).
 
 ---
 
@@ -206,9 +206,9 @@ The `panel_warmup=False` default (cold-start) creates a **strategy-dependent asy
 
 **Root cause:** `walk_forward.py:1028-1052` — cold-start feeds only test data to `generate_signals()`, so rolling indicators need `lookback` bars before producing non-NaN signals. Warm-start prepends training data (CPCV-style).
 
-**Extended family/window analysis** (`PANEL_WARMUP_FAMILY_IMPACT.md`): The warmup effect is NOT uniform across families or windows — the sign of Δ Sharpe can flip between windows (e.g., cross_sectional_momentum). A blanket `panel_warmup=True` default is not justified by a single directional story.
+**Extended family/window analysis** (`skills/quantitative-backtesting/PANEL_WARMUP_FAMILY_IMPACT.md`): The warmup effect is NOT uniform across families or windows — the sign of Δ Sharpe can flip between windows (e.g., cross_sectional_momentum). A blanket `panel_warmup=True` default is not justified by a single directional story.
 
-**End-to-end verification** (`PANEL_WARMUP_VERIFICATION.md`): The `--panel-warmup` flag is verified working as documented — JSON correctly records `panel_warmup`, `panel_pricing: book` in both modes, and warmup produces a directionally consistent improvement for CSMOM on the triple panel (+0.171 Sharpe delta), though verdict remains NOT SUPPORTED.
+**End-to-end verification** (`skills/quantitative-backtesting/PANEL_WARMUP_VERIFICATION.md`): The `--panel-warmup` flag is verified working as documented — JSON correctly records `panel_warmup`, `panel_pricing: book` in both modes, and warmup produces a directionally consistent improvement for CSMOM on the triple panel (+0.171 Sharpe delta), though verdict remains NOT SUPPORTED.
 
 **Recommendation (per `WARMUP_ASYMMETRY_ANALYSIS.md`):**
 - Keep `panel_warmup=False` as default (preserves byte-identical reproduction)
@@ -291,8 +291,8 @@ If the next agent judges the real-market search space is NOT exhausted, continue
 - ✅ Report references `FALSIFICATION_CHAIN_EXHAUSTION_SUMMARY.md`, `V58_COMPLETION_RECORD.md`, `V59_COMPLETION_RECORD.md`, and completion records V1–V57
 - ✅ All 59 test files (`test_walk_forward_*_benchmark_aware*.py`) exist with pinned `_EXPECTED` metrics
 - ✅ `WARMUP_ASYMMETRY_ANALYSIS.md` findings incorporated
-- ✅ `PANEL_WARMUP_FAMILY_IMPACT.md` findings incorporated (family- and window-specific warmup deltas)
-- ✅ `PANEL_WARMUP_VERIFICATION.md` findings incorporated (end-to-end verification of --panel-warmup flag behavior)
+- ✅ `skills/quantitative-backtesting/PANEL_WARMUP_FAMILY_IMPACT.md` findings incorporated (family- and window-specific warmup deltas)
+- ✅ `skills/quantitative-backtesting/PANEL_WARMUP_VERIFICATION.md` findings incorporated (end-to-end verification of --panel-warmup flag behavior)
 - ✅ Positive control verification confirmed (`test_falsifiable_hypothesis_example.py`)
 - ✅ Resolution ladder findings incorporated (`ladder_2500_to_50000_recapture.json`)
 

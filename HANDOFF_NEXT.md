@@ -47,6 +47,6 @@
 - `HANDOFF_SESSION_CURRENT.md` (prior handoff with incorrect open candidates)
 - All 54 test files in `skills/quantitative-backtesting/tests/test_walk_forward_*_benchmark_aware*.py`
 - `skills/quantitative-backtesting/scripts/measure_resolution_vs_sample_size.py` and fixtures in `tests/fixtures/resolution_ladder_*.json`
-- `WARMUP_ASYMMETRY_ANALYSIS.md`, `PANEL_WARMUP_FAMILY_IMPACT.md`, `PANEL_WARMUP_VERIFICATION.md`
+- `WARMUP_ASYMMETRY_ANALYSIS.md`, `skills/quantitative-backtesting/PANEL_WARMUP_FAMILY_IMPACT.md`, `skills/quantitative-backtesting/PANEL_WARMUP_VERIFICATION.md`
 
 (End of file - total 50 lines)
