@@ -2903,7 +2903,7 @@ class FXCarryMeanReversionStrategy(StrategyBase):
         # Apply position sizing
         if position_sizing == "carry_weighted":
             # Weight by carry magnitude
-            carry_mag = carry_proxy.abs().clip(upper=0.1)  # cap at 10%
+            carry_mag = carry_proxy.abs().clip(upper=0.1).fillna(0.0)  # cap at 10%
             if carry_mag.max() > 0:
                 carry_mag = carry_mag / carry_mag.max()
             combined_signal = combined_signal * (0.5 + 0.5 * carry_mag)
