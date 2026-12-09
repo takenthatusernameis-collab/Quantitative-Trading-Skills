@@ -4,13 +4,13 @@ CROSS-SECTIONAL LOW VOLATILITY on the committed REAL-market expanded crypto spot
 (BTC-USD, ETH-USD, SOL-USD, ADA-USD, DOGE-USD, AVAX-USD, LINK-USD, DOT-USD,
 ATOM-USD, LTC-USD) vs the equal-weight buy-and-hold crypto benchmark.
 
-This test fills the V62 pre-registration requirement
-(``NEXT_DIRECTION_PREREGISTRATION_V62.md``): real expanded crypto spot
-universe, a dual-momentum hypothesis class (absolute momentum filter plus
-relative momentum top-quantile selection, long-only, equally weighted among
-selected names, fully invested book whenever at least one asset clears the
-filter; per-asset target book priced with ``panel_pricing="book"``; monthly
-rebalance), Protocol C 24/12/12, 3 bps round-trip costs, book pricing,
+This test fills the V63 pre-registration requirement
+(``NEXT_DIRECTION_PREREGISTRATION_V63.md``): real expanded crypto spot
+universe, a cross-sectional low-volatility hypothesis class (long the
+lowest trailing realized-volatility quantile / short the highest, equal
+notional ``1 / n_assets`` within each book, monthly rebalance; per-asset
+target book priced with ``panel_pricing="book"``), Protocol C 24/12/12,
+3 bps round-trip costs, book pricing,
 ``panel_warmup=False``, Deflated Sharpe Ratio multiple-testing correction, and
 a benchmark alpha test vs equal-weight buy-and-hold benchmark.
 
@@ -24,17 +24,20 @@ training/test windows. The exclusion is ENFORCED IN CODE (``_build_panel``
 filters the common index to ``< HELD_OUT_START``) and verified by the
 ``*_held_out_excluded`` test.
 
-Distinct from all closed V1–V61 pairs: differs on the class axis from V58
+Distinct from all closed V1–V62 pairs: differs on the class axis from V58
 (cross_sectional_momentum, same universe), V59 (time_series_momentum, same
-universe), V60 (sma_crossover, same universe) and V61 (ema_crossover, same
-universe), and on the universe axis from prior cross_sectional_low_volatility evaluations on
-other universes. Does not re-test any closed pair.
+universe), V60 (sma_crossover, same universe), V61 (ema_crossover, same
+universe) and V62 (dual_momentum, same universe), and on the universe axis
+from prior cross_sectional_low_volatility evaluations on other universes.
+Does not re-test any closed pair.
 
-Book weights follow the documented cross_sectional_low_volatility convention: fully invested
-in the selected names (gross 1.0 whenever invested), which is more invested
-than the scalar signal (n_selected / n_assets). This is a documented design
-exception to ``sum(w) == signal`` flagged in session 219 and is deliberately
-NOT "fixed" as part of V62.
+Book weights follow the ``CrossSectionalLowVolatility`` convention in
+``strategy_builder.py``: ``+1 / n_assets`` per long (low-vol) name and
+``-1 / n_assets`` per short (high-vol) name, so ``sum(w)`` matches the
+scalar signal ``(n_long - n_short) / n_assets`` and gross exposure is
+``(n_long + n_short) / n_assets <= 1`` (0.6 on this 10-asset panel at the
+locked quantiles). Unlike dual_momentum (V62) there is no fully-invested
+book exception for this class.
 
 Offline, committed fixtures only; no live network; no tuning to force SUPPORT.
 """
@@ -64,13 +67,14 @@ SLIPPAGE = 0.0001     # 1 bps per trade
 # Held-out period (excluded from all walk-forward windows), enforced in code.
 HELD_OUT_START = pd.Timestamp("2024-12-31")
 
-# Pre-registered parameter grid (Section 8, LOCKED) -- drawn unchanged from
-# PARAM_SENSITIVITY_GRID in examples/cross_sectional_low_volatility_hypothesis.py and identical
-# to the grid locked in the existing dual-momentum walk-forward test
-# (test_cross_sectional_low_volatility_walk_forward_real_triple_aapl_msft_googl.py: lookback
-# [189, 252] x top_quantile [0.5] x risk_free_rate [0.0] = 2 combos per
-# walk-forward period), adopted unchanged before any crypto cross_sectional_low_volatility
-# result is seen. risk_free_rate: 0.0 (fixed).
+# Pre-registered parameter grid (Section 8, LOCKED) -- identical to the grid
+# locked in every existing cross_sectional_low_volatility benchmark-aware
+# walk-forward test (futures_real, fx_real, commodity_real, sector_etf_real:
+# lookback [63, 126, 252] x long_quantile [0.2] x short_quantile [0.35] x
+# rebalance_freq ["M"] = 3 combos per walk-forward period), adopted unchanged
+# from those pre-existing tests, which predate any crypto
+# cross_sectional_low_volatility result. See NEXT_DIRECTION_PREREGISTRATION_V63.md
+# for the chronology note on this file's first (orphan) commit.
 PARAM_GRID = {
     "lookback": [63, 126, 252],
     "long_quantile": [0.2],
@@ -252,7 +256,7 @@ def test_walk_forward_benchmark_aware_cross_sectional_low_volatility_crypto_real
         "benchmark_alpha_pvalue_lt_0.05": summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD,
     }
 
-    print("\n=== V62 Crypto Real Expanded Cross-Sectional Low Volatility Falsification Criteria ===")
+    print("\n=== V63 Crypto Real Expanded Cross-Sectional Low Volatility Falsification Criteria ===")
     for name, passed in criteria.items():
         status = "PASS" if passed else "FAIL"
         print(f"  {name}: {status}")
@@ -276,7 +280,7 @@ def test_walk_forward_benchmark_aware_cross_sectional_low_volatility_crypto_real
 
 # Pinned from the first locked-grid run (held-out excluded).
 # Relative tolerance only, never exact equality.
-# Honest verdict: NOT SUPPORTED (all four criteria fail).
+# Honest verdict: NOT SUPPORTED (1/4 criteria pass: OOS Sharpe > 0 only).
 _EXPECTED = {
     "oos_sharpe": 0.35118291739972474,
     "oos_volatility": 0.08349175438476546,
@@ -345,7 +349,7 @@ def test_walk_forward_benchmark_aware_cross_sectional_low_volatility_crypto_real
         and summary["total_oos_return"] > summary["benchmark_total_return"]
         and dsr["p_value"] < DSR_PVALUE_THRESHOLD
         and summary["alpha_pvalue"] < ALPHA_PVALUE_THRESHOLD
-    ), "V62 verdict flipped to SUPPORTED; do not tune to force SUPPORT"
+    ), "V63 verdict flipped to SUPPORTED; do not tune to force SUPPORT"
 
 
 if __name__ == "__main__":
@@ -353,4 +357,4 @@ if __name__ == "__main__":
     test_walk_forward_benchmark_aware_cross_sectional_low_volatility_crypto_real_expanded_held_out_excluded()
     test_walk_forward_benchmark_aware_cross_sectional_low_volatility_crypto_real_expanded_falsification_criteria()
     test_walk_forward_benchmark_aware_cross_sectional_low_volatility_crypto_real_expanded_metrics_pinned()
-    print("\nOK - V62 crypto real expanded dual momentum walk-forward test completed")
+    print("\nOK - V63 crypto real expanded cross-sectional low-volatility walk-forward test completed")
