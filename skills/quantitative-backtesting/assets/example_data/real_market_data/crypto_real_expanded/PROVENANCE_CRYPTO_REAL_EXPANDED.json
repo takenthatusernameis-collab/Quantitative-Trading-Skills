@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "description": "Provenance for the committed REAL-market expanded cryptocurrency spot daily OHLCV fixtures used by the quantitative-backtesting skill for the fresh pre-registered research direction (V58: expanded crypto universe). These are REAL-market data fetched live from Yahoo Finance, NOT synthetic, and represent a new asset universe distinct from all previously tested universes (futures_real, index_etf_real, fx_real, commodity_real, sector_etf, largecap_single_name_real, crypto_real with only 2 symbols).",
+  "canonical_schema": [
+    "date",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "adj_close"
+  ],
+  "index": "tz-naive DatetimeIndex, sorted ascending, date granularity (daily, 7-day weeks including weekends)",
+  "all_fixtures": {
+    "start_date": "2020-09-22",
+    "end_date": "2025-12-31",
+    "rows": 1927,
+    "frequency": "daily (7-day weeks, crypto trades 24/7)",
+    "raw_source_note": "REAL-MARKET DATA - Fetched live from Yahoo Finance chart API (https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?period1=...&period2=...&interval=1d&events=div,splits) via data_loader.fetch_ohlcv_yahoo on 2026-12-09T07:13:08.219730Z, range 2018-01-01..2025-12-31. The fetches succeeded for 10 symbols (HTTP 200 after bounded retry/backoff); the exact upstream response timestamp is not asserted here. These are committed real-market fixtures, NOT synthetic, and are NOT evidence of strategy performance.",
+    "held_out_period": {
+      "start_date": "2024-12-31",
+      "end_date": "2025-12-31",
+      "description": "Final 12 calendar months excluded from all walk-forward training windows per pre-registration V58. Must not be inspected, tuned on, or used in any walk-forward test window. This held-out period is genuinely clean (expanded crypto has never been used in any prior session) and does not overlap any previously tested universe data.",
+      "common_dates_in_held_out": 366
+    },
+    "survivorship_note": "Each symbol has data from its Yahoo Finance listing date. The common panel uses the inner join starting from the latest first-date among successful symbols to avoid survivorship/look-ahead artifacts from shorter histories. All symbols have continuous listings over the common period.",
+    "data_notes": "Prices are Yahoo Finance spot crypto mid-prices; volume is reported by Yahoo. adj_close equals close (no splits/dividends for crypto). Daily frequency includes weekends (crypto trades 24/7) \u2014 alignment to common index uses inner join. Quotation convention: USD per crypto unit (e.g., BTC-USD = USD per BTC). Known limitation: Yahoo spot crypto does not include funding rates (perpetual futures funding), which is an economic factor in crypto markets analogous to carry-proxy caveat \u2014 this conflates time-series momentum with funding dynamics and weakens the test of the pure absolute momentum hypothesis."
+  },
+  "fixtures": {
+    "BTC-USD.csv": {
+      "symbol": "BTC-USD",
+      "name": "Bitcoin / US Dollar",
+      "category": "Crypto",
+      "sector": "Major",
+      "contract_multiplier": 1,
+      "rows": 2922,
+      "start_date": "2018-01-01",
+      "end_date": "2025-12-31",
+      "sha256": "87170503e687eb193efa308122632582c7d36788584e6ee57f85cb38f8d5be65",
+      "size_bytes": 281940
+    },
+    "ETH-USD.csv": {
+      "symbol": "ETH-USD",
+      "name": "Ethereum / US Dollar",
+      "category": "Crypto",
+      "sector": "Major",
+      "contract_multiplier": 1,
+      "rows": 2922,
+      "start_date": "2018-01-01",
+      "end_date": "2025-12-31",
+      "sha256": "697f4e269feb35a9714a95cc88302c44772658b44b2e407ab9680b88fc9a2064",
+      "size_bytes": 323800
+    },
+    "SOL-USD.csv": {
+      "symbol": "SOL-USD",
+      "name": "Solana / US Dollar",
+      "category": "Crypto",
+      "sector": "Major",
+      "contract_multiplier": 1,
+      "rows": 2092,
+      "start_date": "2020-04-10",
+      "end_date": "2025-12-31",
+      "sha256": "e0afc526909652c65dfd53ef239e2bc4702cafefe78492b78f906d53652fab85",
+      "size_bytes": 238185
+    },
+    "ADA-USD.csv": {
+      "symbol": "ADA-USD",
+      "name": "Cardano / US Dollar",
+      "category": "Crypto",
+      "sector": "Major",
+      "contract_multiplier": 1,
+      "rows": 2922,
+      "start_date": "2018-01-01",
+      "end_date": "2025-12-31",
+      "sha256": "80ad641c3791415e17b26135a258f0f96090fe675f6993bbb8192f8079e5da02",
+      "size_bytes": 344933
+    },
+    "DOGE-USD.csv": {
+      "symbol": "DOGE-USD",
+      "name": "Dogecoin / US Dollar",
+      "category": "Crypto",
+      "sector": "Meme",
+      "contract_multiplier": 1,
+      "rows": 2922,
+      "start_date": "2018-01-01",
+      "end_date": "2025-12-31",
+      "sha256": "c82c9442775cc658733ff8d61fadb6b39982957f3b5d6a1480b0ff7ed6d0b03e",
+      "size_bytes": 359510
+    },
+    "AVAX-USD.csv": {
+      "symbol": "AVAX-USD",
+      "name": "Avalanche / US Dollar",
+      "category": "Crypto",
+      "sector": "DeFi",
+      "contract_multiplier": 1,
+      "rows": 1929,
+      "start_date": "2020-07-13",
+      "end_date": "2025-12-31",
+      "sha256": "c0a643e219d1e8c9c65183244ec4016ac9404a5be9b210c64d351f0816cf21f0",
+      "size_bytes": 222404
+    },
+    "LINK-USD.csv": {
+      "symbol": "LINK-USD",
+      "name": "Chainlink / US Dollar",
+      "category": "Crypto",
+      "sector": "DeFi",
+      "contract_multiplier": 1,
+      "rows": 2922,
+      "start_date": "2018-01-01",
+      "end_date": "2025-12-31",
+      "sha256": "e84f9530369076ef8791ab6f875fdf549dd829fcb45239fa7041032e4a55004a",
+      "size_bytes": 332696
+    },
+    "DOT-USD.csv": {
+      "symbol": "DOT-USD",
+      "name": "Polkadot / US Dollar",
+      "category": "Crypto",
+      "sector": "Infrastructure",
+      "contract_multiplier": 1,
+      "rows": 1960,
+      "start_date": "2020-08-20",
+      "end_date": "2025-12-31",
+      "sha256": "c4a8c215687dacfba9230417d89bc902c8e07e60a3530bc5acbab35c45f537db",
+      "size_bytes": 219803
+    },
+    "ATOM-USD.csv": {
+      "symbol": "ATOM-USD",
+      "name": "Cosmos / US Dollar",
+      "category": "Crypto",
+      "sector": "Infrastructure",
+      "contract_multiplier": 1,
+      "rows": 2485,
+      "start_date": "2019-03-14",
+      "end_date": "2025-12-31",
+      "sha256": "5a5fcdc56a7141937a5d179ad6bf923e122038ce669e9b778ca38f3c5c12bf29",
+      "size_bytes": 279106
+    },
+    "LTC-USD.csv": {
+      "symbol": "LTC-USD",
+      "name": "Litecoin / US Dollar",
+      "category": "Crypto",
+      "sector": "Major",
+      "contract_multiplier": 1,
+      "rows": 2922,
+      "start_date": "2018-01-01",
+      "end_date": "2025-12-31",
+      "sha256": "2297c6b20b46c33879600a8d7d4cd10acd635d24df12f0a26782ffd37d265862",
+      "size_bytes": 327771
+    },
+    "PROVENANCE_CRYPTO_REAL_EXPANDED.json": {
+      "sha256": "09c51a9719f6496503e7b18616cd0aba9711747ecd63dc96497673e84a408384",
+      "size_bytes": 6729
+    },
+    "COMMON_DATE_INDEX.csv": {
+      "sha256": "2d39cf19eb8c39cd647565a9711a40a271d55ece786cc6aa7f6c6bf4e6cecf66",
+      "size_bytes": 21202
+    }
+  },
+  "byte_identity": {}
+}
