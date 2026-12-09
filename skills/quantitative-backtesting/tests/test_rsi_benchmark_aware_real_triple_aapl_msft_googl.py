@@ -105,13 +105,13 @@ def test_benchmark_metrics_pinned_on_triple_real_window_rsi_mean_reversion():
     assert observed.get("n_trials") == N_TRIALS
 
     EXPECTED = {
-        "sharpe_ratio": -0.23904261572714877,
-        "total_return": -0.23381514517694513,
+        "sharpe_ratio": -0.31749066403329423,
+        "total_return": -0.05570369996170266,
         "benchmark_total_return": 0.1711375869976839,
-        "benchmark_alpha": -0.23025931526502227,
+        "benchmark_alpha": -0.07675310508834075,
         "benchmark_alpha_pvalue": 0.5958023778108765,
         "correlation_with_benchmark": 0.37495017998904245,
-        "deflated_sharpe_pvalue": 0.9766450457613917,
+        "deflated_sharpe_pvalue": 0.9798395154991554,
     }
     REL_TOL = 1e-6
     for key, exp in EXPECTED.items():

@@ -28,14 +28,14 @@
 
 | # | Criterion | Threshold | Actual | Pass/Fail |
 |---|-----------|-----------|--------|-----------|
-| 1 | OOS Sharpe Ratio | > 0.00 | **-0.0033** | **FAIL** |
-| 2 | Total OOS Return > Benchmark | Strategy > Benchmark | **-1.0000** vs **+0.6408** | **FAIL** |
-| 3 | Deflated Sharpe Ratio (DSR) p-value | < 0.10 (multiple-testing corrected) | **0.9745** | **FAIL** |
+| 1 | OOS Sharpe Ratio | > 0.00 | **-0.0629** | **FAIL** |
+| 2 | Total OOS Return > Benchmark | Strategy > Benchmark | **-0.1210** vs **+0.6408** | **FAIL** |
+| 3 | Deflated Sharpe Ratio (DSR) p-value | < 0.10 (multiple-testing corrected) | **0.9810** | **FAIL** |
 | 4 | Benchmark Alpha p-value | < 0.05 (vs. equal-weight buy-and-hold crypto benchmark) | **0.3261** | **FAIL** |
 
 **Overall Verdict: NOT SUPPORTED** (honest, no parameter tuning after seeing results; grid locked in pre-registration Section 8).
 
-time_series_momentum on crypto_real_expanded produces a slightly negative OOS Sharpe (-0.0033), a total OOS return of approximately -100% (total capital loss over the pooled OOS record), and substantially underperforms the equal-weight buy-and-hold benchmark (+0.00% vs +64.1%). Neither the multiple-testing bar (DSR p 0.9745) nor the benchmark-alpha bar (alpha p 0.3261) is met. Because the overall verdict requires all four criteria to pass, the result is **NOT SUPPORTED**.
+time_series_momentum on crypto_real_expanded produces a negative OOS Sharpe (-0.0629), a total OOS return of -12.1%, and substantially underperforms the equal-weight buy-and-hold benchmark (-12.1% vs +64.1%). Neither the multiple-testing bar (DSR p 0.9810) nor the benchmark-alpha bar (alpha p 0.3261) is met. Because the overall verdict requires all four criteria to pass, the result is **NOT SUPPORTED**.
 
 ---
 
@@ -43,20 +43,20 @@ time_series_momentum on crypto_real_expanded produces a slightly negative OOS Sh
 
 | Metric | Value |
 |--------|-------|
-| OOS Sharpe | -0.0033310218545564846 |
-| OOS Volatility (annualized) | 3.0193360038390207 |
-| Total OOS Return | -1.0000000000510043 |
+| OOS Sharpe | -0.06294677835569912 |
+| OOS Volatility (annualized) | 0.3019336003839021 |
+| Total OOS Return | -0.121031293763054 |
 | Benchmark Total Return | 0.6407862290219042 |
 | Benchmark Annualized Return | 0.187253538488785 |
-| Alpha (annualized) | -1.2458025887801327 |
+| Alpha (annualized) | -0.1245802588780133 |
 | Alpha p-value | 0.32607081939917715 |
 | Correlation with Benchmark | 0.7020282270487613 |
-| Beta | 4.141722808646246 |
+| Beta | 0.41417228086462465 |
 | R² | 0.49284363157322697 |
-| Deflated Sharpe Ratio | 0.025511936250854517 |
-| DSR p-value | 0.9744880637491455 |
-| Expected Max Sharpe (under null) | 1.1462586482671024 |
-| z_score | -1.951278943373526 |
+| Deflated Sharpe Ratio | 0.018987998060179978 |
+| DSR p-value | 0.9810120019398201 |
+| Expected Max Sharpe (under null) | 1.1591944122548792 |
+| z_score | -2.0751137236517683 |
 | Skewness | -0.1862721104543546 |
 | Kurtosis | 10.327661805291172 |
 | n_periods | 2 |
@@ -70,7 +70,7 @@ Pinned in `_EXPECTED` of `test_walk_forward_tsmom_benchmark_aware_crypto_real_ex
 
 ## 4. Walk-Forward Periods
 
-Two Protocol C periods (train 24 months / test 12 months / step 12 months), held-out 2024-12-31..2025-12-31 excluded. Both periods carried a position (periods_with_position = 2). Only 2 full periods fit because the pre-held-out history (2020-09-22..2024-12-30) spans ~51 months: 24 months of training then two 12-month test windows. The aggregate OOS record (6 trials across the locked lookback/allow_short grid) drives the DSR correction. The observed Sharpe (-0.0033) is far below the expected max Sharpe under the null (1.1463), and the DSR p-value (0.9745) is non-significant.
+Two Protocol C periods (train 24 months / test 12 months / step 12 months), held-out 2024-12-31..2025-12-31 excluded. Both periods carried a position (periods_with_position = 2). Only 2 full periods fit because the pre-held-out history (2020-09-22..2024-12-30) spans ~51 months: 24 months of training then two 12-month test windows. The aggregate OOS record (6 trials across the locked lookback/allow_short grid) drives the DSR correction. The observed Sharpe (-0.0629) is far below the expected max Sharpe under the null (1.1592), and the DSR p-value (0.9810) is non-significant.
 
 ---
 
@@ -124,9 +124,9 @@ Pinned `_EXPECTED` metrics guard against silent changes to the backtest numbers 
 **The time_series_momentum hypothesis is NOT SUPPORTED on the committed real expanded crypto spot universe (held-out 2024-12-31..2025-12-31 excluded).**
 
 Key observations:
-- The strategy has a **slightly negative** OOS Sharpe (-0.0033) and an **extreme** total OOS return of approximately -100% (total capital loss) with annualized volatility ~302%, versus +64.1% for the equal-weight buy-and-hold benchmark.
-- The DSR p-value is 0.9745 (far above the 0.10 multiple-testing threshold; observed Sharpe -0.0033 is far below the expected max Sharpe under the null 1.1463).
-- Benchmark alpha is strongly negative and insignificant (p = 0.3261); beta is elevated (4.14) and correlation with the benchmark is 0.702.
+- The strategy has a **negative** OOS Sharpe (-0.0629) and a total OOS return of -12.1% with annualized volatility ~30.2%, versus +64.1% for the equal-weight buy-and-hold benchmark.
+- The DSR p-value is 0.9810 (far above the 0.10 multiple-testing threshold; observed Sharpe -0.0629 is far below the expected max Sharpe under the null 1.1592).
+- Benchmark alpha is strongly negative and insignificant (p = 0.3261); beta is 0.41 and correlation with the benchmark is 0.702.
 - The overall verdict requires all four criteria; all four fail → NOT SUPPORTED.
 
 **Limitations:**
@@ -158,3 +158,22 @@ This completion record documents the honest, pre-registered evaluation of the V5
 **Prepared by:** Automated session executing the V59 protocol
 **Date:** 2026-12-09
 **Status:** COMPLETE — V59 ADDS 1 UNIVERSE-CLASS PAIR TO THE FALSIFICATION CHAIN (59/59 NOT SUPPORTED)
+
+
+---
+
+## 12. Correction Addendum (2026-12-09) — Panel-Book Normalization
+
+The metrics in Sections 1–11 above were originally recorded with a defect in
+`TimeSeriesMomentumStrategy.generate_target_weights`: it returned raw
+per-asset positions (+1/0) as book weights, so the book-priced panel return
+was leveraged by up to N× (10× on crypto_real_expanded) rather than being
+the equal-weighted portfolio the scalar signal describes. The strategy now
+returns `position / n_assets`, restoring the documented `StrategyBase`
+contract `sum(w) == signal` (guard:
+`tests/test_panel_book_normalization_regression.py`). Corrected headline
+figures are the ones shown in Sections 2–3 above (e.g. OOS volatility
+3.019 → 0.302, beta 4.142 → 0.414, total OOS return −100% → −12.1%);
+`_EXPECTED` in the test file was re-pinned to the corrected run. **The
+verdict is unchanged: NOT SUPPORTED (0/4 criteria).** No parameter was
+changed and no threshold was moved.

@@ -175,3 +175,30 @@ This completion record documents the honest, pre-registered evaluation of the V1
 **Prepared by:** Automated session executing the V17 protocol
 **Date:** 2026-12-07
 **Status:** COMPLETE — V17 ADDS 1 UNIVERSE-CLASS PAIR TO THE FALSIFICATION CHAIN (17/17 NOT SUPPORTED)
+
+
+---
+
+## Correction Addendum (2026-12-09) — Panel-Book Normalization
+
+This record's metrics were originally computed with per-asset book weights
+returned unnormalized (raw +1/0/−1 units), leveraging book-priced panel
+returns by up to N×. The strategy's `generate_target_weights` now returns
+`position / n_assets`, restoring the documented `sum(w) == signal` contract
+(guard: `tests/test_panel_book_normalization_regression.py`); `_EXPECTED`
+for this evaluation was re-pinned to the corrected run. Corrected headline
+metrics:
+
+| OOS Sharpe | +0.6102 |
+| OOS Volatility | 0.05361 |
+| Total OOS Return | +0.3137 vs benchmark +1.5574 |
+| Alpha (p-value) | +0.03087 (p=0.1353) |
+| Beta | 0.1076 |
+| DSR ratio (p-value) | 0.4418 (p=0.5582) |
+
+**Verdict unchanged: NOT SUPPORTED** — on the corrected run the DSR and
+benchmark-alpha criteria still fail (see p-values above), so the conjunction
+required for SUPPORTED still does not hold. No parameter was changed and no
+threshold was moved. Detailed per-period tables above were computed under
+the old leverage and are superseded by the re-pinned `_EXPECTED` in the
+test file.

@@ -42,13 +42,13 @@ PINNED_BASELINES = [
         "sma_crossover",
         {"fast_period": [20], "slow_period": [50]},
         (24, 12, 12),
-        -0.07133,  # warm - cold = 0.06020 - 0.13154 = -0.07133
+        -0.06233,  # warm - cold = -0.02600 - 0.03633 = -0.06233
     ),
     (
         "time_series_momentum",
         {"lookback": [126, 189, 252], "allow_short": [False]},
         (24, 12, 12),
-        +0.55342,  # warm - cold = 0.42937 - (-0.12405) = +0.55342
+        +0.41848,  # warm - cold = 0.14882 - (-0.26966) = +0.41848
     ),
     (
         "dual_momentum",

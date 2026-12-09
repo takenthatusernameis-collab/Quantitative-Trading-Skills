@@ -225,23 +225,23 @@ def test_walk_forward_benchmark_aware_tsmom_commodity_metrics_pinned():
     dsr = summary["deflated_sharpe"]
 
     EXPECTED = {
-        "oos_sharpe": 0.11913752596067415,
-        "oos_volatility": 0.5496478538967693,
-        "total_oos_return": -0.41779089815743,
+        "oos_sharpe": -0.06279714237477492,
+        "oos_volatility": 0.09160797564946155,
+        "total_oos_return": 0.08281049662472495,
         "benchmark_total_return": 0.19736216242630533,
         "benchmark_annualized_return": 0.02300126116882195,
-        "alpha": 0.0115749636774541,
+        "alpha": 0.0019291606129090279,
         "alpha_pvalue": 0.9401626578213134,
-        "correlation_with_benchmark": 0.6141756660531659,
-        "beta": 1.982941545876446,
-        "r_squared": 0.3772117487718498,
-        "deflated_sharpe_ratio": 0.002355873322044122,
-        "deflated_sharpe_pvalue": 0.9976441266779559,
-        "expected_max_sharpe": 1.1254994444211348,
-        "n_periods": 8.0,
-        "periods_with_position": 8.0,
-        "n_observations": 1996.0,
-        "n_trials": 24.0,
+        "correlation_with_benchmark": 0.614175666053166,
+        "beta": 0.33049025764607437,
+        "r_squared": 0.37721174877184993,
+        "deflated_sharpe_ratio": 0.0002831368213794816,
+        "deflated_sharpe_pvalue": 0.9997168631786205,
+        "expected_max_sharpe": 1.161224777774056,
+        "n_periods": 8,
+        "periods_with_position": 8,
+        "n_observations": 1996,
+        "n_trials": 24,
     }
     REL_TOL = 1e-3
     for key, exp in EXPECTED.items():
@@ -261,9 +261,9 @@ def test_walk_forward_benchmark_aware_tsmom_commodity_metrics_pinned():
             )
 
     # Honest verdict, recorded explicitly: NOT SUPPORTED, never SUPPORTED.
-    # The raw Sharpe is positive but the total return does not beat buy-and-hold
+    # The raw Sharpe is negative and the total return does not beat buy-and-hold
     # commodity benchmark and the corrected criteria fail.
-    assert summary["oos_sharpe"] > 0.0
+    assert summary["oos_sharpe"] < 0.0
     assert summary["total_oos_return"] <= summary["benchmark_total_return"]
     assert dsr["p_value"] >= DSR_PVALUE_THRESHOLD
     assert summary["alpha_pvalue"] >= ALPHA_PVALUE_THRESHOLD

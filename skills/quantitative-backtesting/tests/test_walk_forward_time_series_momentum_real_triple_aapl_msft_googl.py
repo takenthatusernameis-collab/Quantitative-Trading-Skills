@@ -144,10 +144,10 @@ def test_walk_forward_time_series_momentum_metrics_pinned_on_triple_real_panel()
     assert summary["bias_controls_engaged"] is True
 
     EXPECTED = {
-        "oos_sharpe": -0.12405262365200044,
-        "oos_volatility": 0.27470809646687033,
-        "total_oos_return": -0.1442890398825709,
-        "n_positive_periods": 115.0,
+        "oos_sharpe": -0.26966172842341396,
+        "oos_volatility": 0.09156936548895678,
+        "total_oos_return": -0.0260573144908699,
+        "n_positive_periods": 115,
         "win_rate_periods": 0.1539491298527443,
     }
     REL_TOL = 1e-6
@@ -162,10 +162,10 @@ def test_walk_forward_time_series_momentum_metrics_pinned_on_triple_real_panel()
     assert dsr.get("n_trials") == 5
     dsr_p = dsr.get("p_value")
     assert dsr_p is not None
-    assert abs(dsr_p - 0.9178290684434235) <= 1e-6 * max(abs(0.9178290684434235), 1e-9)
+    assert abs(dsr_p - 0.9521198650308176) <= 1e-6 * max(abs(0.9521198650308176), 1e-9)
     dsr_ratio = dsr.get("deflated_sharpe_ratio")
     assert dsr_ratio is not None
-    assert abs(dsr_ratio - 0.08217093155657651) <= 1e-6 * max(abs(0.08217093155657651), 1e-9)
+    assert abs(dsr_ratio - 0.047880134969182364) <= 1e-6 * max(abs(0.047880134969182364), 1e-9)
 
     passes = {
         "oos_sharpe_gt_zero": bool(summary["oos_sharpe"] > 0),

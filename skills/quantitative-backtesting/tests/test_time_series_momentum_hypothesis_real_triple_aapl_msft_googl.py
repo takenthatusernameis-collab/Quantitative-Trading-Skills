@@ -21,8 +21,8 @@ against pre-registered criteria, not a performance endorsement.
 
 Honest outcome on this committed window (24/12/12, book pricing, 2bp commission
 + 1bp slippage, deflation on, PIT validation on, lookback=63, long-only):
-OOS Sharpe +0.1012 and total OOS return -0.0387 pass/fail respectively, and the
-Deflated Sharpe p-value is 0.8381, so criteria 2 and 3 fail and the verdict is
+OOS Sharpe -0.0052 and total OOS return +0.0346 fail/pass respectively, and the
+Deflated Sharpe p-value is 0.8819, so criteria 1 and 3 fail and the verdict is
 NOT SUPPORTED. This matches the committed protocol-sensitivity study's
 24/12/12 baseline cell for this family and records the outcome honestly.
 
@@ -70,9 +70,9 @@ PARAM_GRID = {"lookback": [63], "allow_short": [False]}
 EXPECTED = dict(
     n_periods=3,
     periods_with_position=3,
-    oos_sharpe=0.10118157532304588,
-    total_oos_return=-0.03871013827065484,
-    deflated_sharpe_p_value=0.8380805286606203,
+    oos_sharpe=-0.005227242148194073,
+    total_oos_return=0.03461578256875275,
+    deflated_sharpe_p_value=0.8818965617451233,
     deflated_sharpe_n_trials=3,
 )
 
@@ -173,8 +173,8 @@ def test_hypothesis_metrics_pinned_on_triple_panel():
 
 
 def test_falsification_criteria_and_verdict():
-    """Explicit falsification: criterion 1 passes (net Sharpe > 0), criteria 2
-    (net total return > 0) and 3 (DSR p < 0.10) fail, so the verdict is NOT
+    """Explicit falsification: criterion 2 (net total return > 0) passes,
+    criteria 1 (net Sharpe > 0) and 3 (DSR p < 0.10) fail, so the verdict is NOT
     SUPPORTED. The verdict must be consistent with the criterion conjunction
     and the test must be non-vacuous."""
     panel = _build_panel()
@@ -192,9 +192,9 @@ def test_falsification_criteria_and_verdict():
     all_pass = all(crit.values())
     verdict = "SUPPORTED" if all_pass else "NOT SUPPORTED"
 
-    # Honest committed-window outcome: criterion 1 passes, criteria 2 & 3 fail.
-    assert crit["oos_sharpe_gt_zero"] is True, f"criterion 1 failed: {crit}"
-    assert crit["oos_total_return_positive"] is False, f"criterion 2 unexpectedly passed: {crit}"
+    # Honest committed-window outcome: criterion 2 passes, criteria 1 & 3 fail.
+    assert crit["oos_sharpe_gt_zero"] is False, f"criterion 1 unexpectedly passed: {crit}"
+    assert crit["oos_total_return_positive"] is True, f"criterion 2 failed: {crit}"
     assert crit["deflated_sharpe_pvalue_lt_0.10"] is False, (
         f"criterion 3 unexpectedly passed (DSR p would be < 0.10): {crit}"
     )

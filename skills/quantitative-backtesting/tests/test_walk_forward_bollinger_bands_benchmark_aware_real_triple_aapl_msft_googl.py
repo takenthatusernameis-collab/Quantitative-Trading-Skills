@@ -197,23 +197,23 @@ def test_walk_forward_benchmark_aware_bollinger_bands_metrics_pinned_on_triple_r
     dsr = summary["deflated_sharpe"]
 
     EXPECTED = {
-        "oos_sharpe": -0.21346239614383683,
-        "oos_volatility": 0.20732002721456166,
-        "total_oos_return": -0.12701624089481078,
+        "oos_sharpe": -0.4064008234507305,
+        "oos_volatility": 0.06910667573818723,
+        "total_oos_return": -0.030568651353308107,
         "benchmark_total_return": 0.3607470791423142,
         "benchmark_annualized_return": 0.10950618848293647,
-        "alpha": -0.017007105354013393,
+        "alpha": -0.005669035118004457,
         "alpha_pvalue": 0.8875966376930915,
         "correlation_with_benchmark": -0.06788181993668106,
-        "beta": -0.05112431412310511,
-        "r_squared": 0.0046079414779161,
-        "deflated_sharpe_ratio": 0.14155247407330118,
-        "deflated_sharpe_pvalue": 0.8584475259266988,
-        "expected_max_sharpe": 0.40872133078148437,
-        "n_periods": 3.0,
-        "periods_with_position": 3.0,
-        "n_observations": 747.0,
-        "n_trials": 12.0,
+        "beta": -0.01704143804103504,
+        "r_squared": 0.004607941477915878,
+        "deflated_sharpe_ratio": 0.08261214856452742,
+        "deflated_sharpe_pvalue": 0.9173878514354725,
+        "expected_max_sharpe": 0.39638267400702715,
+        "n_periods": 3,
+        "periods_with_position": 3,
+        "n_observations": 747,
+        "n_trials": 12,
     }
     REL_TOL = 1e-3
     for key, exp in EXPECTED.items():

@@ -125,7 +125,7 @@ def test_walk_forward_benchmark_aware_runs_on_pair_real_window_rsi_mr():
     assert dsr.get("n_trials") is not None and dsr["n_trials"] >= 1
 
     # Honest falsification criteria against the buy-and-hold benchmark:
-    # raw Sharpe/return are positive but total return does not beat MSFT and
+    # raw Sharpe is negative and total return does not beat MSFT and
     # alpha/DSR criteria fail, so the verdict is NOT SUPPORTED. Do not tune
     # to force SUPPORT.
     criteria = {
@@ -136,7 +136,7 @@ def test_walk_forward_benchmark_aware_runs_on_pair_real_window_rsi_mr():
         "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
         "benchmark_alpha_pvalue_lt_0.05": summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD,
     }
-    assert criteria["oos_sharpe_gt_zero"] is True
+    assert criteria["oos_sharpe_gt_zero"] is False
     assert criteria["oos_total_return_gt_benchmark"] is False
     assert criteria["deflated_sharpe_pvalue_lt_0.10"] is False
     assert criteria["benchmark_alpha_pvalue_lt_0.05"] is False
@@ -172,22 +172,22 @@ def test_walk_forward_benchmark_aware_metrics_pinned_on_pair_real_window_rsi_mr(
     dsr = summary["deflated_sharpe"]
 
     EXPECTED = {
-        "oos_sharpe": 0.0062562847703508265,
-        "total_oos_return": -0.14145721562707025,
+        "oos_sharpe": -0.051176342424697915,
+        "total_oos_return": -0.015958971746739214,
         "benchmark_total_return": 1.1002592034993874,
         "benchmark_annualized_return": 0.2063050372553603,
-        "alpha": 0.008863891385535649,
+        "alpha": 0.0044319456927678245,
         "alpha_pvalue": 0.9596684786712304,
         "correlation_with_benchmark": 0.044965527617238855,
-        "beta": 0.06010452098781306,
+        "beta": 0.03005226049390653,
         "r_squared": 0.0020218986738967937,
-        "deflated_sharpe_ratio": 0.17325795901959812,
-        "deflated_sharpe_pvalue": 0.8267420409804018,
-        "expected_max_sharpe": 0.4797731147271794,
-        "n_periods": 4.0,
-        "periods_with_position": 4.0,
-        "n_observations": 997.0,
-        "n_trials": 4.0,
+        "deflated_sharpe_ratio": 0.14891322887330027,
+        "deflated_sharpe_pvalue": 0.8510867711266997,
+        "expected_max_sharpe": 0.47245852637240415,
+        "n_periods": 4,
+        "periods_with_position": 4,
+        "n_observations": 997,
+        "n_trials": 4,
     }
     REL_TOL = 1e-3
     for key, exp in EXPECTED.items():
@@ -207,7 +207,7 @@ def test_walk_forward_benchmark_aware_metrics_pinned_on_pair_real_window_rsi_mr(
             )
 
     # Honest verdict, recorded explicitly: NOT SUPPORTED, never SUPPORTED.
-    assert summary["oos_sharpe"] > 0.0
+    assert summary["oos_sharpe"] < 0.0
     assert summary["total_oos_return"] < 0.0
     assert summary["total_oos_return"] < summary["benchmark_total_return"]
     assert dsr["p_value"] >= DSR_PVALUE_THRESHOLD

@@ -18,8 +18,8 @@ pre-registered parameter grid and the Deflated Sharpe Ratio multiple-testing
 correction applied to the pooled out-of-sample record.
 
 Verdicts are falsification outcomes, never profitability claims: the raw
-out-of-sample Sharpe is positive (+0.1569) but total return is negative
-(-1.84%) and the Deflated Sharpe p-value (0.8960) is far above 0.10, so the
+out-of-sample Sharpe is positive (+0.0635) and total return is positive
+(+7.75%) and the Deflated Sharpe p-value (0.9271) is far above 0.10, so the
 multiple-testing-corrected criterion fails and the honest verdict is NOT
 SUPPORTED. The test does not tune to force SUPPORT.
 
@@ -117,8 +117,8 @@ def test_walk_forward_simple_momentum_real_triple_metrics_pinned():
     tolerance only, never exact equality.
 
     Enforces the honest falsification discipline (do not tune to force SUPPORT):
-    the raw OOS Sharpe is positive (+0.1569) but total return is negative
-    (-1.84%), and the Deflated Sharpe p-value (0.8960) is far above 0.10, so
+    the raw OOS Sharpe is positive (+0.0635) and total return is positive
+    (+7.75%), and the Deflated Sharpe p-value (0.9271) is far above 0.10, so
     the multiple-testing-corrected criterion fails and the verdict is NOT
     SUPPORTED.
     """
@@ -135,10 +135,10 @@ def test_walk_forward_simple_momentum_real_triple_metrics_pinned():
     assert summary["bias_controls_engaged"] is True
 
     EXPECTED = {
-        "total_oos_return": -0.018362099502448603,
-        "oos_sharpe": 0.15685227773063273,
-        "oos_volatility": 0.42839070254336425,
-        "n_positive_periods": 376.0,
+        "total_oos_return": 0.07754059315166062,
+        "oos_sharpe": 0.06347956968043643,
+        "oos_volatility": 0.1427969008477881,
+        "n_positive_periods": 376,
         "win_rate_periods": 0.37713139418254765,
     }
     REL_TOL = 1e-6
@@ -153,11 +153,11 @@ def test_walk_forward_simple_momentum_real_triple_metrics_pinned():
     assert dsr.get("n_trials") == 4
     dsr_p = dsr.get("p_value")
     assert dsr_p is not None
-    assert abs(dsr_p - 0.8959807485389821) <= REL_TOL * max(abs(0.8959807485389821), 1e-9)
+    assert abs(dsr_p - 0.9271407715272242) <= REL_TOL * max(abs(0.9271407715272242), 1e-9)
 
     bd = summary.get("book_diagnostic") or {}
     assert bd.get("n_periods_with_book") == 713
-    assert abs(bd.get("charged_turnover", 0) - 0.11634904714142427) <= 1e-6
+    assert abs(bd.get("charged_turnover", 0) - 0.03878301571380808) <= 1e-6
 
     raw_ok = summary["oos_sharpe"] > RAW_SHARPE_THRESHOLD
     ret_ok = summary["total_oos_return"] > TOTAL_RETURN_THRESHOLD
@@ -165,7 +165,7 @@ def test_walk_forward_simple_momentum_real_triple_metrics_pinned():
     verdict = "SUPPORTED" if (raw_ok and ret_ok and dsr_ok) else "NOT SUPPORTED"
     assert verdict == "NOT SUPPORTED"
     assert raw_ok is True
-    assert ret_ok is False
+    assert ret_ok is True
     assert dsr_ok is False
 
     out = buffer.getvalue()

@@ -212,14 +212,14 @@ def test_walk_forward_benchmark_aware_zscore_mean_reversion_metrics_pinned_on_tr
         "alpha_pvalue": 0.324243986987521,
         "correlation_with_benchmark": 0.05955246792586445,
         "beta": 0.03819287400840687,
-        "r_squared": 0.003546516249140227,
+        "r_squared": 0.0035464964360610862,
         "deflated_sharpe_ratio": 0.1677331456176695,
         "deflated_sharpe_pvalue": 0.8322668543823305,
         "expected_max_sharpe": 1.046282399921269,
-        "n_periods": 3.0,
-        "periods_with_position": 3.0,
-        "n_observations": 747.0,
-        "n_trials": 18.0,
+        "n_periods": 3,
+        "periods_with_position": 3,
+        "n_observations": 747,
+        "n_trials": 18,
     }
     REL_TOL = 1e-3
     for key, exp in EXPECTED.items():

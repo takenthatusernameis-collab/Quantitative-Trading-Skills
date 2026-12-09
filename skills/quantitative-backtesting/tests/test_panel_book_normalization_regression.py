@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Regression guard: per-asset panel books must be portfolio weights.
+
+``StrategyBase.generate_target_weights`` contracts that the book is a set of
+portfolio weights: ``sum(|w|) <= 1`` per row and the net exposure ``sum(w)``
+matches the scalar signal from ``generate_signals`` (strategy_builder.py
+docstring). Per-asset strategies whose signal is the cross-sectional mean of
+per-asset positions (+1/0/-1 units) must therefore expose ``position / N``
+weights, not the raw per-asset units. Returning the raw units silently
+leverages every book-priced panel backtest by up to ``N``x (gross exposure
+up to ``N``), which inflates beta/volatility and can compound a
+positive-Sharpe series to a -100% total return (observed on
+crypto_real_expanded in V59/V60).
+
+This guard pins the contract on a deterministic synthetic 10-asset panel:
+for every mean-of-per-asset-positions strategy, ``sum(w)`` must equal the
+scalar signal on every defined bar. Unit-position strategies must also
+satisfy ``sum(|w|) <= 1``; volatility-sized strategies may reach the 2x
+per-asset cap divided by N, i.e. ``sum(|w|) <= 2``.
+
+DualMomentum is a documented exception (book fully invested in selected
+names, gross == 1.0, deliberately more invested than its scalar signal) and
+is intentionally not covered here.
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+SKILLS_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(SKILLS_DIR / "scripts"))
+
+from strategy_builder import build_strategy
+
+N_ASSETS = 10
+N_BARS = 300
+
+# strategies whose signal is the mean of per-asset unit positions
+UNIT_POSITION_STRATEGIES = [
+    "sma_crossover",
+    "ema_crossover",
+    "macd",
+    "bollinger_bands",
+    "rsi_mean_reversion",
+    "donchian_breakout",
+    "time_series_momentum",
+    "fx_carry_mean_reversion",
+]
+
+# strategies whose signal is the mean of volatility/carry-sized per-asset
+# positions (per-asset cap 2x, so gross may reach 2.0 after normalization)
+SIZED_POSITION_STRATEGIES = [
+    "volatility_managed_momentum",
+    "volatility_targeting",
+    "carry",
+]
+
+
+def _synthetic_panel() -> dict:
+    rng = np.random.default_rng(0)
+    idx = pd.bdate_range("2020-01-01", periods=N_BARS)
+    data = {}
+    for i in range(N_ASSETS):
+        close = pd.Series(
+            100.0 * np.exp(np.cumsum(rng.normal(0.0005, 0.02, N_BARS))), index=idx
+        )
+        df = pd.DataFrame(
+            {
+                "open": close,
+                "high": close * 1.01,
+                "low": close * 0.99,
+                "close": close,
+                "volume": 1_000_000.0,
+                "annualized_carry": pd.Series(
+                    rng.normal(0.02, 0.01, N_BARS), index=idx
+                ),
+            },
+            index=idx,
+        )
+        data[f"S{i}"] = df
+    return data
+
+
+PANEL = _synthetic_panel()
+
+
+def _assert_book_matches_signal(strategy_name: str, max_gross: float) -> None:
+    strategy = build_strategy(strategy_name)
+    weights = strategy.generate_target_weights(PANEL)
+    assert weights is not None, f"{strategy_name}: expected a target book"
+    assert set(weights.columns) == set(PANEL), (
+        f"{strategy_name}: book columns {list(weights.columns)} != panel symbols"
+    )
+    gross = weights.abs().sum(axis=1)
+    assert gross.max() <= max_gross + 1e-12, (
+        f"{strategy_name}: gross exposure {gross.max():.4f} exceeds {max_gross}; "
+        "book weights are per-asset units, not portfolio weights"
+    )
+    signal = strategy.generate_signals(PANEL)
+    net = weights.sum(axis=1)
+    common = signal.reindex(net.index)
+    mask = common.notna() & net.notna()
+    assert mask.sum() > 0, f"{strategy_name}: no overlapping signal/book bars"
+    max_diff = (net[mask] - common[mask]).abs().max()
+    assert max_diff <= 1e-9, (
+        f"{strategy_name}: sum(w) differs from scalar signal by {max_diff:.6f}; "
+        "book and signal must describe the same portfolio"
+    )
+
+
+@pytest.mark.parametrize("strategy_name", UNIT_POSITION_STRATEGIES)
+def test_unit_position_panel_book_is_portfolio_weights(strategy_name):
+    _assert_book_matches_signal(strategy_name, max_gross=1.0)
+
+
+@pytest.mark.parametrize("strategy_name", SIZED_POSITION_STRATEGIES)
+def test_sized_position_panel_book_matches_signal(strategy_name):
+    _assert_book_matches_signal(strategy_name, max_gross=2.0)

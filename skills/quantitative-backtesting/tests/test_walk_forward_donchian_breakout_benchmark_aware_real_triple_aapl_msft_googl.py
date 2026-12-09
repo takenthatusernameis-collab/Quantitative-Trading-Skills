@@ -186,23 +186,23 @@ def test_walk_forward_benchmark_aware_donchian_breakout_metrics_pinned_on_triple
     dsr = summary["deflated_sharpe"]
 
     EXPECTED = {
-        "oos_sharpe": -0.23184148302708876,
-        "oos_volatility": 0.5066701069055208,
-        "total_oos_return": -0.591656943968816,
+        "oos_sharpe": -0.310788315403483,
+        "oos_volatility": 0.1688900356351736,
+        "total_oos_return": -0.16886705652528622,
         "benchmark_total_return": 1.1002592034993874,
         "benchmark_annualized_return": 0.2063050372553603,
-        "alpha": -0.0757768645433078,
+        "alpha": -0.02525895484776926,
         "alpha_pvalue": 0.7663131559785243,
-        "correlation_with_benchmark": -0.0503451473374672,
-        "beta": -0.09791270126295346,
-        "r_squared": 0.002534633860431512,
-        "deflated_sharpe_ratio": 0.06919537103128265,
-        "deflated_sharpe_pvalue": 0.9308046289687173,
-        "expected_max_sharpe": 0.513463150948643,
-        "n_periods": 4.0,
-        "periods_with_position": 4.0,
-        "n_observations": 997.0,
-        "n_trials": 4.0,
+        "correlation_with_benchmark": -0.05034514733746721,
+        "beta": -0.03263756708765116,
+        "r_squared": 0.002534633860431179,
+        "deflated_sharpe_ratio": 0.049341396653287184,
+        "deflated_sharpe_pvalue": 0.9506586033467128,
+        "expected_max_sharpe": 0.5197954120422491,
+        "n_periods": 4,
+        "periods_with_position": 4,
+        "n_observations": 997,
+        "n_trials": 4,
     }
     REL_TOL = 1e-3
     for key, exp in EXPECTED.items():

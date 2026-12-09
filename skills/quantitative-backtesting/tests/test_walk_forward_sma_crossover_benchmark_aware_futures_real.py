@@ -270,10 +270,10 @@ def test_walk_forward_benchmark_aware_sma_crossover_futures_real_falsification_c
 # Honest verdict: NOT SUPPORTED (2/4 criteria: OOS Sharpe > 0 passes;
 # total OOS return vs benchmark passes; DSR p-value and alpha p-value fail).
 _EXPECTED = {
-    "oos_sharpe": 0.6500094026421591,
-    "total_oos_return": 2.059190864309973,
+    "oos_sharpe": 0.4000828099944961,
+    "total_oos_return": 0.257198605357734,
     "benchmark_total_return": -0.005636714254514175,
-    "deflated_sharpe_pvalue": 0.3595921547088703,
+    "deflated_sharpe_pvalue": 0.6084925969903329,
     "alpha_pvalue": 0.12319875939589375,
     "n_periods": 5,
     "periods_with_position": 5,

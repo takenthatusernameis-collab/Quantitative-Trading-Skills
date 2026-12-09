@@ -57,17 +57,17 @@ BASELINE_CONFIGS = [
         "family": "sma_crossover",
         "protocol": {"train_months": 24, "test_months": 12, "step_months": 12},
         "param_grid": {"fast_period": [20], "slow_period": [50]},
-        "expected_delta_sharpe": -0.07133425131563755,
-        "expected_delta_return": -0.12485590307063177,
-        "sign_flip": False,
+        "expected_delta_sharpe": -0.06233449281597923,
+        "expected_delta_return": -0.03438193186418759,
+        "sign_flip": True,  # cold +0.0363 -> warm -0.0260
     },
     {
         "family": "time_series_momentum",
         "protocol": {"train_months": 24, "test_months": 12, "step_months": 12},
         "param_grid": {"lookback": [126, 189, 252]},
-        "expected_delta_sharpe": 0.55342329379439,
-        "expected_delta_return": 0.5249852694284467,
-        "sign_flip": True,  # cold -0.1241 -> warm +0.4294
+        "expected_delta_sharpe": 0.41848057659781723,
+        "expected_delta_return": 0.12243675908608809,
+        "sign_flip": True,  # cold -0.2697 -> warm +0.1488
     },
     {
         "family": "dual_momentum",

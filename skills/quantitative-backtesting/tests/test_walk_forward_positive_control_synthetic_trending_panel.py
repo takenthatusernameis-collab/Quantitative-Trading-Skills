@@ -290,23 +290,23 @@ def test_walk_forward_positive_control_metrics_pinned_with_injected_effect():
     dsr = summary["deflated_sharpe"]
 
     EXPECTED = {
-        "oos_sharpe": 2.6085874669262643,
-        "oos_volatility": 0.18253728714863549,
-        "total_oos_return": 30.421060375939273,
+        "oos_sharpe": 2.389454156549909,
+        "oos_volatility": 0.0608457623828785,
+        "total_oos_return": 2.242094682543763,
         "benchmark_total_return": 0.12918058978942715,
         "benchmark_annualized_return": 0.017030341152665773,
-        "alpha": 0.482784818226717,
+        "alpha": 0.160928272742239,
         "alpha_pvalue": 1.773701051418761e-14,
         "correlation_with_benchmark": 0.39783307086077757,
-        "beta": 0.4272917862929188,
+        "beta": 0.14243059543097292,
         "r_squared": 0.15827115227051647,
-        "deflated_sharpe_ratio": 0.9920047536747658,
-        "deflated_sharpe_pvalue": 0.007995246325234184,
-        "expected_max_sharpe": 1.75089539974356,
-        "n_periods": 7.0,
-        "periods_with_position": 7.0,
-        "n_observations": 1813.0,
-        "n_trials": 28.0,
+        "deflated_sharpe_ratio": 0.9617473776878165,
+        "deflated_sharpe_pvalue": 0.038252622312183515,
+        "expected_max_sharpe": 1.7574559875798401,
+        "n_periods": 7,
+        "periods_with_position": 7,
+        "n_observations": 1813,
+        "n_trials": 28,
     }
     REL_TOL = 1e-3
     for key, exp in EXPECTED.items():

@@ -100,3 +100,20 @@ genuinely distinct direction (new universe, new hypothesis class, or both) with:
 - All existing regression guards passing
 
 No evaluation may run until that pre-registration is complete.
+
+---
+
+## Correction Addendum (2026-12-09) — Panel-Book Normalization + Vacuous Guard
+
+Two findings: (1) this evaluation's strategy (`time_series_momentum`) returned
+unnormalized per-asset book weights (+1/0 units, up to 2× leverage on this
+2-asset universe); `generate_target_weights` now returns `position / n_assets`
+(guard: `tests/test_panel_book_normalization_regression.py`), so the metrics
+above are superseded and the run must be re-pinned before its numbers are
+quoted. (2) The guard file
+`tests/test_walk_forward_crypto_real_time_series_momentum_benchmark_aware.py`
+currently contains **no test functions** (helpers only, 153 lines, zero
+asserts), so it collects vacuously and would not catch metric drift.
+Rebuilding it into a real pinned guard is a prerequisite for trusting any
+re-issued V8 numbers. Verdict NOT SUPPORTED is retained from the original
+record; it has not been re-verified under the corrected book.

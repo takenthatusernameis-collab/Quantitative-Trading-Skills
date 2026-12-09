@@ -101,13 +101,13 @@ def test_benchmark_metrics_pinned_on_aapl_googl_real_window_rsi_mean_reversion()
     assert observed.get("n_trials") == N_TRIALS
 
     EXPECTED = {
-        "sharpe_ratio": -0.17963418984292787,
-        "total_return": -0.15198041180791866,
+        "sharpe_ratio": -0.22778411329562662,
+        "total_return": -0.05620952974225213,
         "benchmark_total_return": 0.1711375869976839,
-        "benchmark_alpha": -0.15137494848768812,
+        "benchmark_alpha": -0.07568747424384406,
         "benchmark_alpha_pvalue": 0.6721767235298922,
         "correlation_with_benchmark": 0.3469280373841266,
-        "deflated_sharpe_pvalue": 0.9750473077098107,
+        "deflated_sharpe_pvalue": 0.9775296128590902,
     }
     REL_TOL = 1e-3
     for key, exp in EXPECTED.items():

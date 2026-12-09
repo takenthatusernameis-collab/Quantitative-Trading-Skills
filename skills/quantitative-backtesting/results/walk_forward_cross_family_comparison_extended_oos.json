@@ -10,10 +10,10 @@
       ],
       "n_periods": 7,
       "periods_with_position": 7,
-      "oos_sharpe": 0.7438443248442485,
-      "oos_total_return": 1.0346990958118911,
+      "oos_sharpe": 0.619784484645797,
+      "oos_total_return": 0.3184777711554385,
       "vacuous": false,
-      "exploratory_rank": 2,
+      "exploratory_rank": 3,
       "rank_label": "UNDERPOWERED"
     },
     {
@@ -25,8 +25,8 @@
       ],
       "n_periods": 7,
       "periods_with_position": 7,
-      "oos_sharpe": 1.324449844090878,
-      "oos_total_return": 1.5362554467876262,
+      "oos_sharpe": 1.1306794957957906,
+      "oos_total_return": 0.38598405450189777,
       "vacuous": false,
       "exploratory_rank": 1,
       "rank_label": "UNDERPOWERED"
@@ -58,7 +58,7 @@
       "oos_sharpe": 0.6671257997206342,
       "oos_total_return": 0.42547665798717826,
       "vacuous": false,
-      "exploratory_rank": 3,
+      "exploratory_rank": 2,
       "rank_label": "UNDERPOWERED"
     }
   ],
@@ -72,25 +72,10 @@
       ],
       "n_periods": 7,
       "periods_with_position": 7,
-      "oos_sharpe": 1.324449844090878,
-      "oos_total_return": 1.5362554467876262,
+      "oos_sharpe": 1.1306794957957906,
+      "oos_total_return": 0.38598405450189777,
       "vacuous": false,
       "exploratory_rank": 1,
-      "rank_label": "UNDERPOWERED"
-    },
-    {
-      "family": "sma_crossover",
-      "protocol": [
-        24,
-        6,
-        6
-      ],
-      "n_periods": 7,
-      "periods_with_position": 7,
-      "oos_sharpe": 0.7438443248442485,
-      "oos_total_return": 1.0346990958118911,
-      "vacuous": false,
-      "exploratory_rank": 2,
       "rank_label": "UNDERPOWERED"
     },
     {
@@ -104,6 +89,21 @@
       "periods_with_position": 7,
       "oos_sharpe": 0.6671257997206342,
       "oos_total_return": 0.42547665798717826,
+      "vacuous": false,
+      "exploratory_rank": 2,
+      "rank_label": "UNDERPOWERED"
+    },
+    {
+      "family": "sma_crossover",
+      "protocol": [
+        24,
+        6,
+        6
+      ],
+      "n_periods": 7,
+      "periods_with_position": 7,
+      "oos_sharpe": 0.619784484645797,
+      "oos_total_return": 0.3184777711554385,
       "vacuous": false,
       "exploratory_rank": 3,
       "rank_label": "UNDERPOWERED"

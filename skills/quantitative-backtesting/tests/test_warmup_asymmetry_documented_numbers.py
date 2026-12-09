@@ -63,8 +63,8 @@ DOCUMENTED = {
         "warm": {"ret": 0.3273, "sr": 0.308},
     },
     "time_series_momentum": {
-        "cold": {"ret": 1.3904, "sr": 0.898},
-        "warm": {"ret": 1.6723, "sr": 0.673},
+        "cold": {"ret": 0.3711, "sr": 0.722},
+        "warm": {"ret": 0.5418, "sr": 0.587},
     },
 }
 

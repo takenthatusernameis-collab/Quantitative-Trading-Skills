@@ -8,8 +8,8 @@
     ],
     "periods_with_position": 3,
     "n_periods": 3,
-    "oos_sharpe": 0.13153841609797182,
-    "oos_total_return": -0.0404421750673406
+    "oos_sharpe": 0.03633171738382167,
+    "oos_total_return": 0.04627834833863442
   },
   {
     "family": "time_series_momentum",
@@ -20,8 +20,8 @@
     ],
     "periods_with_position": 3,
     "n_periods": 3,
-    "oos_sharpe": -0.12405262365200044,
-    "oos_total_return": -0.1442890398825709
+    "oos_sharpe": -0.26966172842341396,
+    "oos_total_return": -0.0260573144908699
   },
   {
     "family": "dual_momentum",

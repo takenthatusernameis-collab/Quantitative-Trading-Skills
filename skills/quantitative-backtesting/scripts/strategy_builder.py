@@ -71,6 +71,24 @@ class StrategyBase(ABC):
         """
         return None
 
+    def _equal_weighted_portfolio_book(
+        self, positions: Optional[pd.DataFrame]
+    ) -> Optional[pd.DataFrame]:
+        """Scale per-asset position units to equal-weighted portfolio weights.
+
+        Strategies whose scalar signal is the cross-sectional mean of
+        per-asset positions (each asset long/short/flat in its own units)
+        must expose ``position_i / n_assets`` in their target book so the
+        book describes the same portfolio as the signal: the net exposure
+        ``sum(w)`` then equals the signal and the gross exposure stays
+        within the per-asset position cap. Returning the raw per-asset
+        units would silently leverage a book-priced panel backtest by up
+        to ``n_assets``x.
+        """
+        if positions is None or positions.empty or positions.shape[1] == 0:
+            return positions
+        return positions / positions.shape[1]
+
 
 class SMACrossoverStrategy(StrategyBase):
     """Simple Moving Average Crossover Strategy.
@@ -174,12 +192,12 @@ class SMACrossoverStrategy(StrategyBase):
             )
             for symbol, df in data.items():
                 weights[symbol] = self._sma_position_series(df.loc[common_index, "close"])
-            return weights
+            return self._equal_weighted_portfolio_book(weights)
 
         if isinstance(data.columns, pd.MultiIndex):
             if "close" not in data.columns.get_level_values(0):
                 return None
-            return self._panel_positions(data["close"])
+            return self._equal_weighted_portfolio_book(self._panel_positions(data["close"]))
 
         return None
 
@@ -286,12 +304,12 @@ class EMACrossoverStrategy(StrategyBase):
             )
             for symbol, df in data.items():
                 weights[symbol] = self._ema_position_series(df.loc[common_index, "close"])
-            return weights
+            return self._equal_weighted_portfolio_book(weights)
 
         if isinstance(data.columns, pd.MultiIndex):
             if "close" not in data.columns.get_level_values(0):
                 return None
-            return self._panel_positions(data["close"])
+            return self._equal_weighted_portfolio_book(self._panel_positions(data["close"]))
 
         return None
 
@@ -408,12 +426,12 @@ class MACDStrategy(StrategyBase):
             )
             for symbol, df in data.items():
                 weights[symbol] = self._macd_position_series(df.loc[common_index, "close"])
-            return weights
+            return self._equal_weighted_portfolio_book(weights)
 
         if isinstance(data.columns, pd.MultiIndex):
             if "close" not in data.columns.get_level_values(0):
                 return None
-            return self._panel_positions(data["close"])
+            return self._equal_weighted_portfolio_book(self._panel_positions(data["close"]))
 
         return None
 
@@ -534,12 +552,12 @@ class BollingerBandsMeanReversion(StrategyBase):
                 weights[symbol] = self._bollinger_position_series(
                     df.loc[common_index, "close"]
                 )
-            return weights
+            return self._equal_weighted_portfolio_book(weights)
 
         if isinstance(data.columns, pd.MultiIndex):
             if "close" not in data.columns.get_level_values(0):
                 return None
-            return self._panel_positions(data["close"])
+            return self._equal_weighted_portfolio_book(self._panel_positions(data["close"]))
 
         return None
 
@@ -655,12 +673,12 @@ class RSIMeanReversion(StrategyBase):
             )
             for symbol, df in data.items():
                 weights[symbol] = self._rsi_position_series(df.loc[common_index, "close"])
-            return weights
+            return self._equal_weighted_portfolio_book(weights)
 
         if isinstance(data.columns, pd.MultiIndex):
             if "close" not in data.columns.get_level_values(0):
                 return None
-            return self._panel_positions(data["close"])
+            return self._equal_weighted_portfolio_book(self._panel_positions(data["close"]))
 
         return None
 
@@ -753,7 +771,7 @@ class DonchianChannelBreakout(StrategyBase):
             panel = self._panel_positions(data)
             if panel.empty:
                 return None
-            return panel
+            return self._equal_weighted_portfolio_book(panel)
 
         if isinstance(data.columns, pd.MultiIndex):
             if "high" not in data.columns.get_level_values(0) or "low" not in data.columns.get_level_values(0):
@@ -765,7 +783,7 @@ class DonchianChannelBreakout(StrategyBase):
             for symbol in data["high"].columns:
                 sub = pd.DataFrame({"high": data["high"][symbol], "low": data["low"][symbol]}, index=common_index)
                 per_asset[symbol] = self._donchian_position_series(sub)
-            return per_asset
+            return self._equal_weighted_portfolio_book(per_asset)
 
         return None
 
@@ -1876,7 +1894,7 @@ class TimeSeriesMomentumStrategy(StrategyBase):
                     weights[symbol] = np.sign(returns)
                 else:
                     weights[symbol] = (returns > 0).astype(float)
-            return weights
+            return self._equal_weighted_portfolio_book(weights)
 
         if isinstance(data.columns, pd.MultiIndex):
             if "close" not in data.columns.get_level_values(0):
@@ -1884,9 +1902,9 @@ class TimeSeriesMomentumStrategy(StrategyBase):
             close_data = data["close"]
             returns = close_data.pct_change(lookback)
             if allow_short:
-                return np.sign(returns)
+                return self._equal_weighted_portfolio_book(np.sign(returns))
             else:
-                return (returns > 0).astype(float)
+                return self._equal_weighted_portfolio_book((returns > 0).astype(float))
 
         return None
 
@@ -1979,7 +1997,7 @@ class VolatilityManagedMomentumStrategy(StrategyBase):
             )
             for symbol, df in data.items():
                 weights[symbol] = self._sized_signal_for_close(df.loc[common_index, "close"])
-            return weights
+            return self._equal_weighted_portfolio_book(weights)
         if isinstance(data.columns, pd.MultiIndex):
             if "close" not in data.columns.get_level_values(0):
                 raise ValueError("MultiIndex data must have 'close' as first level column")
@@ -1989,7 +2007,7 @@ class VolatilityManagedMomentumStrategy(StrategyBase):
             )
             for symbol in close_df.columns:
                 weights[symbol] = self._sized_signal_for_close(close_df[symbol])
-            return weights
+            return self._equal_weighted_portfolio_book(weights)
         return None
 
 
@@ -2549,7 +2567,7 @@ class VolatilityTargeting(StrategyBase):
             )
             for symbol, df in data.items():
                 weights[symbol] = self._sized_signal_for_close(df.loc[common_index, "close"])
-            return weights
+            return self._equal_weighted_portfolio_book(weights)
 
         if isinstance(data.columns, pd.MultiIndex):
             if "close" not in data.columns.get_level_values(0):
@@ -2560,7 +2578,7 @@ class VolatilityTargeting(StrategyBase):
             )
             for symbol in close_df.columns:
                 weights[symbol] = self._sized_signal_for_close(close_df[symbol])
-            return weights
+            return self._equal_weighted_portfolio_book(weights)
 
         return None
 
@@ -2709,9 +2727,6 @@ class CarryStrategy(StrategyBase):
 
     def _panel_positions(self, data: dict) -> pd.DataFrame:
         """Per-asset carry positions for a panel dict."""
-        positions = pd.DataFrame(
-            0.0, index=None, columns=list(data.keys()), dtype=float
-        )
         common_index = None
         for df in data.values():
             if common_index is None:
@@ -2794,7 +2809,7 @@ class CarryStrategy(StrategyBase):
     def generate_target_weights(self, data) -> Optional[pd.DataFrame]:
         """Per-asset target book implied by the carry signal."""
         if isinstance(data, dict):
-            return self._panel_positions(data)
+            return self._equal_weighted_portfolio_book(self._panel_positions(data))
 
         if isinstance(data.columns, pd.MultiIndex):
             if "carry" not in data.columns.get_level_values(0):
@@ -2814,7 +2829,7 @@ class CarryStrategy(StrategyBase):
             )
             for symbol in carry_data.columns:
                 positions[symbol] = self._carry_position_series(carry_data[symbol], close_data[symbol])
-            return positions
+            return self._equal_weighted_portfolio_book(positions)
 
         return None
 
@@ -2962,7 +2977,7 @@ class FXCarryMeanReversionStrategy(StrategyBase):
     def generate_target_weights(self, data) -> Optional[pd.DataFrame]:
         """Per-asset target book implied by the FX carry+MR signal."""
         if isinstance(data, dict):
-            return self._panel_positions(data)
+            return self._equal_weighted_portfolio_book(self._panel_positions(data))
 
         if isinstance(data.columns, pd.MultiIndex):
             if "close" not in data.columns.get_level_values(0):
@@ -2974,7 +2989,7 @@ class FXCarryMeanReversionStrategy(StrategyBase):
             )
             for symbol in close_data.columns:
                 positions[symbol] = self._fx_carry_mr_position_series(close_data[symbol])
-            return positions
+            return self._equal_weighted_portfolio_book(positions)
 
         return None
 

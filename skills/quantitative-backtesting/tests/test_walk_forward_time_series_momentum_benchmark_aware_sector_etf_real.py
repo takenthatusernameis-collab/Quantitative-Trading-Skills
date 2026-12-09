@@ -266,12 +266,12 @@ def test_walk_forward_benchmark_aware_time_series_momentum_sector_etf_real_falsi
 # Honest verdict: NOT SUPPORTED (2/4 criteria: OOS Sharpe 0.4538 PASS; Total OOS
 # Return 0.8887 vs Benchmark 0.6730 PASS; DSR p=0.5975 FAIL; Alpha p=0.5049 FAIL).
 _EXPECTED = {
-    "oos_sharpe": 0.4538138683738494,
-    "total_oos_return": 0.8886813191075023,
+    "oos_sharpe": 0.1848707394158244,
+    "total_oos_return": 0.19542837557892256,
     "benchmark_total_return": 0.6730029073361559,
-    "alpha": 0.14551505066840026,
+    "alpha": 0.016168338963155574,
     "alpha_pvalue": 0.5049073980023038,
-    "deflated_sharpe_pvalue": 0.5974987578684691,
+    "deflated_sharpe_pvalue": 0.8019729595509362,
     "n_periods": 6,
     "periods_with_position": 6,
     "n_trials": 12,

@@ -164,3 +164,28 @@ This completion record documents the honest, pre-registered evaluation of the V4
 **Prepared by:** Automated session executing the V47 protocol
 **Date:** 2026-12-08
 **Status:** COMPLETE — V47 ADDS 1 UNIVERSE-CLASS PAIR TO THE FALSIFICATION CHAIN (47/47 NOT SUPPORTED)
+
+
+---
+
+## Correction Addendum (2026-12-09) — Panel-Book Normalization
+
+This record's metrics were originally computed with per-asset book weights
+returned unnormalized (raw +1/0/−1 units), leveraging book-priced panel
+returns by up to N×. The strategy's `generate_target_weights` now returns
+`position / n_assets`, restoring the documented `sum(w) == signal` contract
+(guard: `tests/test_panel_book_normalization_regression.py`); `_EXPECTED`
+for this evaluation was re-pinned to the corrected run. Corrected headline
+metrics:
+
+| OOS Sharpe | +0.1849 |
+| Total OOS Return | +0.1954 vs benchmark +0.6730 |
+| Alpha (p-value) | +0.01617 (p=0.5049) |
+| DSR p-value | 0.8020 |
+
+**Verdict unchanged: NOT SUPPORTED** — on the corrected run the DSR and
+benchmark-alpha criteria still fail (see p-values above), so the conjunction
+required for SUPPORTED still does not hold. No parameter was changed and no
+threshold was moved. Detailed per-period tables above were computed under
+the old leverage and are superseded by the re-pinned `_EXPECTED` in the
+test file.

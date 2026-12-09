@@ -141,9 +141,10 @@ def test_walk_forward_benchmark_aware_ema_crossover_runs_on_triple_real_window()
     assert dsr.get("n_trials") is not None and dsr["n_trials"] >= 1
 
     # Honest falsification criteria against the buy-and-hold benchmark: the raw
-    # OOS Sharpe and total return are positive and the raw total return beats
-    # buy-and-hold MSFT, but the deflated Sharpe and benchmark alpha criteria
-    # fail, so the verdict is NOT SUPPORTED. Do not tune to force SUPPORT.
+    # OOS Sharpe and total return are positive but the raw total return does not
+    # beat buy-and-hold MSFT, and the deflated Sharpe and benchmark alpha
+    # criteria fail, so the verdict is NOT SUPPORTED. Do not tune to force
+    # SUPPORT.
     criteria = {
         "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
         "oos_total_return_gt_benchmark": (
@@ -153,7 +154,7 @@ def test_walk_forward_benchmark_aware_ema_crossover_runs_on_triple_real_window()
         "benchmark_alpha_pvalue_lt_0.05": summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD,
     }
     assert criteria["oos_sharpe_gt_zero"] is True
-    assert criteria["oos_total_return_gt_benchmark"] is True
+    assert criteria["oos_total_return_gt_benchmark"] is False
     assert criteria["deflated_sharpe_pvalue_lt_0.10"] is False
     assert criteria["benchmark_alpha_pvalue_lt_0.05"] is False
     assert all(criteria.values()) is False
@@ -186,23 +187,23 @@ def test_walk_forward_benchmark_aware_ema_crossover_metrics_pinned_on_triple_rea
     dsr = summary["deflated_sharpe"]
 
     EXPECTED = {
-        "oos_sharpe": 0.5733319908929724,
-        "oos_volatility": 0.44630202229679894,
-        "total_oos_return": 0.6850668492206364,
+        "oos_sharpe": 0.48370658477415535,
+        "oos_volatility": 0.14876734076559964,
+        "total_oos_return": 0.2709709648708334,
         "benchmark_total_return": 0.3607470791423142,
         "benchmark_annualized_return": 0.10950618848293647,
-        "alpha": 0.14216225215461592,
+        "alpha": 0.04738741738487195,
         "alpha_pvalue": 0.5008655621218039,
-        "correlation_with_benchmark": 0.5817531805729956,
-        "beta": 0.9431925921105387,
+        "correlation_with_benchmark": 0.5817531805729955,
+        "beta": 0.3143975307035129,
         "r_squared": 0.3384367631067965,
-        "deflated_sharpe_ratio": 0.3140389897132916,
-        "deflated_sharpe_pvalue": 0.6859610102867084,
-        "expected_max_sharpe": 0.8556515881726727,
-        "n_periods": 3.0,
-        "periods_with_position": 3.0,
-        "n_observations": 747.0,
-        "n_trials": 12.0,
+        "deflated_sharpe_ratio": 0.25602863500374606,
+        "deflated_sharpe_pvalue": 0.7439713649962539,
+        "expected_max_sharpe": 0.8655888906371108,
+        "n_periods": 3,
+        "periods_with_position": 3,
+        "n_observations": 747,
+        "n_trials": 12,
     }
     REL_TOL = 1e-3
     for key, exp in EXPECTED.items():
@@ -222,9 +223,9 @@ def test_walk_forward_benchmark_aware_ema_crossover_metrics_pinned_on_triple_rea
             )
 
     # Honest verdict, recorded explicitly: NOT SUPPORTED, never SUPPORTED.
-    # The raw return beats buy-and-hold, but the corrected criteria fail.
+    # The raw return does not beat buy-and-hold, and the corrected criteria fail.
     assert summary["oos_sharpe"] > 0.0
-    assert summary["total_oos_return"] > summary["benchmark_total_return"]
+    assert summary["total_oos_return"] < summary["benchmark_total_return"]
     assert dsr["p_value"] >= DSR_PVALUE_THRESHOLD
     assert summary["alpha_pvalue"] >= ALPHA_PVALUE_THRESHOLD
 

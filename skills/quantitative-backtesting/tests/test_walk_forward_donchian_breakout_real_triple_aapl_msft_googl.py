@@ -23,8 +23,8 @@ pre-registered parameter grid and the Deflated Sharpe Ratio multiple-testing
 correction applied to the pooled out-of-sample record.
 
 Verdicts are falsification outcomes, never profitability claims: the raw
-out-of-sample Sharpe is negative (-0.2318) and the total return is negative
-(-59.17%), and the Deflated Sharpe p-value (0.9308) is far above 0.10, so the
+out-of-sample Sharpe is negative (-0.3108) and the total return is negative
+(-16.89%), and the Deflated Sharpe p-value (0.9507) is far above 0.10, so the
 multiple-testing-corrected criterion fails and the honest verdict is
 NOT SUPPORTED. The test does not tune to force SUPPORT.
 
@@ -122,8 +122,8 @@ def test_walk_forward_donchian_breakout_real_triple_metrics_pinned():
     tolerance only, never exact equality.
 
     Enforces the honest falsification discipline (do not tune to force SUPPORT):
-    the raw OOS Sharpe is negative (-0.2318) and the total return is negative
-    (-59.17%), and the Deflated Sharpe p-value (0.9308) is far above 0.10, so
+    the raw OOS Sharpe is negative (-0.3108) and the total return is negative
+    (-16.89%), and the Deflated Sharpe p-value (0.9507) is far above 0.10, so
     the multiple-testing-corrected criterion fails and the verdict is
     NOT SUPPORTED.
     """
@@ -140,10 +140,10 @@ def test_walk_forward_donchian_breakout_real_triple_metrics_pinned():
     assert summary["bias_controls_engaged"] is True
 
     EXPECTED = {
-        "total_oos_return": -0.591656943968816,
-        "oos_sharpe": -0.23184148302708876,
-        "oos_volatility": 0.5066701069055208,
-        "n_positive_periods": 430.0,
+        "total_oos_return": -0.16886705652528622,
+        "oos_sharpe": -0.310788315403483,
+        "oos_volatility": 0.1688900356351736,
+        "n_positive_periods": 430,
         "win_rate_periods": 0.4312938816449348,
     }
     REL_TOL = 1e-6
@@ -158,11 +158,11 @@ def test_walk_forward_donchian_breakout_real_triple_metrics_pinned():
     assert dsr.get("n_trials") == 4
     dsr_p = dsr.get("p_value")
     assert dsr_p is not None
-    assert abs(dsr_p - 0.9308046289687173) <= REL_TOL * max(abs(0.9308046289687173), 1e-9)
+    assert abs(dsr_p - 0.9506586033467128) <= REL_TOL * max(abs(0.9506586033467128), 1e-9)
 
     bd = summary.get("book_diagnostic") or {}
     assert bd.get("n_periods_with_book") == 863
-    assert abs(bd.get("charged_turnover", 0) - 0.2316950852557673) <= 1e-6
+    assert abs(bd.get("charged_turnover", 0) - 0.07723169508525576) <= 1e-6
 
     raw_ok = summary["oos_sharpe"] > RAW_SHARPE_THRESHOLD
     ret_ok = summary["total_oos_return"] > TOTAL_RETURN_THRESHOLD

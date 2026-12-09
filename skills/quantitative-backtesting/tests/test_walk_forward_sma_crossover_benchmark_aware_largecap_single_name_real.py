@@ -165,10 +165,10 @@ def test_walk_forward_benchmark_aware_sma_crossover_largecap_single_name_real_fa
 
 
 _EXPECTED = {
-    "oos_sharpe": 0.7968607704794146,
-    "total_oos_return": 3.266081660609177,
+    "oos_sharpe": 0.6349779197036727,
+    "total_oos_return": 0.6514228577933783,
     "benchmark_total_return": 1.8329793847250606,
-    "deflated_sharpe_pvalue": 0.19775890742650404,
+    "deflated_sharpe_pvalue": 0.3007994738973274,
     "alpha_pvalue": 0.44893701087926574,
     "n_periods": 6,
     "n_trials": 6,

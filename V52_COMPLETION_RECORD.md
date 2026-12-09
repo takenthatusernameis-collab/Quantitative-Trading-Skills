@@ -176,3 +176,30 @@ This completion record documents the honest, pre-registered evaluation of the V5
 **Prepared by:** Automated session executing the V52 protocol
 **Date:** 2026-12-08
 **Status:** COMPLETE — V52 ADDS 1 UNIVERSE-CLASS PAIR TO THE FALSIFICATION CHAIN (52/52 NOT SUPPORTED)
+
+
+---
+
+## Correction Addendum (2026-12-09) — Panel-Book Normalization
+
+This record's metrics were originally computed with per-asset book weights
+returned unnormalized (raw +1/0/−1 units), leveraging book-priced panel
+returns by up to N×. The strategy's `generate_target_weights` now returns
+`position / n_assets`, restoring the documented `sum(w) == signal` contract
+(guard: `tests/test_panel_book_normalization_regression.py`); `_EXPECTED`
+for this evaluation was re-pinned to the corrected run. Corrected headline
+metrics:
+
+| OOS Sharpe | +0.8186 |
+| OOS Volatility | 0.08765 |
+| Total OOS Return | +0.6862 vs benchmark +1.8330 |
+| Alpha (p-value) | +0.05491 (p=0.0835) |
+| Beta | 0.1832 |
+| DSR ratio (p-value) | 0.7809 (p=0.2191) |
+
+**Verdict unchanged: NOT SUPPORTED** — on the corrected run the DSR and
+benchmark-alpha criteria still fail (see p-values above), so the conjunction
+required for SUPPORTED still does not hold. No parameter was changed and no
+threshold was moved. Detailed per-period tables above were computed under
+the old leverage and are superseded by the re-pinned `_EXPECTED` in the
+test file.

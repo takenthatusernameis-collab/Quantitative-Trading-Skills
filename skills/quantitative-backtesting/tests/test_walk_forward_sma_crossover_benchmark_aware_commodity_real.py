@@ -269,10 +269,10 @@ def test_walk_forward_benchmark_aware_sma_crossover_commodity_real_falsification
 # Honest verdict: NOT SUPPORTED (2/4 criteria: OOS Sharpe 0.3966 PASS; Total OOS
 # Return 0.5689 vs Benchmark 0.1734 PASS; DSR p=0.5563 FAIL; Alpha p=0.3795 FAIL).
 _EXPECTED = {
-    "oos_sharpe": 0.3965824267435611,
-    "total_oos_return": 0.5688633299188144,
+    "oos_sharpe": 0.22745932759754514,
+    "total_oos_return": 0.2500683927153713,
     "benchmark_total_return": 0.17340333363212723,
-    "deflated_sharpe_pvalue": 0.5562665344176141,
+    "deflated_sharpe_pvalue": 0.721188066461788,
     "alpha_pvalue": 0.3794766847091663,
     "n_periods": 6,
     "periods_with_position": 6,

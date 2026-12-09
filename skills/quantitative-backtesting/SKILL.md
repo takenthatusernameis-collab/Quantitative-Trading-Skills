@@ -456,7 +456,7 @@ Risk Metrics:
   *overstates* dual momentum risk-adjusted performance (DMOM: +51.93% vs
   +32.73%, Sharpe +0.654 vs +0.308, because flat bars avoid whipsaws at regime
   transitions), and *dampens* time-series momentum volatility (TSMOM:
-  +139.04% vs +167.23% return, Sharpe +0.898 vs +0.673). All three differ by
+  +37.11% vs +54.18% return, Sharpe +0.722 vs +0.587). All three differ by
   more than 10 percentage points of return, so the asymmetry is not a
   numerical artifact and no single "correct" default exists across strategies.
   Recommendation: run both modes, report both, and never quote a single

@@ -25,8 +25,8 @@ pre-registered parameter grid and the Deflated Sharpe Ratio multiple-testing
 correction applied to the pooled out-of-sample record.
 
 Verdicts are falsification outcomes, never profitability claims: the raw
-out-of-sample Sharpe is positive (+0.6785) and the total return is positive
-(+144.21%), but the Deflated Sharpe p-value (0.5663) is far above 0.10, so the
+out-of-sample Sharpe is positive (+0.5912) and the total return is positive
+(+47.72%), but the Deflated Sharpe p-value (0.6419) is far above 0.10, so the
 multiple-testing-corrected criterion fails and the honest verdict is
 NOT SUPPORTED. A positive raw Sharpe and a positive raw return are not enough
 once the parameter search is corrected for; the test does not tune to force
@@ -126,8 +126,8 @@ def test_walk_forward_ema_crossover_real_triple_metrics_pinned():
     tolerance only, never exact equality.
 
     Enforces the honest falsification discipline (do not tune to force SUPPORT):
-    the raw OOS Sharpe is positive (+0.6785) and the total return is positive
-    (+144.21%), but the Deflated Sharpe p-value (0.5663) is far above 0.10, so
+    the raw OOS Sharpe is positive (+0.5912) and the total return is positive
+    (+47.72%), but the Deflated Sharpe p-value (0.6419) is far above 0.10, so
     the multiple-testing-corrected criterion fails and the verdict is
     NOT SUPPORTED. A positive raw Sharpe and return are not a demonstrated edge
     once the parameter search is corrected for.
@@ -145,10 +145,10 @@ def test_walk_forward_ema_crossover_real_triple_metrics_pinned():
     assert summary["bias_controls_engaged"] is True
 
     EXPECTED = {
-        "total_oos_return": 1.4420539927599987,
-        "oos_sharpe": 0.6784666299260348,
-        "oos_volatility": 0.45816795850499786,
-        "n_positive_periods": 442.0,
+        "total_oos_return": 0.47719245730683557,
+        "oos_sharpe": 0.5911624017331247,
+        "oos_volatility": 0.15272265283499928,
+        "n_positive_periods": 442,
         "win_rate_periods": 0.44332998996990974,
     }
     REL_TOL = 1e-6
@@ -163,11 +163,11 @@ def test_walk_forward_ema_crossover_real_triple_metrics_pinned():
     assert dsr.get("n_trials") == 4
     dsr_p = dsr.get("p_value")
     assert dsr_p is not None
-    assert abs(dsr_p - 0.5662898723649623) <= REL_TOL * max(abs(0.5662898723649623), 1e-9)
+    assert abs(dsr_p - 0.6418803358316367) <= REL_TOL * max(abs(0.6418803358316367), 1e-9)
 
     bd = summary.get("book_diagnostic") or {}
     assert bd.get("n_periods_with_book") == 815
-    assert abs(bd.get("charged_turnover", 0) - 0.11534603811434303) <= 1e-6
+    assert abs(bd.get("charged_turnover", 0) - 0.03844867937144767) <= 1e-6
 
     raw_ok = summary["oos_sharpe"] > RAW_SHARPE_THRESHOLD
     ret_ok = summary["total_oos_return"] > TOTAL_RETURN_THRESHOLD

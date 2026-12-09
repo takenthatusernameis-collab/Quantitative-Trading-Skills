@@ -98,27 +98,27 @@ Outputs: `/tmp/wf_warmup_<strategy>` (no warmup) vs `/tmp/wf_warmup_<strategy>2`
 
 | Metric | Cold-Start (default) | Warm-Start (`--panel-warmup`) | Delta |
 |--------|---------------------|------------------------------|-------|
-| **Total OOS Return** | **+139.04%** | **+167.23%** | **+28.19 pp** |
-| **OOS Sharpe** | **+0.898** | **+0.673** | **-0.225** |
-| Annualized Volatility | 22.66% | 46.10% | +23.44 pp |
-| Deflated Sharpe (p-value) | 0.5714 (p=0.429) | 0.3572 (p=0.643) | — |
-| Capacity (book) | $3.9M | $3.9M | Unchanged |
+| **Total OOS Return** | **+37.11%** | **+54.18%** | **+17.07 pp** |
+| **OOS Sharpe** | **+0.722** | **+0.587** | **-0.135** |
+| Annualized Volatility | 7.55% | 15.37% | +7.82 pp |
+| Deflated Sharpe (p-value) | 0.4176 (p=0.582) | 0.2857 (p=0.714) | — |
+| Capacity (book) | $11.7M | $11.7M | Unchanged |
 
 **Period-by-period returns:**
 
 | Period | Cold-Start | Warm-Start | Delta |
 |--------|------------|------------|-------|
-| 0 | +43.97% | **+64.28%** | +20.31 pp |
-| 1 | +42.71% | +54.43% | +11.72 pp |
-| 2 | -15.05% | **-36.34%** | -21.29 pp |
-| 3 | -10.19% | **-34.19%** | -24.00 pp |
-| 4 | +6.03% | **+86.68%** | +80.65 pp |
-| 5 | -1.05% | +19.56% | +20.61 pp |
-| 6 | +4.14% | +33.05% | +28.91 pp |
-| 7 | +15.37% | -6.95% | -22.32 pp |
-| 8 | +20.98% | -9.01% | -29.99 pp |
+| 0 | +13.51% | **+20.04%** | +6.53 pp |
+| 1 | +13.61% | **+17.37%** | +3.76 pp |
+| 2 | -5.20% | **-13.59%** | -8.39 pp |
+| 3 | -3.45% | **-12.08%** | -8.64 pp |
+| 4 | +2.00% | **+24.54%** | +22.54 pp |
+| 5 | -0.35% | **+7.74%** | +8.09 pp |
+| 6 | +1.43% | **+11.36%** | +9.93 pp |
+| 7 | **+5.63%** | -1.14% | -6.77 pp |
+| 8 | **+6.67%** | -2.48% | -9.16 pp |
 
-**Interpretation:** TSMOM **benefits in return but suffers in risk-adjusted terms** with warm-start. Volatility more than doubles (22.7% → 46.1%). The strategy captures larger trends (Periods 0, 1, 4, 6) but also suffers catastrophic drawdowns in adverse regimes (Periods 2, 3, 7, 8). Cold-start acts as a volatility dampener.
+**Interpretation:** TSMOM **benefits in return but suffers in risk-adjusted terms** with warm-start. Volatility roughly doubles (7.6% → 15.4%). The strategy captures larger trends (Periods 0, 1, 4, 5, 6) but also suffers larger drawdowns in adverse regimes (Periods 2, 3, 7, 8). Cold-start acts as a volatility dampener.
 
 ---
 
@@ -140,7 +140,7 @@ The core mechanism: without warmup, the first `lookback` bars of each test windo
 |----------|--------------|--------------|-----------|-----------|
 | CSMOM | **+24.44 pp** | **+1.74** | **YES (Extreme)** | Warmup helps |
 | DMOM | **-19.20 pp** | **-0.35** | **YES (Large)** | Cold-start helps |
-| TSMOM | **+28.19 pp** | **-0.23** | **YES (Large)** | Mixed |
+| TSMOM | **+17.07 pp** | **-0.14** | **YES (Large)** | Mixed |
 
 **All three strategies show material asymmetry (>10 pp return difference).** The effect is not a minor numerical artifact — it changes the qualitative conclusion about strategy viability.
 

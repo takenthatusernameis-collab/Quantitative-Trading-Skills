@@ -20,8 +20,8 @@ PRE-REGISTERED FALSIFICATION CRITERIA (pinned before inspection):
 2. oos_total_return > 0 (net of costs)
 3. deflated_sharpe_pvalue < 0.10 (multiple-testing corrected)
 
-Honest outcome: pooled OOS Sharpe is positive (0.1086), total return is
-positive (0.0760), but Deflated Sharpe p-value is 0.8351 (5 trials) -- the
+Honest outcome: pooled OOS Sharpe is negative (-0.0212), total return is
+positive (0.0467), but Deflated Sharpe p-value is 0.8877 (5 trials) -- the
 multiple-testing-corrected criterion fails and the verdict is NOT SUPPORTED.
 The test does not tune to force SUPPORT.
 
@@ -142,10 +142,10 @@ def test_walk_forward_time_series_momentum_metrics_pinned_on_pair_real_panel():
     assert summary["bias_controls_engaged"] is True
 
     EXPECTED = {
-        "oos_sharpe": 0.10864912308952115,
-        "oos_volatility": 0.15405028833455073,
-        "total_oos_return": 0.07602112625616697,
-        "n_positive_periods": 87.0,
+        "oos_sharpe": -0.021178611841854583,
+        "oos_volatility": 0.07702514416727536,
+        "total_oos_return": 0.046663130243897566,
+        "n_positive_periods": 87,
         "win_rate_periods": 0.11646586345381527,
     }
     REL_TOL = 1e-6
@@ -160,10 +160,10 @@ def test_walk_forward_time_series_momentum_metrics_pinned_on_pair_real_panel():
     assert dsr.get("n_trials") == 5
     dsr_p = dsr.get("p_value")
     assert dsr_p is not None
-    assert abs(dsr_p - 0.8351114801667114) <= 1e-6 * max(abs(0.8351114801667114), 1e-9)
+    assert abs(dsr_p - 0.8876993531374703) <= 1e-6 * max(abs(0.8876993531374703), 1e-9)
     dsr_ratio = dsr.get("deflated_sharpe_ratio")
     assert dsr_ratio is not None
-    assert abs(dsr_ratio - 0.16488851983328856) <= 1e-6 * max(abs(0.16488851983328856), 1e-9)
+    assert abs(dsr_ratio - 0.11230064686252972) <= 1e-6 * max(abs(0.11230064686252972), 1e-9)
 
     passes = {
         "oos_sharpe_gt_zero": bool(summary["oos_sharpe"] > 0),
@@ -172,7 +172,7 @@ def test_walk_forward_time_series_momentum_metrics_pinned_on_pair_real_panel():
             dsr_p is not None and float(dsr_p) < DSR_PVALUE_THRESHOLD
         ),
     }
-    assert passes["oos_sharpe_gt_zero"] is True
+    assert passes["oos_sharpe_gt_zero"] is False
     assert passes["oos_total_return_positive"] is True
     assert passes["deflated_sharpe_pvalue_lt_0.10"] is False
     assert all(passes.values()) is False

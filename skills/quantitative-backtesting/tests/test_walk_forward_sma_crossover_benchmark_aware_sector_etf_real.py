@@ -165,10 +165,10 @@ def test_walk_forward_benchmark_aware_sma_crossover_sector_etf_real_falsificatio
 
 
 _EXPECTED = {
-    "oos_sharpe": 0.23718235929553222,
-    "total_oos_return": -0.5888816997949968,
+    "oos_sharpe": 0.04319135731596683,
+    "total_oos_return": 0.12451766177423074,
     "benchmark_total_return": 0.6730029073361559,
-    "deflated_sharpe_pvalue": 0.6289808396263374,
+    "deflated_sharpe_pvalue": 0.8121666020427583,
     "alpha_pvalue": 0.887477134168857,
     "n_periods": 6,
     "n_trials": 6,

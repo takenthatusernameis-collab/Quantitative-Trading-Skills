@@ -111,8 +111,8 @@ def test_walk_forward_rsi_mean_reversion_real_aapl_googl_metrics_pinned():
     tolerance only, never exact equality.
 
     Enforces the honest falsification discipline (do not tune to force SUPPORT):
-    the raw OOS Sharpe is positive (+0.0063) but total return is negative
-    (-14.15%), and the Deflated Sharpe p-value (0.8267) is far above 0.10, so
+    the raw OOS Sharpe is negative (-0.0512) and total return is negative
+    (-1.60%), and the Deflated Sharpe p-value (0.8511) is far above 0.10, so
     the multiple-testing-corrected criterion fails and the verdict is NOT
     SUPPORTED.
     """
@@ -129,10 +129,10 @@ def test_walk_forward_rsi_mean_reversion_real_aapl_googl_metrics_pinned():
     assert summary["bias_controls_engaged"] is True
 
     EXPECTED = {
-        "total_oos_return": -0.14145721562707025,
-        "oos_sharpe": 0.0062562847703508265,
-        "oos_volatility": 0.3482341131997554,
-        "n_positive_periods": 389.0,
+        "total_oos_return": -0.015958971746739214,
+        "oos_sharpe": -0.051176342424697915,
+        "oos_volatility": 0.1741170565998777,
+        "n_positive_periods": 389,
         "win_rate_periods": 0.3901705115346038,
     }
     REL_TOL = 1e-3
@@ -147,18 +147,18 @@ def test_walk_forward_rsi_mean_reversion_real_aapl_googl_metrics_pinned():
     assert dsr.get("n_trials") == 4
     dsr_p = dsr.get("p_value")
     assert dsr_p is not None
-    assert abs(dsr_p - 0.8267420409804018) <= 1e-3 * max(abs(0.8267420409804018), 1e-9)
+    assert abs(dsr_p - 0.8510867711266997) <= 1e-3 * max(abs(0.8510867711266997), 1e-9)
 
     bd = summary.get("book_diagnostic") or {}
     assert bd.get("n_periods_with_book") == 793
-    assert abs(bd.get("charged_turnover", 0) - 0.14042126379137412) <= 1e-3
+    assert abs(bd.get("charged_turnover", 0) - 0.07021063189568706) <= 1e-3
 
     raw_ok = summary["oos_sharpe"] > RAW_SHARPE_THRESHOLD
     ret_ok = summary["total_oos_return"] > TOTAL_RETURN_THRESHOLD
     dsr_ok = dsr_p < DSR_PVALUE_THRESHOLD
     verdict = "SUPPORTED" if (raw_ok and ret_ok and dsr_ok) else "NOT SUPPORTED"
     assert verdict == "NOT SUPPORTED"
-    assert raw_ok is True
+    assert raw_ok is False
     assert ret_ok is False
     assert dsr_ok is False
 

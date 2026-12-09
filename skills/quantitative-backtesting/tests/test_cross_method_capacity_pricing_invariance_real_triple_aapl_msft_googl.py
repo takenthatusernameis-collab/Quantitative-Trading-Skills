@@ -85,8 +85,8 @@ CAPACITY_TREND_FAMILIES = {
         "params": {"lookback": 10, "allow_short": False},
         "expected_basket": 146092783.94110104,
         "expected_trend_min": 25878749.65106964,
-        "expected_book": 46757151.247148894,
-        "expected_book_trend_min": 12443708.668590546,
+        "expected_book": 140271453.7414467,
+        "expected_book_trend_min": 37331126.00577164,
     },
     "cross_sectional_momentum": {
         "params": {"lookback": 10, "top_quantile": 0.4, "bottom_quantile": 0.2},

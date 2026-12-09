@@ -269,10 +269,10 @@ def test_walk_forward_benchmark_aware_sma_crossover_index_etf_real_real_falsific
 # Honest verdict: NOT SUPPORTED (1/4 criteria: only OOS Sharpe > 0 passes;
 # total OOS return vs benchmark, DSR p, alpha p fail).
 _EXPECTED = {
-    "oos_sharpe": 0.3085516220398632,
-    "total_oos_return": 0.18143123591608634,
+    "oos_sharpe": 0.13332476268536017,
+    "total_oos_return": 0.18209358776427198,
     "benchmark_total_return": 0.3679286844324432,
-    "deflated_sharpe_pvalue": 0.6714441415341006,
+    "deflated_sharpe_pvalue": 0.8279286276517577,
     "alpha_pvalue": 0.6824598364096128,
     "n_periods": 6,
     "n_trials": 6,

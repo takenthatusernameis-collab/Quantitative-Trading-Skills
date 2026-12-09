@@ -28,14 +28,14 @@
 
 | # | Criterion | Threshold | Actual | Pass/Fail |
 |---|-----------|-----------|--------|-----------|
-| 1 | OOS Sharpe Ratio | > 0.00 | **+0.4321** | **PASS** |
-| 2 | Total OOS Return > Benchmark | Strategy > Benchmark | **−1.0000** vs **+0.6408** | **FAIL** |
-| 3 | Deflated Sharpe Ratio (DSR) p-value | < 0.10 (multiple-testing corrected) | **0.6756** | **FAIL** |
+| 1 | OOS Sharpe Ratio | > 0.00 | **+0.3714** | **PASS** |
+| 2 | Total OOS Return > Benchmark | Strategy > Benchmark | **+0.2828** vs **+0.6408** | **FAIL** |
+| 3 | Deflated Sharpe Ratio (DSR) p-value | < 0.10 (multiple-testing corrected) | **0.7138** | **FAIL** |
 | 4 | Benchmark Alpha p-value | < 0.05 (vs. equal-weight buy-and-hold crypto benchmark) | **0.9465** | **FAIL** |
 
 **Overall Verdict: NOT SUPPORTED** (honest, no parameter tuning after seeing results; grid locked in pre-registration Section 8).
 
-sma_crossover on crypto_real_expanded produces a positive OOS Sharpe (+0.4321) but a total OOS return of approximately −100% (total capital loss over the pooled OOS record), substantially underperforming the equal-weight buy-and-hold benchmark (−100% vs +64.1%), and neither the multiple-testing bar (DSR p 0.6756) nor the benchmark-alpha bar (alpha p 0.9465) is met. Because the overall verdict requires all four criteria to pass, the result is **NOT SUPPORTED**.
+sma_crossover on crypto_real_expanded produces a positive OOS Sharpe (+0.3714) and a total OOS return of +28.3%, underperforming the equal-weight buy-and-hold benchmark (+28.3% vs +64.1%), and neither the multiple-testing bar (DSR p 0.7138) nor the benchmark-alpha bar (alpha p 0.9465) is met. Because the overall verdict requires all four criteria to pass, the result is **NOT SUPPORTED**.
 
 ---
 
@@ -43,22 +43,22 @@ sma_crossover on crypto_real_expanded produces a positive OOS Sharpe (+0.4321) b
 
 | Metric | Value |
 |--------|-------|
-| OOS Sharpe | +0.4320762569168403 |
-| OOS Volatility (annualized) | 2.968193015651391 |
-| Total OOS Return | −1.0000021190648924 |
+| OOS Sharpe | +0.3714333003938468 |
+| OOS Volatility (annualized) | 0.29681930156513914 |
+| Total OOS Return | +0.2827882640634196 |
 | Benchmark Total Return | 0.6407862290219042 |
 | Benchmark Annualized Return | 0.187253538488785 |
-| Alpha (annualized) | +0.08474624207887116 |
+| Alpha (annualized) | +0.008474624207887096 |
 | Alpha p-value | 0.9464971862375041 |
-| Correlation with Benchmark | 0.6925111539162715 |
-| Beta | 4.016371909688222 |
-| R² | 0.4795716982984457 |
-| Deflated Sharpe Ratio | 0.32436709427188926 |
-| DSR p-value | 0.6756329057281107 |
-| Expected Max Sharpe (under null) | 0.6997960329700756 |
-| z_score | −0.4555213818231357 |
-| Skewness | 0.24319558557628793 |
-| Kurtosis | 10.440807220406715 |
+| Correlation with Benchmark | 0.6925111539162714 |
+| Beta | 0.4016371909688223 |
+| R² | 0.4795716982984456 |
+| Deflated Sharpe Ratio | 0.2861698297818703 |
+| DSR p-value | 0.7138301702181298 |
+| Expected Max Sharpe (under null) | 0.7033451006261286 |
+| z_score | −0.5646091216484127 |
+| Skewness | 0.2431955855762884 |
+| Kurtosis | 10.440807220406725 |
 | n_periods | 2 |
 | periods_with_position | 2 |
 | n_observations (OOS bars) | 727 |
@@ -70,7 +70,7 @@ Pinned in `_EXPECTED` of `test_walk_forward_sma_crossover_benchmark_aware_crypto
 
 ## 4. Walk-Forward Periods
 
-Two Protocol C periods (train 24 months / test 12 months / step 12 months), held-out 2024-12-31..2025-12-31 excluded. Both periods carried a position (periods_with_position = 2). Only 2 full periods fit because the pre-held-out history (2020-09-22..2024-12-30) spans ~51 months: 24 months of training then two 12-month test windows. The aggregate OOS record (8 trials across the locked fast_period/slow_period grid) drives the DSR correction. The observed Sharpe (+0.4321) is below the expected max Sharpe under the null (0.6998), and the DSR p-value (0.6756) is non-significant.
+Two Protocol C periods (train 24 months / test 12 months / step 12 months), held-out 2024-12-31..2025-12-31 excluded. Both periods carried a position (periods_with_position = 2). Only 2 full periods fit because the pre-held-out history (2020-09-22..2024-12-30) spans ~51 months: 24 months of training then two 12-month test windows. The aggregate OOS record (8 trials across the locked fast_period/slow_period grid) drives the DSR correction. The observed Sharpe (+0.3714) is below the expected max Sharpe under the null (0.7033), and the DSR p-value (0.7138) is non-significant.
 
 ---
 
@@ -126,9 +126,9 @@ Pinned `_EXPECTED` metrics guard against silent changes to the backtest numbers 
 **The sma_crossover hypothesis is NOT SUPPORTED on the committed real expanded crypto spot universe (held-out 2024-12-31..2025-12-31 excluded).**
 
 Key observations:
-- The strategy has a **positive** OOS Sharpe (+0.4321) but a **total OOS return of approximately −100%** (total capital loss) versus +64.1% for the equal-weight buy-and-hold benchmark — the same extreme total-loss pattern seen in V59 (time_series_momentum on this universe).
-- The DSR p-value is 0.6756 (far above the 0.10 multiple-testing threshold; observed Sharpe 0.4321 is below the expected max Sharpe under the null 0.6998).
-- Benchmark alpha is positive but insignificant (alpha +0.0847, p = 0.9465); beta is elevated (4.02) and correlation with the benchmark is 0.693.
+- The strategy has a **positive** OOS Sharpe (+0.3714) and a positive total OOS return (+28.3%) versus +64.1% for the equal-weight buy-and-hold benchmark.
+- The DSR p-value is 0.7138 (far above the 0.10 multiple-testing threshold; observed Sharpe 0.3714 is below the expected max Sharpe under the null 0.7033).
+- Benchmark alpha is positive but insignificant (alpha +0.0085, p = 0.9465); beta is 0.40 and correlation with the benchmark is 0.693.
 - The overall verdict requires all four criteria; criteria 2, 3, and 4 fail → NOT SUPPORTED.
 
 **Limitations:**
@@ -139,7 +139,7 @@ Key observations:
 - The benchmark is equal-weight buy-and-hold of the 10 crypto spot fixtures.
 - Yahoo Finance close is not dividend-adjusted (not relevant for crypto); adj_close == close.
 - **Known limitation:** Yahoo spot crypto lacks funding rates — documented in provenance. SMA crossover is long/flat (no shorts), so borrow is inert, but the 3 bps cost assumption is favorable vs real crypto spot trading costs; result is reported honestly.
-- **Framework limitation (same as V53–V59):** the walk-forward engine feeds single-asset data sequentially rather than a true synchronous multi-asset panel; the per-asset SMA positions are aggregated into a target book and priced on book. The extreme −100% total-return figure should be interpreted with this caveat and is not a regression.
+- **Framework limitation (same as V53–V59):** the walk-forward engine feeds single-asset data sequentially rather than a true synchronous multi-asset panel; the per-asset SMA positions are aggregated into a target book and priced on book.
 
 ---
 
@@ -164,3 +164,23 @@ This completion record documents the honest, pre-registered evaluation of the V6
 **Prepared by:** Automated session executing the V60 continuation decision in `FALSIFICATION_CHAIN_FINAL_REPORT.md` §12.
 **Date:** 2026-12-09
 **Status:** COMPLETE — V60 ADDS 1 UNIVERSE-CLASS PAIR TO THE FALSIFICATION CHAIN (60/60 NOT SUPPORTED)
+
+
+---
+
+## 12. Correction Addendum (2026-12-09) — Panel-Book Normalization
+
+The metrics in Sections 1–11 above were originally recorded with a defect in
+`SMACrossoverStrategy.generate_target_weights`: it returned raw per-asset
+positions (+1/0) as book weights, so the book-priced panel return was
+leveraged by up to N× (10× on crypto_real_expanded) rather than being the
+equal-weighted portfolio the scalar signal describes. The strategy now
+returns `position / n_assets`, restoring the documented `StrategyBase`
+contract `sum(w) == signal` (guard:
+`tests/test_panel_book_normalization_regression.py`). Corrected headline
+figures are the ones shown in Sections 2–3 above (e.g. OOS volatility
+2.968 → 0.297, beta 4.016 → 0.402, total OOS return −100% → +28.3%);
+`_EXPECTED` in the test file was re-pinned to the corrected run. **The
+verdict is unchanged: NOT SUPPORTED (1/4 criteria).** Criterion 1 still
+passes (Sharpe +0.3714 > 0); criteria 2–4 still fail. No parameter was
+changed and no threshold was moved.
