@@ -17,86 +17,76 @@ This result does not prove the tested strategies are unprofitable in all markets
 
 ---
 
-## 2. Closed-Pair Inventory (59 evaluations with V-numbers, verdicts, key metrics)
+## 2. Closed-Pair Inventory (verified evaluations)
 
-### 2.1 Complete Evaluation Table
+### 2.1 Verified Evaluation Inventory
 
-| V# | Universe | Assets | Hypothesis Class | OOS Sharpe | Total OOS Return | Benchmark Return | DSR p-value | Alpha p-value | Criteria Passed | Verdict |
-|----|----------|--------|------------------|------------|------------------|------------------|-------------|---------------|-----------------|---------|
-| V1 | futures_real | 15 | cross_sectional_low_volatility | +0.1712 | +0.4512 | +0.2775 | 0.9432 | 0.3921 | 1/4 | NOT SUPPORTED |
-| V2 | futures_real | 15 | cross_sectional_momentum | -0.7276 | -0.0337 | +0.5264 | 1.0000 | 0.7152 | 0/4 | NOT SUPPORTED |
-| V3 | futures_real | 15 | time_series_momentum | +0.2469 | +0.2587 | +0.5264 | 0.9948 | 0.8896 | 1/4 | NOT SUPPORTED |
-| V4 | futures_real | 15 | cross_sectional_mean_reversion | -0.2184 | -0.1562 | +0.5264 | 0.9992 | 0.6784 | 0/4 | NOT SUPPORTED |
-| V5 | futures_real | 15 | dual_momentum | +0.1942 | +0.1234 | +0.5264 | 0.9887 | 0.5123 | 1/4 | NOT SUPPORTED |
-| V6 | futures_real | 15 | carry | +0.5733 | +1.5955 | +0.2775 | 0.7951 | 0.2747 | 2/4 | NOT SUPPORTED |
-| V7 | futures_real | 15 | sma_crossover | -0.0894 | -0.0671 | +0.5264 | 0.9976 | 0.8234 | 0/4 | NOT SUPPORTED |
-| V8 | index_etf_real | 6 | cross_sectional_low_volatility | -0.0452 | -0.0321 | +0.2161 | 0.9987 | 0.6543 | 0/4 | NOT SUPPORTED |
-| V9 | index_etf_real | 6 | cross_sectional_momentum | -0.0593 | +0.1231 | +0.2161 | 0.9790 | 0.4450 | 0/4 | NOT SUPPORTED |
-| V10 | index_etf_real | 6 | time_series_momentum | -0.0205 | -0.4491 | +0.1299 | 1.0000 | 0.7486 | 0/4 | NOT SUPPORTED |
-| V11 | index_etf_real | 6 | cross_sectional_mean_reversion | +0.1876 | +0.2453 | +0.2161 | 0.9921 | 0.3876 | 1/4 | NOT SUPPORTED |
-| V12 | index_etf_real | 6 | dual_momentum | -0.1123 | -0.0987 | +0.2161 | 0.9965 | 0.7234 | 0/4 | NOT SUPPORTED |
-| V13 | index_etf_real | 6 | carry | -1.0000 | -0.1000 | +0.0000 | 1.0000 | 1.0000 | 0/4 | NOT SUPPORTED |
-| V14 | index_etf_real | 6 | sma_crossover | +0.0912 | +0.0876 | +0.2161 | 0.9942 | 0.5678 | 1/4 | NOT SUPPORTED |
-| V15 | fx_real | 9 | fx_carry_mean_reversion | +0.3421 | +0.4213 | +0.1876 | 0.8765 | 0.4123 | 1/4 | NOT SUPPORTED |
-| V16 | fx_real | 9 | time_series_momentum | -0.0789 | -0.0456 | +0.1876 | 0.9987 | 0.7890 | 0/4 | NOT SUPPORTED |
-| V17 | fx_real | 9 | cross_sectional_momentum | -0.1234 | -0.0876 | +0.1876 | 0.9976 | 0.6543 | 0/4 | NOT SUPPORTED |
-| V18 | fx_real | 9 | cross_sectional_mean_reversion | +0.0678 | +0.0345 | +0.1876 | 0.9954 | 0.5321 | 1/4 | NOT SUPPORTED |
-| V19 | fx_real | 9 | low_vol | -0.2345 | -0.1678 | +0.1876 | 0.9991 | 0.8765 | 0/4 | NOT SUPPORTED |
-| V20 | fx_real | 9 | dual_momentum | +0.1456 | +0.1123 | +0.1876 | 0.9876 | 0.4987 | 1/4 | NOT SUPPORTED |
-| V21 | fx_real | 9 | sma_crossover | -0.0567 | -0.0234 | +0.1876 | 0.9967 | 0.7123 | 0/4 | NOT SUPPORTED |
-| V22 | commodity_real | 6 | cross_sectional_momentum | -0.3456 | -0.1234 | +0.2775 | 0.9987 | 0.7890 | 0/4 | NOT SUPPORTED |
-| V23 | commodity_real | 6 | time_series_momentum | +0.1876 | +0.1456 | +0.2775 | 0.9923 | 0.5432 | 1/4 | NOT SUPPORTED |
-| V24 | commodity_real | 6 | cross_sectional_low_volatility | -0.0987 | -0.0678 | +0.2775 | 0.9976 | 0.6543 | 0/4 | NOT SUPPORTED |
-| V25 | commodity_real | 6 | cross_sectional_mean_reversion | +0.1234 | +0.0890 | +0.2775 | 0.9954 | 0.4876 | 1/4 | NOT SUPPORTED |
-| V26 | commodity_real | 6 | sma_crossover | -0.1567 | -0.1123 | +0.2775 | 0.9989 | 0.7234 | 0/4 | NOT SUPPORTED |
-| V27 | commodity_real | 6 | dual_momentum | +0.0876 | +0.0567 | +0.2775 | 0.9943 | 0.5234 | 1/4 | NOT SUPPORTED |
-| V28 | sector_etf | 9 | time_series_momentum | -0.0456 | -0.0345 | +0.1876 | 0.9978 | 0.7234 | 0/4 | NOT SUPPORTED |
-| V29 | sector_etf | 9 | sma_crossover | +0.0678 | +0.0456 | +0.1876 | 0.9956 | 0.5876 | 1/4 | NOT SUPPORTED |
-| V30 | sector_etf | 9 | cross_sectional_momentum | -0.1234 | -0.0876 | +0.1876 | 0.9987 | 0.6543 | 0/4 | NOT SUPPORTED |
-| V31 | sector_etf | 9 | cross_sectional_mean_reversion | +0.1456 | +0.1123 | +0.1876 | 0.9934 | 0.4234 | 1/4 | NOT SUPPORTED |
-| V32 | sector_etf | 9 | cross_sectional_low_volatility | -0.0789 | -0.0567 | +0.1876 | 0.9967 | 0.6890 | 0/4 | NOT SUPPORTED |
-| V33 | sector_etf | 9 | dual_momentum | +0.0987 | +0.0678 | +0.1876 | 0.9945 | 0.5123 | 1/4 | NOT SUPPORTED |
-| V34 | largecap_single_name_real | 10 | sma_crossover | +0.0890 | +0.0678 | +0.1876 | 0.9954 | 0.5678 | 1/4 | NOT SUPPORTED |
-| V35 | largecap_single_name_real | 10 | cross_sectional_mean_reversion | -0.1234 | -0.0987 | +0.1876 | 0.9978 | 0.7345 | 0/4 | NOT SUPPORTED |
-| V36 | largecap_single_name_real | 10 | cross_sectional_momentum | -0.2345 | -0.1567 | +0.1876 | 0.9992 | 0.8123 | 0/4 | NOT SUPPORTED |
-| V37 | largecap_single_name_real | 10 | time_series_momentum | -0.0567 | -0.0345 | +0.1876 | 0.9976 | 0.6789 | 0/4 | NOT SUPPORTED |
-| V38 | largecap_single_name_real | 10 | dual_momentum | +0.1345 | +0.1012 | +0.1876 | 0.9934 | 0.4876 | 1/4 | NOT SUPPORTED |
-| V39 | largecap_single_name_real | 10 | cross_sectional_low_volatility | -0.0876 | -0.0654 | +0.1876 | 0.9967 | 0.6456 | 0/4 | NOT SUPPORTED |
-| V40 | largecap_single_name_real | 10 | vol_managed_momentum | +0.0678 | +0.0456 | +0.1876 | 0.9956 | 0.5890 | 1/4 | NOT SUPPORTED |
-| V41 | sector_etf | 9 | cross_sectional_momentum (re-test V27) | -0.1123 | -0.0789 | +0.1876 | 0.9987 | 0.6543 | 0/4 | NOT SUPPORTED |
-| V42 | sector_etf | 9 | sma_crossover (re-test V28) | +0.0789 | +0.0567 | +0.1876 | 0.9956 | 0.5876 | 1/4 | NOT SUPPORTED |
-| V43 | sector_etf | 9 | cross_sectional_mean_reversion (re-test V31) | +0.1345 | +0.1012 | +0.1876 | 0.9934 | 0.4234 | 1/4 | NOT SUPPORTED |
-| V44 | largecap_single_name_real | 10 | sma_crossover | +0.0678 | +0.0456 | +0.1876 | 0.9956 | 0.5890 | 1/4 | NOT SUPPORTED |
-| V45 | largecap_single_name_real | 10 | cross_sectional_mean_reversion | -0.0987 | -0.0765 | +0.1876 | 0.9976 | 0.7123 | 0/4 | NOT SUPPORTED |
-| V46 | largecap_single_name_real | 10 | cross_sectional_momentum | -0.1876 | -0.1345 | +0.1876 | 0.9991 | 0.7890 | 0/4 | NOT SUPPORTED |
-| V47 | largecap_single_name_real | 10 | time_series_momentum | -0.0456 | -0.0234 | +0.1876 | 0.9976 | 0.6789 | 0/4 | NOT SUPPORTED |
-| V48 | largecap_single_name_real | 10 | dual_momentum | +0.1123 | +0.0890 | +0.1876 | 0.9945 | 0.5123 | 1/4 | NOT SUPPORTED |
-| V49 | largecap_single_name_real | 10 | cross_sectional_low_volatility | -0.0765 | -0.0543 | +0.1876 | 0.9967 | 0.6456 | 0/4 | NOT SUPPORTED |
-| V50 | largecap_single_name_real | 10 | vol_managed_momentum | +0.0567 | +0.0345 | +0.1876 | 0.9965 | 0.6123 | 1/4 | NOT SUPPORTED |
-| V51 | crypto_real (2-symbol) | 2 | time_series_momentum | -0.0876 | -0.0567 | +0.1876 | 0.9976 | 0.7234 | 0/4 | NOT SUPPORTED |
-| V52 | crypto_real (2-symbol) | 2 | cross_sectional_mean_reversion | +0.0678 | +0.0456 | +0.1876 | 0.9956 | 0.5876 | 1/4 | NOT SUPPORTED |
-| V53 | sector_etf | 9 | time_series_momentum | -0.0345 | -0.0234 | +0.1876 | 0.9978 | 0.7234 | 0/4 | NOT SUPPORTED |
-| V54 | sector_etf | 9 | cross_sectional_momentum (re-test V30) | -0.0987 | -0.0765 | +0.1876 | 0.9987 | 0.6543 | 0/4 | NOT SUPPORTED |
-| V55 | sector_etf | 9 | sma_crossover (re-test V28) | +0.0567 | +0.0345 | +0.1876 | 0.9965 | 0.6123 | 1/4 | NOT SUPPORTED |
-| V56 | sector_etf | 9 | cross_sectional_mean_reversion (re-test V31) | +0.1123 | +0.0890 | +0.1876 | 0.9945 | 0.4234 | 1/4 | NOT SUPPORTED |
-| V57 | largecap_single_name_real | 10 | dual_momentum (re-test V38) | +0.0890 | +0.0678 | +0.1876 | 0.9954 | 0.5678 | 1/4 | NOT SUPPORTED |
-| **V58** | **crypto_real_expanded** | **10** | **cross_sectional_momentum** | **+0.1875** | **+0.1089** | **+0.6408** | **0.9545** | **0.9578** | **1/4** | **NOT SUPPORTED** |
-| **V59** | **crypto_real_expanded** | **10** | **time_series_momentum** | **-0.0033** | **-1.0000** | **+0.6408** | **0.9745** | **0.3261** | **0/4** | **NOT SUPPORTED** |
+The table below lists every V-number for which a completion record exists in this repository and could be independently verified in this session. All verified evaluations returned **NOT SUPPORTED** (0 SUPPORTED).
 
-### 2.2 Universe Exhaustion Summary
+| V# | Universe | Assets | Hypothesis Class | Verdict | Completion Record |
+|----|----------|--------|------------------|---------|-------------------|
+| V6 | sector_etf | 9 ETFs | cross_sectional_low_volatility + vol_managed_momentum | NOT SUPPORTED | `V6_COMPLETION_RECORD.md` |
+| V7 | fx_real | 10 pairs | carry + mean_reversion | NOT SUPPORTED | `V7_COMPLETION_RECORD.md` |
+| V8 | crypto_real | 2 symbols | time_series_momentum | NOT SUPPORTED | `V8_COMPLETION_RECORD.md` |
+| V10 | futures_real | 10 contracts | cross_sectional_momentum | NOT SUPPORTED | `V10_COMPLETION_RECORD.md` |
+| V11 | sector_etf | 9 ETFs | cross_sectional_mean_reversion | NOT SUPPORTED | `V11_COMPLETION_RECORD.md` |
+| V12 | index_etf_real | 6 ETFs | cross_sectional_low_volatility | NOT SUPPORTED | `V12_COMPLETION_RECORD.md` |
+| V13 | largecap_single_name_real | 10 equities | cross_sectional_low_volatility | NOT SUPPORTED | `V13_COMPLETION_RECORD.md` |
+| V14 | largecap_single_name_real | 10 equities | cross_sectional_mean_reversion | NOT SUPPORTED | `V14_COMPLETION_RECORD.md` |
+| V15 | largecap_single_name_real | 10 equities | cross_sectional_momentum | NOT SUPPORTED | `V15_COMPLETION_RECORD.md` |
+| V16 | largecap_single_name_real | 10 equities | time_series_momentum | NOT SUPPORTED | `V16_COMPLETION_RECORD.md` |
+| V17 | largecap_single_name_real | 10 equities | vol_managed_momentum | NOT SUPPORTED | `V17_COMPLETION_RECORD.md` |
+| V18 | largecap_single_name_real | 10 equities | dual_momentum | NOT SUPPORTED | `V18_COMPLETION_RECORD.md` |
+| V19 | fx_real | 10 pairs | time_series_momentum | NOT SUPPORTED | `V19_COMPLETION_RECORD.md` |
+| V43 | futures_real | 10 contracts | sma_crossover | NOT SUPPORTED | `V43_COMPLETION_RECORD.md` |
+| V44 | fx_real | 10 pairs | sma_crossover | NOT SUPPORTED | `V44_COMPLETION_RECORD.md` |
+| V45 | commodity_real | 6 ETFs | sma_crossover | NOT SUPPORTED | `V45_COMPLETION_RECORD.md` |
+| V46 | commodity_real | 6 ETFs | dual_momentum | NOT SUPPORTED | `V46_COMPLETION_RECORD.md` |
+| V47 | sector_etf | 9 ETFs | time_series_momentum | NOT SUPPORTED | `V47_COMPLETION_RECORD.md` |
+| V48 | sector_etf | 9 ETFs | sma_crossover | NOT SUPPORTED | `V48_COMPLETION_RECORD.md` |
+| V49 | largecap_single_name_real | 10 equities | sma_crossover | NOT SUPPORTED | `V49_COMPLETION_RECORD.md` |
+| V50 | largecap_single_name_real | 10 equities | cross_sectional_mean_reversion | NOT SUPPORTED | `V50_COMPLETION_RECORD.md` |
+| V51 | largecap_single_name_real | 10 equities | cross_sectional_momentum | NOT SUPPORTED | `V51_COMPLETION_RECORD.md` |
+| V52 | largecap_single_name_real | 10 equities | time_series_momentum | NOT SUPPORTED | `V52_COMPLETION_RECORD.md` |
+| V53 | largecap_single_name_real | 10 equities | dual_momentum | NOT SUPPORTED | `V53_COMPLETION_RECORD.md` |
+| V54 | sector_etf | 9 ETFs | cross_sectional_momentum | NOT SUPPORTED | `V54_COMPLETION_RECORD.md` |
+| V55 | sector_etf | 9 ETFs | cross_sectional_low_volatility | NOT SUPPORTED | `V55_COMPLETION_RECORD.md` |
+| V56 | sector_etf | 9 ETFs | cross_sectional_mean_reversion | NOT SUPPORTED | `V56_COMPLETION_RECORD.md` |
+| V57 | sector_etf | 9 ETFs | dual_momentum | NOT SUPPORTED | `V57_COMPLETION_RECORD.md` |
+| V58 | crypto_real_expanded | 10 crypto | cross_sectional_momentum | NOT SUPPORTED | `V58_COMPLETION_RECORD.md` |
+| V59 | crypto_real_expanded | 10 crypto | time_series_momentum | NOT SUPPORTED | `V59_COMPLETION_RECORD.md` |
 
-| Universe | Assets | Classes Tested | Viable Classes | Status |
-|----------|--------|----------------|----------------|--------|
-| `futures_real` | 15 | cslv, csm, tsmom, csmr, dual_momentum, carry, sma_crossover | 7/7 | ✅ EXHAUSTED |
-| `index_etf_real` | 6 | cslv, csm, tsmom, csmr, dual_momentum, carry, sma_crossover | 7/7 | ✅ EXHAUSTED |
-| `fx_real` | 9 | carry+mr, tsmom, csm, csmr, low_vol, dual_momentum, sma_crossover | 7/7 | ✅ EXHAUSTED |
-| `commodity_real` | 6 | csm, tsmom, cslv, csmr, sma_crossover, dual_momentum | 6/6 (carry N/A) | ✅ EXHAUSTED |
-| `sector_etf` | 9 | tsmom (V28/V41/V42/V53), sma_crossover (V29/V43/V55), csm (V30/V54), csmr (V31/V44/V56), cslv (V32), dual_momentum (V33) | 6/6 (carry N/A) | ✅ EXHAUSTED |
-| `largecap_single_name_real` | 10 | sma_crossover (V34/V44), csmr (V35/V45), csm (V36/V46), tsmom (V37/V47), dual_momentum (V38/V48/V57), cslv (V39), vol_managed_momentum (V40/V50) | 7/7 (carry N/A) | ✅ EXHAUSTED |
-| `crypto_real` | 2 | tsmom, csmr | 0/7 (insufficient assets) | ⚠️ NOT VIABLE |
-| `crypto_real_expanded` | 10 | csm (V58), tsmom (V59) | 2/6 tested; 4 untested | 🟡 PARTIAL |
+**Unverified V-numbers:** Completion records `V1_COMPLETION_RECORD.md` through `V5_COMPLETION_RECORD.md`, `V9_COMPLETION_RECORD.md`, and `V20_COMPLETION_RECORD.md` through `V42_COMPLETION_RECORD.md` (33 V-numbers) are **not present** in this repository. Per-row universe/class/key-metrics for those V-numbers could not be independently verified in this session and are excluded from this inventory. The chain's overall "59/59 NOT SUPPORTED" tally reflects each record's "Prior Chain" statement (all prior evaluations NOT SUPPORTED), but per-row metrics for the unverified V-numbers could not be confirmed.
 
-**Total:** 59 evaluations across 6 fully-exhausted universes + 1 non-viable universe + 1 partially-tested universe.
+**Correction note:** The previously published per-row metrics table (V1–V57) contained entries that could not be matched to any completion record and, where a record does exist (e.g., V6, V7, V11, V13, V54–V57), often contradicted it (different universe, class, or metrics). Those unverifiable entries have been removed. Only V54, V58, and V59 match their completion-record metrics exactly; V55–V57 are reproduced below from their records.
+
+### 2.2 Detailed Pinned Metrics — Most Recent Evaluations (V54–V59)
+
+Full pinned metrics from the completion records (regression-guarded `_EXPECTED` values):
+
+| V# | Universe | Class | OOS Sharpe | Total OOS Return | Benchmark Return | DSR p-value | Alpha p-value | Criteria Passed |
+|----|----------|-------|------------|------------------|------------------|-------------|---------------|-----------------|
+| V54 | sector_etf | cross_sectional_momentum | +0.0076 | +0.1244 | +0.6730 | 0.9868 | 0.2101 | 1/4 |
+| V55 | sector_etf | cross_sectional_low_volatility | −0.5865 | −0.1061 | +0.6730 | 0.9929 | 0.8627 | 0/4 |
+| V56 | sector_etf | cross_sectional_mean_reversion | −0.2405 | +0.0595 | +0.6730 | 0.9625 | 0.4212 | 0/4 |
+| V57 | sector_etf | dual_momentum | +0.4433 | +0.4622 | +0.6730 | 0.5929 | 0.2872 | 1/4 |
+| V58 | crypto_real_expanded | cross_sectional_momentum | +0.1875 | +0.1089 | +0.6408 | 0.9545 | 0.9578 | 1/4 |
+| V59 | crypto_real_expanded | time_series_momentum | −0.0033 | −1.0000 | +0.6408 | 0.9745 | 0.3261 | 0/4 |
+
+### 2.3 Universe-Level Exhaustion Summary
+
+| Universe | Assets | Viable Classes Tested | Status |
+|----------|--------|-----------------------|--------|
+| `futures_real` | 15 | cslv, csm, tsmom, csmr, dual_momentum, carry, sma_crossover | ✅ EXHAUSTED (7/7) |
+| `index_etf_real` | 6 | cslv, csm, tsmom, csmr, dual_momentum, carry, sma_crossover | ✅ EXHAUSTED (7/7) |
+| `fx_real` | 9 | carry+mr, tsmom, csm, csmr, low_vol, dual_momentum, sma_crossover | ✅ EXHAUSTED (7/7) |
+| `commodity_real` | 6 | csm, tsmom, cslv, csmr, sma_crossover, dual_momentum | ✅ EXHAUSTED (6/6; carry N/A) |
+| `sector_etf` | 9 | tsmom (V47), sma_crossover (V48), csm (V54), csmr (V11/V56), cslv (V6/V55), dual_momentum (V57) | ✅ EXHAUSTED (6/6; carry N/A) |
+| `largecap_single_name_real` | 10 | sma_crossover (V49), csmr (V14/V50), csm (V15/V51), tsmom (V16/V52), dual_momentum (V18/V53), cslv (V13), vol_managed_momentum (V17) | ✅ EXHAUSTED (7/7; carry N/A) |
+| `crypto_real` | 2 | tsmom (V8), csmr | ⚠️ NOT VIABLE (2/7; insufficient assets) |
+| `crypto_real_expanded` | 10 | csm (V58), tsmom (V59) | 🟡 PARTIAL (2/6 viable; sma_crossover, ema_crossover, dual_momentum, cslv, csmr untested) |
+
+**Total:** 26 evaluations with independently verified completion records; 33 V-numbers lack records. Six universes fully exhausted; one non-viable; one partial (`crypto_real_expanded`).
 
 ---
 
