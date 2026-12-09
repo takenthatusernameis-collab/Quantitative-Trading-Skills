@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Inventory guard: falsification-chain tally consistency across docs.
 
-The chain tally (currently 60/60 NOT SUPPORTED, V1–V60) is repeated in the
+The chain tally (currently 61/61 NOT SUPPORTED, V1–V61) is repeated in the
 final report and the current handoff. When a new evaluation (V61+) lands,
 both documents and this guard must be bumped together; this test fails until
 they agree, so the tally cannot drift silently (it drifted 59→60 during the
@@ -10,7 +10,7 @@ V60 execution + book-normalization correction session).
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-TALLY = "60/60"
+TALLY = "61/61"
 
 
 def _read(name: str) -> str:
@@ -22,15 +22,18 @@ def _read(name: str) -> str:
 def test_final_report_tally_matches_chain():
     report = _read("FALSIFICATION_CHAIN_FINAL_REPORT.md")
     assert TALLY in report, f"final report must state the {TALLY} tally"
-    assert "V60_COMPLETION_RECORD.md" in report, "final report must list V60"
+    assert "V61_COMPLETION_RECORD.md" in report, "final report must list V61"
     assert "59/59 NOT SUPPORTED — chain closed" not in report, (
         "stale 59/59 status line in final report"
+    )
+    assert "60/60 NOT SUPPORTED — chain closed" not in report, (
+        "stale 60/60 status line in final report"
     )
 
 
 def test_latest_completion_record_exists():
-    assert (REPO_ROOT / "V60_COMPLETION_RECORD.md").exists(), (
-        "V60_COMPLETION_RECORD.md missing"
+    assert (REPO_ROOT / "V61_COMPLETION_RECORD.md").exists(), (
+        "V61_COMPLETION_RECORD.md missing"
     )
 
 

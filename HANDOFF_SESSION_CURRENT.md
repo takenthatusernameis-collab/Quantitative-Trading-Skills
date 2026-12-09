@@ -1,143 +1,117 @@
-# HANDOFF_SESSION_CURRENT.md — Session 219 (2026-12-09)
+# HANDOFF_SESSION_CURRENT.md — Session 220 (2026-12-09)
 
-Supersedes `HANDOFF_SESSION_CURRENT.md` content from session 218 (V59;
-preserved in `HANDOFF_SESSION_218.md`). Read this file first.
+Supersedes `HANDOFF_SESSION_CURRENT.md` content from session 219 (V60 +
+panel-book normalization correction; preserved in `HANDOFF_SESSION_219.md`). Read this file first.
 
 ## What happened this session
 
-Two things, in order:
-
-1. **V60 was already executed** before this session (commit `b87dfb7`):
-   `sma_crossover` on `crypto_real_expanded`, NOT SUPPORTED (1/4), with the
-   anomalous headline metrics Sharpe +0.4321 / total return −100% / beta 4.02 /
-   volatility 297%. The final report and handoffs still said 59/59 / "next: V60".
-
-2. **Root cause found and fixed: panel-book normalization defect.**
-   Per-asset strategies (sma, ema, macd, bollinger, rsi, donchian, tsmom,
-   carry, fx_carry, vol-targeting, vol-managed) returned raw per-asset
-   positions (+1/0/−1 units) from `generate_target_weights`, while their
-   scalar signal is the cross-sectional **mean** of those positions. Book
-   pricing sums `w_i * r_i`, so every affected panel backtest was leveraged
-   up to N× (10× on crypto_real_expanded), violating the documented
-   `StrategyBase` contract (`sum(w)` == signal, `sum(|w|) <= 1`). This
-   explains the −100% totals (a single ≤−100% leveraged day pins compounded
-   wealth at ~0 while mean returns stay positive), beta ≈ 4, and vol ≈ 297%.
+Executed the session-219 directed next task: **V61 = `ema_crossover` on
+`crypto_real_expanded`**, following the V24–V60 cadence exactly. The chain is
+now **61/61 NOT SUPPORTED**.
 
 ## What changed
 
-- `skills/quantitative-backtesting/scripts/strategy_builder.py`:
-  - New `StrategyBase._equal_weighted_portfolio_book()` divides per-asset
-    positions by `n_assets`; applied in all 11 affected strategies (dict and
-    MultiIndex branches).
-  - Removed a dead-code crash in `CarryStrategy._panel_positions`
-    (`pd.DataFrame(0.0, index=None, ...)` raised on the dict-panel path).
-  - Untouched by design: cross-sectional (csm/cslv/csmr, already normalized),
-    dual_momentum (documented fully-invested book), pairs books.
-- `tests/test_panel_book_normalization_regression.py` (new): pins
-  `sum(w) == signal` for all 11 strategies + gross caps. **Failed 11/11
-  before the fix; passes 11/11 after.**
-- Re-pinned all affected tests: 42 test files (direct measured re-pin via
-  each module's `_run()` + the project's `regenerate_pins.py` for
-  tolerance-format pins; 4 files also needed criteria-pattern flips where a
-  pass/fail bit genuinely changed — verdicts unchanged). Warmup documented
-  numbers re-measured and updated in `WARMUP_ASYMMETRY_ANALYSIS.md` and
-  `SKILL.md` (TSMOM cold/warm return +139.04%/+167.23% →
-  +37.11%/+54.18%, Sharpe +0.898/+0.673 → +0.722/+0.587).
-- Records corrected: `V59_COMPLETION_RECORD.md`, `V60_COMPLETION_RECORD.md`
-  (full metric updates + §12 correction addenda); correction addenda
-  appended to V8, V16, V17, V43, V44, V45, V47, V48, V49, V52.
-- `FALSIFICATION_CHAIN_FINAL_REPORT.md`: 59/59 → **60/60**, V60 rows added,
-  crypto coverage 3/7 classes tested (4 untested), §13 correction section.
-- `HANDOFF_NEXT.md`: repointed here.
+- `NEXT_DIRECTION_PREREGISTRATION_V61.md` (new): mirrors V60's pre-registration
+  with the EMA class on the same 10-symbol crypto_real_expanded universe, same
+  Protocol C 24/12/12, 3 bps costs, book pricing, `panel_warmup=False`, held-out
+  2024-12-31..2025-12-31 excluded in code. Grid **locked before any crypto EMA
+  evaluation**: `fast_period=[12,20]`, `slow_period=[26,50]` — adopted unchanged
+  from the existing EMA benchmark-aware triple test
+  (`test_walk_forward_ema_crossover_benchmark_aware_real_triple_aapl_msft_googl.py`),
+  per the session-219 instruction to use the analogous grid in the existing EMA
+  tests. (Final report §12's phrase "same locked 20/50 grid discipline" was read
+  as discipline, not the literal SMA values; the EMA grid is the registered one.)
+- `skills/quantitative-backtesting/tests/test_walk_forward_ema_crossover_benchmark_aware_crypto_real_expanded.py`
+  (new): V60 SMA template transformed to EMA (diff audited — only class/grid/name
+  changes + empty `_EXPECTED` placeholder), then `_EXPECTED` pinned from a single
+  measured `_run()`. 4 tests: runs, held-out excluded, falsification criteria,
+  metrics pinned. Book pricing uses the session-219 normalized book
+  (`EMACrossoverStrategy` → `_equal_weighted_portfolio_book`, gross ≤ 1).
+- `V61_COMPLETION_RECORD.md` (new): honest verdict table + full pinned metrics.
+- `FALSIFICATION_CHAIN_FINAL_REPORT.md`: 60/60 → **61/61** everywhere; V61 rows in
+  §2.1/§2.2; crypto coverage 3/7 → **4/7** (dual_momentum, cslv, csmr untested);
+  records-present total 31 → 32; §8.6/§12 next-step repointed to V62.
+- `tests/test_falsification_chain_inventory_regression.py`: TALLY 60/60 → 61/61,
+  V60 → V61 record checks, plus a stale-60/60 status-line guard.
+- No changes to `strategy_builder.py` or `walk_forward.py`; `panel_warmup`
+  default untouched; no thresholds moved.
 
 ## Verification (actually run this session)
 
-- New invariant guard: 11 failed pre-fix → **11 passed** post-fix.
-- Post-fix audit of all 17 strategies: `sum(w) == signal` holds for every
-  strategy except documented dual_momentum exception; multi_pair gross = 24
-  remains (net matches signal; open question, not in chain scope).
-- Scoped affected set (106 book-priced files mentioning affected
-  strategies): 629 passed / 22 failed initially → all fixed except one
-  pre-existing failure (below). Re-ran fixed subsets individually (7 inline
-  pin files, 2 hypothesis files, 4 criteria-pattern files, warmup ×3 +
-  capacity invariance: 12 passed).
-- V60 corrected: Sharpe +0.3714, vol 0.2968, total +0.2828 (was −1.0000),
-  beta 0.4016 (was 4.016), DSR p 0.7138, alpha p 0.9465 → **NOT SUPPORTED
-  1/4, unchanged**. V59 corrected: Sharpe −0.0629, total −0.1210 (was
-  −1.0000), beta 0.4142 → **NOT SUPPORTED 0/4, unchanged**. All other
-  affected V-records: DSR and alpha criteria still fail → verdicts unchanged.
-- Full suite (`tests/ -n 4`, 53 min): **2278 passed, 3 failed** — the
-  pre-existing registry-sync failure (below), one pre-existing stale CSMR
-  pin (`test_walk_forward_csmr_benchmark_aware_commodity_real.py`, fails
-  identically with this session's fix stashed), and one RSI triple pin
-  outside the original scoped list (fixed and re-verified green). No other
-  failures: the normalization blast radius is fully contained.
+- Measured run (single `_run()` call, locked grid): OOS Sharpe **+0.4922**,
+  vol 0.3358, total OOS return **+0.4491** vs benchmark **+0.6408** (identical
+  benchmark to V58–V60, as expected — same panel/held-out), alpha +0.0243
+  (p **0.8344**), beta 0.5308, corr 0.8090, DSR p **0.5956** (n_trials 8,
+  n_obs 727, expected-max Sharpe 0.6357), PIT passed, n_periods 2/2 with position.
+  Criteria: 1 passes (Sharpe>0), 2–4 fail → **NOT SUPPORTED 1/4**, held-out not run.
+- `pytest test_walk_forward_ema_crossover_benchmark_aware_crypto_real_expanded.py`:
+  **4 passed** (~3.5s).
+- Focused guard set (`pytest`, offline): inventory guard + panel-book
+  normalization guard + V60 test + V61 test = **23 passed** (~7s); panel-warmup
+  default-lock guards = **6 passed** (~41s). `test_walk_forward.py` was started
+  but exceeded the 120s tool timeout without completing — the engine
+  (`walk_forward.py`) was not modified this session, so this is a timeout, not
+  a failure; re-run it with a longer budget before claiming it green. Full suite
+  was not re-run this session (session 219: 2278 passed, 2 pre-existing failures).
 
-## Unresolved (pre-existing, NOT caused by this session)
+## Unresolved (pre-existing, NOT caused by this session — carried from 219)
 
 1. `test_run_backtest.py::test_run_backtest_trade_ledger_valid_for_all_registered_strategies`
-   fails at HEAD: `_AUDIT_PARAMS` is missing 5 registered strategies
-   (carry, cross_sectional_low_volatility, cross_sectional_mean_reversion,
-   fx_carry_mean_reversion, volatility_managed_momentum). Verified present
-   at HEAD via `git show` (registry has them, audit params don't; this
-   session touched neither set).
-2. `test_walk_forward_csmr_benchmark_aware_commodity_real.py` pins
-   `oos_sharpe=+0.3966` but the unmodified code produces −1.0789 (verified
-   with this session's fix stashed). CSMR was not touched by the fix; the pin
-   went stale independently. Needs a measured re-pin + verdict re-check
-   (record V10? — check which V-record owns this test before re-pinning).
+   fails at HEAD: `_AUDIT_PARAMS` missing 5 registered strategies (carry,
+   cross_sectional_low_volatility, cross_sectional_mean_reversion,
+   fx_carry_mean_reversion, volatility_managed_momentum).
+2. `test_walk_forward_csmr_benchmark_aware_commodity_real.py` pins stale
+   `oos_sharpe=+0.3966` vs −1.0789 produced by unmodified code (verified in 219
+   with fix stashed). Needs measured re-pin + verdict re-check (check which
+   V-record owns it first).
 3. V8's guard file `test_walk_forward_crypto_real_time_series_momentum_benchmark_aware.py`
-   contains **zero test functions** (153 lines, helpers only) — collects
-   vacuously. V8 metrics are superseded and must be re-pinned once rebuilt.
-4. `multi_pair_zscore_mean_reversion` book gross exposure = 24 on a 10-asset
-   panel (net = signal = 0). Whether pairs books should be gross-normalized
-   is undecided; not part of the V-chain.
-5. `dual_momentum` book is deliberately more invested than its scalar signal
-   (gross 1.0 vs signal = n_selected/N). Documented in its docstring; left
-   as a design decision, flagged here.
-6. 29 V-numbers (V1–V5, V9, V20–V42) still have no completion records;
-   inventory in `FALSIFICATION_CHAIN_FINAL_REPORT.md` §2 flags this.
+   contains zero test functions — collects vacuously; V8 metrics superseded.
+4. `multi_pair_zscore_mean_reversion` book gross = 24 on a 10-asset panel
+   (net = signal = 0); gross-normalization undecided, not in chain scope.
+5. `dual_momentum` book deliberately more invested than its scalar signal
+   (documented design choice, flagged in 219).
+6. 29 V-numbers (V1–V5, V9, V20–V42) still have no completion records.
 
 ## Approaches tried that failed (do not repeat unchanged)
 
-- **Full-suite `regenerate_pins.py`**: stopped after ~18 min — pass 1 of 498
-  files never finished; each pass re-runs everything and fixes only the first
-  failing key per test (~17 passes needed for 17-key dicts). Replaced with a
-  direct measured re-pin (call each module's `_run()` once, rewrite
-  `_EXPECTED` from measured values) + scoped `regenerate_pins.py` for
-  tolerance-format files. The direct repinner is a one-off script (not
-  committed); recreate the pattern from `regenerate_pins._update_flat_dict`
-  if needed again.
-- Background-process `$(cat file)` argument expansion mangled the file list
-  (regeneration ran with zero targets). Use `xargs -a file` instead.
+- (Carried from 219) Full-suite `regenerate_pins.py` pass-1 never finishes;
+  direct measured re-pin via `_run()` is the working pattern (used again here
+  for V61's first pin — one `_run()` call, rewrite `_EXPECTED`).
+- (This session) Blind text-substitution of the V60 template initially left
+  "SMA exceeds" in the docstring (line-break mismatch). Caught by diffing the
+  generated file against the template before running. Always diff generated
+  test files against their template.
 
 ## One precise next task
 
-**V61: `ema_crossover` on `crypto_real_expanded`** — only if the next agent
-judges the search space not exhausted (see final report §12). Bounded steps:
+**V62: `dual_momentum` on `crypto_real_expanded`** — only if the next agent
+judges the search space not exhausted (3 viable classes remain: dual_momentum,
+cslv, csmr; final report §8.6/§12 as updated). Bounded steps:
 
-1. Author `NEXT_DIRECTION_PREREGISTRATION_V61.md` mirroring V60's
-   (`NEXT_DIRECTION_PREREGISTRATION_V60.md`): same universe/protocol/costs,
-   fast/slow grid locked *before* seeing results (V60 used `fast_period=[20]`,
-   `slow_period=[50]` for SMA; use the analogous EMA grid in the existing
-   EMA benchmark-aware tests and lock it in the pre-registration).
-2. Execute via the V60 template test
-   (`test_walk_forward_sma_crossover_benchmark_aware_crypto_real_expanded.py`
-   → EMA analog): book pricing (now correctly normalized — gross ≤ 1),
-   held-out 2024-12-31..2025-12-31 excluded, DSR + PIT on.
-3. Pin `_EXPECTED` from the measured run (direct `_run()` re-pin pattern),
-   record verdict honestly (expected NOT SUPPORTED; do not tune),
-   write `V61_COMPLETION_RECORD.md`.
-4. Update the tally everywhere it appears: `FALSIFICATION_CHAIN_FINAL_REPORT.md`
-   (60/60 → 61/61, §2.1/§2.2 rows, §2.3/§10 crypto coverage 4/7),
+1. Author `NEXT_DIRECTION_PREREGISTRATION_V62.md` mirroring V61's: same
+   universe/protocol/costs/held-out; lock the dual_momentum grid from the
+   existing dual-momentum benchmark-aware tests (check
+   `test_dual_momentum_benchmark_aware_real_triple_aapl_msft_googl.py` /
+   crypto dual-momentum suites for the registered grid) *before* seeing results.
+2. Execute via a new test mirroring the V61 EMA test (book pricing — note
+   dual_momentum's documented fully-invested book exception to `sum(w)==signal`;
+   do not "fix" it as part of V62), held-out excluded in code, DSR + PIT on.
+3. Pin `_EXPECTED` from the measured `_run()` (direct re-pin pattern), record
+   verdict honestly (expected NOT SUPPORTED; do not tune), write
+   `V62_COMPLETION_RECORD.md`.
+4. Update the tally everywhere: `FALSIFICATION_CHAIN_FINAL_REPORT.md`
+   (61/61 → 62/62, §2.1/§2.2 rows, §2.3/§10 crypto coverage 5/7),
    `HANDOFF_SESSION_CURRENT.md`, `HANDOFF_NEXT.md`, and
-   `tests/test_falsification_chain_inventory_regression.py` (it will fail
-   until the counts are bumped — that is its job).
-5. Keep green: `test_panel_book_normalization_regression.py`, the V54–V60
-   benchmark-aware tests, `test_walk_forward.py`, warmup guards.
+   `tests/test_falsification_chain_inventory_regression.py` (TALLY + V-record;
+   it must fail until bumped — that is its job).
+5. Keep green: `test_panel_book_normalization_regression.py`, the V54–V61
+   benchmark-aware tests, `test_walk_forward.py`, warmup guards, inventory guard.
 
 Constraints (unchanged): do not run held-out unless SUPPORTED; do not weaken
 validation, flip `panel_warmup=True`, or move thresholds; real data only;
-funding-rate limitation on Yahoo crypto spot stays documented. If instead
-the next agent judges the space exhausted, the alternative bounded task is
+funding-rate limitation on Yahoo crypto spot stays documented. If instead the
+next agent judges the space exhausted, the alternative bounded task is
 final-report §8.1 (resolution-floor extrapolation) — but pick one, not both.
+Cheaper orthogonal option (pre-existing failures 1–2 above): fix the registry
+audit-params sync + CSMR stale pin — small, deterministic, and unblocks a fully
+green suite; do that first if a green suite matters more than another falsification row.

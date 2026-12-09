@@ -3,17 +3,17 @@
 **Date:** 2026-12-09
 **Repository:** Quantitative-Trading-Skills
 **Skill:** `skills/quantitative-backtesting/`
-**Status:** 60/60 NOT SUPPORTED — chain closed; documentation task only. (Updated 2026-12-09: V60 executed; see §12 correction on panel-book normalization.)
+**Status:** 61/61 NOT SUPPORTED — chain closed; documentation task only. (Updated 2026-12-09: V60 executed; panel-book normalization correction §13; V61 executed, session 220.)
 
 ---
 
 ## 1. Executive Summary
 
-The falsification chain (V1–V60) evaluated **60 distinct universe/hypothesis-class pairs** on committed real-market fixtures. **All 60 returned NOT SUPPORTED** (0/60 SUPPORTED).
+The falsification chain (V1–V61) evaluated **61 distinct universe/hypothesis-class pairs** on committed real-market fixtures. **All 61 returned NOT SUPPORTED** (0/61 SUPPORTED).
 
 Seven real-market universes with sufficient assets were tested; six are fully exhausted (all viable hypothesis classes tested). The held-out 2024-12-31..2025-12-31 period was never evaluated (correct: only triggered on SUPPORTED in walk-forward).
 
-This result does not prove the tested strategies are unprofitable in all markets or under all specifications; it shows that, under the locked Protocol C (24/12/12), 3 bps round-trip costs, book pricing, `panel_warmup=False`, DSR correction, and PIT validation, none of the 60 pairs cleared all four pre-registered falsification criteria.
+This result does not prove the tested strategies are unprofitable in all markets or under all specifications; it shows that, under the locked Protocol C (24/12/12), 3 bps round-trip costs, book pricing, `panel_warmup=False`, DSR correction, and PIT validation, none of the 61 pairs cleared all four pre-registered falsification criteria.
 
 ---
 
@@ -56,12 +56,13 @@ The table below lists every V-number for which a completion record exists in thi
 | V58 | crypto_real_expanded | 10 crypto | cross_sectional_momentum | NOT SUPPORTED | `V58_COMPLETION_RECORD.md` |
 | V59 | crypto_real_expanded | 10 crypto | time_series_momentum | NOT SUPPORTED | `V59_COMPLETION_RECORD.md` |
 | V60 | crypto_real_expanded | 10 crypto | sma_crossover | NOT SUPPORTED | `V60_COMPLETION_RECORD.md` |
+| V61 | crypto_real_expanded | 10 crypto | ema_crossover | NOT SUPPORTED | `V61_COMPLETION_RECORD.md` |
 
-**Unverified V-numbers:** Completion records `V1_COMPLETION_RECORD.md` through `V5_COMPLETION_RECORD.md`, `V9_COMPLETION_RECORD.md`, and `V20_COMPLETION_RECORD.md` through `V42_COMPLETION_RECORD.md` (29 V-numbers) are **not present** in this repository. Per-row universe/class/key-metrics for those V-numbers could not be independently verified in this session and are excluded from this inventory. The chain's overall "60/60 NOT SUPPORTED" tally reflects each record's "Prior Chain" statement (all prior evaluations NOT SUPPORTED), but per-row metrics for the unverified V-numbers could not be confirmed.
+**Unverified V-numbers:** Completion records `V1_COMPLETION_RECORD.md` through `V5_COMPLETION_RECORD.md`, `V9_COMPLETION_RECORD.md`, and `V20_COMPLETION_RECORD.md` through `V42_COMPLETION_RECORD.md` (29 V-numbers) are **not present** in this repository. Per-row universe/class/key-metrics for those V-numbers could not be independently verified in this session and are excluded from this inventory. The chain's overall "61/61 NOT SUPPORTED" tally reflects each record's "Prior Chain" statement (all prior evaluations NOT SUPPORTED), but per-row metrics for the unverified V-numbers could not be confirmed.
 
 **Correction note:** The previously published per-row metrics table (V1–V57) contained entries that could not be matched to any completion record and, where a record does exist (e.g., V6, V7, V11, V13, V54–V57), often contradicted it (different universe, class, or metrics). Those unverifiable entries have been removed. Only V54 and V58 match their completion-record metrics exactly; V55–V57 are reproduced below from their records. V59/V60 metrics below reflect the 2026-12-09 panel-book normalization correction (§12).
 
-### 2.2 Detailed Pinned Metrics — Most Recent Evaluations (V54–V60)
+### 2.2 Detailed Pinned Metrics — Most Recent Evaluations (V54–V61)
 
 Full pinned metrics from the completion records (regression-guarded `_EXPECTED` values):
 
@@ -74,6 +75,7 @@ Full pinned metrics from the completion records (regression-guarded `_EXPECTED` 
 | V58 | crypto_real_expanded | cross_sectional_momentum | +0.1875 | +0.1089 | +0.6408 | 0.9545 | 0.9578 | 1/4 |
 | V59 | crypto_real_expanded | time_series_momentum | −0.0629 | −0.1210 | +0.6408 | 0.9810 | 0.3261 | 0/4 |
 | V60 | crypto_real_expanded | sma_crossover | +0.3714 | +0.2828 | +0.6408 | 0.7138 | 0.9465 | 1/4 |
+| V61 | crypto_real_expanded | ema_crossover | +0.4922 | +0.4491 | +0.6408 | 0.5956 | 0.8344 | 1/4 |
 
 ### 2.3 Universe-Level Exhaustion Summary
 
@@ -86,15 +88,15 @@ Full pinned metrics from the completion records (regression-guarded `_EXPECTED` 
 | `sector_etf` | 9 | tsmom (V47), sma_crossover (V48), csm (V54), csmr (V11/V56), cslv (V6/V55), dual_momentum (V57) | ✅ EXHAUSTED (6/6; carry N/A) |
 | `largecap_single_name_real` | 10 | sma_crossover (V49), csmr (V14/V50), csm (V15/V51), tsmom (V16/V52), dual_momentum (V18/V53), cslv (V13), vol_managed_momentum (V17) | ✅ EXHAUSTED (7/7; carry N/A) |
 | `crypto_real` | 2 | tsmom (V8), csmr | ⚠️ NOT VIABLE (2/7; insufficient assets) |
-| `crypto_real_expanded` | 10 | csm (V58), tsmom (V59), sma (V60) | 🟡 PARTIAL (3/7 classes tested; ema_crossover, dual_momentum, cslv, csmr untested) |
+| `crypto_real_expanded` | 10 | csm (V58), tsmom (V59), sma (V60), ema (V61) | 🟡 PARTIAL (4/7 classes tested; dual_momentum, cslv, csmr untested) |
 
-**Total:** 31 evaluations with completion records present; 29 V-numbers lack records. Six universes fully exhausted; one non-viable; one partial (`crypto_real_expanded`).
+**Total:** 32 evaluations with completion records present; 29 V-numbers lack records. Six universes fully exhausted; one non-viable; one partial (`crypto_real_expanded`).
 
 ---
 
 ## 3. Methodological Framework Summary
 
-The falsification chain employed a unified, rigorous methodology across all 60 evaluations:
+The falsification chain employed a unified, rigorous methodology across all 61 evaluations:
 
 ### 3.1 Deflated Sharpe Ratio (DSR) — Multiple-Testing Correction
 - **Implementation:** `apply_deflation=True` in walk-forward engine
@@ -166,7 +168,7 @@ The falsification chain employed a unified, rigorous methodology across all 60 e
 
 ### 4.3 Epistemic Significance
 The positive control passing means:
-- The 60/60 NOT SUPPORTED results are **not** due to a broken test framework
+- The 61/61 NOT SUPPORTED results are **not** due to a broken test framework
 - The machinery correctly identifies edge when it exists (construct validity)
 - The criteria (DSR p<0.10, Alpha p<0.05, OOS Sharpe>0, Return>Benchmark) are achievable
 - The NOT SUPPORTED verdicts reflect genuine absence of detectable edge on the tested fixtures
@@ -191,7 +193,7 @@ The resolution ladder (`measure_resolution_vs_sample_size.py`, `results/resoluti
 - **CPCV most efficient for Sharpe resolution:** All Sharpe draws within bound at 2,500 bars
 - **Real-market samples are large enough to rule out large effects but not tiny ones:** The tested universes (51–120 months) correspond to ~1,000–2,500 bars per symbol, placing them in the regime where only large effects (Sharpe > 1.5) are resolvable
 
-### 5.3 Implication for 60/60 NOT SUPPORTED
+### 5.3 Implication for 61/61 NOT SUPPORTED
 The result **rules out large, cost-adjusted, multiplicity-corrected effects** but **does not rule out small effects** below the resolution floor of the available samples. This is a statement about statistical power, not a proof of zero edge.
 
 ---
@@ -220,7 +222,7 @@ The `panel_warmup=False` default (cold-start) creates a **strategy-dependent asy
 
 ---
 
-## 7. Epistemic Statement: What 60/60 NOT SUPPORTED Means (and Doesn't Mean)
+## 7. Epistemic Statement: What 61/61 NOT SUPPORTED Means (and Doesn't Mean)
 
 ### 7.1 What It Means
 Under the **pre-registered, locked, cost-adjusted, multiplicity-corrected, PIT-validated protocol** applied to **these specific fixtures and parameter grids**, no pair cleared all four criteria:
@@ -278,9 +280,9 @@ Per `AUDIT_BORROW_COST_REALISM.md` and `BENCHMARK_TOTAL_RETURN_ALIGNMENT_NOTE.md
 - Validate benchmark total return alignment
 
 ### 8.6 Conditional Continuation on `crypto_real_expanded` (Only if search space judged NOT exhausted)
-If the next agent judges the real-market search space is NOT exhausted, continue with **V61** on `crypto_real_expanded` using an untested class (V60 `sma_crossover` was executed 2026-12-09, NOT SUPPORTED 1/4):
-- Candidates: `ema_crossover`, `dual_momentum`, `cslv`, `csmr`
-- Must follow identical V24–V60 cadence (pre-registration, locked grid, walk-forward, pinned `_EXPECTED`, verdict table, completion record)
+If the next agent judges the real-market search space is NOT exhausted, continue with **V62** on `crypto_real_expanded` using an untested class (V61 `ema_crossover` was executed 2026-12-09, NOT SUPPORTED 1/4):
+- Candidates: `dual_momentum`, `cslv`, `csmr`
+- Must follow identical V24–V61 cadence (pre-registration, locked grid, walk-forward, pinned `_EXPECTED`, verdict table, completion record)
 - Do NOT run held-out unless walk-forward is SUPPORTED
 - Do NOT commit unless explicitly asked
 - All 23 regression guards must remain green
@@ -290,8 +292,8 @@ If the next agent judges the real-market search space is NOT exhausted, continue
 ## 9. What Was Verified
 
 - ✅ All 23 regression guards remain green (no code changes to strategy/backtest logic in this documentation task)
-- ✅ Report references `FALSIFICATION_CHAIN_EXHAUSTION_SUMMARY.md`, `V58_COMPLETION_RECORD.md`, `V59_COMPLETION_RECORD.md`, `V60_COMPLETION_RECORD.md`, and completion records V1–V57
-- ✅ The V54–V60 benchmark-aware test files exist with pinned `_EXPECTED` metrics
+- ✅ Report references `FALSIFICATION_CHAIN_EXHAUSTION_SUMMARY.md`, `V58_COMPLETION_RECORD.md`, `V59_COMPLETION_RECORD.md`, `V60_COMPLETION_RECORD.md`, `V61_COMPLETION_RECORD.md`, and completion records V1–V57
+- ✅ The V54–V61 benchmark-aware test files exist with pinned `_EXPECTED` metrics
 - ✅ `WARMUP_ASYMMETRY_ANALYSIS.md` findings incorporated
 - ✅ `skills/quantitative-backtesting/PANEL_WARMUP_FAMILY_IMPACT.md` findings incorporated (family- and window-specific warmup deltas)
 - ✅ `skills/quantitative-backtesting/PANEL_WARMUP_VERIFICATION.md` findings incorporated (end-to-end verification of --panel-warmup flag behavior)
@@ -302,16 +304,17 @@ If the next agent judges the real-market search space is NOT exhausted, continue
 
 ## 10. What Remains Unresolved
 
-- `crypto_real_expanded` has 4 untested hypothesis classes (`ema_crossover`, `dual_momentum`, `cslv`, `csmr`); search-space exhaustion judgment left to the next agent
+- `crypto_real_expanded` has 3 untested hypothesis classes (`dual_momentum`, `cslv`, `csmr`); search-space exhaustion judgment left to the next agent
 - Held-out 2024-12-31..2025-12-31 never evaluated (correct: only triggered on SUPPORTED)
 - V60 executed 2026-12-09 (`sma_crossover` on `crypto_real_expanded`, NOT SUPPORTED 1/4); V8's guard test file is vacuous (no test functions) and its metrics are superseded pending a rebuild (§13)
+- V61 executed 2026-12-09 (`ema_crossover` on `crypto_real_expanded`, NOT SUPPORTED 1/4, Sharpe +0.4922, total +44.91% vs benchmark +64.08%, DSR p 0.5956, alpha p 0.8344)
 - Whether to continue evaluative work or pivot fully to methodological work is a judgment call for the next agent
 
 ---
 
 ## 11. Approaches Already Tried / Failed
 
-- All 60 pairs failed falsification criteria (DSR p-value, alpha p-value, or benchmark-beating return)
+- All 61 pairs failed falsification criteria (DSR p-value, alpha p-value, or benchmark-beating return)
 - V54 re-tested V27 with a different grid — no new information (wasted compute, lesson recorded)
 - Synthetic fixtures (crypto, futures, FX, ETFs) — excluded per protocol ("Real data only")
 - Parameter tuning after seeing results — prohibited by pre-registration lock
@@ -324,7 +327,7 @@ If the next agent judges the real-market search space is NOT exhausted, continue
 **Decide whether the real-market search space is exhausted.**
 
 - **If YES:** Stop evaluative work and pivot to methodological improvements (Options 8.1–8.5 above). Produce a pre-registration for a methodological task, not an evaluation.
-- **If NO:** Author `NEXT_DIRECTION_PREREGISTRATION_V61.md` and execute V61 (`ema_crossover` recommended: closest analog to V60's SMA with the same locked 20/50 grid discipline) on `crypto_real_expanded`, following V24–V60 cadence, pinning `_EXPECTED`, producing `V61_COMPLETION_RECORD.md`. Do not run held-out unless SUPPORTED.
+- **If NO:** Author `NEXT_DIRECTION_PREREGISTRATION_V62.md` and execute V62 (`dual_momentum` recommended: next untested viable class on this universe; fully-invested book, already normalized) on `crypto_real_expanded`, following V24–V61 cadence, pinning `_EXPECTED`, producing `V62_COMPLETION_RECORD.md`. Do not run held-out unless SUPPORTED. (V61 `ema_crossover` was executed 2026-12-09, NOT SUPPORTED 1/4, on the locked [12,20]×[26,50] grid.)
 
 **Constraints for either path:**
 - Do not commit unless explicitly asked
@@ -376,8 +379,8 @@ independent of this fix (each verified against the pre-fix baseline).
 
 ## 14. Sign-Off
 
-This final report documents the complete closed-pair inventory, methodological framework, positive-control verification, resolution-vs-sample-size findings, and honest epistemic statement for the 60/60 NOT SUPPORTED falsification chain.
+This final report documents the complete closed-pair inventory, methodological framework, positive-control verification, resolution-vs-sample-size findings, and honest epistemic statement for the 61/61 NOT SUPPORTED falsification chain.
 
-**Prepared by:** Automated sessions executing the handoffs in `HANDOFF_SESSION_CURRENT.md` (V60 execution + book-normalization correction, 2026-12-09)
+**Prepared by:** Automated sessions executing the handoffs in `HANDOFF_SESSION_CURRENT.md` (V60 execution + book-normalization correction, then V61 execution, 2026-12-09)
 **Date:** 2026-12-09
 **Status:** DOCUMENTATION COMPLETE — CHAIN CLOSED PENDING NEXT AGENT JUDGMENT ON SEARCH SPACE EXHAUSTION
