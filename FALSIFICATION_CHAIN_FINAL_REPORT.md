@@ -206,6 +206,10 @@ The `panel_warmup=False` default (cold-start) creates a **strategy-dependent asy
 
 **Root cause:** `walk_forward.py:1028-1052` — cold-start feeds only test data to `generate_signals()`, so rolling indicators need `lookback` bars before producing non-NaN signals. Warm-start prepends training data (CPCV-style).
 
+**Extended family/window analysis** (`PANEL_WARMUP_FAMILY_IMPACT.md`): The warmup effect is NOT uniform across families or windows — the sign of Δ Sharpe can flip between windows (e.g., cross_sectional_momentum). A blanket `panel_warmup=True` default is not justified by a single directional story.
+
+**End-to-end verification** (`PANEL_WARMUP_VERIFICATION.md`): The `--panel-warmup` flag is verified working as documented — JSON correctly records `panel_warmup`, `panel_pricing: book` in both modes, and warmup produces a directionally consistent improvement for CSMOM on the triple panel (+0.171 Sharpe delta), though verdict remains NOT SUPPORTED.
+
 **Recommendation (per `WARMUP_ASYMMETRY_ANALYSIS.md`):**
 - Keep `panel_warmup=False` as default (preserves byte-identical reproduction)
 - Document asymmetry prominently
@@ -287,6 +291,8 @@ If the next agent judges the real-market search space is NOT exhausted, continue
 - ✅ Report references `FALSIFICATION_CHAIN_EXHAUSTION_SUMMARY.md`, `V58_COMPLETION_RECORD.md`, `V59_COMPLETION_RECORD.md`, and completion records V1–V57
 - ✅ All 59 test files (`test_walk_forward_*_benchmark_aware*.py`) exist with pinned `_EXPECTED` metrics
 - ✅ `WARMUP_ASYMMETRY_ANALYSIS.md` findings incorporated
+- ✅ `PANEL_WARMUP_FAMILY_IMPACT.md` findings incorporated (family- and window-specific warmup deltas)
+- ✅ `PANEL_WARMUP_VERIFICATION.md` findings incorporated (end-to-end verification of --panel-warmup flag behavior)
 - ✅ Positive control verification confirmed (`test_falsifiable_hypothesis_example.py`)
 - ✅ Resolution ladder findings incorporated (`ladder_2500_to_50000_recapture.json`)
 
