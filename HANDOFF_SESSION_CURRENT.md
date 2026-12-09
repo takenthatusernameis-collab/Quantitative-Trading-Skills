@@ -1,4 +1,4 @@
-# Handoff — crypto_real_expanded universe acquired (10 symbols, 1927 common dates, held-out clean); ready for V58 pre-registration
+# Handoff — crypto_real_expanded universe: V58 + V59 complete (59/59 NOT SUPPORTED); next: final report or V60
 
 ## What changed
 - Created and executed `scripts/fetch_crypto_real.py` to acquire a NEW real-market universe: **crypto_real_expanded** (10 crypto spot symbols from Yahoo Finance).
@@ -8,6 +8,8 @@
 - Held-out period: Final 12 calendar months (2024-12-31 to 2025-12-31, 366 dates) — genuinely clean, never used in any prior session.
 - Provenance file `PROVENANCE_CRYPTO_REAL_EXPANDED.json` with schema v1, sha256 pins for all 10 fixtures + provenance + common index, raw source note, survivorship note, data notes (funding rate limitation documented).
 - This is the 8th committed universe, distinct from all prior 7 (futures_real, index_etf_real, fx_real, commodity_real, sector_etf, largecap_single_name_real, crypto_real with only 2 symbols).
+- **V58 complete:** pre-registered `NEXT_DIRECTION_PREREGISTRATION_V58.md`, executed and verified `test_walk_forward_csm_benchmark_aware_crypto_real_expanded.py` (4/4 tests pass, NOT SUPPORTED, 1/4 criteria), record in `V58_COMPLETION_RECORD.md`. Chain advanced to 58/58 NOT SUPPORTED. Pair closed; do NOT re-test.
+- **V59 complete:** pre-registered `NEXT_DIRECTION_PREREGISTRATION_V59.md`, executed and verified `test_walk_forward_tsmom_benchmark_aware_crypto_real_expanded.py` (4/4 tests pass, NOT SUPPORTED, 0/4 criteria), record in `V59_COMPLETION_RECORD.md`. Chain advanced to 59/59 NOT SUPPORTED. Pair closed; do NOT re-test.
 
 ## What was actually verified
 - All 10 CSV files load correctly with required OHLCV + adj_close columns.
@@ -16,20 +18,25 @@
 - Survivorship bias detection: 6 surviving (full history from 2018), 4 entered (SOL, AVAX, DOT, ATOM launched later) — documented in provenance, bias_score=0.4.
 - Common date index inner join verified: all 10 symbols have all 1927 common dates.
 - sha256 hashes computed and pinned in provenance for byte-identity reproducibility.
+- **V58:** 4/4 tests pass (~51s), NOT SUPPORTED (criteria 2,3,4 fail; criterion 1 passes, Sharpe +0.1875), pinned `_EXPECTED` regression guard enforces NOT SUPPORTED.
+- **V59:** 4/4 tests pass (~3.9s), NOT SUPPORTED (all 4 criteria fail; Sharpe -0.0033, total return ~-100%, DSR p 0.9745, alpha p 0.3261), pinned `_EXPECTED` regression guard enforces NOT SUPPORTED.
+- All 23 regression guards stay green (no changes to `strategy_builder.py`/`walk_forward.py`; `panel_warmup` default NOT flipped).
 
 ## What remains unresolved
-- The falsification chain (V1–V57) is complete at 57/57 NOT SUPPORTED. This new universe enables V58+.
-- Need to author a fresh pre-registration (V58) for a new universe/class pair differing on at least one axis from all 57 prior directions.
-- Candidate hypothesis classes for crypto_real_expanded: tsmom, sma_crossover, ema_crossover, csm, cslv, csmr, dual_momentum, carry (carry NOT viable — no funding_rate column in Yahoo spot data).
-- Must follow V24–V57 cadence: held-out exclusion enforced in code, `panel_warmup=False`, locked grid, 3 bps round-trip book pricing, all 23 regression guards green, honest NOT SUPPORTED over tuned SUPPORT.
+- The falsification chain is now 59/59 NOT SUPPORTED. crypto_real_expanded has been tested with cross_sectional_momentum (V58) and time_series_momentum (V59); both closed.
+- Untested classes remain on crypto_real_expanded (sma_crossover, ema_crossover, dual_momentum, cslv, csmr) — each would be a V60+ differing on the class axis from V58/V59 and the universe axis from V1–V57.
+- Held-out 2024-12-31..2025-12-31 never evaluated (correct: only triggered on SUPPORTED in walk-forward).
+- Per V57 Section 10 / HANDOFF_NEXT.md, the real-market search space is substantially exhausted (6 universes fully exhausted at 54/54; crypto_real_expanded now 2 classes tested). The higher-value path may be methodological work rather than another evaluation.
 
 ## Approaches already tried / failed
-- MATIC-USD and UNI-USD not available on Yahoo Finance (HTTP 404). Could try alternative symbols (e.g., SHIB-USD, XRP-USD) or alternative data source, but 10 symbols is sufficient for a viable panel.
+- MATIC-USD and UNI-USD not available on Yahoo Finance (HTTP 404). 10 symbols is sufficient for a viable panel.
+- V58 (crypto_real_expanded + cross_sectional_momentum): NOT SUPPORTED, closed.
+- V59 (crypto_real_expanded + time_series_momentum): NOT SUPPORTED, closed.
 
 ## One precise next task (for the next agent)
-- V58 (crypto_real_expanded + cross_sectional_momentum) is COMPLETE: pre-registered in `NEXT_DIRECTION_PREREGISTRATION_V58.md`, executed and verified in `test_walk_forward_csm_benchmark_aware_crypto_real_expanded.py` (4/4 tests pass, NOT SUPPORTED, 1/4 criteria), record in `V58_COMPLETION_RECORD.md`. Chain is now 58/58 NOT SUPPORTED. Do NOT re-test this closed pair.
-- Precise next task: continue the falsification chain with **V59** on the same `crypto_real_expanded` universe using a hypothesis class not yet tested on it (e.g., `time_series_momentum`/`tsmom`, `sma_crossover`, `ema_crossover`, `dual_momentum`, `cslv`, `csmr` — all differ from V58's cross_sectional_momentum on the class axis and from all V1–V57 on the universe axis). Follow the identical V24–V58 cadence: author `NEXT_DIRECTION_PREREGISTRATION_V59.md` (locked grid, Protocol C 24/12/12, `panel_pricing="book"`, `panel_warmup=False`, 3 bps round-trip, held-out 2024-12-31..2025-12-31 excluded in code), write the benchmark-aware walk-forward test `test_walk_forward_<class>_benchmark_aware_crypto_real_expanded.py`, execute it, pin `_EXPECTED`, produce the verdict table, and author `V59_COMPLETION_RECORD.md`. Do NOT run held-out evaluation unless walk-forward is SUPPORTED; do NOT commit unless explicitly asked.
-- Alternative higher-value path (per V57 Section 10): if the real-market search space is judged exhausted, pivot to methodological work (resolution floor extrapolation, panel warmup asymmetry, capacity refinement, regime-conditioned falsification) rather than another evaluation.
+- **Produce `FALSIFICATION_CHAIN_FINAL_REPORT.md`** consolidating the complete closed-pair inventory (all 59 evaluations with V-numbers, verdicts, key metrics), the methodological framework summary (DSR, Deflated Alpha, test resolution, capacity, panel pricing, PIT validation, warmup conventions), the synthetic positive-control verification point, resolution-vs-sample-size findings, an honest epistemic statement of what 59/59 NOT SUPPORTED means (and doesn't mean), and recommendations for future methodological work. Reference: `FALSIFICATION_CHAIN_EXHAUSTION_SUMMARY.md`, `V59_COMPLETION_RECORD.md`, `V58_COMPLETION_RECORD.md`, all 59 `test_walk_forward_*_benchmark_aware*.py` files, `WARMUP_ASYMMETRY_ANALYSIS.md`, `PANEL_WARMUP_FAMILY_IMPACT.md`, `PANEL_WARMUP_VERIFICATION.md`.
+  - Constraints: do not create V60 pre-registration unless the real-market search space is judged NOT exhausted; do not use synthetic fixtures; do not weaken validation/cost/multiplicity criteria; all 23 regression guards must remain green; this is a DOCUMENTATION task — no new evaluations, no code changes to strategy/backtest logic.
+- **Alternative (only if the next agent judges the search space NOT exhausted):** continue the chain with **V60** on `crypto_real_expanded` using a class not yet tested on it (sma_crossover, ema_crossover, dual_momentum, cslv, csmr), following the identical V24–V59 cadence (author `NEXT_DIRECTION_PREREGISTRATION_V60.md`, write the benchmark-aware walk-forward test, execute, pin `_EXPECTED`, produce verdict table, author `V60_COMPLETION_RECORD.md`). Do NOT run held-out unless walk-forward is SUPPORTED; do NOT commit unless explicitly asked.
 
 ## Constraints
 - Do not commit unless explicitly asked.
