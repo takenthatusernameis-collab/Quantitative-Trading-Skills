@@ -1,17 +1,17 @@
 # Task for Next Agent
 
 ## What changed (this session)
-- Verified carry strategy already implemented in strategy_builder.py and registered as "carry".
-- Ran test_walk_forward_futures_carry_benchmark_aware.py -> Verdict NOT SUPPORTED (OOS Sharpe 0.5733, return 1.5955, BM 0.2775, DSR p 0.7951, alpha p 0.2747).
-- Ran run_benchmark_aware_futures_suite.py -> ALL NOT SUPPORTED (all 5 classes), exit 0.
+- Investigated benchmark total return alignment artifact in walk_forward_analysis.
+- Located `_compute_benchmark_returns` (walk_forward.py ~10067): benchmark returns are aligned to strategy returns via `strategy_returns.align(benchmark_returns, join="inner")`, so each strategy's benchmark total return is computed only over that strategy's realized OOS window.
+- Root cause: different strategies/families have different OOS windows (different test periods/param selections), so their "benchmark total return" figures are not comparable across classes. This is by construction, not a bug in alignment code.
 
 ## What was actually verified
-- Suite table complete; all 5 classes ran with NOT SUPPORTED.
-- Exit 0.
+- Code path traced; alignment uses inner join on common trading dates (correct for per-strategy evaluation).
+- No code change made; artifact is methodological, not a defect.
 
 ## Unresolved
-- Benchmark total return differs across classes (0.2775 carry vs 0.5264 others vs 0.1706 VRP). Alignment artifact in walk_forward_analysis.
-- Fixtures synthetic; no second-contract data. Carry uses annualized_carry column present.
+- Cross-class comparison of benchmark total return requires a common OOS window or normalized benchmark metric. Not implemented.
+- Fixtures synthetic; no second-contract data.
 
 ## One precise next task
-Investigate benchmark total return alignment artifact in walk_forward_analysis (benchmark return computed over each strategy's realized OOS window). Document fix or note. Then broader methodological robustness tests.
+Implement a common-OOS-window benchmark comparison (intersection of all strategy OOS windows) in the futures suite runner and report it alongside per-strategy benchmark returns, with a test asserting the common-window benchmark return is identical across classes. Then rerun suite.
