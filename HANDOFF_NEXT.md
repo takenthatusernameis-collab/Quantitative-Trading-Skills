@@ -1,4 +1,4 @@
-# HANDOFF_NEXT.md — Next Agent Pointer (2026-12-10, session 224)
+# HANDOFF_NEXT.md — Next Agent Pointer (2026-12-10, session 225)
 
 **Read `HANDOFF_SESSION_CURRENT.md` first.** It supersedes all earlier
 hand offs for current state. Summary of where the project stands:
@@ -21,6 +21,12 @@ hand offs for current state. Summary of where the project stands:
   all 17 registered strategies in `_AUDIT_PARAMS` with appropriate parameters;
   test data window increased to 500 periods for CarryStrategy fallback.
   **132/132 tests pass**.
+- **Stale CSMR commodity pin fixed** (session 224): root cause was template
+  copy, not drift — the pin duplicated V45 sma_crossover metrics verbatim and
+  no V-record owns commodity_real + CSMR. Re-pinned from measured `_run()`
+  (Sharpe −1.0789, total −41.8% vs benchmark +17.3%, DSR p 0.99997, alpha p
+  0.0403 → NOT SUPPORTED 1/4, n_trials 12); file provenance corrected.
+  Commodity CSMR guard 4/4, guards + `test_run_backtest.py` green.
 - **Evaluative work on current fixtures is EXHAUSTED.** `crypto_real_expanded`
   is 7/7 (csm V58, tsmom V59, sma_crossover V60, ema_crossover V61,
   dual_momentum V62, cslv V63, csmr V64). No remaining untested
@@ -30,6 +36,8 @@ Constraints: do not run held-out unless SUPPORTED (no SUPPORTED verdict
 exists, so held-out stays unevaluated); do not weaken validation or move
 thresholds; keep the normalization guard and V54–V64 tests green, warmup
 guards, inventory guard, and `test_run_backtest.py` (132/132). Next
-agent should pick one bounded task: a methodological pre-registration from
-final-report §8.1–§8.5, or fix the remaining pre-existing suite failure
-(stale CSMR commodity pin — carried from session 219), not both.
+agent should execute the one precise task in `HANDOFF_SESSION_CURRENT.md`:
+sweep the remaining "V45 commodity_real CSMR" mislabels (V64 test/prereg,
+final report §2.3/§8.6 addendum) — documentation only, tally unchanged —
+then, separately, a methodological pre-registration from final-report
+§8.1–§8.5. Do not author V65.

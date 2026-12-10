@@ -4,31 +4,47 @@ CROSS-SECTIONAL MEAN REVERSION on the committed REAL-market US commodity ETF uni
 (GLD, SLV, USO, UNG, DBA, DBC)
 vs the equal-weight buy-and-hold commodity benchmark.
 
-This test fills the V45 pre-registration requirement
-(``NEXT_DIRECTION_PREREGISTRATION_V45.md``): real commodity ETF universe, an
-cross_sectional_mean_reversion hypothesis class (per-asset fast/slow CSMR crossover; long when
-fast > slow, flat otherwise; per-asset target book priced with
-``panel_pricing="book"``; equal-weight mean of per-asset positions; monthly
-rebalance via walk-forward step), Protocol C 24/12/12, 3 bps round-trip costs
+Real commodity ETF universe, cross_sectional_mean_reversion hypothesis
+class as implemented in ``strategy_builder.py`` (``CrossSectionalMeanReversion``):
+rank assets by trailing ``lookback``-day return; long the bottom
+``long_quantile`` (recent losers) and short the top ``short_quantile``
+(recent winners), ``1 / n_assets`` per name in the book priced with
+``panel_pricing="book"`` (on this 6-asset panel: 2 long / 3 short, disjoint).
+Protocol C 24/12/12, 3 bps round-trip costs
 (2 bps commission + 1 bps slippage, matching the V9/V25/V32 commodity_real
 convention), book pricing, ``panel_warmup=False``, Deflated Sharpe Ratio
 multiple-testing correction, and a benchmark alpha test vs the equal-weight
 buy-and-hold commodity benchmark.
 
+PROVENANCE CORRECTION (session 224): this file previously claimed to fill a
+"V45 pre-registration requirement" and described the class as a per-asset
+fast/slow crossover. Both were template-copy errors from the V45
+sma_crossover test: ``NEXT_DIRECTION_PREREGISTRATION_V45.md`` and
+``V45_COMPLETION_RECORD.md`` own commodity_real + sma_crossover (fast=20,
+slow=50), not this pair. No pre-registration or completion record in this
+repository owns commodity_real + cross_sectional_mean_reversion; this file
+is an unregistered regression guard for that pair, not a V45 deliverable.
+Its previous ``_EXPECTED`` pin duplicated the V45 sma_crossover metrics
+verbatim (see the pin comment below) and was replaced with values measured
+from ``_run()`` on unmodified code.
+
 The honest comparative result is reported as a falsification outcome: all
 four pre-registered criteria must pass for SUPPORTED; any failure -> honest
-NOT SUPPORTED. No parameter tuning after seeing results; grid locked in
-pre-registration Section 8.
+NOT SUPPORTED. No parameter tuning after seeing results; grid locked below
+(this guard predates any commodity_real + CSMR pre-registration, so the
+grid is descriptive of the existing guard, not a locked evaluation grid).
 
 Held-out period 2024-01-01..2025-12-31 is EXCLUDED from all walk-forward
 training/test windows. The exclusion is ENFORCED IN CODE (``_build_panel``
 filters the common index to ``< HELD_OUT_START``) and verified by the
 ``*_held_out_excluded`` test.
 
-Distinct from all closed V1–V44 pairs: commodity_real + cross_sectional_mean_reversion differs
-on the universe axis from all closed futures_real/index_etf_real/fx_real pairs;
-cross_sectional_mean_reversion has not been evaluated on commodity_real. Does not re-test any
-closed pair.
+Distinctness note: unlike the closed V-numbered pairs, this guard has no
+owning V-number, pre-registration, or completion record. Commodity_real
+classes with records are cross_sectional_momentum (V25),
+time_series_momentum (V9), cross_sectional_low_volatility (V32),
+sma_crossover (V45), and dual_momentum (V46); references elsewhere to a
+"V45 commodity_real CSMR" evaluation are incorrect (session 224 correction).
 
 Offline, committed fixtures only; no live network; no tuning to force SUPPORT.
 """
@@ -56,9 +72,8 @@ SLIPPAGE = 0.0001     # 1 bps per trade
 # Held-out period (excluded from all walk-forward windows), enforced in code.
 HELD_OUT_START = pd.Timestamp("2024-01-01")
 
-# Pre-registered parameter grid (Section 8, LOCKED).
-# Classic CSMR(20/50) crossover: long when fast > slow, flat otherwise.
-# Fixed (no tuning grid) so no parameter search influences the result.
+# Parameter grid (as exercised by this guard; see provenance note above).
+# Cross-sectional mean reversion: long recent losers, short recent winners.
 PARAM_GRID = {
     "lookback": [63, 126, 252],
     "long_quantile": [0.2],
@@ -70,8 +85,7 @@ TRAIN_MONTHS = 24
 TEST_MONTHS = 12
 STEP_MONTHS = 12
 
-# Falsification thresholds, pre-registered (Section 2). Match the V40/V42
-# convention (OOS Sharpe > 0).
+# Falsification thresholds (same convention as the V-numbered chain).
 DSR_PVALUE_THRESHOLD = 0.10
 ALPHA_PVALUE_THRESHOLD = 0.05
 OOS_SHARPE_THRESHOLD = 0.0
@@ -243,7 +257,7 @@ def test_walk_forward_benchmark_aware_cross_sectional_mean_reversion_commodity_r
         "benchmark_alpha_pvalue_lt_0.05": summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD,
     }
 
-    print("\n=== V45 Commodity ETF CSMR Crossover Falsification Criteria ===")
+    print("\n=== Commodity ETF CSMR Falsification Criteria ===")
     for name, passed in criteria.items():
         status = "PASS" if passed else "FAIL"
         print(f"  {name}: {status}")
@@ -265,19 +279,28 @@ def test_walk_forward_benchmark_aware_cross_sectional_mean_reversion_commodity_r
     ])
 
 
-# Pinned from the first locked-grid run (held-out excluded).
-# Relative tolerance only, never exact equality.
-# Honest verdict: NOT SUPPORTED (2/4 criteria: OOS Sharpe 0.3966 PASS; Total OOS
-# Return 0.5689 vs Benchmark 0.1734 PASS; DSR p=0.5563 FAIL; Alpha p=0.3795 FAIL).
+# Pinned from measured _run() on unmodified code (session 224; reproduced
+# identically on two consecutive runs). Relative tolerance only, never exact
+# equality.
+# CORRECTION: the previous pin (oos_sharpe 0.3965824267435611,
+# total_oos_return 0.5688633299188144, dsr_p 0.5562665344176141,
+# alpha_p 0.3794766847091663, n_trials 6) duplicated V45_COMPLETION_RECORD.md
+# (commodity_real + sma_crossover) verbatim -- only benchmark_total_return,
+# n_periods, and periods_with_position coincided, via the shared universe and
+# protocol. It was never a measured CSMR result.
+# Honest verdict: NOT SUPPORTED (1/4 criteria: OOS Sharpe -1.0789 FAIL;
+# Total OOS Return -0.4182 vs Benchmark 0.1734 FAIL; DSR p=0.99997 FAIL;
+# Alpha p=0.0403 PASS as coded -- note the alpha itself is negative
+# (-0.0803), so this pass does not indicate benchmark-beating skill).
 _EXPECTED = {
-    "oos_sharpe": 0.3965824267435611,
-    "total_oos_return": 0.5688633299188144,
+    "oos_sharpe": -1.0789308854236537,
+    "total_oos_return": -0.41821329152704423,
     "benchmark_total_return": 0.17340333363212723,
-    "deflated_sharpe_pvalue": 0.5562665344176141,
-    "alpha_pvalue": 0.3794766847091663,
+    "deflated_sharpe_pvalue": 0.9999745717370752,
+    "alpha_pvalue": 0.040310836486307136,
     "n_periods": 6,
     "periods_with_position": 6,
-    "n_trials": 6,
+    "n_trials": 12,
 }
 
 
@@ -325,7 +348,7 @@ def test_walk_forward_benchmark_aware_cross_sectional_mean_reversion_commodity_r
         and summary["total_oos_return"] > summary["benchmark_total_return"]
         and dsr["p_value"] < DSR_PVALUE_THRESHOLD
         and summary["alpha_pvalue"] < ALPHA_PVALUE_THRESHOLD
-    ), "V45 verdict flipped to SUPPORTED; do not tune to force SUPPORT"
+    ), "commodity CSMR verdict flipped to SUPPORTED; do not tune to force SUPPORT"
 
 
 if __name__ == "__main__":
@@ -333,4 +356,4 @@ if __name__ == "__main__":
     test_walk_forward_benchmark_aware_cross_sectional_mean_reversion_commodity_real_held_out_excluded()
     test_walk_forward_benchmark_aware_cross_sectional_mean_reversion_commodity_real_falsification_criteria()
     test_walk_forward_benchmark_aware_cross_sectional_mean_reversion_commodity_real_metrics_pinned()
-    print("\nOK - V45 Commodity ETF CSMR crossover walk-forward test completed")
+    print("\nOK - Commodity ETF CSMR walk-forward test completed")
