@@ -92,7 +92,7 @@ Full pinned metrics from the completion records (regression-guarded `_EXPECTED` 
 | `sector_etf` | 9 | tsmom (V47), sma_crossover (V48), csm (V54), csmr (V11/V56), cslv (V6/V55), dual_momentum (V57) | ✅ EXHAUSTED (6/6; carry N/A) |
 | `largecap_single_name_real` | 10 | sma_crossover (V49), csmr (V14/V50), csm (V15/V51), tsmom (V16/V52), dual_momentum (V18/V53), cslv (V13), vol_managed_momentum (V17) | ✅ EXHAUSTED (7/7; carry N/A) |
 | `crypto_real` | 2 | tsmom (V8), csmr | ⚠️ NOT VIABLE (2/7; insufficient assets) |
-| `crypto_real_expanded` | 10 | csm (V58), tsmom (V59), sma (V60), ema (V61), dual_momentum (V62), cslv (V63) | 🟡 PARTIAL (6/7 classes tested; csmr untested) |
+| `crypto_real_expanded` | 10 | csm (V58), tsmom (V59), sma_crossover (V60), ema_crossover (V61), dual_momentum (V62), cslv (V63), csmr (V64) | ✅ EXHAUSTED (7/7) |
 
 > **Correction (2026-12-10, session 225; see §14):** `commodity_real` + `csmr`
 > in the row above was evaluated only as an unregistered regression guard —
@@ -101,7 +101,7 @@ Full pinned metrics from the completion records (regression-guarded `_EXPECTED` 
 > measured NOT SUPPORTED 1/4 (OOS Sharpe −1.0789). Exhaustion status for the
 > universe is unchanged (the class was evaluated by the guard); see §14.
 
-**Total:** 34 evaluations with completion records present; 29 V-numbers lack records. Six universes fully exhausted; one non-viable; one partial (`crypto_real_expanded`).
+**Total:** 34 evaluations with completion records present; 29 V-numbers lack records. Seven universes fully exhausted; one non-viable; none partial.
 
 ---
 
