@@ -261,7 +261,7 @@ This is the **intended outcome of a rigorous falsification chain**, not a failur
 
 ## 8. Recommendations for Future Methodological Work
 
-Since all evaluative directions on current fixtures are exhausted (or partially exhausted for `crypto_real_expanded`), the highest-value next tasks are **methodological refinements**, not another evaluation:
+Since all evaluative directions on current fixtures are exhausted (all universes including `crypto_real_expanded` at 7/7), the highest-value next tasks are **methodological refinements**, not another evaluation
 
 ### 8.1 Resolution Floor Extrapolation (High Priority)
 Extend `measure_resolution_vs_sample_size.py` to project at what sample size the alpha floor crosses the 10% plausibility bound for each path:
