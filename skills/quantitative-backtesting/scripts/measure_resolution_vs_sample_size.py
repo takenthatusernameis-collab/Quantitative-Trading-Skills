@@ -157,6 +157,7 @@ import contextlib
 import io
 import json
 import math
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -2436,6 +2437,412 @@ def summarize(rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     return summary
 
 
+# ---------------------------------------------------------------------------
+# EXTRAPOLATION (methodological extension: final report §8.1)
+#
+# Projects where the minimum confirmable effect crosses the plausibility
+# bound beyond the largest measured rung. Additive only: no threshold, bound,
+# criterion or verdict is touched; every number stays a measurement beside
+# the verdict. Locked by METHODOLOGICAL_PREREGISTRATION_RESOLUTION_FLOOR_EXTRAPOLATION.md.
+# ---------------------------------------------------------------------------
+
+EXTRAPOLATION_FORM = "mde(T) = a + c / sqrt(T)"
+
+# Pre-set accuracy tolerance: a held-out prediction is within tolerance when
+# its relative error is at most this (locked before any extrapolation run).
+EXTRAPOLATION_TOLERANCE_REL = 0.30
+
+# The committed ladder the pre-registration fits on: fitting range 2,500-50,000
+# bars, three seeds, both series, all three paths, the shipped cost regime.
+DEFAULT_LADDER_PATH = (
+    SKILLS_DIR.parent.parent
+    / "results"
+    / "resolution_floor"
+    / "ladder_2500_to_50000_recapture.json"
+)
+
+# Accuracy-check sub-ranges and the held-out rungs they predict (locked).
+EXTRAPOLATION_ACCURACY_CHECKS = (
+    {"fit_rungs": (2500, 5000, 10000), "predict_rungs": (25000, 50000)},
+    {"fit_rungs": (2500, 5000, 10000, 25000), "predict_rungs": (50000,)},
+)
+
+PATHS_ORDER = (PATH_OUT_OF_SAMPLE, PATH_WALK_FORWARD, PATH_CPCV)
+CRITERION_2 = "criterion_2_sharpe"
+CRITERION_5 = "criterion_5_alpha"
+
+
+def _extrapolation_fit(rungs, values):
+    """Least-squares fit of mde(T) = a + c / sqrt(T) on (x = 1/sqrt(T), mde).
+
+    Returns (a, c) or (None, None) when the fit is degenerate (fewer than two
+    distinct rungs, or no spread in x). ``a`` is the asymptote (the floor the
+    resolution converges to) and ``c`` the decay coefficient.
+    """
+    points = [(t, v) for t, v in zip(rungs, values) if v is not None]
+    if len(points) < 2:
+        return None, None
+    xs = [1.0 / math.sqrt(t) for t, _ in points]
+    ys = [v for _, v in points]
+    x_mean = sum(xs) / len(xs)
+    y_mean = sum(ys) / len(ys)
+    denom = sum((x - x_mean) ** 2 for x in xs)
+    if denom <= 0.0:
+        return None, None
+    c = sum((x - x_mean) * (y - y_mean) for x, y in zip(xs, ys)) / denom
+    a = y_mean - c * x_mean
+    return a, c
+
+
+def _crossing_bars(a, c, bound):
+    """Sample size at which a + c / sqrt(T) reaches the bound, or None.
+
+    A crossing exists only when the fitted asymptote sits below the bound
+    (a floor at or beyond the bound blocks every sample size) and the decay
+    coefficient is positive (the resolution actually approaches the floor).
+    """
+    if a is None or c is None:
+        return None, "no fit"
+    if not math.isfinite(a) or not math.isfinite(c):
+        return None, "non-finite fit"
+    if a >= bound:
+        return None, f"fitted asymptote {a:.4g} at or beyond the bound {bound:g}"
+    if c <= 0.0:
+        return None, f"non-positive decay coefficient {c:.4g}"
+    bars = (c / (bound - a)) ** 2
+    return int(math.ceil(bars)), None
+
+
+def _relative_error(predicted, measured):
+    if predicted is None or measured is None:
+        return None
+    if measured == 0.0:
+        return abs(predicted)
+    return abs(predicted - measured) / abs(measured)
+
+
+def _rung_values(rows, path, key):
+    """Per rung, the draws' values for one resolution field (finite only)."""
+    by_rung: Dict[int, List[float]] = {}
+    for row in rows:
+        block = _path_block(row, path)
+        if not isinstance(block, dict):
+            continue
+        bars = row.get("bars")
+        if not isinstance(bars, (int, float)):
+            continue
+        value = block.get(key)
+        if (
+            value is None
+            or isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+        ):
+            continue
+        by_rung.setdefault(int(bars), []).append(float(value))
+    return {bars: sorted(vals) for bars, vals in sorted(by_rung.items())}
+
+
+def _median(values):
+    ordered = sorted(values)
+    n = len(ordered)
+    mid = n // 2
+    if n % 2 == 1:
+        return ordered[mid]
+    return (ordered[mid - 1] + ordered[mid]) / 2.0
+
+
+def _row_has_path(row: Dict[str, Any], path: str) -> bool:
+    blocks = row.get("paths")
+    if isinstance(blocks, dict) and path in blocks and isinstance(blocks[path], dict):
+        return True
+    return path == PRIMARY_PATH
+
+
+def _fit_and_cross(curve, bound):
+    rungs = [t for t, _ in curve]
+    values = [v for _, v in curve]
+    a, c = _extrapolation_fit(rungs, values)
+    bars, reason = _crossing_bars(a, c, bound)
+    return {
+        "a": a,
+        "c": c,
+        "n_points": len(rungs),
+        "crossing_bars": bars,
+        "crossing_reason": reason,
+    }
+
+
+def _extrapolate_path(rows, path, key, bound, label):
+    """Extrapolate one path's one criterion from the ladder rows.
+
+    Draws per rung (3 seeds x 2 series). Point curve = median across draws;
+    band curves = min and max across draws; each curve fit with the locked
+    form yields a crossing estimate. The accuracy check fits on locked
+    sub-ranges and predicts locked held-out rungs.
+    """
+    by_rung = _rung_values(rows, path, key)
+    fitted_rungs = sorted(by_rung)
+    result = {
+        "path": path,
+        "criterion": label,
+        "bound": bound,
+        "form": EXTRAPOLATION_FORM,
+        "fitted_rungs": fitted_rungs,
+        "excluded_rungs": [
+            bars for bars in sorted({int(r.get("bars")) for r in rows if isinstance(r.get("bars"), (int, float))})
+            if bars not in by_rung
+        ],
+        "largest_measured_rung": fitted_rungs[-1] if fitted_rungs else None,
+        "fit": None,
+        "crossing_bars": None,
+        "crossing_reason": None,
+        "crossing_band_lower_bars": None,
+        "crossing_band_upper_bars": None,
+        "crossing_band_lower_reason": None,
+        "crossing_band_upper_reason": None,
+        "per_rung": {},
+        "accuracy": [],
+        "accurate_within_tolerance": None,
+    }
+    point_curve = []
+    lower_curve = []
+    upper_curve = []
+    per_rung = {}
+    for bars in fitted_rungs:
+        vals = by_rung[bars]
+        point = _median(vals)
+        point_curve.append((bars, point))
+        per_rung[str(bars)] = {
+            "draws": len(vals),
+            "min_detectable_median": point,
+            "min_detectable_min": min(vals),
+            "min_detectable_max": max(vals),
+        }
+        lower_curve.append((bars, min(vals)))
+        upper_curve.append((bars, max(vals)))
+    result["per_rung"] = per_rung
+
+    fit = _fit_and_cross(point_curve, bound)
+    result["fit"] = fit
+    result["crossing_bars"] = fit["crossing_bars"]
+    result["crossing_reason"] = fit["crossing_reason"]
+
+    result["crossing_band_lower_bars"] = _fit_and_cross(lower_curve, bound)["crossing_bars"]
+    result["crossing_band_upper_bars"] = _fit_and_cross(upper_curve, bound)["crossing_bars"]
+    result["crossing_band_lower_reason"] = _fit_and_cross(lower_curve, bound)["crossing_reason"]
+    result["crossing_band_upper_reason"] = _fit_and_cross(upper_curve, bound)["crossing_reason"]
+
+    # Accuracy check: fit on locked sub-ranges, predict locked held-out rungs.
+    all_measured = {bars: _median(by_rung[bars]) for bars in fitted_rungs}
+    checks = []
+    any_fail = False
+    all_none = True
+    for check in EXTRAPOLATION_ACCURACY_CHECKS:
+        fit_rungs = [r for r in check["fit_rungs"] if r in all_measured]
+        if len(fit_rungs) < 2:
+            continue
+        fit_curve = [(t, all_measured[t]) for t in fit_rungs]
+        a, c = _extrapolation_fit(
+            [t for t, _ in fit_curve], [v for _, v in fit_curve]
+        )
+        for hold in check["predict_rungs"]:
+            if hold not in all_measured:
+                continue
+            measured = all_measured[hold]
+            if a is None or c is None:
+                predicted = None
+                reason = "no fit on sub-range"
+            else:
+                predicted = a + c / math.sqrt(hold)
+                reason = None
+            rel_err = _relative_error(predicted, measured)
+            within = rel_err is not None and rel_err <= EXTRAPOLATION_TOLERANCE_REL
+            checks.append(
+                {
+                    "fit_rungs": fit_rungs,
+                    "held_out_rung": hold,
+                    "measured": measured,
+                    "predicted": predicted,
+                    "relative_error": rel_err,
+                    "tolerance": EXTRAPOLATION_TOLERANCE_REL,
+                    "within_tolerance": within,
+                    "reason": reason,
+                }
+            )
+            all_none = False
+            if not within:
+                any_fail = True
+    result["accuracy"] = checks
+    result["accurate_within_tolerance"] = (
+        None if all_none else (False if any_fail else True)
+    )
+    return result
+
+
+def extrapolate_ladder(rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    """Project bound crossings beyond the measured ladder, per path and criterion.
+
+    Fits the locked form mde(T) = a + c / sqrt(T) to the committed ladder and
+    reports, per path and per criterion, where the projected minimum
+    confirmable effect crosses the plausibility bound beyond 50,000 bars --
+    or why no crossing estimate exists. Band curves (min/max across draws)
+    give lower/upper crossing estimates; the accuracy check reports held-out
+    prediction error against the pre-set 30% relative-error tolerance. A
+    measurement beside the verdict: no crossing estimate states a verdict.
+    """
+    out: Dict[str, Any] = {}
+    for path in PATHS_ORDER:
+        path_rows = [row for row in rows if _row_has_path(row, path)]
+        if not path_rows:
+            continue
+        out[path] = {
+            "path_label": PATH_LABELS.get(path, path),
+            CRITERION_2: _extrapolate_path(
+                path_rows, path, "min_detectable_sharpe",
+                PLAUSIBLE_MAX_ANNUALIZED_SHARPE, CRITERION_2,
+            ),
+            CRITERION_5: _extrapolate_path(
+                path_rows, path, "min_detectable_alpha",
+                PLAUSIBLE_MAX_ANNUALIZED_ALPHA, CRITERION_5,
+            ),
+        }
+    return out
+
+
+def _fmt_extrapolation(value, spec="%.4f", missing="n/a"):
+    if value is None:
+        return missing
+    if isinstance(value, float) and not math.isfinite(value):
+        return missing
+    return spec % value
+
+
+def print_extrapolation(artifact: Dict[str, Any]) -> None:
+    """Print the extrapolation artifact as a human-readable table."""
+    provenance = artifact.get("provenance") or {}
+    print("RESOLUTION FLOOR EXTRAPOLATION -- final report §8.1 (methodological, beside the verdict)")
+    print(f"  form: {EXTRAPOLATION_FORM}  accuracy tolerance: {EXTRAPOLATION_TOLERANCE_REL:.0%} relative error")
+    print(f"  ladder: {provenance.get('ladder', 'n/a')}")
+    print()
+    header = (
+        f"{'path':<20} {'criterion':<14} {'bound':>7} {'asymptote a':>11} "
+        f"{'decay c':>10} {'crossing T*':>12} {'band lower':>11} {'band upper':>11}"
+    )
+    print(header)
+    print("-" * len(header))
+    for path, payload in artifact.get("extrapolation", {}).items():
+        label = payload.get("path_label", path)
+        for criterion_key in (CRITERION_2, CRITERION_5):
+            block = payload[criterion_key]
+            fit = block.get("fit") or {}
+            print(
+                f"{label:<20} {block['criterion']:<14} {block['bound']:>7.2f} "
+                f"{_fmt_extrapolation(fit.get('a'), '%.4g'):>11} "
+                f"{_fmt_extrapolation(fit.get('c'), '%.4g'):>10} "
+                f"{_fmt_extrapolation(block.get('crossing_bars'), '%.0f'):>12} "
+                f"{_fmt_extrapolation(block.get('crossing_band_lower_bars'), '%.0f'):>11} "
+                f"{_fmt_extrapolation(block.get('crossing_band_upper_bars'), '%.0f'):>11}"
+            )
+            reason = block.get("crossing_reason")
+            if reason:
+                print(f"    {'':<20} point fit: {reason}")
+            lo = block.get("crossing_band_lower_reason")
+            hi = block.get("crossing_band_upper_reason")
+            parts = []
+            if lo:
+                parts.append(f"lower={lo}")
+            if hi:
+                parts.append(f"upper={hi}")
+            if parts:
+                print(f"    {'':<20} band fits: {', '.join(parts)}")
+            acc = block.get("accuracy") or []
+            if acc:
+                worst = max(
+                    (c.get("relative_error") for c in acc if c.get("relative_error") is not None),
+                    default=None,
+                )
+                print(
+                    f"    {'':<20} accuracy: {len(acc)} held-out predictions, "
+                    f"worst relative error {_fmt_extrapolation(worst, '%.3f')}, "
+                    f"within tolerance: {block.get('accurate_within_tolerance')}"
+                )
+            else:
+                print(f"    {'':<20} accuracy: no held-out rungs measurable")
+    print()
+    print("Required-sample-size table (crossings beyond the largest measured rung):")
+    for path, payload in artifact.get("extrapolation", {}).items():
+        label = payload.get("path_label", path)
+        for criterion_key in (CRITERION_2, CRITERION_5):
+            block = payload[criterion_key]
+            stars = "criterion 2 (Sharpe, bound 2.0)" if criterion_key == CRITERION_2 else "criterion 5 (alpha, bound 0.10)"
+            crossing = block.get("crossing_bars")
+            reason = block.get("crossing_reason")
+            if crossing is not None:
+                verdict = f"{_fmt_extrapolation(crossing, '%.0f')} bars (crossing estimate)"
+            else:
+                verdict = f"{_fmt_extrapolation(crossing, '%.0f')} bars ({reason})"
+            print(f"  {label:>20} / {stars:<32} -> {verdict:>28}")
+
+
+def _git_commit() -> str:
+    """The full SHA of the current HEAD, or 'unknown' outside a checkout."""
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            cwd=str(SKILLS_DIR.parent.parent),
+        )
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+    if result.returncode != 0:
+        return "unknown"
+    return result.stdout.strip() or "unknown"
+
+
+def _extrapolation_environment() -> Dict[str, str]:
+    return {
+        "numpy": np.__version__,
+        "python": sys.version.split()[0],
+    }
+
+
+def extrapolation_artifact(rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    """The full dated artifact: provenance plus the per-path extrapolation."""
+    ladder_path = DEFAULT_LADDER_PATH
+    try:
+        ladder_path_str = str(ladder_path.resolve())
+    except (OSError, ValueError):
+        ladder_path_str = str(ladder_path)
+    return {
+        "provenance": {
+            "command": "python3 skills/quantitative-backtesting/scripts/measure_resolution_vs_sample_size.py --extrapolate",
+            "pre_registration": "METHODOLOGICAL_PREREGISTRATION_RESOLUTION_FLOOR_EXTRAPOLATION.md",
+            "final_report_section": "§8.1 Resolution Floor Extrapolation",
+            "script_commit": _git_commit(),
+            "environment": _extrapolation_environment(),
+            "ladder": ladder_path_str,
+            "form": EXTRAPOLATION_FORM,
+            "accuracy_tolerance_relative": EXTRAPOLATION_TOLERANCE_REL,
+            "accuracy_checks": EXTRAPOLATION_ACCURACY_CHECKS,
+        },
+        "extrapolation": extrapolate_ladder(rows),
+    }
+
+
+def _write_extrapolation_artifact(artifact: Dict[str, Any]) -> str:
+    from datetime import datetime, timezone
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
+    out_dir = SKILLS_DIR.parent.parent / "results" / "resolution_floor"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / f"extrapolation_{stamp}.json"
+    out_path.write_text(json.dumps(artifact, indent=2, default=str) + "\n", encoding="utf-8")
+    return str(out_path)
+
+
 def _fmt(value, spec="%.4f", missing="n/a"):
     if value is None or (isinstance(value, float) and not np.isfinite(value)):
         return missing
@@ -3323,6 +3730,25 @@ def main(argv: Optional[List[str]] = None) -> int:
         action="store_true",
         help="Print the measurement as JSON instead of a table.",
     )
+    parser.add_argument(
+        "--extrapolate",
+        nargs="?",
+        const=str(DEFAULT_LADDER_PATH),
+        default=None,
+        help=(
+            "Do not measure a ladder: read an existing ladder capture JSON "
+            "(default results/resolution_floor/ladder_2500_to_50000_recapture.json) "
+            "and project where each path's minimum confirmable effect crosses "
+            "the plausibility bound beyond the largest measured rung, per "
+            "final report §8.1 (Resolution Floor Extrapolation). Locked by "
+            "METHODOLOGICAL_PREREGISTRATION_RESOLUTION_FLOOR_EXTRAPOLATION.md: "
+            "form mde(T) = a + c / sqrt(T), fitted on the committed rungs, "
+            "band crossings from min/max across draws, and a held-out "
+            "accuracy check with a 30% relative-error tolerance. With --json "
+            "prints the dated artifact JSON (also written to "
+            "results/resolution_floor/extrapolation_<YYYYMMDD>.json)."
+        ),
+    )
     args = parser.parse_args(argv)
 
     sizes = [int(s) for s in args.sizes.split(",") if s.strip()]
@@ -3650,6 +4076,26 @@ def main(argv: Optional[List[str]] = None) -> int:
                 print(json.dumps({"series": label, **payload}, indent=2, default=str))
             else:
                 print(json.dumps({"sweeps": sweeps}, indent=2, default=str))
+        return 0
+
+    if args.extrapolate is not None:
+        ladder_path = Path(args.extrapolate)
+        if not ladder_path.exists():
+            parser.error(f"ladder capture not found: {ladder_path}")
+        try:
+            ladder = json.loads(ladder_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            parser.error(f"could not read ladder capture {ladder_path}: {exc}")
+        rows = ladder.get("rows")
+        if not isinstance(rows, list) or not rows:
+            parser.error(f"ladder capture {ladder_path} carries no rows")
+        artifact = extrapolation_artifact(rows)
+        artifact_path = _write_extrapolation_artifact(artifact)
+        if args.json:
+            print(json.dumps(artifact, indent=2, default=str))
+        else:
+            print_extrapolation(artifact)
+            print(f"Artifact written: {artifact_path}")
         return 0
 
     rows = measure_ladder(

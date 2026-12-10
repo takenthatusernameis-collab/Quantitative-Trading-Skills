@@ -1,0 +1,686 @@
+{
+  "provenance": {
+    "command": "python3 skills/quantitative-backtesting/scripts/measure_resolution_vs_sample_size.py --extrapolate",
+    "pre_registration": "METHODOLOGICAL_PREREGISTRATION_RESOLUTION_FLOOR_EXTRAPOLATION.md",
+    "final_report_section": "\u00a78.1 Resolution Floor Extrapolation",
+    "script_commit": "eeb9c5f4e80722b8dc1d8b1d2f1acfc0baca302f",
+    "environment": {
+      "numpy": "2.5.5",
+      "python": "3.14.4"
+    },
+    "ladder": "/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/results/resolution_floor/ladder_2500_to_50000_recapture.json",
+    "form": "mde(T) = a + c / sqrt(T)",
+    "accuracy_tolerance_relative": 0.3,
+    "accuracy_checks": [
+      {
+        "fit_rungs": [
+          2500,
+          5000,
+          10000
+        ],
+        "predict_rungs": [
+          25000,
+          50000
+        ]
+      },
+      {
+        "fit_rungs": [
+          2500,
+          5000,
+          10000,
+          25000
+        ],
+        "predict_rungs": [
+          50000
+        ]
+      }
+    ]
+  },
+  "extrapolation": {
+    "out_of_sample": {
+      "path_label": "out-of-sample (held-out test window)",
+      "criterion_2_sharpe": {
+        "path": "out_of_sample",
+        "criterion": "criterion_2_sharpe",
+        "bound": 2.0,
+        "form": "mde(T) = a + c / sqrt(T)",
+        "fitted_rungs": [
+          2500,
+          5000,
+          10000,
+          25000,
+          50000
+        ],
+        "excluded_rungs": [],
+        "largest_measured_rung": 50000,
+        "fit": {
+          "a": 0.7526931997356991,
+          "c": 87.2800178011068,
+          "n_points": 5,
+          "crossing_bars": 4897,
+          "crossing_reason": null
+        },
+        "crossing_bars": 4897,
+        "crossing_reason": null,
+        "crossing_band_lower_bars": 3369,
+        "crossing_band_upper_bars": 8136,
+        "crossing_band_lower_reason": null,
+        "crossing_band_upper_reason": null,
+        "per_rung": {
+          "2500": {
+            "draws": 6,
+            "min_detectable_median": 2.3993165821647864,
+            "min_detectable_min": 2.127601979468289,
+            "min_detectable_max": 3.232768646636269
+          },
+          "5000": {
+            "draws": 6,
+            "min_detectable_median": 2.096153451716386,
+            "min_detectable_min": 1.8372734768820744,
+            "min_detectable_max": 2.3713034399761264
+          },
+          "10000": {
+            "draws": 6,
+            "min_detectable_median": 1.7175741009780654,
+            "min_detectable_min": 1.5165520052787609,
+            "min_detectable_max": 1.8186641980003553
+          },
+          "25000": {
+            "draws": 6,
+            "min_detectable_median": 1.2898883199278526,
+            "min_detectable_min": 1.070964435975831,
+            "min_detectable_max": 1.378334189589363
+          },
+          "50000": {
+            "draws": 6,
+            "min_detectable_median": 1.0555953336139237,
+            "min_detectable_min": 0.8014952993206272,
+            "min_detectable_max": 1.1321758755733802
+          }
+        },
+        "accuracy": [
+          {
+            "fit_rungs": [
+              2500,
+              5000,
+              10000
+            ],
+            "held_out_rung": 25000,
+            "measured": 1.2898883199278526,
+            "predicted": 1.508208528123771,
+            "relative_error": 0.16925512451196525,
+            "tolerance": 0.3,
+            "within_tolerance": true,
+            "reason": null
+          },
+          {
+            "fit_rungs": [
+              2500,
+              5000,
+              10000
+            ],
+            "held_out_rung": 50000,
+            "measured": 1.0555953336139237,
+            "predicted": 1.383939581237778,
+            "relative_error": 0.3110512496296652,
+            "tolerance": 0.3,
+            "within_tolerance": false,
+            "reason": null
+          },
+          {
+            "fit_rungs": [
+              2500,
+              5000,
+              10000,
+              25000
+            ],
+            "held_out_rung": 50000,
+            "measured": 1.0555953336139237,
+            "predicted": 1.2210296738798778,
+            "relative_error": 0.1567213637631147,
+            "tolerance": 0.3,
+            "within_tolerance": true,
+            "reason": null
+          }
+        ],
+        "accurate_within_tolerance": false
+      },
+      "criterion_5_alpha": {
+        "path": "out_of_sample",
+        "criterion": "criterion_5_alpha",
+        "bound": 0.1,
+        "form": "mde(T) = a + c / sqrt(T)",
+        "fitted_rungs": [
+          2500,
+          5000,
+          10000,
+          25000,
+          50000
+        ],
+        "excluded_rungs": [],
+        "largest_measured_rung": 50000,
+        "fit": {
+          "a": 0.010562680425991185,
+          "c": 5.211371896200505,
+          "n_points": 5,
+          "crossing_bars": 3396,
+          "crossing_reason": null
+        },
+        "crossing_bars": 3396,
+        "crossing_reason": null,
+        "crossing_band_lower_bars": 3082,
+        "crossing_band_upper_bars": 4598,
+        "crossing_band_lower_reason": null,
+        "crossing_band_upper_reason": null,
+        "per_rung": {
+          "2500": {
+            "draws": 6,
+            "min_detectable_median": 0.10579823954487028,
+            "min_detectable_min": 0.10334694024686725,
+            "min_detectable_max": 0.1208353937015614
+          },
+          "5000": {
+            "draws": 6,
+            "min_detectable_median": 0.09408935346319681,
+            "min_detectable_min": 0.09187743429261384,
+            "min_detectable_max": 0.1041158741107531
+          },
+          "10000": {
+            "draws": 6,
+            "min_detectable_median": 0.07341147931254423,
+            "min_detectable_min": 0.05513390276422134,
+            "min_detectable_max": 0.09033294476404552
+          },
+          "25000": {
+            "draws": 6,
+            "min_detectable_median": 0.035564043404368945,
+            "min_detectable_min": 0.033649446006848105,
+            "min_detectable_max": 0.039776339201231
+          },
+          "50000": {
+            "draws": 6,
+            "min_detectable_median": 0.030256944916999245,
+            "min_detectable_min": 0.02354718595181277,
+            "min_detectable_max": 0.03478396709728767
+          }
+        },
+        "accuracy": [
+          {
+            "fit_rungs": [
+              2500,
+              5000,
+              10000
+            ],
+            "held_out_rung": 25000,
+            "measured": 0.035564043404368945,
+            "predicted": 0.06461902507530862,
+            "relative_error": 0.8169763302946129,
+            "tolerance": 0.3,
+            "within_tolerance": false,
+            "reason": null
+          },
+          {
+            "fit_rungs": [
+              2500,
+              5000,
+              10000
+            ],
+            "held_out_rung": 50000,
+            "measured": 0.030256944916999245,
+            "predicted": 0.05877203096675433,
+            "relative_error": 0.9424311055851006,
+            "tolerance": 0.3,
+            "within_tolerance": false,
+            "reason": null
+          },
+          {
+            "fit_rungs": [
+              2500,
+              5000,
+              10000,
+              25000
+            ],
+            "held_out_rung": 50000,
+            "measured": 0.030256944916999245,
+            "predicted": 0.03709128775286633,
+            "relative_error": 0.22587683107514772,
+            "tolerance": 0.3,
+            "within_tolerance": true,
+            "reason": null
+          }
+        ],
+        "accurate_within_tolerance": false
+      }
+    },
+    "walk_forward": {
+      "path_label": "walk-forward (pooled out-of-sample windows)",
+      "criterion_2_sharpe": {
+        "path": "walk_forward",
+        "criterion": "criterion_2_sharpe",
+        "bound": 2.0,
+        "form": "mde(T) = a + c / sqrt(T)",
+        "fitted_rungs": [
+          2500,
+          5000,
+          10000,
+          25000,
+          50000
+        ],
+        "excluded_rungs": [],
+        "largest_measured_rung": 50000,
+        "fit": {
+          "a": 0.59754925325432,
+          "c": 69.13618940401334,
+          "n_points": 5,
+          "crossing_bars": 2431,
+          "crossing_reason": null
+        },
+        "crossing_bars": 2431,
+        "crossing_reason": null,
+        "crossing_band_lower_bars": 1945,
+        "crossing_band_upper_bars": 3582,
+        "crossing_band_lower_reason": null,
+        "crossing_band_upper_reason": null,
+        "per_rung": {
+          "2500": {
+            "draws": 6,
+            "min_detectable_median": 1.9421353228337372,
+            "min_detectable_min": 1.7404755114402568,
+            "min_detectable_max": 2.2622465442383524
+          },
+          "5000": {
+            "draws": 6,
+            "min_detectable_median": 1.603616206331325,
+            "min_detectable_min": 1.4310702243097009,
+            "min_detectable_max": 1.8002071218973899
+          },
+          "10000": {
+            "draws": 6,
+            "min_detectable_median": 1.3469805076912595,
+            "min_detectable_min": 1.1195868329934748,
+            "min_detectable_max": 1.4529154811109037
+          },
+          "25000": {
+            "draws": 6,
+            "min_detectable_median": 1.0332998549575343,
+            "min_detectable_min": 0.7828955349211196,
+            "min_detectable_max": 1.1253396538162854
+          },
+          "50000": {
+            "draws": 6,
+            "min_detectable_median": 0.8599755165859635,
+            "min_detectable_min": 0.5897899932079312,
+            "min_detectable_max": 0.9751068081058131
+          }
+        },
+        "accuracy": [
+          {
+            "fit_rungs": [
+              2500,
+              5000,
+              10000
+            ],
+            "held_out_rung": 25000,
+            "measured": 1.0332998549575343,
+            "predicted": 1.1325673109705616,
+            "relative_error": 0.09606839247752236,
+            "tolerance": 0.3,
+            "within_tolerance": true,
+            "reason": null
+          },
+          {
+            "fit_rungs": [
+              2500,
+              5000,
+              10000
+            ],
+            "held_out_rung": 50000,
+            "measured": 0.8599755165859635,
+            "predicted": 1.0225319074111967,
+            "relative_error": 0.18902444045217653,
+            "tolerance": 0.3,
+            "within_tolerance": true,
+            "reason": null
+          },
+          {
+            "fit_rungs": [
+              2500,
+              5000,
+              10000,
+              25000
+            ],
+            "held_out_rung": 50000,
+            "measured": 0.8599755165859635,
+            "predicted": 0.9484588190957788,
+            "relative_error": 0.10289049025614959,
+            "tolerance": 0.3,
+            "within_tolerance": true,
+            "reason": null
+          }
+        ],
+        "accurate_within_tolerance": true
+      },
+      "criterion_5_alpha": {
+        "path": "walk_forward",
+        "criterion": "criterion_5_alpha",
+        "bound": 0.1,
+        "form": "mde(T) = a + c / sqrt(T)",
+        "fitted_rungs": [
+          2500,
+          5000,
+          10000,
+          25000,
+          50000
+        ],
+        "excluded_rungs": [],
+        "largest_measured_rung": 50000,
+        "fit": {
+          "a": 0.051948912204438855,
+          "c": -0.011775188930957584,
+          "n_points": 5,
+          "crossing_bars": null,
+          "crossing_reason": "non-positive decay coefficient -0.01178"
+        },
+        "crossing_bars": null,
+        "crossing_reason": "non-positive decay coefficient -0.01178",
+        "crossing_band_lower_bars": 115,
+        "crossing_band_upper_bars": 26058,
+        "crossing_band_lower_reason": null,
+        "crossing_band_upper_reason": null,
+        "per_rung": {
+          "2500": {
+            "draws": 6,
+            "min_detectable_median": 0.05146820958371645,
+            "min_detectable_min": 0.02795531035879757,
+            "min_detectable_max": 0.2125611552674634
+          },
+          "5000": {
+            "draws": 6,
+            "min_detectable_median": 0.05079497366840717,
+            "min_detectable_min": 0.022070351199135443,
+            "min_detectable_max": 0.1480856650992741
+          },
+          "10000": {
+            "draws": 6,
+            "min_detectable_median": 0.05398773931354626,
+            "min_detectable_min": 0.02153327640423499,
+            "min_detectable_max": 0.12650123639627442
+          },
+          "25000": {
+            "draws": 6,
+            "min_detectable_median": 0.05264878594595607,
+            "min_detectable_min": 0.014274596690406392,
+            "min_detectable_max": 0.10024834196004992
+          },
+          "50000": {
+            "draws": 6,
+            "min_detectable_median": 0.050197937444186644,
+            "min_detectable_min": 0.012485284530369685,
+            "min_detectable_max": 0.09357267560315007
+          }
+        },
+        "accuracy": [
+          {
+            "fit_rungs": [
+              2500,
+              5000,
+              10000
+            ],
+            "held_out_rung": 25000,
+            "measured": 0.05264878594595607,
+            "predicted": 0.05399316878749865,
+            "relative_error": 0.02553492578010425,
+            "tolerance": 0.3,
+            "within_tolerance": true,
+            "reason": null
+          },
+          {
+            "fit_rungs": [
+              2500,
+              5000,
+              10000
+            ],
+            "held_out_rung": 50000,
+            "measured": 0.050197937444186644,
+            "predicted": 0.054414797106717254,
+            "relative_error": 0.08400463997587931,
+            "tolerance": 0.3,
+            "within_tolerance": true,
+            "reason": null
+          },
+          {
+            "fit_rungs": [
+              2500,
+              5000,
+              10000,
+              25000
+            ],
+            "held_out_rung": 50000,
+            "measured": 0.050197937444186644,
+            "predicted": 0.053411622522105684,
+            "relative_error": 0.0640202614199483,
+            "tolerance": 0.3,
+            "within_tolerance": true,
+            "reason": null
+          }
+        ],
+        "accurate_within_tolerance": true
+      }
+    },
+    "cpcv": {
+      "path_label": "CPCV (pooled out-of-sample folds)",
+      "criterion_2_sharpe": {
+        "path": "cpcv",
+        "criterion": "criterion_2_sharpe",
+        "bound": 2.0,
+        "form": "mde(T) = a + c / sqrt(T)",
+        "fitted_rungs": [
+          2500,
+          5000,
+          10000,
+          25000,
+          50000
+        ],
+        "excluded_rungs": [],
+        "largest_measured_rung": 50000,
+        "fit": {
+          "a": 0.21629284399324078,
+          "c": 64.57499090888581,
+          "n_points": 5,
+          "crossing_bars": 1311,
+          "crossing_reason": null
+        },
+        "crossing_bars": 1311,
+        "crossing_reason": null,
+        "crossing_band_lower_bars": 1239,
+        "crossing_band_upper_bars": 2340,
+        "crossing_band_lower_reason": null,
+        "crossing_band_upper_reason": null,
+        "per_rung": {
+          "2500": {
+            "draws": 6,
+            "min_detectable_median": 1.5092318325582332,
+            "min_detectable_min": 1.4113638614995685,
+            "min_detectable_max": 1.9532116452385033
+          },
+          "5000": {
+            "draws": 6,
+            "min_detectable_median": 1.1289830373565803,
+            "min_detectable_min": 0.9446254950370777,
+            "min_detectable_max": 1.554290469023032
+          },
+          "10000": {
+            "draws": 6,
+            "min_detectable_median": 0.8634689260716679,
+            "min_detectable_min": 0.6720147286432208,
+            "min_detectable_max": 1.1481103531731338
+          },
+          "25000": {
+            "draws": 6,
+            "min_detectable_median": 0.6111901604630157,
+            "min_detectable_min": 0.40911780943474657,
+            "min_detectable_max": 0.907874118016107
+          },
+          "50000": {
+            "draws": 6,
+            "min_detectable_median": 0.5162645110688282,
+            "min_detectable_min": 0.2859517977374625,
+            "min_detectable_max": 0.8567411897895325
+          }
+        },
+        "accuracy": [
+          {
+            "fit_rungs": [
+              2500,
+              5000,
+              10000
+            ],
+            "held_out_rung": 25000,
+            "measured": 0.6111901604630157,
+            "predicted": 0.6252786231476712,
+            "relative_error": 0.023050866319547204,
+            "tolerance": 0.3,
+            "within_tolerance": true,
+            "reason": null
+          },
+          {
+            "fit_rungs": [
+              2500,
+              5000,
+              10000
+            ],
+            "held_out_rung": 50000,
+            "measured": 0.5162645110688282,
+            "predicted": 0.5056149239008552,
+            "relative_error": 0.02062816044807163,
+            "tolerance": 0.3,
+            "within_tolerance": true,
+            "reason": null
+          },
+          {
+            "fit_rungs": [
+              2500,
+              5000,
+              10000,
+              25000
+            ],
+            "held_out_rung": 50000,
+            "measured": 0.5162645110688282,
+            "predicted": 0.4951021538291409,
+            "relative_error": 0.040991307335603265,
+            "tolerance": 0.3,
+            "within_tolerance": true,
+            "reason": null
+          }
+        ],
+        "accurate_within_tolerance": true
+      },
+      "criterion_5_alpha": {
+        "path": "cpcv",
+        "criterion": "criterion_5_alpha",
+        "bound": 0.1,
+        "form": "mde(T) = a + c / sqrt(T)",
+        "fitted_rungs": [
+          2500,
+          5000,
+          10000,
+          25000,
+          50000
+        ],
+        "excluded_rungs": [],
+        "largest_measured_rung": 50000,
+        "fit": {
+          "a": -0.07300719903119172,
+          "c": 16.958421891526722,
+          "n_points": 5,
+          "crossing_bars": 9609,
+          "crossing_reason": null
+        },
+        "crossing_bars": 9609,
+        "crossing_reason": null,
+        "crossing_band_lower_bars": 2476,
+        "crossing_band_upper_bars": 15277,
+        "crossing_band_lower_reason": null,
+        "crossing_band_upper_reason": null,
+        "per_rung": {
+          "2500": {
+            "draws": 6,
+            "min_detectable_median": 0.29887349556385034,
+            "min_detectable_min": 0.10136463506868167,
+            "min_detectable_max": 0.6091566348609606
+          },
+          "5000": {
+            "draws": 6,
+            "min_detectable_median": 0.1208022789523791,
+            "min_detectable_min": 0.06638603294144282,
+            "min_detectable_max": 0.20434977098728604
+          },
+          "10000": {
+            "draws": 6,
+            "min_detectable_median": 0.08433892915034434,
+            "min_detectable_min": 0.053885864454282464,
+            "min_detectable_max": 0.12614801982721952
+          },
+          "25000": {
+            "draws": 6,
+            "min_detectable_median": 0.03678506360732027,
+            "min_detectable_min": 0.03497027672124166,
+            "min_detectable_max": 0.039335642467982754
+          },
+          "50000": {
+            "draws": 6,
+            "min_detectable_median": 0.02584004235008728,
+            "min_detectable_min": 0.023142142649500035,
+            "min_detectable_max": 0.03792838371407852
+          }
+        },
+        "accuracy": [
+          {
+            "fit_rungs": [
+              2500,
+              5000,
+              10000
+            ],
+            "held_out_rung": 25000,
+            "measured": 0.03678506360732027,
+            "predicted": -0.016958109569151947,
+            "relative_error": 1.4610053077569578,
+            "tolerance": 0.3,
+            "within_tolerance": false,
+            "reason": null
+          },
+          {
+            "fit_rungs": [
+              2500,
+              5000,
+              10000
+            ],
+            "held_out_rung": 50000,
+            "measured": 0.02584004235008728,
+            "predicted": -0.05779838325116125,
+            "relative_error": 3.2367758716527812,
+            "tolerance": 0.3,
+            "within_tolerance": false,
+            "reason": null
+          },
+          {
+            "fit_rungs": [
+              2500,
+              5000,
+              10000,
+              25000
+            ],
+            "held_out_rung": 50000,
+            "measured": 0.02584004235008728,
+            "predicted": -0.017695383003736756,
+            "relative_error": 1.6848047214472537,
+            "tolerance": 0.3,
+            "within_tolerance": false,
+            "reason": null
+          }
+        ],
+        "accurate_within_tolerance": false
+      }
+    }
+  }
+}
