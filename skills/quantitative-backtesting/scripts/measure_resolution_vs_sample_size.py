@@ -2785,7 +2785,7 @@ def print_extrapolation(artifact: Dict[str, Any]) -> None:
             else:
                 print(f"    {'':<20} accuracy: no held-out rungs measurable")
     print()
-    print("Required-sample-size table (crossings beyond the largest measured rung):")
+    print("Required-sample-size table (point-fit crossings; may lie inside the measured ladder):")
     for path, payload in artifact.get("extrapolation", {}).items():
         label = payload.get("path_label", path)
         for criterion_key in (CRITERION_2, CRITERION_5):
