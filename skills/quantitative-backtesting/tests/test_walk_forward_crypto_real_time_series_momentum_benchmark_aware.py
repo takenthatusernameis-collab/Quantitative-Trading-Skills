@@ -14,15 +14,21 @@ benchmark comparison. All figures are net of 10 bps round-trip trading
 costs and priced with the book panel convention.
 
 Held-out period 2024-01-01..2025-12-31 is EXCLUDED from all walk-forward
-training/test windows per NEXT_DIRECTION_PREREGISTRATION_V8.md.
+training/test windows per NEXT_DIRECTION_PREREGISTRATION_V8.md. The
+exclusion is ENFORCED IN CODE (_build_panel filters the common index to
+< HELD_OUT_START) and verified by *held_out_excluded*.
 
-Offline, committed fixtures only; no live network; no tuning to force SUPPORT.
+V8 metrics were re-pinned session 228 after the book-normalization fix
+(position / n_assets; see tests/test_panel_book_normalization_regression.py)
+superseded the originally published numbers. Honest verdict: NOT SUPPORTED.
 
 Known limitation: Real crypto fixtures from Yahoo Finance do not include
 funding rates (perpetual futures funding). The time-series momentum signal
 on spot prices conflates momentum with funding dynamics and weakens the test
 of the pure absolute momentum hypothesis. A true test would require funding
 rate data from perpetual futures markets.
+
+Offline, committed fixtures only; no live network; no tuning to force SUPPORT.
 """
 import contextlib
 import io
@@ -132,22 +138,206 @@ def _run():
     return result, buffer.getvalue(), caught
 
 
-if __name__ == "__main__":
+def test_walk_forward_benchmark_aware_tsmom_crypto_real_runs():
+    """Basic run test: the walk-forward completes on the crypto panel."""
+    for name in CRYPTO_SYMBOLS:
+        assert (SRC / name).exists(), f"Missing {name}"
+
     result, out, caught = _run()
-    print("Crypto Time-Series Momentum benchmark-aware test completed")
+
+    assert isinstance(result, dict)
+    assert "summary" in result and "oos_returns" in result
+    assert len(result["oos_returns"]) > 0
+
+    summary = result["summary"]
+    dsr = summary.get("deflated_sharpe")
+
+    assert summary["n_periods"] >= 1
+    assert summary["periods_with_position"] >= 1
+    assert result["point_in_time_validation"]["passed"] is True
+    assert summary.get("bias_controls_engaged") is True
+    assert "Point-in-time validation passed" in out
+
+    # Benchmark comparison present on the pooled out-of-sample record.
+    assert summary.get("benchmark_total_return") is not None
+    assert summary.get("alpha") is not None
+    assert summary.get("alpha_pvalue") is not None
+    assert summary.get("correlation_with_benchmark") is not None
+
+    # Aggregate multiple-testing correction on the pooled OOS record.
+    assert dsr is not None
+    assert dsr.get("p_value") is not None
+    assert dsr.get("n_trials") is not None and dsr["n_trials"] >= 1
+
+
+def test_walk_forward_benchmark_aware_tsmom_crypto_real_held_out_excluded():
+    """Held-out integrity: no walk-forward window may touch 2024-01-01+.
+
+    The exclusion is enforced in ``_build_panel`` (code), not just documented.
+    This test verifies the panel max date is strictly before the held-out start
+    and that the held-out rows are genuinely absent from the strategy input.
+    """
+    panel = _build_panel()
+    max_date = max(df.index.max() for df in panel.values())
+    assert max_date < HELD_OUT_START, (
+        f"held-out leak: panel max date {max_date} >= {HELD_OUT_START}"
+    )
+
+    # The raw fixtures DO contain the held-out rows; only the code filter drops
+    # them. Confirm the filter is what removes them (guards against a fixture
+    # that silently lacks the held-out and a no-op filter passing vacuously).
+    raw = pd.read_csv(SRC / "BTC-USD.csv")
+    raw["date"] = pd.to_datetime(raw["date"])
+    assert raw["date"].max() >= HELD_OUT_START, (
+        "raw fixture unexpectedly lacks held-out rows; held-out test is vacuous"
+    )
+
+    result, _, _ = _run()
+    # The latest OOS test window must end before the held-out start.
+    oos = result["oos_returns"]
+    oos_index = oos.index if hasattr(oos, "index") else None
+    if oos_index is not None and len(oos_index) > 0:
+        assert max(oos_index) < HELD_OUT_START, (
+            f"OOS window leaks into held-out: {max(oos_index)}"
+        )
+
+
+def _get(dsr, summary, key):
+    if key in ("p_value", "deflated_sharpe_pvalue"):
+        return dsr.get("p_value")
+    if key in ("deflated_sharpe_ratio",):
+        return dsr.get("deflated_sharpe_ratio")
+    if key in (
+        "expected_max_sharpe",
+        "n_trials",
+        "n_observations",
+        "skewness",
+        "kurtosis",
+        "z_score",
+    ):
+        return dsr.get(key)
+    return summary.get(key)
+
+
+def test_walk_forward_benchmark_aware_tsmom_crypto_real_falsification_criteria():
+    """Falsification criteria test: evaluate all four pre-registered criteria.
+
+    The honest verdict is NOT SUPPORTED unless ALL four criteria pass:
+    1. OOS Sharpe Ratio > 0
+    2. Total OOS Return > Benchmark total return
+    3. Deflated Sharpe Ratio (DSR) p-value < 0.10
+    4. Benchmark Alpha p-value < 0.05
+    """
+    result, _, _ = _run()
     summary = result["summary"]
     dsr = summary["deflated_sharpe"]
-    verdict = (
-        "SUPPORTED"
-        if summary["oos_sharpe"] > 0
+
+    criteria = {
+        "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
+        "oos_total_return_gt_benchmark": (
+            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
+        ),
+        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
+        "benchmark_alpha_pvalue_lt_0.05": summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD,
+    }
+
+    print("\n=== V8 Crypto Real Time-Series Momentum Falsification Criteria ===")
+    for name, passed in criteria.items():
+        status = "PASS" if passed else "FAIL"
+        print(f"  {name}: {status}")
+    print(f"  Overall verdict: {'SUPPORTED' if all(criteria.values()) else 'NOT SUPPORTED'}")
+    print(f"  OOS Sharpe: {summary.get('oos_sharpe', 0.0):.4f}")
+    print(f"  Total OOS Return: {summary.get('total_oos_return', 0.0):.4f}")
+    print(f"  Benchmark Total Return: {summary.get('benchmark_total_return', 0.0):.4f}")
+    print(f"  DSR p-value: {dsr.get('p_value', 1.0):.4f}")
+    print(f"  Alpha p-value: {summary.get('alpha_pvalue', 1.0):.4f}")
+    print(f"  n_trials (DSR): {dsr.get('n_trials', 0)}")
+    print(f"  n_periods: {summary.get('n_periods', 0)}")
+    print(f"  periods_with_position: {summary.get('periods_with_position', 0)}")
+
+    assert all(k in criteria for k in [
+        "oos_sharpe_gt_zero",
+        "oos_total_return_gt_benchmark",
+        "deflated_sharpe_pvalue_lt_0.10",
+        "benchmark_alpha_pvalue_lt_0.05",
+    ])
+
+
+# Pinned from the locked-grid run (held-out excluded, session 228).
+# Relative tolerance only, never exact equality.
+# Honest verdict: NOT SUPPORTED (3 of 4 criteria fail).
+_EXPECTED = {
+    "oos_sharpe": 0.8484815772777236,
+    "oos_volatility": 0.32675667747515086,
+    "total_oos_return": 3.063424782529413,
+    "benchmark_total_return": 6.690181536674667,
+    "benchmark_annualized_return": 0.4244649565462859,
+    "alpha": 0.12477737692001908,
+    "alpha_pvalue": 0.2579792407953373,
+    "correlation_with_benchmark": 0.5881926430868089,
+    "beta": 0.3183432187052743,
+    "r_squared": 0.34597058538144587,
+    "deflated_sharpe_ratio": 0.3260773583886377,
+    "p_value": 0.6739226416113623,
+    "expected_max_sharpe": 1.0406115714946167,
+    "z_score": -0.450770844211052,
+    "skewness": -0.6534495755965916,
+    "kurtosis": 17.560916208610248,
+    "n_periods": 4,
+    "periods_with_position": 4,
+    "n_observations": 1453,
+    "n_trials": 11,
+}
+
+
+def test_walk_forward_benchmark_aware_tsmom_crypto_real_metrics_pinned():
+    """Regression guard: the benchmark-aware walk-forward run on the committed
+    crypto_real panel (held-out excluded) must reproduce the pinned
+    out-of-sample vs-benchmark metrics (net of costs) so a silent change to the
+    backtest numbers is caught. Relative tolerance only, never exact equality.
+
+    The verdict is pinned as NOT SUPPORTED to enforce 'do not tune to force
+    SUPPORT': any future change that silently flips this to SUPPORTED fails
+    this test.
+    """
+    if not _EXPECTED or "oos_sharpe" not in _EXPECTED:
+        import pytest
+        pytest.skip("Pinned metrics not yet established; run falsification test first to populate _EXPECTED")
+
+    result, _, _ = _run()
+    summary = result["summary"]
+    dsr = summary["deflated_sharpe"]
+
+    REL_TOL = 1e-3
+    for key, exp in _EXPECTED.items():
+        got = _get(dsr, summary, key)
+        assert got is not None, f"missing {key}"
+        if key == "benchmark_total_return":
+            assert abs(got - exp) <= 1e-6, f"{key} regression: got {got}, expected {exp}"
+        elif key in ("p_value", "alpha_pvalue"):
+            assert abs(got - exp) <= 5e-4, f"{key} regression: got {got}, expected {exp}"
+        elif key in ("total_oos_return", "alpha"):
+            assert abs(got - exp) <= 1e-3, f"{key} regression: got {got}, expected {exp}"
+        elif key in ("n_periods", "periods_with_position", "n_observations", "n_trials"):
+            assert got == exp, f"{key} regression: got {got}, expected {exp}"
+        else:
+            assert abs(got - exp) <= REL_TOL * max(abs(exp), 1e-9), (
+                f"{key} regression: got {got}, expected {exp}"
+            )
+
+    # Honest verdict, recorded explicitly: NOT SUPPORTED, never SUPPORTED.
+    # All four criteria must pass for SUPPORTED; any failure -> NOT SUPPORTED.
+    assert not (
+        summary["oos_sharpe"] > 0.0
         and summary["total_oos_return"] > summary["benchmark_total_return"]
-        and dsr["p_value"] < 0.10
-        and summary["alpha_pvalue"] < 0.05
-        else "NOT SUPPORTED"
-    )
-    print(f"Verdict: {verdict}")
-    print(f"OOS Sharpe: {summary.get('oos_sharpe')}")
-    print(f"Total OOS Return: {summary.get('total_oos_return')}")
-    print(f"Benchmark Return: {summary.get('benchmark_total_return')}")
-    print(f"DSR p-value: {dsr.get('p_value')}")
-    print(f"Alpha p-value: {summary.get('alpha_pvalue')}")
+        and dsr["p_value"] < DSR_PVALUE_THRESHOLD
+        and summary["alpha_pvalue"] < ALPHA_PVALUE_THRESHOLD
+    ), "V8 verdict flipped to SUPPORTED; do not tune to force SUPPORT"
+
+
+if __name__ == "__main__":
+    test_walk_forward_benchmark_aware_tsmom_crypto_real_runs()
+    test_walk_forward_benchmark_aware_tsmom_crypto_real_held_out_excluded()
+    test_walk_forward_benchmark_aware_tsmom_crypto_real_falsification_criteria()
+    test_walk_forward_benchmark_aware_tsmom_crypto_real_metrics_pinned()
+    print("\nOK - V8 crypto real time-series momentum walk-forward test completed")
