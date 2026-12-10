@@ -576,12 +576,17 @@ _AUDIT_PARAMS = {
     "rsi_mean_reversion": None,
     "donchian_breakout": None,
     "cross_sectional_momentum": '{"lookback": 21}',
+    "cross_sectional_mean_reversion": '{"lookback": 21, "long_quantile": 0.2, "short_quantile": 0.3}',
+    "cross_sectional_low_volatility": '{"lookback": 21, "long_quantile": 0.2, "short_quantile": 0.35}',
     "dual_momentum": '{"lookback": 21}',
     "time_series_momentum": '{"lookback": 21}',
+    "volatility_managed_momentum": '{"lookback": 21, "vol_lookback": 20, "target_vol": 0.15, "allow_short": false}',
     "zscore_mean_reversion": None,
     "macd": None,
     "multi_pair_zscore_mean_reversion": None,
     "volatility_targeting": '{"target_vol": 0.15, "lookback": 63}',
+    "carry": '{"carry_lookback": 21, "carry_threshold": 0.0, "allow_short": false, "position_sizing": "equal_weight"}',
+    "fx_carry_mean_reversion": '{"carry_lookback": 21, "zscore_lookback": 20, "zscore_entry": 1.0, "zscore_exit": 0.5, "allow_short": true, "position_sizing": "carry_weighted"}',
     "kelly_criterion": '{"lookback": 63, "fraction": 0.5, "max_leverage": 2.0}',
 }
 
@@ -597,7 +602,9 @@ def test_run_backtest_trade_ledger_valid_for_all_registered_strategies():
     recomputed independently from the strategy's own shifted signals,
     so a sign error in the extractor cannot pass by coincidence.
     """
-    data = _make_data()
+    # Use 500 periods so CarryStrategy's 252-bar carry proxy fallback
+    # produces non-NaN values (pct_change(252) needs >252 bars).
+    data = _make_data(periods=500)
     from strategy_builder import STRATEGY_REGISTRY
 
     assert set(_AUDIT_PARAMS) == set(STRATEGY_REGISTRY), (
