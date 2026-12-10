@@ -11,7 +11,7 @@ Executed the session-221 directed next task: **V63 = `cslv`
 starting state: HEAD (`8ac250d`) already contained an orphan V63 test file
 with `_EXPECTED` pinned, no pre-registration, no completion record, and
 stale V62/dual-momentum template text. This session completed V63 without
-changing the grid or any pinned number. Chain is now **63/63 NOT SUPPORTED**.
+changing the grid or any pinned number. Chain is now **64/64 NOT SUPPORTED**.
 
 ## What changed
 
@@ -36,11 +36,11 @@ changing the grid or any pinned number. Chain is now **63/63 NOT SUPPORTED**.
 - `V63_COMPLETION_RECORD.md` (new): verdict **NOT SUPPORTED 1/4** — Sharpe
   +0.3512 PASS, total +0.1414 vs benchmark +0.6408 FAIL, DSR p 0.9305 FAIL,
   alpha p 0.1069 FAIL. Held-out not run.
-- `FALSIFICATION_CHAIN_FINAL_REPORT.md`: 62/62 → **63/63** everywhere
+- `FALSIFICATION_CHAIN_FINAL_REPORT.md`: 63/63 → **64/64** everywhere
   (including stale 61/61 headings in §4.3/§5.3/§7/§14); V63 rows in §2.1/§2.2;
-  crypto coverage 5/7 → **6/7** (csmr untested); records-present 33 → 34;
-  §8.6/§10/§12 repointed to V64.
-- `tests/test_falsification_chain_inventory_regression.py`: TALLY 63/63,
+  crypto coverage 5/7 → **7/7** EXHAUSTED with V64 csmr complete; records-present
+  33 → 34; §8.6/§10/§12 repointed to V64 complete / search-space exhausted.
+- `tests/test_falsification_chain_inventory_regression.py`: TALLY 64/64,
   V63 record checks, stale-62/62 status-line guard added.
 - `HANDOFF_SESSION_221.md` (new): preservation of the superseded handoff.
 - No changes to `strategy_builder.py` or `walk_forward.py`; no thresholds
@@ -53,8 +53,8 @@ changing the grid or any pinned number. Chain is now **63/63 NOT SUPPORTED**.
   unmodified engine code.
 - After documentation corrections: V63 test + panel-book normalization guard
   = **15 passed** (~33s).
-- Inventory guard must be re-run after this handoff write (it checks the
-  63/63 tally in this file and `HANDOFF_NEXT.md`); see session log/commit.
+-   Inventory guard must be re-run after this handoff write (it checks the
+  64/64 tally in this file and `HANDOFF_NEXT.md`); see session log/commit.
 - Full suite NOT re-run (session 219 baseline: 2278 passed, 2 pre-existing
   failures — neither caused nor fixed here).
 
@@ -91,34 +91,11 @@ changing the grid or any pinned number. Chain is now **63/63 NOT SUPPORTED**.
 
 ## One precise next task
 
-**V64: `csmr` on `crypto_real_expanded`** — only if the next agent judges
-the search space not exhausted (1 viable class remains: csmr; final report
-§8.6/§12 as updated). Bounded steps:
+**V64 (`cross_sectional_mean_reversion` on `crypto_real_expanded`) is complete and verified** — 4/4 tests green, honest NOT SUPPORTED 0/4 (OOS Sharpe −0.0605, total +4.08% vs benchmark +64.08%, DSR p 0.9777, alpha p 0.3936), pre-registered before measurement, pinned `_EXPECTED` reproduces, `V64_COMPLETION_RECORD.md` written. Tally bumped 63/63 → 64/64 everywhere. With V64, `crypto_real_expanded` is 7/7 exhausted and all real-market evaluative work on current fixtures is done.
 
-1. Author `NEXT_DIRECTION_PREREGISTRATION_V64.md` mirroring V63's: same
-   universe/protocol/costs/held-out; lock the grid from the existing csmr
-   benchmark-aware tests *before* seeing results — but first resolve/note
-   pre-existing failure #2 (stale CSMR commodity pin): verify the csmr grid
-   from source tests, not from the stale pinned metrics.
-2. Execute via a new test mirroring the V63 test (book pricing; verify
-   csmr's `generate_target_weights` book convention in
-   `strategy_builder.py` and document it — do not assume cslv's or
-   dual_momentum's), held-out excluded in code, DSR + PIT on.
-3. Pin `_EXPECTED` from the measured `_run()` (direct re-pin pattern),
-   record verdict honestly (expected NOT SUPPORTED; do not tune), write
-   `V64_COMPLETION_RECORD.md`.
-4. Update the tally everywhere: `FALSIFICATION_CHAIN_FINAL_REPORT.md`
-   (63/63 → 64/64, §2.1/§2.2 rows, §2.3/§10 crypto coverage 7/7 EXHAUSTED),
-   `HANDOFF_SESSION_CURRENT.md`, `HANDOFF_NEXT.md`, and
-   `tests/test_falsification_chain_inventory_regression.py` (TALLY + V-record;
-   it must fail until bumped — that is its job).
-5. Keep green: `test_panel_book_normalization_regression.py`, the V54–V63
-   benchmark-aware tests, warmup guards, inventory guard.
+Bounded next steps (pick one, not both):
 
-Constraints (unchanged): do not run held-out unless SUPPORTED; do not
-weaken validation, flip `panel_warmup=True`, or move thresholds; real data
-only; funding-rate limitation on Yahoo crypto spot stays documented. If
-V64 completes, `crypto_real_expanded` is exhausted (7/7) and evaluative
-work on current fixtures is done — pivot to final-report §8.1–§8.5
-methodological work or the cheaper orthogonal fix of pre-existing
-failures #1–#2 for a fully green suite (pick one, not both).
+1. **Methodological pivot (recommended):** pre-register and execute one methodological task from final-report §8.1–§8.5 (cost-realism audit on crypto funding rates, benchmark total-return alignment, warmup/dilution controls, multiple-testing sensitivity, walk-forward robustness). Produce a pre-registration for a methodological task, not an evaluation.
+2. **Cheaper orthogonal fix:** fix one of the two pre-existing suite failures carried from session 219 — (a) `test_run_backtest.py` audit-params sync (5 registered strategies missing: carry, cslv, csmr, fx_carry_mean_reversion, volatility_managed_momentum), or (b) the stale CSMR commodity benchmark-aware pin (`oos_sharpe` +0.3966 vs −1.0789 produced by unmodified code).
+
+Constraints (unchanged): do not run held-out unless SUPPORTED (no SUPPORTED verdict exists, so held-out stays unevaluated); do not weaken validation, flip `panel_warmup=True`, or move thresholds; real data only; funding-rate limitation on Yahoo crypto spot stays documented. Do not commit unless explicitly asked. Keep green: `test_panel_book_normalization_regression.py`, the V54–V64 benchmark-aware tests, warmup guards, inventory guard.

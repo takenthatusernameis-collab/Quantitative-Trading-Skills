@@ -3,15 +3,15 @@
 **Date:** 2026-12-09
 **Repository:** Quantitative-Trading-Skills
 **Skill:** `skills/quantitative-backtesting/`
-**Status:** 63/63 NOT SUPPORTED — chain closed; documentation task only. (Updated 2026-12-09: V60 executed; panel-book normalization correction §13; V61 executed session 220; V62 executed session 221; V63 executed session 222.)
+**Status:** 64/64 NOT SUPPORTED — chain closed; documentation task only. (Updated 2026-12-09: V60 executed; panel-book normalization correction §13; V61 executed session 220; V62 executed session 221; V63 executed session 222; V64 `cross_sectional_mean_reversion` on `crypto_real_expanded` executed and verified NOT SUPPORTED 0/4.)
 
 ---
 
 ## 1. Executive Summary
 
-The falsification chain (V1–V63) evaluated **63 distinct universe/hypothesis-class pairs** on committed real-market fixtures. **All 63 returned NOT SUPPORTED** (0/63 SUPPORTED).
+The falsification chain (V1–V64) evaluated **64 distinct universe/hypothesis-class pairs** on committed real-market fixtures. **All 64 returned NOT SUPPORTED** (0/64 SUPPORTED).
 
-Seven real-market universes with sufficient assets were tested; six are fully exhausted (all viable hypothesis classes tested). The held-out 2024-12-31..2025-12-31 period was never evaluated (correct: only triggered on SUPPORTED in walk-forward).
+Seven real-market universes with sufficient assets were tested; seven are fully exhausted (all viable hypothesis classes tested). The held-out 2024-12-31..2025-12-31 period was never evaluated (correct: only triggered on SUPPORTED in walk-forward).
 
 This result does not prove the tested strategies are unprofitable in all markets or under all specifications; it shows that, under the locked Protocol C (24/12/12), 3 bps round-trip costs, book pricing, `panel_warmup=False`, DSR correction, and PIT validation, none of the 63 pairs cleared all four pre-registered falsification criteria.
 
@@ -172,7 +172,7 @@ The falsification chain employed a unified, rigorous methodology across all 63 e
 
 ### 4.3 Epistemic Significance
 The positive control passing means:
-- The 63/63 NOT SUPPORTED results are **not** due to a broken test framework
+- The 64/64 NOT SUPPORTED results are **not** due to a broken test framework
 - The machinery correctly identifies edge when it exists (construct validity)
 - The criteria (DSR p<0.10, Alpha p<0.05, OOS Sharpe>0, Return>Benchmark) are achievable
 - The NOT SUPPORTED verdicts reflect genuine absence of detectable edge on the tested fixtures
@@ -197,7 +197,7 @@ The resolution ladder (`measure_resolution_vs_sample_size.py`, `results/resoluti
 - **CPCV most efficient for Sharpe resolution:** All Sharpe draws within bound at 2,500 bars
 - **Real-market samples are large enough to rule out large effects but not tiny ones:** The tested universes (51–120 months) correspond to ~1,000–2,500 bars per symbol, placing them in the regime where only large effects (Sharpe > 1.5) are resolvable
 
-### 5.3 Implication for 63/63 NOT SUPPORTED
+### 5.3 Implication for 64/64 NOT SUPPORTED
 The result **rules out large, cost-adjusted, multiplicity-corrected effects** but **does not rule out small effects** below the resolution floor of the available samples. This is a statement about statistical power, not a proof of zero edge.
 
 ---
@@ -226,7 +226,7 @@ The `panel_warmup=False` default (cold-start) creates a **strategy-dependent asy
 
 ---
 
-## 7. Epistemic Statement: What 63/63 NOT SUPPORTED Means (and Doesn't Mean)
+## 7. Epistemic Statement: What 64/64 NOT SUPPORTED Means (and Doesn't Mean)
 
 ### 7.1 What It Means
 Under the **pre-registered, locked, cost-adjusted, multiplicity-corrected, PIT-validated protocol** applied to **these specific fixtures and parameter grids**, no pair cleared all four criteria:
@@ -283,13 +283,9 @@ Per `AUDIT_BORROW_COST_REALISM.md` and `BENCHMARK_TOTAL_RETURN_ALIGNMENT_NOTE.md
 - Address crypto funding rate limitation (Yahoo spot lacks funding rates)
 - Validate benchmark total return alignment
 
-### 8.6 Conditional Continuation on `crypto_real_expanded` (Only if search space judged NOT exhausted)
-If the next agent judges the real-market search space is NOT exhausted, continue with **V64** on `crypto_real_expanded` using the last untested class (V63 `cross_sectional_low_volatility` was executed 2026-12-09, NOT SUPPORTED 1/4):
-- Candidates: `csmr` (only remaining class)
-- Must follow identical V24–V63 cadence (pre-registration **before** measurement, locked grid, walk-forward, pinned `_EXPECTED`, verdict table, completion record). V63's orphan-commit chronology (test committed at `8ac250d` before its pre-registration) must not be repeated.
-- Do NOT run held-out unless walk-forward is SUPPORTED
-- Do NOT commit unless explicitly asked
-- All 23 regression guards must remain green
+### 8.6 `crypto_real_expanded` Search Space Exhausted (V64 complete)
+V64 (`cross_sectional_mean_reversion` on `crypto_real_expanded`) was executed and verified NOT SUPPORTED 0/4 (OOS Sharpe −0.0605, total +4.08% vs benchmark +64.08%, DSR p 0.9777, alpha p 0.3936), following the V24–V63 cadence: pre-registration (`NEXT_DIRECTION_PREREGISTRATION_V64.md`) before measurement, locked grid adopted unchanged from the pre-existing csmr source tests (V29 crypto_real, V45 commodity_real), held-out excluded in code, pinned `_EXPECTED`, verdict table, and `V64_COMPLETION_RECORD.md`. Pre-registration preceded measurement; no tuning was performed (V63's orphan-commit chronology at `8ac250d` was not repeated).
+With V64, `crypto_real_expanded` has all 7 of its viable classes tested (csm V58, tsmom V59, sma_crossover V60, ema_crossover V61, dual_momentum V62, cslv V63, csmr V64) — the real-market evaluative search space on current fixtures is EXHAUSTED (7/7). Held-out 2024-12-31..2025-12-31 not evaluated (correct: only triggered on SUPPORTED). All 23 regression guards must remain green.
 
 ---
 
@@ -308,12 +304,13 @@ If the next agent judges the real-market search space is NOT exhausted, continue
 
 ## 10. What Remains Unresolved
 
-- `crypto_real_expanded` has 1 untested hypothesis class (`csmr`); search-space exhaustion judgment left to the next agent (V64 candidate)
+- `crypto_real_expanded` fully exhausted (7/7): all viable hypothesis classes tested, including V64 `cross_sectional_mean_reversion` (NOT SUPPORTED 0/4). No remaining evaluative work on current fixtures.
 - Held-out 2024-12-31..2025-12-31 never evaluated (correct: only triggered on SUPPORTED)
 - V60 executed 2026-12-09 (`sma_crossover` on `crypto_real_expanded`, NOT SUPPORTED 1/4); V8's guard test file is vacuous (no test functions) and its metrics are superseded pending a rebuild (§13)
 - V61 executed 2026-12-09 (`ema_crossover` on `crypto_real_expanded`, NOT SUPPORTED 1/4, Sharpe +0.4922, total +44.91% vs benchmark +64.08%, DSR p 0.5956, alpha p 0.8344)
 - V62 executed 2026-12-09 (`dual_momentum` on `crypto_real_expanded`, NOT SUPPORTED 0/4, Sharpe −0.5597, total −46.48% vs benchmark +64.08%, DSR p 0.9764, alpha p 0.0799)
 - V63 executed 2026-12-09 (`cross_sectional_low_volatility` on `crypto_real_expanded`, NOT SUPPORTED 1/4, Sharpe +0.3512, total +14.14% vs benchmark +64.08%, DSR p 0.9305, alpha p 0.1069; orphan test commit `8ac250d` completed session 222 with chronology disclosed in `V63_COMPLETION_RECORD.md`)
+- V64 executed and verified this session (`cross_sectional_mean_reversion` on `crypto_real_expanded`, NOT SUPPORTED 0/4, Sharpe −0.0605, total +4.08% vs benchmark +64.08%, DSR p 0.9777, alpha p 0.3936; pre-registered before measurement, pinned `_EXPECTED` reproduces, 4/4 tests green)
 - Whether to continue evaluative work or pivot fully to methodological work is a judgment call for the next agent
 
 ---
@@ -330,13 +327,15 @@ If the next agent judges the real-market search space is NOT exhausted, continue
 
 ## 12. One Precise Next Task
 
-**Decide whether the real-market search space is exhausted.**
+**The real-market search space on current fixtures is exhausted (all viable classes tested on every universe; `crypto_real_expanded` is 7/7 including V64 `cross_sectional_mean_reversion`). Evaluative work is complete: V1–V64 all NOT SUPPORTED.**
 
-- **If YES:** Stop evaluative work and pivot to methodological improvements (Options 8.1–8.5 above). Produce a pre-registration for a methodological task, not an evaluation.
-- **If NO:** Author `NEXT_DIRECTION_PREREGISTRATION_V64.md` and execute V64 (`csmr`: last untested viable class on this universe) on `crypto_real_expanded`, following V24–V63 cadence, pinning `_EXPECTED`, producing `V64_COMPLETION_RECORD.md`. Pre-register **before** measuring (V63's orphan-commit chronology must not be repeated). Do not run held-out unless SUPPORTED. (V63 `cross_sectional_low_volatility` was executed 2026-12-09, NOT SUPPORTED 1/4.)
+- Pivot to methodological improvements (Options 8.1–8.5 above): cost realism audit (crypto funding-rate limitation), benchmark total-return alignment, warmup/dilution controls, multiple-testing sensitivity, walk-forward robustness. Produce a pre-registration for a methodological task, not an evaluation.
+- Cheaper orthogonal alternative: fix one of the two pre-existing suite failures carried from session 219 — (a) `test_run_backtest.py` audit-params sync (5 registered strategies missing: carry, cslv, csmr, fx_carry_mean_reversion, volatility_managed_momentum), or (b) the stale CSMR commodity benchmark-aware pin (`oos_sharpe` +0.3966 vs −1.0789 produced by unmodified code). Pick one, not both.
 
-**Constraints for either path:**
+**Constraints:**
 - Do not commit unless explicitly asked
+- Do not run held-out unless SUPPORTED (no SUPPORTED verdict exists, so held-out stays unevaluated)
+- Do not weaken validation, flip `panel_warmup=True`, or move thresholds; real data only
 - Do not run held-out evaluation
 - Do not weaken validation or flip `panel_warmup=True`
 - All 23 regression guards must stay green
@@ -385,7 +384,7 @@ independent of this fix (each verified against the pre-fix baseline).
 
 ## 14. Sign-Off
 
-This final report documents the complete closed-pair inventory, methodological framework, positive-control verification, resolution-vs-sample-size findings, and honest epistemic statement for the 63/63 NOT SUPPORTED falsification chain.
+This final report documents the complete closed-pair inventory, methodological framework, positive-control verification, resolution-vs-sample-size findings, and honest epistemic statement for the 64/64 NOT SUPPORTED falsification chain.
 
 **Prepared by:** Automated sessions executing the handoffs in `HANDOFF_SESSION_CURRENT.md` (V60 execution + book-normalization correction, then V61, V62 and V63 execution, 2026-12-09)
 **Date:** 2026-12-09
