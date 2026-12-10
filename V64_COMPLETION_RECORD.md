@@ -154,3 +154,18 @@ This completion record documents the honest evaluation of the V64 direction. Zer
 **Prepared by:** Automated session executing the V64 continuation directed in `HANDOFF_SESSION_CURRENT.md` (session 222) and `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.6/§12.
 **Date:** 2026-12-09
 **Status:** COMPLETE — V64 ADDS 1 UNIVERSE-CLASS PAIR TO THE FALSIFICATION CHAIN (64/64 NOT SUPPORTED)
+
+---
+
+## Correction Note (2026-12-10, session 225) — provenance only, grid/verdict unchanged
+
+The references above to "V45 commodity_real" as a CSMR source test (header,
+§1 grid row, §5 No Reuse row, §7 checklist step 2) are **incorrect** and are
+corrected here rather than rewritten: V45 owns commodity_real +
+sma_crossover (fast=20, slow=50), not commodity_real +
+`cross_sectional_mean_reversion`. No pre-registration or completion record
+owns that pair; the V64 grid was adopted from its unregistered regression
+guard (`test_walk_forward_csmr_benchmark_aware_commodity_real.py`,
+re-pinned session 224 to measured NOT SUPPORTED 1/4, OOS Sharpe −1.0789) and
+from the V29 crypto_real source test. The locked grid, V64's pinned metrics,
+verdict (NOT SUPPORTED 0/4), and the 64/64 tally are unchanged.

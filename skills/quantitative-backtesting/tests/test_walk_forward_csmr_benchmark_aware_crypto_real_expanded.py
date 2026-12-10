@@ -30,8 +30,9 @@ V61 (ema_crossover), V62 (dual_momentum) and V63 (cross_sectional_low_volatility
 same universe — csmr is the logical inverse of cross_sectional_momentum), and
 on the universe axis from prior cross_sectional_mean_reversion evaluations on
 other universes (V11 sector_etf, V14/V50 largecap_single_name_real, V28
-futures_real, V29 crypto_real, V45 commodity_real, V56 sector_etf). Does not
-re-test any closed pair.
+futures_real, V29 crypto_real, commodity_real CSMR source guard
+(unregistered; formerly mislabelled V45 — see that file's provenance note,
+session 224), V56 sector_etf). Does not re-test any closed pair.
 
 Book weights follow the ``CrossSectionalMeanReversion`` convention in
 ``strategy_builder.py``: ``+1 / n_assets`` per long (recent-loser) name and
@@ -72,7 +73,9 @@ HELD_OUT_START = pd.Timestamp("2024-12-31")
 # Pre-registered parameter grid (Section 8, LOCKED) -- identical to the grid
 # locked in the pre-existing cross_sectional_mean_reversion benchmark-aware
 # source tests (V29 crypto_real: test_walk_forward_csmr_benchmark_aware_crypto_real.py;
-# V45 commodity_real: test_walk_forward_csmr_benchmark_aware_commodity_real.py:
+# commodity_real CSMR source guard (unregistered; formerly mislabelled V45 —
+# see that file's provenance note, session 224):
+# test_walk_forward_csmr_benchmark_aware_commodity_real.py:
 # lookback [63, 126, 252] x long_quantile [0.2] x short_quantile [0.4]), adopted
 # unchanged from those source tests, which predate any crypto_real_expanded
 # cross_sectional_mean_reversion result. Grid taken from source tests, not from

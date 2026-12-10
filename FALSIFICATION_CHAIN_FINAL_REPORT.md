@@ -94,6 +94,13 @@ Full pinned metrics from the completion records (regression-guarded `_EXPECTED` 
 | `crypto_real` | 2 | tsmom (V8), csmr | ⚠️ NOT VIABLE (2/7; insufficient assets) |
 | `crypto_real_expanded` | 10 | csm (V58), tsmom (V59), sma (V60), ema (V61), dual_momentum (V62), cslv (V63) | 🟡 PARTIAL (6/7 classes tested; csmr untested) |
 
+> **Correction (2026-12-10, session 225; see §14):** `commodity_real` + `csmr`
+> in the row above was evaluated only as an unregistered regression guard —
+> no V-number, pre-registration, or completion record owns that pair (V45 is
+> commodity_real + sma_crossover). Its guard was re-pinned session 224 to
+> measured NOT SUPPORTED 1/4 (OOS Sharpe −1.0789). Exhaustion status for the
+> universe is unchanged (the class was evaluated by the guard); see §14.
+
 **Total:** 34 evaluations with completion records present; 29 V-numbers lack records. Six universes fully exhausted; one non-viable; one partial (`crypto_real_expanded`).
 
 ---
@@ -284,7 +291,7 @@ Per `AUDIT_BORROW_COST_REALISM.md` and `BENCHMARK_TOTAL_RETURN_ALIGNMENT_NOTE.md
 - Validate benchmark total return alignment
 
 ### 8.6 `crypto_real_expanded` Search Space Exhausted (V64 complete)
-V64 (`cross_sectional_mean_reversion` on `crypto_real_expanded`) was executed and verified NOT SUPPORTED 0/4 (OOS Sharpe −0.0605, total +4.08% vs benchmark +64.08%, DSR p 0.9777, alpha p 0.3936), following the V24–V63 cadence: pre-registration (`NEXT_DIRECTION_PREREGISTRATION_V64.md`) before measurement, locked grid adopted unchanged from the pre-existing csmr source tests (V29 crypto_real, V45 commodity_real), held-out excluded in code, pinned `_EXPECTED`, verdict table, and `V64_COMPLETION_RECORD.md`. Pre-registration preceded measurement; no tuning was performed (V63's orphan-commit chronology at `8ac250d` was not repeated).
+V64 (`cross_sectional_mean_reversion` on `crypto_real_expanded`) was executed and verified NOT SUPPORTED 0/4 (OOS Sharpe −0.0605, total +4.08% vs benchmark +64.08%, DSR p 0.9777, alpha p 0.3936), following the V24–V63 cadence: pre-registration (`NEXT_DIRECTION_PREREGISTRATION_V64.md`) before measurement, locked grid adopted unchanged from the pre-existing csmr source tests (V29 crypto_real, V45 commodity_real), held-out excluded in code, pinned `_EXPECTED`, verdict table, and `V64_COMPLETION_RECORD.md`. Pre-registration preceded measurement; no tuning was performed (V63's orphan-commit chronology at `8ac250d` was not repeated). **Correction (2026-12-10, session 225; see §14):** "(V29 crypto_real, V45 commodity_real)" should read "(V29 crypto_real, commodity_real CSMR source guard (unregistered; formerly mislabelled V45))" — provenance only; the locked grid, V64 metrics, and verdict are unchanged.
 With V64, `crypto_real_expanded` has all 7 of its viable classes tested (csm V58, tsmom V59, sma_crossover V60, ema_crossover V61, dual_momentum V62, cslv V63, csmr V64) — the real-market evaluative search space on current fixtures is EXHAUSTED (7/7). Held-out 2024-12-31..2025-12-31 not evaluated (correct: only triggered on SUPPORTED). All 23 regression guards must remain green.
 
 ---
@@ -382,7 +389,38 @@ independent of this fix (each verified against the pre-fix baseline).
 
 ---
 
-## 14. Sign-Off
+## 14. Post-Report Correction (2026-12-10, session 225): commodity_real CSMR Provenance
+
+References in this report (§8.6), `NEXT_DIRECTION_PREREGISTRATION_V64.md`,
+`V64_COMPLETION_RECORD.md`, and the V64 test docstring to a
+"V45 commodity_real" `cross_sectional_mean_reversion` (CSMR) evaluation were
+incorrect (template-copy error first isolated session 224). V45 owns
+commodity_real + sma_crossover (fast=20, slow=50) per
+`NEXT_DIRECTION_PREREGISTRATION_V45.md` / `V45_COMPLETION_RECORD.md`.
+**No V-number, pre-registration, or completion record owns
+commodity_real + cross_sectional_mean_reversion;** that pair exists only as
+an unregistered regression guard
+(`test_walk_forward_csmr_benchmark_aware_commodity_real.py`), whose
+provenance note (session 224) documents the correction. That guard was
+re-pinned in session 224 from measured `_run()` on unmodified code to
+**NOT SUPPORTED 1/4** (OOS Sharpe −1.0789, total −41.8% vs benchmark +17.3%,
+DSR p 0.99997, alpha p 0.0403, n_trials 12) — resolving the stale-pin open
+item noted in §13.
+
+Impact on this report: the §2.3 `commodity_real` exhaustion status and the
+§8.6 V64 narrative gain the provenance corrections noted there (§2.3
+footnote; §8.6 closing sentence); the V64 test docstring/comments and the
+V64 pre-registration/completion record were corrected in session 225
+(pre-registration and completion record by appended dated correction notes,
+locked text preserved). **The 64/64 tally is materially unaffected** — no
+V-number is added or removed, and the commodity_real CSMR pair's measured
+verdict is NOT SUPPORTED either way (1/4 as correctly measured; the old pin
+was V45 sma_crossover's NOT SUPPORTED metrics duplicated verbatim). No code,
+grid, pin, or threshold changed in session 225.
+
+---
+
+## 15. Sign-Off
 
 This final report documents the complete closed-pair inventory, methodological framework, positive-control verification, resolution-vs-sample-size findings, and honest epistemic statement for the 64/64 NOT SUPPORTED falsification chain.
 

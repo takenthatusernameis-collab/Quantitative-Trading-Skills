@@ -167,3 +167,23 @@ Notes: Identical to the grid already locked in the pre-existing cross_sectional_
 
 **Prepared by:** Automated session executing the V64 continuation directed in `HANDOFF_SESSION_CURRENT.md` (session 222) and `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.6/§12.
 **Status:** PRE-REGISTRATION COMPLETE — FIXTURES COMMITTED & VERIFIED, HELD-OUT CLEAN, UNIVERSE & CRITERIA LOCKED, GRID LOCKED BEFORE MEASUREMENT.
+
+---
+
+## Correction Note (2026-12-10, session 225) — provenance only, grid unchanged
+
+The references above to "V45 commodity_real" as a
+`cross_sectional_mean_reversion` source test (§0 lines 15 and 24, §6 step 3,
+§8 note line 136 — line numbers as of this note) are **incorrect** and are
+corrected here rather than rewritten, to preserve the locked-grid history:
+V45 owns commodity_real + sma_crossover (fast=20, slow=50) per
+`NEXT_DIRECTION_PREREGISTRATION_V45.md` / `V45_COMPLETION_RECORD.md`, not
+commodity_real + CSMR. No pre-registration or completion record owns
+commodity_real + `cross_sectional_mean_reversion`; the grid was adopted from
+that pair's unregistered regression guard
+(`test_walk_forward_csmr_benchmark_aware_commodity_real.py`, re-pinned
+session 224 to measured NOT SUPPORTED 1/4, OOS Sharpe −1.0789) and from the
+V29 crypto_real source test. The locked grid itself
+(`lookback=[63,126,252]` × `long_quantile=[0.2]` × `short_quantile=[0.4]` ×
+`rebalance_freq=["M"]`), the V64 measurement, verdict (NOT SUPPORTED 0/4),
+and the 64/64 tally are unchanged.

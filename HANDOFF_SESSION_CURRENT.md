@@ -1,66 +1,110 @@
-# HANDOFF_SESSION_CURRENT.md — Session 224 (2026-12-10)
+# HANDOFF_SESSION_CURRENT.md — Session 225 (2026-12-10)
 
-Identical to HANDOFF_SESSION_224.md. Read this file first.
-Chain tally unchanged: **64/64 NOT SUPPORTED**.
+Identical to HANDOFF_SESSION_225.md. Read this file first.
+
+Supersedes session 224 (preserved in `HANDOFF_SESSION_224.md`). Read this
+file first. Chain tally unchanged: **64/64 NOT SUPPORTED**. Evaluative work
+on current fixtures remains exhausted — **do not author V65**.
 
 ## What happened this session
 
-Executed the session-223 directed next task (option 2, the cheaper orthogonal
-fix): **fixed the pre-existing stale CSMR commodity pin** in
-`skills/quantitative-backtesting/tests/test_walk_forward_csmr_benchmark_aware_commodity_real.py`.
-Root-cause investigation showed it was not code drift but a template-copy
-error: the old `_EXPECTED` duplicated the V45 **sma_crossover** commodity
-metrics verbatim (`V45_COMPLETION_RECORD.md`: Sharpe 0.3965824267435611,
-total 0.5688633299188144, DSR p 0.5562665344176141, alpha p
-0.3794766847091663). Only `benchmark_total_return`, `n_periods`, and
-`periods_with_position` coincided, via the shared universe/protocol.
+Executed the session-224 directed next task: swept the remaining
+"V45 commodity_real CSMR" mislabels (documentation/provenance only; no code
+logic, grid, pin, threshold, or tally changes). Root fact (session 224):
+V45 owns commodity_real + sma_crossover (fast=20, slow=50); no V-record
+owns commodity_real + cross_sectional_mean_reversion, which exists only as
+an unregistered regression guard re-pinned session 224 to measured
+NOT SUPPORTED 1/4 (OOS Sharpe −1.0789).
 
-Ownership finding: **no V-record owns this pair.** `NEXT_DIRECTION_PREREGISTRATION_V45.md`
-and `V45_COMPLETION_RECORD.md` are commodity_real + sma_crossover (fast=20,
-slow=50). No pre-registration or completion record exists for commodity_real
-+ cross_sectional_mean_reversion; the file's "fills the V45 requirement" and
-"per-asset fast/slow CSMR crossover" claims were copied from the V45 SMA
-template. The pair is now documented in-file as an unregistered regression
-guard with accurate CSMR definition (long bottom 20% trailers / short top
-40% at `1/n_assets`; 2 long / 3 short on the 6-asset panel, per
-`CrossSectionalMeanReversion` in `strategy_builder.py:1105`).
+## What changed (4 files)
 
-## What changed
-
-- `skills/quantitative-backtesting/tests/test_walk_forward_csmr_benchmark_aware_commodity_real.py` only (no strategy/backtest code touched):
-  - `_EXPECTED` re-pinned from measured `_run()` on unmodified code, reproduced identically on two consecutive runs: `oos_sharpe=-1.0789308854236537`, `total_oos_return=-0.41821329152704423`, `benchmark_total_return=0.17340333363212723` (unchanged), `deflated_sharpe_pvalue=0.9999745717370752`, `alpha_pvalue=0.040310836486307136`, `n_periods=6`, `periods_with_position=6`, `n_trials=12` (was 6; 12 matches sibling index_etf CSMR on the same grid).
-  - Verdict comment corrected: **NOT SUPPORTED 1/4** (only alpha p<0.05 passes as coded; alpha itself is −0.0803, so no benchmark-beating claim). Old "2/4" claim was the SMA result.
-  - Docstring/print labels corrected: removed V45 ownership, fast/slow description, and "Section 8 locked grid" claims; added provenance-correction note documenting the duplicated pin.
-  - No thresholds moved, no `panel_warmup` change, held-out (2024-01-01+) still excluded in code.
+- `skills/quantitative-backtesting/tests/test_walk_forward_csmr_benchmark_aware_crypto_real_expanded.py`
+  (V64 test, docstring line 33 + grid comment line 75): "V45 commodity_real"
+  replaced with "commodity_real CSMR source guard (unregistered; formerly
+  mislabelled V45 — see that file's provenance note, session 224)". No
+  executable behaviour touched.
+- `NEXT_DIRECTION_PREREGISTRATION_V64.md`: appended dated **Correction Note
+  (2026-12-10, session 225)** after Sign-Off. Original locked text (§0,
+  §6, §8) deliberately preserved; the note corrects the V45 attribution at
+  all four occurrences (including §6 step 3, line 99, not in the session-224
+  list), states the true source (commodity CSMR guard + V29), and confirms
+  grid/verdict/tally unchanged.
+- `V64_COMPLETION_RECORD.md`: **same-defect file found by this session's grep
+  sweep beyond the session-224 list** (header, §1 grid row, §5 No Reuse row,
+  §7 checklist). Same treatment: appended dated correction note, locked text
+  preserved, grid/metrics/verdict unchanged.
+- `FALSIFICATION_CHAIN_FINAL_REPORT.md`: (a) §2.3 footnote under the
+  universe table; (b) §8.6 closing correction sentence; (c) new **§14
+  Post-Report Correction** (style of §13) before Sign-Off (renumbered §15):
+  no owning V-number/pre-registration/completion record for
+  commodity_real + CSMR, guard re-pinned session 224 to NOT SUPPORTED 1/4
+  (Sharpe −1.0789), §13 stale-pin item resolved, 64/64 tally materially
+  unaffected (pair's measured verdict is NOT SUPPORTED either way).
 
 ## Verification (actually run this session)
 
-- `test_walk_forward_csmr_benchmark_aware_commodity_real.py`: **4/4 passed** (was failing on the pinned-metrics test).
-- `test_panel_book_normalization_regression.py` + `test_falsification_chain_inventory_regression.py` + `test_panel_warmup_default_locked_regression.py` + V64 crypto-expanded CSMR: **22/22 passed**.
-- `test_run_backtest.py` (132) + V45 sma_crossover commodity guard (4): **136/136 passed**.
-- Determinism: two consecutive `_run()` measurements identical in all pinned fields.
+- `test_falsification_chain_inventory_regression.py`: **4/4 passed** (tally
+  `64/64` intact in report + handoffs).
+- V64 crypto-expanded CSMR test: **4/4 passed** (47.4s; docstring-only edit).
+- Commodity CSMR guard: **4/4 passed** (100.6s).
+- `git diff --check`: clean (after trimming trailing blank lines in the two
+  appended-note files). Diff: 4 files, +81/−5.
+- Combined 3-file run hit the 120s shell timeout once (commodity guard alone
+  takes ~100s); rerun individually — all green. Not a test failure.
+- Residual grep: "V45 commodity" strings remain only in (i) preserved locked
+  text of the V64 pre-registration/completion record, each superseded by its
+  appended session-225 correction note, (ii) correction sentences quoting
+  the old phrase, and (iii) legitimate V45 sma_crossover references. The V64
+  test file itself is clean. Do not "fix" (i) by rewriting locked history.
 
 ## Unresolved (pre-existing, NOT caused by this session)
 
-1. **Remaining "V45 commodity CSMR" mislabels outside the fixed file** (see next task): V64 test docstring/grid comments, `NEXT_DIRECTION_PREREGISTRATION_V64.md`, and `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.6/§2.3 still attribute commodity_real CSMR to V45. V64's grid adoption is unaffected (grid copied from the source test's PARAM_GRID, not its pin), but provenance text is wrong.
+1. §2.3 table row for `crypto_real_expanded` still says PARTIAL (6/7; csmr
+   untested) and its Total paragraph is stale vs §8.6/§10 (7/7 incl. V64) —
+   noticed during this sweep, left untouched as out of scope.
 2. V8's guard file contains zero test functions (vacuous); V8 metrics superseded.
-3. `multi_pair_zscore_mean_reversion` book gross = 24 on a 10-asset panel (net = signal = 0); gross-normalization undecided, not in chain scope.
-4. `dual_momentum` book deliberately more invested than its scalar signal (documented design choice; left as-is in V62).
+3. `multi_pair_zscore_mean_reversion` book gross = 24 on a 10-asset panel
+   (net = signal = 0); gross-normalization undecided, not in chain scope.
+4. `dual_momentum` book deliberately more invested than its scalar signal
+   (documented design choice; left as-is in V62).
 5. 29 V-numbers (V1–V5, V9, V20–V42) still have no completion records.
 
 ## Approaches tried that worked / failed (do not repeat unchanged)
 
-- (Worked) Measuring `_run()` twice on unmodified code before re-pinning; checking every `_EXPECTED` field, not just `oos_sharpe` — that exposed n_trials (6→12) and the wholly-SMA origin of the old pin.
-- (Worked) Cross-checking the pin against `V45_COMPLETION_RECORD.md` field-by-field; exact 16-digit matches proved template copy, not drift.
-- (Failed pattern, caught again) Blind template substitution: the CSMR commodity file inherited V45 SMA's requirement claim, strategy description, grid comment, verdict (2/4), and metrics. Templates must be diffed and every class-specific claim re-verified against `strategy_builder.py` before running (same failure as orphan V63, session 222).
+- (Worked) Grep-first sweep across test/prereg/completion/report before
+  editing — caught line 99 in the prereg and the whole `V64_COMPLETION_RECORD.md`
+  occurrence set, both absent from the session-224 list.
+- (Worked) Preserve-and-append for locked historical docs (pre-registration,
+  completion record); direct replacement only where the directed task said
+  so (V64 test docstring) and local correction sentences in the final report.
+- (Failed pattern, again) Blind template substitution copying V45 SMA claims
+  into CSMR files (sessions 222/224 origins of this defect). No new instance
+  introduced this session.
 
 ## One precise next task
 
-**Sweep the remaining "V45 commodity_real CSMR" mislabels** (documentation/provenance only; no code, grid, pin, or tally changes):
+**Methodological pre-registration from final-report §8.1 (Resolution Floor
+Extrapolation, High Priority) — no new evaluation, no V65:**
 
-1. `skills/quantitative-backtesting/tests/test_walk_forward_csmr_benchmark_aware_crypto_real_expanded.py` lines 33 and 75: replace "V45 commodity_real" CSMR attribution with "commodity_real CSMR source guard (unregistered; formerly mislabelled V45 — see that file's provenance note, session 224)".
-2. `NEXT_DIRECTION_PREREGISTRATION_V64.md` lines 15, 24, 136: same correction (append a dated correction note rather than rewriting the locked-grid history; the grid itself is unchanged).
-3. `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.6 (line 287) and §2.3 commodity_real row: add a correction addendum (style of §13) stating commodity_real + CSMR has no owning V-number/pre-registration/completion record, its guard was re-pinned session 224 to measured NOT SUPPORTED 1/4 (Sharpe −1.0789), and the 64/64 tally is materially unaffected (the pair's measured verdict is NOT SUPPORTED either way). Do **not** bump the tally or author V65.
-4. Verify: `test_falsification_chain_inventory_regression.py` still green (tally string `64/64` must remain in report + handoffs), V64 test 4/4 green.
+1. First inspect `skills/quantitative-backtesting/scripts/measure_resolution_vs_sample_size.py`,
+   `results/resolution_floor/ladder_2500_to_50000_recapture.json`, and the
+   existing resolution tests; extract the existing alpha-floor/plausibility-bound
+   definitions verbatim — do not invent new ones.
+2. Author ONE pre-registration document (new file, e.g.
+   `METHODOLOGICAL_PREREGISTRATION_RESOLUTION_FLOOR_EXTRAPOLATION.md`, dated,
+   before any new measurement) locking: paths covered (OOS / walk-forward /
+   CPCV as in the script), the 10% plausibility bound as already defined in
+   the repo, the extrapolation functional form and fitting range on the
+   existing ladder points, an accuracy check (fit on a sub-range, predict a
+   held-out ladder point, pre-set tolerance), and deliverables (curves +
+   confidence bands + required-sample-size table per path).
+3. Only after that pre-registration exists, implement the extension and run
+   it; report honest numbers even if extrapolation is inaccurate.
+4. Verify existing resolution tests + inventory guard stay green; tally
+   stays **64/64**; do not run held-out.
 
-Constraints (unchanged): do not run held-out unless SUPPORTED (none exists); do not weaken validation, flip `panel_warmup=True`, or move thresholds; real data only; Yahoo crypto funding-rate limitation stays documented. Keep green: normalization guard (11), warmup guards, inventory guard, `test_run_backtest.py` (132/132), V54–V64 benchmark-aware tests, and the fixed commodity CSMR guard (4/4). After the sweep, the next methodological task is one pre-registration from final-report §8.1–§8.5 — not another evaluation (search space exhausted).
+Constraints (unchanged): do not run held-out unless SUPPORTED (none exists);
+do not weaken validation, flip `panel_warmup=True`, or move thresholds; real
+data only; Yahoo crypto funding-rate limitation stays documented. Keep green:
+inventory guard, `test_run_backtest.py` (132/132), normalization + warmup
+guards, V54–V64 benchmark-aware tests, fixed commodity CSMR guard (4/4).
