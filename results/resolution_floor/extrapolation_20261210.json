@@ -3,12 +3,12 @@
     "command": "python3 skills/quantitative-backtesting/scripts/measure_resolution_vs_sample_size.py --extrapolate",
     "pre_registration": "METHODOLOGICAL_PREREGISTRATION_RESOLUTION_FLOOR_EXTRAPOLATION.md",
     "final_report_section": "\u00a78.1 Resolution Floor Extrapolation",
-    "script_commit": "eeb9c5f4e80722b8dc1d8b1d2f1acfc0baca302f",
+    "script_commit": "bab659846e3ec90596c92f83aa57002f88f2b4f4",
     "environment": {
       "numpy": "2.5.5",
       "python": "3.14.4"
     },
-    "ladder": "/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/results/resolution_floor/ladder_2500_to_50000_recapture.json",
+    "ladder": "results/resolution_floor/ladder_2500_to_50000_recapture.json",
     "form": "mde(T) = a + c / sqrt(T)",
     "accuracy_tolerance_relative": 0.3,
     "accuracy_checks": [

@@ -2521,12 +2521,22 @@ def _relative_error(predicted, measured):
     return abs(predicted - measured) / abs(measured)
 
 
-def _rung_values(rows, path, key):
-    """Per rung, the draws' values for one resolution field (finite only)."""
+def _rung_values(rows, path, key, floor_measured):
+    """Per rung, the draws' values for one resolution field (finite only).
+
+    Draws whose criterion could not be priced (the framework's own
+    ``sharpe_status`` / ``alpha_status`` is not "resolvable") are excluded:
+    their floors are placeholders, not measurements, and the locked
+    pre-registration excludes them from every fit. A block carrying no
+    status (an older capture) counts as measured, mirroring
+    ``_sharpe_floor_measured`` / ``_alpha_floor_measured``.
+    """
     by_rung: Dict[int, List[float]] = {}
     for row in rows:
         block = _path_block(row, path)
         if not isinstance(block, dict):
+            continue
+        if not floor_measured(block):
             continue
         bars = row.get("bars")
         if not isinstance(bars, (int, float)):
@@ -2581,7 +2591,12 @@ def _extrapolate_path(rows, path, key, bound, label):
     form yields a crossing estimate. The accuracy check fits on locked
     sub-ranges and predicts locked held-out rungs.
     """
-    by_rung = _rung_values(rows, path, key)
+    floor_measured = (
+        _sharpe_floor_measured
+        if key == "min_detectable_sharpe"
+        else _alpha_floor_measured
+    )
+    by_rung = _rung_values(rows, path, key, floor_measured)
     fitted_rungs = sorted(by_rung)
     result = {
         "path": path,
@@ -2809,13 +2824,24 @@ def _extrapolation_environment() -> Dict[str, str]:
     }
 
 
-def extrapolation_artifact(rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
-    """The full dated artifact: provenance plus the per-path extrapolation."""
-    ladder_path = DEFAULT_LADDER_PATH
+def _repo_relative(path) -> str:
+    """The path as written in the repository, portable across checkouts.
+
+    An absolute runner path in committed provenance identifies nothing on
+    another machine; a path under the repository root is recorded relative
+    to that root, and anything else is recorded as given.
+    """
     try:
-        ladder_path_str = str(ladder_path.resolve())
+        return str(Path(path).resolve().relative_to(SKILLS_DIR.parent.parent.resolve()))
     except (OSError, ValueError):
-        ladder_path_str = str(ladder_path)
+        return str(path)
+
+
+def extrapolation_artifact(rows: Sequence[Dict[str, Any]], ladder_path=None) -> Dict[str, Any]:
+    """The full dated artifact: provenance plus the per-path extrapolation."""
+    ladder_display = _repo_relative(
+        ladder_path if ladder_path is not None else DEFAULT_LADDER_PATH
+    )
     return {
         "provenance": {
             "command": "python3 skills/quantitative-backtesting/scripts/measure_resolution_vs_sample_size.py --extrapolate",
@@ -2823,7 +2849,7 @@ def extrapolation_artifact(rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
             "final_report_section": "§8.1 Resolution Floor Extrapolation",
             "script_commit": _git_commit(),
             "environment": _extrapolation_environment(),
-            "ladder": ladder_path_str,
+            "ladder": ladder_display,
             "form": EXTRAPOLATION_FORM,
             "accuracy_tolerance_relative": EXTRAPOLATION_TOLERANCE_REL,
             "accuracy_checks": EXTRAPOLATION_ACCURACY_CHECKS,
@@ -4089,7 +4115,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         rows = ladder.get("rows")
         if not isinstance(rows, list) or not rows:
             parser.error(f"ladder capture {ladder_path} carries no rows")
-        artifact = extrapolation_artifact(rows)
+        artifact = extrapolation_artifact(rows, ladder_path=ladder_path)
         artifact_path = _write_extrapolation_artifact(artifact)
         if args.json:
             print(json.dumps(artifact, indent=2, default=str))
