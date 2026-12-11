@@ -1,4 +1,4 @@
-# HANDOFF_SESSION_CURRENT.md — Session after 231 (2026-12-11)
+Chain tally: 64/64 NOT SUPPORTED (V1–V64), chain closed.
 
 COMPLETED: probe root-cause investigation + doc update.
 

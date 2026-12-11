@@ -73,11 +73,8 @@ HELDOUT_SKIP_REASON = (
     "No SUPPORTED verdict exists in training window; held-out must not be evaluated casually."
 )
 
-# Module-level gate: do not even collect these tests unless explicitly opted in.
-# Skipped when run as a script (__main__), where the __main__ block below
-# handles the gate by printing the reason and exiting 0 without evaluating.
-if __name__ != "__main__" and os.environ.get(HELDOUT_GATE_ENV) != "1":
-    pytest.skip(HELDOUT_SKIP_REASON, allow_module_level=True)
+# No module-level skip: keep test functions collectible (anti-vacuous guard).
+# Each test function gates itself via _check_heldout_gate() above.
 
 def _check_heldout_gate():
     """Check if held-out evaluation is allowed. Returns skip reason if not allowed, None if allowed."""
