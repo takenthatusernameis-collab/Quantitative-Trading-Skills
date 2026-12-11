@@ -278,10 +278,25 @@ Formalize `WARMUP_ASYMMETRY_ANALYSIS.md` findings into a reference document expl
 - How to report both modes in research
 
 ### 8.3 Capacity Estimation Refinement (Medium Priority)
-Improve the book-based capacity model to use:
-- Notional-weighted impact aggregation (currently equal-weighted mean over panel)
-- Validation against known liquidity events
-- Regime-dependent participation rates
+Improve the book-based capacity model:
+- **Notional-weighted impact aggregation — implemented opt-in (corrected
+  2026-12-11, session 234):** `--impact-aggregation {panel,notional-weighted}`
+  is available in both `run_backtest.py` and `walk_forward.py` (common
+  parser), implemented in `utils.py` (`resolve_impact_aggregation`;
+  `DEFAULT_IMPACT_AGGREGATION = "panel"`). The default stays `panel` in
+  both CLIs — the equal-weighted mean of per-asset impact rates under
+  which every published number was produced — so no published number
+  moves. The opt-in charges the dollar-consistent aggregation
+  `sum_i rate_i * notional_i / equity`. Walk-forward summaries already
+  carry `capacity_notional_weighted`, `capacity_notional_weighted_trend`,
+  and `oos_min_capacity_notional_weighted` diagnostics (linear model,
+  reported regardless of which aggregation is charged).
+- Validation against known liquidity events — **remains future work**
+  (no such validation exists in the scripts).
+- Regime-dependent participation rates — **remains future work**. This
+  is distinct from the existing opt-in regime impact coefficients / cost
+  multipliers, which scale the impact coefficient (or commission +
+  slippage) by regime; no regime-dependent participation cap exists.
 
 ### 8.4 Regime-Conditioned Falsification (Medium Priority)
 Extend walk-forward to report falsification criteria **conditional on market regime** (bull/bear/sideways via returns-based regime detector), testing whether any class passes in specific regimes.
