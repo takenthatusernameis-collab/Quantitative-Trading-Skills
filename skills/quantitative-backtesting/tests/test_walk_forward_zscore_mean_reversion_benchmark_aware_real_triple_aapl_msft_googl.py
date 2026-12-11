@@ -29,13 +29,16 @@ The 24-month train window ensures enough history for the longest lookback
 (period=20) and hedge_lookback=30 in every window (3 periods with positions).
 
 The honest comparative result is reported as a falsification outcome: the
-strategy's pooled out-of-sample Sharpe (+0.490) and total return (+31.0%) are
+strategy's pooled out-of-sample Sharpe (+0.263) and total return (+10.5%) are
 positive, but its raw total return does NOT beat buy-and-hold MSFT (+36.1%), and
-the Deflated Sharpe p-value (0.832) and the benchmark alpha p-value (0.324)
+the Deflated Sharpe p-value (0.935) and the benchmark alpha p-value (0.324)
 are both far above their thresholds, so neither the multiple-testing-corrected
 Sharpe nor the benchmark alpha is statistically distinguishable from its
 corrected null. The verdict is NOT SUPPORTED. No claim of profitability is made
-and the test does not tune to force SUPPORT.
+and the test does not tune to force SUPPORT. (These post-normalization figures
+match the EXPECTED pin below; pre-normalization they were Sharpe +0.490, total
+return +31.0%, Deflated Sharpe p-value 0.832, before the multi-pair book was
+divided by n_pairs so gross <= 1.)
 
 Convention note (methodological): this test prices the strategy through the
 engine's ``panel_pricing="book"`` mode, matching every sibling benchmark-aware

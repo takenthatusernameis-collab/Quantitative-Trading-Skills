@@ -2,18 +2,26 @@
 """Genuinely out-of-sample held-out evaluation for the top-2 strategy families
 by OOS Sharpe from the walk-forward benchmark-aware suite.
 
-Top-2 families (from consolidated runner; historical pre-normalization grid-selection values):
+Top-2 families (from consolidated runner; values below are the walk-forward pooled
+OOS Sharpes pinned in the source benchmark-aware triple tests, NOT held-out results):
 1. Dual Momentum: OOS Sharpe ≈ 0.948 (lookback=252, top_quantile=0.5, risk_free_rate=0.0)
-2. Z-Score Mean Reversion (grid): OOS Sharpe ≈ 0.490 (period in {15,20}, entry_z in {1.5,2.0,2.5}, exit_z=0.5)
+   Pin: test_walk_forward_dual_momentum_benchmark_aware_real_triple_aapl_msft_googl.py
+   (oos_sharpe 0.948056...). Unaffected by the multi-pair normalization fix.
+2. Z-Score Mean Reversion (grid): OOS Sharpe ≈ 0.263 post-normalization
+   (period in {15,20}, entry_z in {1.5,2.0,2.5}, exit_z=0.5; was ≈ 0.490 pre-normalization)
+   Pin: test_walk_forward_zscore_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py
+   (oos_sharpe 0.263412... after the multi-pair book was divided by n_pairs so gross <= 1).
 
-NOTE: The Sharpe values above are historical pre-normalization grid-selection values
-from the multi-pair grid search. They are NOT recomputed from held-out data and do
-not reflect the post-normalization book sizing (multi-pair gross exposure fix).
+NOTE: These Sharpe values are training/walk-forward grid-selection values from the
+source tests above. They are NOT recomputed from held-out data, and no held-out
+evaluation has been run (the held-out period remains gated below because no
+SUPPORTED verdict exists in the training window).
 
 Held-out period: Jan 2025 - Dec 2025 (excluded from all prior walk-forward windows).
 Training period: Jan 2020 - Dec 2024 (full history prior to held-out).
 
 Pre-registered evaluation criteria (same as walk-forward tests):
+- OOS Sharpe > 0
 - Deflated Sharpe Ratio p-value < 0.10 (multiple-testing corrected)
 - Benchmark alpha p-value < 0.05 (vs MSFT buy-and-hold)
 - Total OOS return > benchmark total return
@@ -66,7 +74,9 @@ HELDOUT_SKIP_REASON = (
 )
 
 # Module-level gate: do not even collect these tests unless explicitly opted in.
-if os.environ.get(HELDOUT_GATE_ENV) != "1":
+# Skipped when run as a script (__main__), where the __main__ block below
+# handles the gate by printing the reason and exiting 0 without evaluating.
+if __name__ != "__main__" and os.environ.get(HELDOUT_GATE_ENV) != "1":
     pytest.skip(HELDOUT_SKIP_REASON, allow_module_level=True)
 
 def _check_heldout_gate():
