@@ -1,81 +1,114 @@
 Chain tally: 64/64 NOT SUPPORTED (V1–V64), chain closed.
 
-COMPLETED: verified the held-out gate already in HEAD (the previous
-handoff's "next task" was already done — do not redo it), measured the
-DualMomentum book/signal exception, and pinned it with an executable guard;
-added §17 to `FALSIFICATION_CHAIN_FINAL_REPORT.md`.
+COMPLETED (session 233): audited regeneration provenance of every committed
+JSON in `skills/quantitative-backtesting/results/` per session 232's assigned
+task; wrote `RESULTS_PROVENANCE.md` there and §18 of
+`FALSIFICATION_CHAIN_FINAL_REPORT.md`. No committed number changed.
 
 ## What changed
 
-- `skills/quantitative-backtesting/tests/test_panel_book_normalization_regression.py`:
-  15 → **19 tests**. New: `test_dual_momentum_book_is_documented_exception`
-  (×2 param sets: default, lookback=20/top_quantile=0.5),
-  `test_dual_momentum_single_asset_book_is_none`,
-  `test_dual_momentum_multiindex_book_matches_dict_book`. Module docstring
-  updated: DualMomentum is now covered *as a documented exception*, pinning
-  long-only book, gross == net ∈ {0,1}, net == 1{signal>0},
-  signal == n_selected/n_assets, equal weight 1/n_selected among selected,
-  gross <= 1. No strategy code, grid, pin, or threshold touched.
-- `FALSIFICATION_CHAIN_FINAL_REPORT.md`: new §17 (held-out gate verified;
-  DualMomentum guard; normalization count 15/15 → 19/19 superseded).
-- Handoffs (`HANDOFF_SESSION_CURRENT.md`, `HANDOFF_NEXT.md`): this file.
+- NEW `skills/quantitative-backtesting/results/RESULTS_PROVENANCE.md`:
+  per-file status with exact commands and normalized fields (below).
+- `FALSIFICATION_CHAIN_FINAL_REPORT.md`: new §18 (locked §13/§17 kept).
+- Handoffs (`HANDOFF_SESSION_CURRENT.md`, `HANDOFF_SESSION_233.md`,
+  `HANDOFF_NEXT.md`): this file + next task.
 
-## Verification (actually run, without QUANT_ALLOW_HELDOUT set)
+## Findings (actually measured this session)
 
-- Held-out: `--collect-only` lists 2 tests; `pytest <file>` → **2 skipped**;
-  running it as a script prints the gate reason and exits 0 without
-  evaluating. No held-out data was evaluated.
-- Normalization guard: **19/19 passed** (was 15/15). Core guards together
-  (anti-vacuous + inventory + normalization + extrapolation + held-out):
-  **35 passed, 2 skipped**.
-- Pre-change measurement (probe on the guard's synthetic 10-asset panel,
-  both param sets): gross==net ∈ {0,1} exactly, net−1{signal>0} max 0.0,
-  max|net−signal| = 0.9, equal-weight rows, single-asset book `None`,
-  MultiIndex-vs-dict max diff 0.0. Invariants were measured before encoding.
-- `git diff --check` clean (re-check after handoff edits).
+- **Walk-forward group REPRODUCIBLE.** `walk_forward.py walk-forward`
+  (cross_sectional_momentum, SPY label, multi-symbol triple panel,
+  24/12/12, grid lookback {10,20} × top 0.4 × bottom 0.2, `--panel-pricing
+  book --deflate`) on a `<2025-01-03` truncation of `triple_panel.csv`:
+  `metrics.json`, `survivorship_bias.json`, `report.txt`, `tear_sheet.html`,
+  all 3 PNGs **byte-identical**; both summaries numerically identical
+  (747 obs, Sharpe −0.7956966106824311). Only diffs: 8 schema keys added
+  since capture (`config.data/panel_pricing/impact_aggregation/max_impact/
+  regime_*`, `summary.max_impact/regime_*` — defaults). Truncation needed
+  because current `triple_panel.csv` runs to 2025-12-30 (would add a 4th
+  window) and window generation requires data reaching `test_end`
+  2025-01-02; the boundary bar contributes no 2025 return. Untruncated
+  pre-2025 run gave 2 periods/497 obs — window-emission rule, not drift.
+- **`single_asset_power_assessment.json` byte-identical** via
+  `scripts/assess_single_asset_power.py` (15 rows; pair-zscore row all-null,
+  no `*_runs` runner). Trap: `single_asset_power_assessment.py` is a
+  different generator writing the repo-root file.
+- **`data_provenance.json`/`benchmark_provenance.json` DATED (dead input):**
+  describe 2010–2019 AAPL (2,515 rows, 118,482 B, checksum `3a4067b4…`);
+  current `AAPL.csv` = 1,507 rows 2020–2025, checksum `98a93b7b…` (measured
+  via `load_data(return_provenance=True)`). Only diff between the pair:
+  `symbol_filter`/`name`. Kept unchanged, labelled; never regenerate in place.
+- **`resolution_floor/wf_window_sweep_real_504.json` DATED CAPTURE:** rerun
+  of its embedded command at HEAD (twice, relative + absolute `--data`;
+  identical modulo recorded source path) does NOT reproduce — 187 leaves
+  differ (3:2 window: 415→332 obs, 91→30 trials). Its `script_commit`
+  `6415fba…` is absent from this repo's history; repo-root capture has a
+  different `sweeps` schema despite the same stamp.
+- **`resolution_floor/cost_sweep_2500_5000_10000.json` DATED CAPTURE:**
+  byte-identical to repo-root capture; source of the `tests/fixtures/` trim
+  (`regenerate_cost_sweep_fixture.py`) — do not overwrite. Not rerun
+  (multi-hour-class sweep; HEAD rerun would be a new capture, not a check).
+
+## Verification (actually run)
+
+- Core guards + held-out (env var unset): **35 passed, 2 skipped**
+  (anti-vacuous 4, inventory 4, normalization 19, extrapolation 8;
+  held-out 2 skipped). `git diff --check` clean (re-checked after handoffs).
+- `git status` clean after all regens except intended doc changes
+  (regenerated `single_asset_power_assessment.json` is byte-identical, so
+  no diff). No held-out evaluation run; `QUANT_ALLOW_HELDOUT` never set.
+- Deliberately kept committed files byte-unchanged for all stale items:
+  regenerating a dead-input provenance or a pre-drift capture in place
+  would falsify its embedded provenance / fixture chain.
 
 ## Remaining unresolved (pre-existing)
 
-- 29 V-numbers without completion records (§2.1 excludes them as unverifiable).
-- Committed `results/*.json` snapshots other than the regenerated
-  protocol/cross-family ones (`walk_forward_summary`, `tear_sheet_summary`,
-  `single_asset_power_assessment`, `metrics`, `survivorship_bias`,
-  `data_provenance`, `benchmark_provenance`) have no verified regeneration
-  provenance; precedent: `protocol_soundness_probe.json` was stale in
-  exactly this way (previous session). See next task.
-- §8.3's "notional-weighted impact" recommendation is partially stale:
+- 29 V-numbers without completion records (§2.1 excludes them).
+- §8.3 ("notional-weighted impact" as future work) is partially stale:
   opt-in `--impact-aggregation notional-weighted` already exists in
-  `run_backtest.py`/`utils.py`; do not re-implement it blindly.
+  `run_backtest.py`/`walk_forward.py`/`utils.py` (default `panel`
+  unchanged); committed `walk_forward_summary.json` already carries
+  `capacity_notional_weighted*` fields. See next task.
+- Test files run walk-forward windows into calendar 2025 on current
+  fixtures (e.g. SMA-cross AAPL asserts `n_periods == 4`), while the gated
+  held-out file defines Jan–Dec 2025 as held-out. Pre-existing protocol
+  tension; untouched this session (no thresholds/fixtures moved).
 
 ## Approaches tried (do not repeat unchanged)
 
-- (Worked) Measure-once probe of DualMomentum invariants before writing the
-  guard, on the guard's own synthetic panel.
-- (Resolved) Held-out gate task re-dispatched after completion: HEAD
-  (fcdb8ee..e26d4b5) already gates both tests + `__main__`; this session
-  only verified it. Check HEAD before executing any carried-forward task.
+- (Worked) Group artifacts by shared in-file config/metrics before rerunning:
+  the 7 walk-forward artifacts are one CLI run; provenance pair is one
+  `run_backtest` CLI vintage; this avoided 7 separate hunts.
+- (Worked) Truncation-to-vintage + boundary-bar test: `<2025-01-01` gave
+  2 periods; `<2025-01-03` gave exact committed 3 periods/747 obs — proved
+  the emission rule empirically instead of guessing the original end date.
+- (Failed, stopped after 2 identical attempts) Reproducing the 504-bar
+  sweep via relative vs absolute `--data`: path was not the cause; engine
+  drift since the October capture is. Do not retry path variants.
+- (Caution) Two same-named generators write `single_asset_power_assessment.json`
+  to different directories with different schemas — always check the schema,
+  not the filename.
 
 ## One precise next task
 
-**Audit regeneration provenance of committed `results/*.json` snapshots**
-(methodological reproducibility; no strategy/pin/threshold changes):
+**Correct §8.3's stale capacity prose against the shipped opt-in**
+(documentation-only; no code, default, or pin touched):
 
-1. For each JSON in `skills/quantitative-backtesting/results/` excluding
-   `protocol_soundness_probe.json` and `walk_forward_cross_family_comparison*.json`
-   (already regenerated): identify its generator (`walk_forward.py` summary,
-   `reporting.py` tear sheet, `single_asset_power_assessment.py`, etc.),
-   re-run that generator into a temp output dir, and diff against the
-   committed copy. Normalize known-nondeterministic fields before diffing
-   (e.g. `load_timestamp` in the provenance JSONs) and state them explicitly.
-2. Where the committed copy reproduces: record the exact command in a new
-   `RESULTS_PROVENANCE.md` next to the artifacts. Where it is stale
-   (pre-normalization numbers or dead inputs): regenerate deterministically
-   if the generator supports it, else label the file a dated snapshot with
-   its inputs/limitations in `RESULTS_PROVENANCE.md`. Do not hand-edit numbers.
-3. Verify: re-run the diff → byte-identical (modulo the stated normalized
-   fields); core guards still 35 passed (the 4 guard files above);
-   held-out still 2 skipped without the env var.
+1. Verify by inspection: `--impact-aggregation {panel,notional-weighted}`
+   in `run_backtest.py` (parser) and `walk_forward.py` (common parser),
+   implementation in `utils.py`, and `capacity_notional_weighted*` fields
+   in `walk_forward_analysis` summaries (already present in the committed
+   `results/walk_forward_summary.json`). Confirm default remains `panel`
+   (equal-weighted) in both CLIs.
+2. Rewrite §8.3 in `FALSIFICATION_CHAIN_FINAL_REPORT.md`: notional-weighted
+   aggregation = implemented opt-in, default unchanged; the remaining open
+   items (validation against known liquidity events, regime-dependent
+   participation rates) stay listed as future work. Preserve locked
+   history (§13) verbatim; this is living-text correction, in the style
+   of §18.
+3. Verify: grep shows no remaining "currently equal-weighted mean over
+   panel" future-work claim for aggregation; core guards 35 passed +
+   2 skipped; `git diff --check` clean.
 
 Constraints (unchanged): do not run held-out (no SUPPORTED verdict exists);
-do not author V65; do not weaken validation, flip `panel_warmup=True`, or
-move thresholds; real data only for evaluations.
+do not author V65; do not weaken validation, flip `panel_warmup=True`, move
+thresholds, or change any CLI default; real data only for evaluations.

@@ -481,6 +481,40 @@ pin, or threshold changed; no verdict affected):
   equally at 1/n_selected, single-asset book is `None`, and the MultiIndex
   book is bit-identical to the dict book. Four new guard tests pin exactly
   that relationship; the normalization guard is now **19/19** (was 15/15 in
-  §16 — superseded count only, §16 text preserved). Core guards this session:
-  anti-vacuous 4/4, inventory 4/4, normalization 19/19, extrapolation 8/8
-  (35 passed, plus the 2 gated held-out skips).
+§16 — superseded count only, §16 text preserved). Core guards this session:
+anti-vacuous 4/4, inventory 4/4, normalization 19/19, extrapolation 8/8
+(35 passed, plus the 2 gated held-out skips).
+
+## 18. Post-Report Correction (2026-12-11, session 233): `results/*.json` Regeneration Provenance Audited
+
+Documentation-only audit (no strategy code, grid, pin, threshold, or
+committed number changed; no verdict affected). Full record:
+`skills/quantitative-backtesting/results/RESULTS_PROVENANCE.md`.
+
+- **Walk-forward group reproducible:** `walk_forward_summary.json`,
+  `tear_sheet_summary.json`, `metrics.json`, `survivorship_bias.json`
+  (plus co-generated `report.txt`/HTML/PNGs) regenerate from
+  `walk_forward.py walk-forward` on the pre-2025-01-03 truncation of
+  `triple_panel.csv` — 7 artifacts byte-identical, every numeric leaf of
+  both summaries identical; only 8 post-capture schema keys differ
+  (`config.data/panel_pricing/impact_aggregation/max_impact/regime_*`,
+  `summary.max_impact/regime_*`). The current `triple_panel.csv` extends
+  to 2025-12-30, so an untruncated rerun adds a 4th test window — input
+  extension, not engine drift; no 2025 return entered the reproduction.
+- **`single_asset_power_assessment.json` reproducible byte-identical** via
+  `scripts/assess_single_asset_power.py` (not the similarly named
+  `single_asset_power_assessment.py`, whose output is the repo-root file).
+- **`data_provenance.json` / `benchmark_provenance.json` are dated
+  snapshots of a dead input:** they describe a 2010–2019 AAPL vintage
+  (2,515 rows, checksum `3a4067b48208db2b`) absent from this repo; the
+  current `AAPL.csv` is 1,507 rows, 2020–2025. Kept unchanged and labelled;
+  do not regenerate in place.
+- **`resolution_floor/` skill copies are dated October captures:** the
+  504-bar window sweep does not reproduce at HEAD (187 differing leaves;
+  its `script_commit` is absent from this repo's history) and the cost
+  sweep was not rerun (multi-hour-class; byte-identical to the repo-root
+  capture and the source of the `tests/fixtures/` trim). Both labelled in
+  `RESULTS_PROVENANCE.md`; a HEAD recapture via
+  `capture_resolution_floor.py` is a separate task, not an overwrite.
+
+Core guards this session: 35 passed, 2 skipped (held-out gate, as §17).
