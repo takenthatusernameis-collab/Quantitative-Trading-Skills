@@ -274,11 +274,12 @@ Extend `measure_resolution_vs_sample_size.py` to project at what sample size the
 - **Question answered:** "How much data would be needed to *have a chance* of confirming a plausible alpha?" — For walk-forward, the median series is already below the bound at the smallest rung measured, but every-draw resolution still required 50,000 bars in the ladder (§5.1)
 - **Deliverable:** Extrapolation curves with confidence bands (artifact + printed table)
 
-### 8.2 Panel Warmup Asymmetry Documentation (High Priority)
+### 8.2 Panel Warmup Asymmetry Documentation (High Priority — **COMPLETED**)
 Formalize `WARMUP_ASYMMETRY_ANALYSIS.md` findings into a reference document explaining:
 - Why no single `panel_warmup` default is correct across strategy classes
 - Guidance for practitioners on choosing warmup mode
 - How to report both modes in research
+- **Completed:** `skills/quantitative-backtesting/references/panel_warmup_asymmetry.md` (linked from `SKILL.md`), covering all three measurements (12/6/6 regime-impact, family × window sweep, single end-to-end verification) without merging them, plus practitioner guidance (choose from the deployment question, report both modes, read Δ against resolution). Headline deltas pinned to the source docs/JSON by `tests/test_panel_warmup_asymmetry_reference_regression.py`. The `panel_warmup=False` default is unchanged.
 
 ### 8.3 Capacity Estimation Refinement (Medium Priority)
 Improve the book-based capacity model:

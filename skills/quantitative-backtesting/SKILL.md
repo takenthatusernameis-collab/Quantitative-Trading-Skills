@@ -402,6 +402,7 @@ Risk Metrics:
 - `metrics_definitions.md` - Mathematical definitions of all performance metrics
 - `cost_models.md` - Transaction cost and slippage modeling approaches
 - `validation_methods.md` - Walk-forward, Monte Carlo, and CPCV methodologies
+- `panel_warmup_asymmetry.md` - Why the panel (`--panel-warmup`) effect has no single correct default: sign of Δ Sharpe flips by family, window, and protocol; report both modes
 
 ### assets/
 - `config_template.yaml` - Default configuration for backtest parameters
@@ -466,6 +467,9 @@ Risk Metrics:
   direction are pinned by
   `tests/test_warmup_asymmetry_documented_numbers.py`, which re-derives them
   from the committed triple panel so the asymmetry cannot drift silently.
+  Formalized in `references/panel_warmup_asymmetry.md` (all three protocols,
+  including the family/window sign flips in `PANEL_WARMUP_FAMILY_IMPACT.md`),
+  pinned by `tests/test_panel_warmup_asymmetry_reference_regression.py`.
 
 - **`--fill-rate` scales the position, it does not model a partial fill**: the achieved position is `fill_rate * target_position` on every bar, so every position-change-based cost (commission, slippage, market impact) and every exposure-based cost (borrow, funding) scales linearly with it. Default `1.0` (full fill, backward compatible) is bitwise identical to no fill modeling. A `--fill-rates` sweep therefore measures position-size (leverage) sensitivity, not execution realism: the per-bar return series is exactly `fill_rate` times the full-fill series, the Sharpe is not scale-invariant (the risk-free rate is not scaled with the returns), the unfilled part of the order is charged nothing, and `estimate_capacity()` reports capacity at full fill. Do not read a fill-rate sweep as evidence that a strategy survives realistic execution. The convention is decided and pinned by `tests/test_run_backtest.py` (`test_run_backtest_fill_rate_scales_position_elementwise`) and documented in `references/validation_methods.md` under "Fill rate: decided convention".
 - **Capacity is a point-in-time reading; the trend is the distribution**: the
