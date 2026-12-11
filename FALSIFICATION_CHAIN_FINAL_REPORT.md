@@ -302,7 +302,7 @@ With V64, `crypto_real_expanded` has all 7 of its viable classes tested (csm V58
 
 - ✅ All 23 regression guards remain green (no code changes to strategy/backtest logic in this documentation task)
 - ✅ Report references `FALSIFICATION_CHAIN_EXHAUSTION_SUMMARY.md`, `V58_COMPLETION_RECORD.md`, `V59_COMPLETION_RECORD.md`, `V60_COMPLETION_RECORD.md`, `V61_COMPLETION_RECORD.md`, and completion records V1–V57
-- ✅ The V54–V63 benchmark-aware test files exist with pinned `_EXPECTED` metrics
+- ✅ The V54–V64 benchmark-aware test files exist with pinned `_EXPECTED` metrics
 - ✅ `WARMUP_ASYMMETRY_ANALYSIS.md` findings incorporated
 - ✅ `skills/quantitative-backtesting/PANEL_WARMUP_FAMILY_IMPACT.md` findings incorporated (family- and window-specific warmup deltas)
 - ✅ `skills/quantitative-backtesting/PANEL_WARMUP_VERIFICATION.md` findings incorporated (end-to-end verification of --panel-warmup flag behavior)
@@ -315,7 +315,7 @@ With V64, `crypto_real_expanded` has all 7 of its viable classes tested (csm V58
 
 - `crypto_real_expanded` fully exhausted (7/7): all viable hypothesis classes tested, including V64 `cross_sectional_mean_reversion` (NOT SUPPORTED 0/4). No remaining evaluative work on current fixtures.
 - Held-out 2024-12-31..2025-12-31 never evaluated (correct: only triggered on SUPPORTED)
-- V60 executed 2026-12-09 (`sma_crossover` on `crypto_real_expanded`, NOT SUPPORTED 1/4); V8's guard test file is vacuous (no test functions) and its metrics are superseded pending a rebuild (§13)
+- V60 executed 2026-12-09 (`sma_crossover` on `crypto_real_expanded`, NOT SUPPORTED 1/4); V8's guard file is no longer vacuous — verified session 229: `test_walk_forward_crypto_real_time_series_momentum_benchmark_aware.py` collects 4 tests and passes 4/4 with pinned NOT SUPPORTED metrics (the §13 vacuity note is locked history from 2026-12-09)
 - V61 executed 2026-12-09 (`ema_crossover` on `crypto_real_expanded`, NOT SUPPORTED 1/4, Sharpe +0.4922, total +44.91% vs benchmark +64.08%, DSR p 0.5956, alpha p 0.8344)
 - V62 executed 2026-12-09 (`dual_momentum` on `crypto_real_expanded`, NOT SUPPORTED 0/4, Sharpe −0.5597, total −46.48% vs benchmark +64.08%, DSR p 0.9764, alpha p 0.0799)
 - V63 executed 2026-12-09 (`cross_sectional_low_volatility` on `crypto_real_expanded`, NOT SUPPORTED 1/4, Sharpe +0.3512, total +14.14% vs benchmark +64.08%, DSR p 0.9305, alpha p 0.1069; orphan test commit `8ac250d` completed session 222 with chronology disclosed in `V63_COMPLETION_RECORD.md`)
@@ -339,7 +339,8 @@ With V64, `crypto_real_expanded` has all 7 of its viable classes tested (csm V58
 **The real-market search space on current fixtures is exhausted (all viable classes tested on every universe; `crypto_real_expanded` is 7/7 including V64 `cross_sectional_mean_reversion`). Evaluative work is complete: V1–V64 all NOT SUPPORTED.**
 
 - Pivot to methodological improvements (Options 8.1–8.5 above): cost realism audit (crypto funding-rate limitation), benchmark total-return alignment, warmup/dilution controls, multiple-testing sensitivity, walk-forward robustness. Produce a pre-registration for a methodological task, not an evaluation.
-- Cheaper orthogonal alternative: fix one of the two pre-existing suite failures carried from session 219 — (a) `test_run_backtest.py` audit-params sync (5 registered strategies missing: carry, cslv, csmr, fx_carry_mean_reversion, volatility_managed_momentum), or (b) the stale CSMR commodity benchmark-aware pin (`oos_sharpe` +0.3966 vs −1.0789 produced by unmodified code). Pick one, not both.
+- Both formerly listed pre-existing suite failures are RESOLVED and were re-verified session 229 (do not re-open): (a) `test_run_backtest.py` audit-params sync was fixed in session 223 — `_AUDIT_PARAMS` already covers all 18 `STRATEGY_REGISTRY` entries including carry, cslv, csmr, fx_carry_mean_reversion and volatility_managed_momentum; full suite 132/132 passed session 229. (b) The stale CSMR commodity benchmark-aware pin was re-pinned in session 224 to measured NOT SUPPORTED 1/4 (Sharpe −1.0789); guard 4/4 passed session 229.
+- Cheapest precise next task (session 229): add an anti-vacuous collection guard — a test that enumerates `skills/quantitative-backtesting/tests/test_*.py` and asserts every file either collects at least one test function or is in an explicit allowlist with a stated reason. Session-229 AST scan found 23 current zero-test files, all script-style synthetic-fixture suites run via `__main__` (e.g. `test_walk_forward_crypto_carry_benchmark_aware.py`); those belong on the allowlist, while any future real-data guard file collecting zero tests must fail loudly instead of being carried forward as stale prose.
 
 **Constraints:**
 - Do not commit unless explicitly asked
