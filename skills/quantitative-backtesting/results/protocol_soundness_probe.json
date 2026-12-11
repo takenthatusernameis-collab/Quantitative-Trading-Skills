@@ -76,8 +76,8 @@
           "lookback_grid": {},
           "n_periods": 7,
           "periods_with_position": 7,
-          "oos_sharpe": 0.6671257997206342,
-          "oos_total_return": 0.42547665798717826,
+          "oos_sharpe": 0.38155197402270585,
+          "oos_total_return": 0.13384956025911543,
           "vacuous": false
         }
       ]
@@ -154,8 +154,8 @@
           "lookback_grid": {},
           "n_periods": 3,
           "periods_with_position": 3,
-          "oos_sharpe": 0.4534039587143709,
-          "oos_total_return": 0.2507236638959742,
+          "oos_sharpe": 0.17898278830867945,
+          "oos_total_return": 0.08498479159194838,
           "vacuous": false
         }
       ]
@@ -232,8 +232,8 @@
           "lookback_grid": {},
           "n_periods": 3,
           "periods_with_position": 3,
-          "oos_sharpe": 0.5672979347809629,
-          "oos_total_return": 0.31890961051979483,
+          "oos_sharpe": 0.29862720133565596,
+          "oos_total_return": 0.10469053455259636,
           "vacuous": false
         }
       ]

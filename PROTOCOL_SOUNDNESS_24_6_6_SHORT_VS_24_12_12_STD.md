@@ -49,9 +49,9 @@ slippage 0.0001), `panel_pricing="book"`, `apply_deflation=True`,
 
 | Family | n | pwp | OOS Sharpe | OOS Return |
 |--------|---|-----|-----------|-----------|
-| time_series_momentum | 7 | 7 | 1.3244 | 1.5363 |
-| sma_crossover | 7 | 7 | 0.7438 | 1.0347 |
-| multi_pair_zscore_mean_reversion | 7 | 7 | 0.6671 | 0.4255 |
+| time_series_momentum | 7 | 7 | 1.1307 | 0.3860 |
+| sma_crossover | 7 | 7 | 0.6198 | 0.3185 |
+| multi_pair_zscore_mean_reversion | 7 | 7 | 0.3816 | 0.1338 |
 | dual_momentum | 7 | 7 | 0.1833 | 0.1235 |
 
 All four non-vacuous. This exactly reproduces the committed artifact
@@ -61,8 +61,8 @@ All four non-vacuous. This exactly reproduces the committed artifact
 
 | Family | n | pwp | OOS Sharpe | OOS Return |
 |--------|---|-----|-----------|-----------|
-| multi_pair_zscore_mean_reversion | 3 | 3 | 0.4534 | 0.2507 |
-| sma_crossover | 3 | 3 | 0.1315 | -0.0404 |
+| multi_pair_zscore_mean_reversion | 3 | 3 | 0.1790 | 0.0850 |
+| sma_crossover | 3 | 3 | 0.0363 | 0.0463 |
 | time_series_momentum | 3 | 0 | — | — (VACUOUS) |
 | dual_momentum | 3 | 0 | — | — (VACUOUS) |
 
@@ -78,9 +78,9 @@ below).
 
 | Family | n | pwp | OOS Sharpe | OOS Return |
 |--------|---|-----|-----------|-----------|
-| multi_pair_zscore_mean_reversion | 3 | 3 | 0.5673 | 0.3189 |
-| time_series_momentum | 3 | 3 | 0.2409 | -0.0126 |
-| sma_crossover | 3 | 3 | 0.0602 | -0.1653 |
+| multi_pair_zscore_mean_reversion | 3 | 3 | 0.2986 | 0.1047 |
+| time_series_momentum | 3 | 3 | 0.1698 | 0.1067 |
+| sma_crossover | 3 | 3 | -0.0260 | 0.0119 |
 | dual_momentum | 3 | 3 | -0.1589 | -0.1193 |
 
 All four non-vacuous at the **standard 12-month horizon**. `panel_warmup=True`
@@ -94,9 +94,9 @@ and is point-in-time correct (only past bars are prepended).
 1. **Horizon mismatch (A vs C).** Protocol A's "time_series_momentum" is a
    3/4/5-month lookback, not the literature-standard 12-month (252-day)
    momentum of Jegadeesh–Titman / Moskowitz–Ooi–Pedersen. The rank-1 TSMOM
-   result in A (Sharpe 1.32) therefore does **not** speak to classic 12-month
-   TSMOM. At the standard horizon (C) the same family's OOS Sharpe is 0.24 with
-   a slightly negative OOS return. The headline number is horizon-dependent.
+   result in A (Sharpe 1.13) therefore does **not** speak to classic 12-month
+   TSMOM. At the standard horizon (C) the same family's OOS Sharpe is 0.17 with
+   a slightly positive OOS return. The headline number is horizon-dependent.
 
 2. **Ranking is not stable across protocols.** A ranks
    TSMOM > sma > zscore > dual; C ranks zscore > TSMOM > sma > dual. The top
