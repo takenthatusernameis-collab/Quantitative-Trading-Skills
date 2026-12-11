@@ -197,12 +197,12 @@ The resolution ladder (`measure_resolution_vs_sample_size.py`, `results/resoluti
 | Path | First Size (all within Sharpe bound) | First Size (all within Alpha bound) | Sharpe Floor at 50k bars | Alpha Floor at 50k bars |
 |------|--------------------------------------|-------------------------------------|--------------------------|-------------------------|
 | **Out-of-Sample** | 10,000 bars | 10,000 bars | 0.93 | 0.011 |
-| **Walk-Forward** | 5,000 bars | 50,000 bars | 0.87 | 0.084 |
+| **Walk-Forward** | 5,000 bars | Below bound at all measured sizes (2,500–50,000) | 0.87 | 0.052 |
 | **CPCV** | 2,500 bars | 25,000 bars | 0.66 | 0.016 |
 
 ### 5.2 Interpretation
 - **Small samples cannot confirm modest edges:** At 2,500–5,000 bars (typical of many real-market universes), the minimum detectable Sharpe exceeds plausible bounds (2.0) for all paths
-- **Walk-forward requires more data for alpha resolution:** Alpha floor stays above 0.10 plausibility bound until 50,000 bars due to benchmark dispersion
+- **Walk-forward alpha floor already resolved:** The minimum detectable alpha is ~0.05 at all rungs (2,500–50,000 bars), already below the 0.10 plausibility bound. The extrapolation's pre-registered form `mde(T) = a + c/√T` fits a negative decay coefficient (c = -0.012) because the resolution is flat across rungs — the question "when does it cross the bound?" is ill-posed; it crossed before the smallest rung measured
 - **CPCV most efficient for Sharpe resolution:** All Sharpe draws within bound at 2,500 bars
 - **Real-market samples are large enough to rule out large effects but not tiny ones:** The tested universes (51–120 months) correspond to ~1,000–2,500 bars per symbol, placing them in the regime where only large effects (Sharpe > 1.5) are resolvable
 
@@ -265,11 +265,12 @@ This is the **intended outcome of a rigorous falsification chain**, not a failur
 
 Since all evaluative directions on current fixtures are exhausted (all universes including `crypto_real_expanded` at 7/7), the highest-value next tasks are **methodological refinements**, not another evaluation:
 
-### 8.1 Resolution Floor Extrapolation (High Priority)
+### 8.1 Resolution Floor Extrapolation (High Priority — **COMPLETED**)
 Extend `measure_resolution_vs_sample_size.py` to project at what sample size the alpha floor crosses the 10% plausibility bound for each path:
-- Current: OOS path at 10,000 bars, CPCV at 25,000, walk-forward at 50,000
-- **Question:** "How much data would be needed to *have a chance* of confirming a plausible alpha?"
-- **Deliverable:** Extrapolation curves with confidence bands
+- **Completed:** `results/resolution_floor/extrapolation_20261211.json` (artifact), CLI `--extrapolate` flag exercised
+- **Findings:** OOS path crosses Sharpe bound at ~4,897 bars (accuracy check fails at 50k); OOS alpha crosses at ~3,396 bars (accuracy fails); Walk-forward Sharpe crosses at ~2,431 bars (accuracy passes); **Walk-forward alpha floor already below 0.10 bound at all measured sizes (2,500–50,000) — no crossing estimate from pre-registered form (negative decay coefficient)**; CPCV Sharpe crosses at ~1,311 bars (accuracy passes); CPCV alpha crosses at ~9,609 bars (accuracy fails due to negative asymptote fit)
+- **Question answered:** "How much data would be needed to *have a chance* of confirming a plausible alpha?" — For walk-forward, the answer is "already resolvable at all measured sizes; the floor is ~0.05"
+- **Deliverable:** Extrapolation curves with confidence bands (artifact + printed table)
 
 ### 8.2 Panel Warmup Asymmetry Documentation (High Priority)
 Formalize `WARMUP_ASYMMETRY_ANALYSIS.md` findings into a reference document explaining:
@@ -323,6 +324,7 @@ With V64, `crypto_real_expanded` has all 7 of its viable classes tested (csm V58
 - ✅ `skills/quantitative-backtesting/PANEL_WARMUP_VERIFICATION.md` findings incorporated (end-to-end verification of --panel-warmup flag behavior)
 - ✅ Positive control verification confirmed (`test_falsifiable_hypothesis_example.py`)
 - ✅ Resolution ladder findings incorporated (`ladder_2500_to_50000_recapture.json`)
+- ✅ Resolution floor extrapolation completed (`extrapolation_20261211.json`; `--extrapolate` flag; walk-forward alpha floor already below 0.10 bound at all measured sizes 2,500–50,000)
 
 ---
 
