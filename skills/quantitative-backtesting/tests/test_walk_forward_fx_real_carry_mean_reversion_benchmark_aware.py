@@ -132,22 +132,129 @@ def _run():
     return result, buffer.getvalue(), caught
 
 
-if __name__ == "__main__":
+def test_walk_forward_benchmark_aware_fx_carry_mean_reversion_runs_on_real_window():
+    """Structural smoke test: the real FX panel run executes end-to-end,
+    engages PIT/bias controls, and reports benchmark + DSR fields."""
+    for name in FX_SYMBOLS:
+        assert (SRC / name).exists(), f"missing FX fixture {name}"
+
     result, out, caught = _run()
-    print("FX Carry Mean-Reversion benchmark-aware test completed")
+
+    assert isinstance(result, dict)
+    assert "summary" in result and "oos_returns" in result
+    assert len(result["oos_returns"]) > 0
+
+    summary = result["summary"]
+    dsr = summary.get("deflated_sharpe")
+
+    # Every walk-forward period held a book (no flat window).
+    assert summary["n_periods"] == 8
+    assert summary["periods_with_position"] == 8
+    assert "no_selection_diagnosis" not in summary
+    assert result["point_in_time_validation"]["passed"] is True
+    assert summary.get("bias_controls_engaged") is True
+    assert "Point-in-time validation passed" in out
+
+    # Benchmark comparison present on the pooled out-of-sample record.
+    assert summary.get("benchmark_total_return") is not None
+    assert summary.get("alpha") is not None
+    assert summary.get("alpha_pvalue") is not None
+    assert summary.get("correlation_with_benchmark") is not None
+
+    # Aggregate multiple-testing correction on the pooled OOS record.
+    assert dsr is not None
+    assert dsr.get("p_value") is not None
+    assert dsr.get("n_trials") is not None and dsr["n_trials"] >= 1
+
+    # Honest falsification criteria against the buy-and-hold benchmark: the OOS
+    # Sharpe is negative, the total return does not beat buy-and-hold and the
+    # deflated Sharpe / benchmark alpha criteria fail, so the verdict is NOT
+    # SUPPORTED. Do not tune to force SUPPORT.
+    criteria = {
+        "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
+        "oos_total_return_gt_benchmark": (
+            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
+        ),
+        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
+        "benchmark_alpha_pvalue_lt_0.05": summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD,
+    }
+    assert criteria["oos_sharpe_gt_zero"] is False
+    assert criteria["oos_total_return_gt_benchmark"] is False
+    assert criteria["deflated_sharpe_pvalue_lt_0.10"] is False
+    assert criteria["benchmark_alpha_pvalue_lt_0.05"] is False
+    assert all(criteria.values()) is False
+
+
+def test_walk_forward_benchmark_aware_fx_carry_mean_reversion_metrics_pinned_on_real_window():
+    """Regression guard: the benchmark-aware walk-forward run on the committed
+    real FX panel reproduces the pinned out-of-sample vs-benchmark metrics (net
+    of costs) so a silent change to the backtest numbers is caught. Relative
+    tolerance only, never exact equality.
+
+    The verdict is pinned as NOT SUPPORTED to enforce "do not tune to force
+    SUPPORT": any future change that silently flips this to SUPPORTED fails
+    this test.
+    """
+    for name in FX_SYMBOLS:
+        assert (SRC / name).exists(), f"missing FX fixture {name}"
+
+    result, _, _ = _run()
     summary = result["summary"]
     dsr = summary["deflated_sharpe"]
-    verdict = (
-        "SUPPORTED"
-        if summary["oos_sharpe"] > 0
-        and summary["total_oos_return"] > summary["benchmark_total_return"]
-        and dsr["p_value"] < 0.10
-        and summary["alpha_pvalue"] < 0.05
-        else "NOT SUPPORTED"
-    )
-    print(f"Verdict: {verdict}")
-    print(f"OOS Sharpe: {summary.get('oos_sharpe')}")
-    print(f"Total OOS Return: {summary.get('total_oos_return')}")
-    print(f"Benchmark Return: {summary.get('benchmark_total_return')}")
-    print(f"DSR p-value: {dsr.get('p_value')}")
-    print(f"Alpha p-value: {summary.get('alpha_pvalue')}")
+
+    EXPECTED = {
+        "n_periods": 8,
+        "periods_with_position": 8,
+        "oos_sharpe": -1.242328483470181,
+        "oos_volatility": 0.016466942162849368,
+        "total_oos_return": -0.004854318646525524,
+        "benchmark_total_return": 0.06532804361727806,
+        "benchmark_annualized_return": 0.0077412502678813055,
+        "alpha": -0.0003312760303667731,
+        "alpha_pvalue": 0.9540394047450899,
+        "correlation_with_benchmark": -0.0330887880749134,
+        "beta": -0.015071920864308551,
+        "r_squared": 0.0010948678962666714,
+        "deflated_sharpe_ratio": 3.4416913763379853e-15,
+        "p_value": 0.9999999999999966,
+        "expected_max_sharpe": 1.4045277103224425,
+        "n_observations": 2068,
+        "n_trials": 128,
+    }
+    REL_TOL = 1e-3
+    for key, exp in EXPECTED.items():
+        if key in ("deflated_sharpe_ratio", "deflated_sharpe_pvalue", "p_value",
+                   "expected_max_sharpe", "n_trials", "n_observations",
+                   "skewness", "kurtosis", "z_score"):
+            got = dsr.get(key)
+        else:
+            got = summary.get(key)
+        assert got is not None, f"missing {key}"
+        if key == "benchmark_total_return":
+            assert abs(got - exp) <= 1e-6, f"{key} regression: got {got}, expected {exp}"
+        elif key in ("deflated_sharpe_pvalue", "alpha_pvalue"):
+            assert abs(got - exp) <= 5e-4, f"{key} regression: got {got}, expected {exp}"
+        elif key in ("total_oos_return", "alpha"):
+            assert abs(got - exp) <= 1e-3, f"{key} regression: got {got}, expected {exp}"
+        elif key == "deflated_sharpe_ratio":
+            assert abs(got - exp) <= 1e-6, f"{key} regression: got {got}, expected {exp}"
+        elif key in ("n_periods", "periods_with_position", "n_observations", "n_trials"):
+            assert got == exp, f"{key} regression: got {got}, expected {exp}"
+        else:
+            assert abs(got - exp) <= REL_TOL * max(abs(exp), 1e-9), (
+                f"{key} regression: got {got}, expected {exp}"
+            )
+
+    # Honest verdict, recorded explicitly: NOT SUPPORTED, never SUPPORTED.
+    # The OOS Sharpe is negative, the total return does not beat buy-and-hold
+    # and the corrected criteria fail.
+    assert summary["oos_sharpe"] < 0.0
+    assert summary["total_oos_return"] <= summary["benchmark_total_return"]
+    assert dsr["p_value"] >= DSR_PVALUE_THRESHOLD
+    assert summary["alpha_pvalue"] >= ALPHA_PVALUE_THRESHOLD
+
+
+if __name__ == "__main__":
+    test_walk_forward_benchmark_aware_fx_carry_mean_reversion_runs_on_real_window()
+    test_walk_forward_benchmark_aware_fx_carry_mean_reversion_metrics_pinned_on_real_window()
+    print("OK")
