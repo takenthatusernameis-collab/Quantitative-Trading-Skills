@@ -2,9 +2,13 @@
 """Genuinely out-of-sample held-out evaluation for the top-2 strategy families
 by OOS Sharpe from the walk-forward benchmark-aware suite.
 
-Top-2 families (from consolidated runner):
-1. Dual Momentum: OOS Sharpe = 0.948 (lookback=252, top_quantile=0.5, risk_free_rate=0.0)
-2. Z-Score Mean Reversion (grid): OOS Sharpe = 0.490 (period in {15,20}, entry_z in {1.5,2.0,2.5}, exit_z=0.5)
+Top-2 families (from consolidated runner; historical pre-normalization grid-selection values):
+1. Dual Momentum: OOS Sharpe ≈ 0.948 (lookback=252, top_quantile=0.5, risk_free_rate=0.0)
+2. Z-Score Mean Reversion (grid): OOS Sharpe ≈ 0.490 (period in {15,20}, entry_z in {1.5,2.0,2.5}, exit_z=0.5)
+
+NOTE: The Sharpe values above are historical pre-normalization grid-selection values
+from the multi-pair grid search. They are NOT recomputed from held-out data and do
+not reflect the post-normalization book sizing (multi-pair gross exposure fix).
 
 Held-out period: Jan 2025 - Dec 2025 (excluded from all prior walk-forward windows).
 Training period: Jan 2020 - Dec 2024 (full history prior to held-out).
@@ -20,13 +24,20 @@ Costs: 3 bps round-trip (2 bps commission + 1 bps slippage), book pricing.
 Benchmark: MSFT buy-and-hold.
 
 Offline, committed fixtures only; no live network; no tuning to force SUPPORT.
+
+GATE: This test is gated by the environment variable QUANT_ALLOW_HELDOUT=1.
+It MUST NOT run in standard pytest suites (blanket `pytest tests/`). The held-out
+period is genuinely out-of-sample and must only be evaluated when a SUPPORTED
+verdict exists in the training window (currently none exists).
 """
 import json
+import os
 import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 SKILLS_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILLS_DIR / "scripts"))
@@ -46,6 +57,19 @@ HELDOUT_END = pd.Timestamp("2025-12-31")
 # Falsification thresholds (same as walk-forward tests, pre-registered)
 DSR_PVALUE_THRESHOLD = 0.10
 ALPHA_PVALUE_THRESHOLD = 0.05
+
+# Gate: require explicit opt-in to run held-out evaluation
+HELDOUT_GATE_ENV = "QUANT_ALLOW_HELDOUT"
+HELDOUT_SKIP_REASON = (
+    "Held-out evaluation gated: set QUANT_ALLOW_HELDOUT=1 to run. "
+    "No SUPPORTED verdict exists in training window; held-out must not be evaluated casually."
+)
+
+def _check_heldout_gate():
+    """Check if held-out evaluation is allowed. Returns skip reason if not allowed, None if allowed."""
+    if os.environ.get(HELDOUT_GATE_ENV) != "1":
+        return HELDOUT_SKIP_REASON
+    return None
 
 
 def _build_panel():
@@ -242,6 +266,9 @@ def _factory_zscore_mean_reversion(params):
 
 def test_heldout_dual_momentum():
     """Held-out evaluation for Dual Momentum (top-1 by OOS Sharpe)."""
+    skip_reason = _check_heldout_gate()
+    if skip_reason:
+        pytest.skip(skip_reason)
     # Pre-registered grid from walk-forward test
     PARAM_GRID = {
         "lookback": [189, 252],
@@ -316,6 +343,9 @@ def test_heldout_dual_momentum():
 
 def test_heldout_zscore_mean_reversion():
     """Held-out evaluation for Z-Score Mean Reversion grid (top-2 by OOS Sharpe)."""
+    skip_reason = _check_heldout_gate()
+    if skip_reason:
+        pytest.skip(skip_reason)
     # Pre-registered grid from walk-forward test
     PARAM_GRID = {
         "period": [15, 20],
@@ -391,6 +421,13 @@ if __name__ == "__main__":
     print("=" * 60)
     print("HELD-OUT EVALUATION: TOP-2 FAMILIES (Jan 2025 - Dec 2025)")
     print("=" * 60)
+
+    # Check gate
+    skip_reason = _check_heldout_gate()
+    if skip_reason:
+        print(f"\nGATED: {skip_reason}")
+        print("Exiting without evaluation (exit code 0).")
+        sys.exit(0)
 
     # Run both evaluations
     dm_metrics, dm_verdict = test_heldout_dual_momentum()
