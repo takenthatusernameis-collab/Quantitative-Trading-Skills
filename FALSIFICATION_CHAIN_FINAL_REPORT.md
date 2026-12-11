@@ -13,7 +13,7 @@ The falsification chain (V1–V64) evaluated **64 distinct universe/hypothesis-c
 
 Seven real-market universes with sufficient assets were tested; seven are fully exhausted (all viable hypothesis classes tested). The held-out 2024-12-31..2025-12-31 period was never evaluated (correct: only triggered on SUPPORTED in walk-forward).
 
-This result does not prove the tested strategies are unprofitable in all markets or under all specifications; it shows that, under the locked Protocol C (24/12/12), 3 bps round-trip costs, book pricing, `panel_warmup=False`, DSR correction, and PIT validation, none of the 63 pairs cleared all four pre-registered falsification criteria.
+This result does not prove the tested strategies are unprofitable in all markets or under all specifications; it shows that, under the locked Protocol C (24/12/12), 3 bps round-trip costs, book pricing, `panel_warmup=False`, DSR correction, and PIT validation, none of the 64 pairs cleared all four pre-registered falsification criteria.
 
 ---
 
@@ -59,12 +59,13 @@ The table below lists every V-number for which a completion record exists in thi
 | V61 | crypto_real_expanded | 10 crypto | ema_crossover | NOT SUPPORTED | `V61_COMPLETION_RECORD.md` |
 | V62 | crypto_real_expanded | 10 crypto | dual_momentum | NOT SUPPORTED | `V62_COMPLETION_RECORD.md` |
 | V63 | crypto_real_expanded | 10 crypto | cross_sectional_low_volatility | NOT SUPPORTED | `V63_COMPLETION_RECORD.md` |
+| V64 | crypto_real_expanded | 10 crypto | cross_sectional_mean_reversion | NOT SUPPORTED | `V64_COMPLETION_RECORD.md` |
 
-**Unverified V-numbers:** Completion records `V1_COMPLETION_RECORD.md` through `V5_COMPLETION_RECORD.md`, `V9_COMPLETION_RECORD.md`, and `V20_COMPLETION_RECORD.md` through `V42_COMPLETION_RECORD.md` (29 V-numbers) are **not present** in this repository. Per-row universe/class/key-metrics for those V-numbers could not be independently verified in this session and are excluded from this inventory. The chain's overall "63/63 NOT SUPPORTED" tally reflects each record's "Prior Chain" statement (all prior evaluations NOT SUPPORTED), but per-row metrics for the unverified V-numbers could not be confirmed.
+**Unverified V-numbers:** Completion records `V1_COMPLETION_RECORD.md` through `V5_COMPLETION_RECORD.md`, `V9_COMPLETION_RECORD.md`, and `V20_COMPLETION_RECORD.md` through `V42_COMPLETION_RECORD.md` (29 V-numbers) are **not present** in this repository. Per-row universe/class/key-metrics for those V-numbers could not be independently verified in this session and are excluded from this inventory. The chain's overall "64/64 NOT SUPPORTED" tally reflects each record's "Prior Chain" statement (all prior evaluations NOT SUPPORTED), but per-row metrics for the unverified V-numbers could not be confirmed.
 
 **Correction note:** The previously published per-row metrics table (V1–V57) contained entries that could not be matched to any completion record and, where a record does exist (e.g., V6, V7, V11, V13, V54–V57), often contradicted it (different universe, class, or metrics). Those unverifiable entries have been removed. Only V54 and V58 match their completion-record metrics exactly; V55–V57 are reproduced below from their records. V59/V60 metrics below reflect the 2026-12-09 panel-book normalization correction (§12).
 
-### 2.2 Detailed Pinned Metrics — Most Recent Evaluations (V54–V63)
+### 2.2 Detailed Pinned Metrics — Most Recent Evaluations (V54–V64)
 
 Full pinned metrics from the completion records (regression-guarded `_EXPECTED` values):
 
@@ -80,6 +81,7 @@ Full pinned metrics from the completion records (regression-guarded `_EXPECTED` 
 | V61 | crypto_real_expanded | ema_crossover | +0.4922 | +0.4491 | +0.6408 | 0.5956 | 0.8344 | 1/4 |
 | V62 | crypto_real_expanded | dual_momentum | −0.5597 | −0.4648 | +0.6408 | 0.9764 | 0.0799 | 0/4 |
 | V63 | crypto_real_expanded | cross_sectional_low_volatility | +0.3512 | +0.1414 | +0.6408 | 0.9305 | 0.1069 | 1/4 |
+| V64 | crypto_real_expanded | cross_sectional_mean_reversion | −0.0605 | +0.0408 | +0.6408 | 0.9777 | 0.3936 | 0/4 |
 
 ### 2.3 Universe-Level Exhaustion Summary
 
@@ -101,13 +103,13 @@ Full pinned metrics from the completion records (regression-guarded `_EXPECTED` 
 > measured NOT SUPPORTED 1/4 (OOS Sharpe −1.0789). Exhaustion status for the
 > universe is unchanged (the class was evaluated by the guard); see §14.
 
-**Total:** 34 evaluations with completion records present; 29 V-numbers lack records. Seven universes fully exhausted; one non-viable; none partial.
+**Total:** 35 evaluations with completion records present; 29 V-numbers lack records. Seven universes fully exhausted; one non-viable; none partial.
 
 ---
 
 ## 3. Methodological Framework Summary
 
-The falsification chain employed a unified, rigorous methodology across all 63 evaluations:
+The falsification chain employed a unified, rigorous methodology across all 64 evaluations:
 
 ### 3.1 Deflated Sharpe Ratio (DSR) — Multiple-Testing Correction
 - **Implementation:** `apply_deflation=True` in walk-forward engine
@@ -324,7 +326,7 @@ With V64, `crypto_real_expanded` has all 7 of its viable classes tested (csm V58
 
 ## 11. Approaches Already Tried / Failed
 
-- All 63 pairs failed falsification criteria (DSR p-value, alpha p-value, or benchmark-beating return)
+- All 64 pairs failed falsification criteria (DSR p-value, alpha p-value, or benchmark-beating return)
 - V54 re-tested V27 with a different grid — no new information (wasted compute, lesson recorded)
 - Synthetic fixtures (crypto, futures, FX, ETFs) — excluded per protocol ("Real data only")
 - Parameter tuning after seeing results — prohibited by pre-registration lock
