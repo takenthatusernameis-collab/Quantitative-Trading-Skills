@@ -2354,8 +2354,15 @@ class MultiPairZScoreMeanReversion(MeanReversionZScore):
     once |z| retreats into [-exit_z, +exit_z]) and aggregates the per-pair
     books into a single per-asset target book. A pair long the spread
     contributes +0.5 to the numerator asset and -0.5 to the denominator;
-    short the spread reverses. The aggregate book carries net exposure in
-    general, so it is priced under ``--panel-pricing book`` (true per-asset
+    short the spread reverses. Each pair is an equal-weight sleeve of the
+    portfolio: the aggregate book is divided by the number of pairs, so
+    gross exposure ``sum(|w|) <= 1`` per row (the ``StrategyBase`` contract)
+    and the book is dollar-neutral (net exposure 0). Returning the raw sum
+    of per-pair books would lever a book-priced panel by up to the pair
+    count (gross 24 observed on a 10-asset panel; beta 58 in the V38
+    futures pin), distorting every benchmark-relative metric. For N=2 the
+    divisor is 1, so the book is identical to the single-pair book. The
+    aggregate book is priced under ``--panel-pricing book`` (true per-asset
     book return ``sum_i w_i r_i``, costs charged on the book's rotation);
     under net-exposure pricing the framework sees only the book's net
     exposure.
@@ -2466,7 +2473,8 @@ class MultiPairZScoreMeanReversion(MeanReversionZScore):
                     pair_w.loc[short_spread, sym_i] = -0.5
                     pair_w.loc[short_spread, sym_j] = 0.5
                 weights[[sym_i, sym_j]] = weights[[sym_i, sym_j]].add(pair_w, fill_value=0.0)
-        return weights
+        n_pairs = len(symbols) * (len(symbols) - 1) // 2
+        return weights / n_pairs
 
 
 class VolatilityTargeting(StrategyBase):

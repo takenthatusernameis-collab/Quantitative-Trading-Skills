@@ -270,26 +270,29 @@ def test_walk_forward_benchmark_aware_multi_pair_zscore_futures_real_falsificati
 
 # Pinned from the first locked-grid run (held-out excluded).
 # Relative tolerance only, never exact equality.
-# Honest verdict: NOT SUPPORTED (4/4 criteria: OOS Sharpe -0.3248 FAIL (> 0);
-# Total OOS Return -0.2230 vs Benchmark 0.1512 FAIL; DSR p=0.9993 FAIL;
-# Alpha p=0.1274 FAIL).
+# Honest verdict: NOT SUPPORTED (4/4 criteria: OOS Sharpe -0.5144 FAIL (> 0);
+# Total OOS Return -0.1706 vs Benchmark 0.1512 FAIL; DSR p=1.0000 FAIL;
+# Alpha p=0.1687 FAIL).
+# Re-pinned session 231 after multi_pair gross normalization (aggregate book
+# divided by the 136 pair count; pre-fix beta was 58.0 and volatility 12.28
+# from unnormalized gross exposure). Verdict unchanged: NOT SUPPORTED.
 _EXPECTED = {
-    "oos_sharpe": -0.3248401627321596,
-    "oos_volatility": 12.284867054035232,
-    "total_oos_return": -0.22300498320308715,
+    "oos_sharpe": -0.5143573486654979,
+    "oos_volatility": 0.10134222948734961,
+    "total_oos_return": -0.17056978166338976,
     "benchmark_total_return": 0.15119185506369104,
     "benchmark_annualized_return": 0.02883832431683997,
-    "alpha": -6.235797564210619,
-    "alpha_pvalue": 0.1274136828449206,
-    "correlation_with_benchmark": 0.6724667879033258,
-    "beta": 58.022408859848234,
-    "r_squared": 0.4522115808330166,
-    "deflated_sharpe_ratio": 0.0007105339899079466,
-    "deflated_sharpe_pvalue": 0.999289466010092,
-    "expected_max_sharpe": 0.7785196329570078,
-    "z_score": -3.1903373670167374,
-    "skewness": -23.432124255698312,
-    "kurtosis": 682.6979430765715,
+    "alpha": -0.04931090613984724,
+    "alpha_pvalue": 0.16870702160341833,
+    "correlation_with_benchmark": 0.6184325967788551,
+    "beta": 0.4401870694862834,
+    "r_squared": 0.3824588767586381,
+    "deflated_sharpe_ratio": 5.4796833737214e-11,
+    "deflated_sharpe_pvalue": 0.9999999999452032,
+    "expected_max_sharpe": 1.5331999611627567,
+    "z_score": -6.453087995233416,
+    "skewness": -19.953274300785313,
+    "kurtosis": 552.3690027990311,
     "n_periods": 5,
     "periods_with_position": 5,
     "n_observations": 1248,

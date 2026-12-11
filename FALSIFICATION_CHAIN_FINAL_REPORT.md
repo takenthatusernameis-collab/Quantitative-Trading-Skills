@@ -340,7 +340,8 @@ With V64, `crypto_real_expanded` has all 7 of its viable classes tested (csm V58
 
 - Pivot to methodological improvements (Options 8.1–8.5 above): cost realism audit (crypto funding-rate limitation), benchmark total-return alignment, warmup/dilution controls, multiple-testing sensitivity, walk-forward robustness. Produce a pre-registration for a methodological task, not an evaluation.
 - Both formerly listed pre-existing suite failures are RESOLVED and were re-verified session 229 (do not re-open): (a) `test_run_backtest.py` audit-params sync was fixed in session 223 — `_AUDIT_PARAMS` already covers all 18 `STRATEGY_REGISTRY` entries including carry, cslv, csmr, fx_carry_mean_reversion and volatility_managed_momentum; full suite 132/132 passed session 229. (b) The stale CSMR commodity benchmark-aware pin was re-pinned in session 224 to measured NOT SUPPORTED 1/4 (Sharpe −1.0789); guard 4/4 passed session 229.
-- Cheapest precise next task (session 229): add an anti-vacuous collection guard — a test that enumerates `skills/quantitative-backtesting/tests/test_*.py` and asserts every file either collects at least one test function or is in an explicit allowlist with a stated reason. Session-229 AST scan found 23 current zero-test files, all script-style synthetic-fixture suites run via `__main__` (e.g. `test_walk_forward_crypto_carry_benchmark_aware.py`); those belong on the allowlist, while any future real-data guard file collecting zero tests must fail loudly instead of being carried forward as stale prose.
+- Session 229's cheapest-task guard is DONE (sessions 230–231): `test_anti_vacuous_collection_guard.py` (4/4) allowlists the 22 script-style synthetic `__main__` suites and fails if any `*_real*.py` file is allowlisted or collects zero tests; the last real-data `__main__`-only file was converted to pytest tests in session 230 (2/2).
+- Session 231 resolved §13's open multi-pair gross-exposure question (see §16): the aggregate book is now divided by the pair count and the normalization guard covers multi-pair and the cross-sectional books. No new evaluative task opens; the next methodological candidate is recorded in `HANDOFF_SESSION_231.md`.
 
 **Constraints:**
 - Do not commit unless explicitly asked
@@ -430,3 +431,30 @@ This final report documents the complete closed-pair inventory, methodological f
 **Prepared by:** Automated sessions executing the handoffs in `HANDOFF_SESSION_CURRENT.md` (V60 execution + book-normalization correction, then V61, V62 and V63 execution, 2026-12-09)
 **Date:** 2026-12-09
 **Status:** DOCUMENTATION COMPLETE — CHAIN CLOSED PENDING NEXT AGENT JUDGMENT ON SEARCH SPACE EXHAUSTION
+
+---
+
+## 16. Post-Report Correction (2026-12-11, session 231): Multi-Pair Gross Normalization
+
+§13 left multi-pair gross exposure as an open question, and its statement that
+"pairs books were already normalized" holds only for the single-pair book
+(gross 1.0). `MultiPairZScoreMeanReversion.generate_target_weights` returned
+the raw sum of per-pair books (+0.5/−0.5 per pair), so gross exposure grew
+with the pair count: 24.0 on the deterministic synthetic 10-asset guard
+panel, and in the V38 futures pin (136 pairs) beta 58.0, alpha −6.24 and
+annualized volatility 12.28 — artifacts of unintended leverage that distort
+every benchmark-relative falsification metric. Session 231 divides the
+aggregate book by the pair count `C(N,2)` (equal-weight per-pair sleeves;
+gross ≤ 1 per the `StrategyBase` contract; dollar-neutral; bit-identical
+for N=2). The normalization regression guard now also covers multi-pair and
+the three cross-sectional books (15/15).
+
+Impact: affected pins were re-measured and re-based (V38 futures, the AAPL/
+MSFT/GOOGL triple benchmark-aware/config tests, protocol-sensitivity matrix,
+elevated-cost sweep, warmup-delta pins, and the two regenerated
+cross-family-comparison result artifacts). Every verdict is unchanged —
+all remain NOT SUPPORTED (one triple config's Sharpe changes sign,
++0.061 → −0.219, but that config already failed benchmark/DSR/alpha).
+The 64/64 tally is unaffected; V38 has no completion record and §2.1 already
+excludes its per-row metrics. §13's locked text is preserved; this addendum
+supersedes its open question.

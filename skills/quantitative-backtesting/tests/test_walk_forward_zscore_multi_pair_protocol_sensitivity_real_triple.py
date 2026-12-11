@@ -100,19 +100,21 @@ MIN_INFORMATIVE_PERIODS = 2
 # Pinned evidence matrix. Values are rounded to 4 decimals for readability and
 # compared with ABS_TOL (see _assert_close). This is a regression guard on the
 # study's observed results, not a profitability claim.
+# Re-pinned session 231 after multi_pair gross normalization (aggregate book
+# divided by the pair count); every cell remains NOT SUPPORTED (DSR p > 0.10).
 ABS_TOL = 1e-3
 
 # key: (train_months, test_months, step_months)
 # value: dict(n_periods, n_pos, sharpe, tot, dsr_p, n_trials)
 EXPECTED = {
     # --- Informative 12-month-test cells ---
-    (24, 12, 12): dict(n_periods=3, n_pos=3, sharpe=0.4534, tot=0.2507, dsr_p=0.6691, n_trials=3),
-    (36, 12, 12): dict(n_periods=2, n_pos=2, sharpe=0.3291, tot=0.1213, dsr_p=0.5546, n_trials=2),
-    (18, 12, 12): dict(n_periods=4, n_pos=4, sharpe=0.6281, tot=0.5007, dsr_p=0.4342, n_trials=4),
-    (30, 12, 12): dict(n_periods=3, n_pos=3, sharpe=0.8042, tot=0.4785, dsr_p=0.2238, n_trials=3),
+    (24, 12, 12): dict(n_periods=3, n_pos=3, sharpe=0.1790, tot=0.0850, dsr_p=0.8160, n_trials=3),
+    (36, 12, 12): dict(n_periods=2, n_pos=2, sharpe=0.0605, tot=0.0440, dsr_p=0.6962, n_trials=2),
+    (18, 12, 12): dict(n_periods=4, n_pos=4, sharpe=0.3608, tot=0.1562, dsr_p=0.6376, n_trials=4),
+    (30, 12, 12): dict(n_periods=3, n_pos=3, sharpe=0.5450, tot=0.1481, dsr_p=0.3820, n_trials=3),
     # --- Short-window cells (informative for multi-pair z-score) ---
-    (36, 6, 6): dict(n_periods=5, n_pos=5, sharpe=0.4697, tot=0.2112, dsr_p=0.4250, n_trials=5),
-    (24, 6, 6): dict(n_periods=7, n_pos=7, sharpe=0.6671, tot=0.4255, dsr_p=0.5009, n_trials=7),
+    (36, 6, 6): dict(n_periods=5, n_pos=5, sharpe=0.1989, tot=0.0722, dsr_p=0.5932, n_trials=5),
+    (24, 6, 6): dict(n_periods=7, n_pos=7, sharpe=0.3816, tot=0.1338, dsr_p=0.7003, n_trials=7),
 }
 
 

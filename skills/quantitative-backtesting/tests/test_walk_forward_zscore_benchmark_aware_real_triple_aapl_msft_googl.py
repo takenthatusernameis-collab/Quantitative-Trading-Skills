@@ -121,9 +121,9 @@ def test_walk_forward_benchmark_aware_zscore_mean_reversion_runs_on_triple_real_
     assert dsr.get("n_trials") is not None and dsr["n_trials"] >= 1
 
     # Honest falsification criteria against the buy-and-hold benchmark:
-    # the raw Sharpe/return are positive but do not beat the benchmark, and
-    # alpha/DSR criteria fail, so the verdict is NOT SUPPORTED. Do not tune
-    # to force SUPPORT.
+    # all four criteria fail, so the verdict is NOT SUPPORTED. Do not tune
+    # to force SUPPORT. (Re-pinned session 231 after multi_pair gross
+    # normalization: the raw Sharpe changed sign, verdict unchanged.)
     criteria = {
         "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
         "oos_total_return_gt_benchmark": (
@@ -132,7 +132,7 @@ def test_walk_forward_benchmark_aware_zscore_mean_reversion_runs_on_triple_real_
         "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
         "benchmark_alpha_pvalue_lt_0.05": summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD,
     }
-    assert criteria["oos_sharpe_gt_zero"] is True
+    assert criteria["oos_sharpe_gt_zero"] is False
     assert criteria["oos_total_return_gt_benchmark"] is False
     assert criteria["deflated_sharpe_pvalue_lt_0.10"] is False
     assert criteria["benchmark_alpha_pvalue_lt_0.05"] is False
@@ -168,18 +168,18 @@ def test_walk_forward_benchmark_aware_zscore_mean_reversion_metrics_pinned_on_tr
     dsr = summary["deflated_sharpe"]
 
     EXPECTED = {
-        "oos_sharpe": 0.061062202722359786,
-        "total_oos_return": 0.07598599975791909,
+        "oos_sharpe": -0.21869372321242792,
+        "total_oos_return": 0.033963506962111145,
         "benchmark_total_return": 1.1002592034993874,
         "benchmark_annualized_return": 0.2063050372553603,
-        "alpha": 0.027015042936335013,
+        "alpha": 0.009005014312111684,
         "alpha_pvalue": 0.7076483427318307,
-        "correlation_with_benchmark": 0.014111990966853541,
-        "beta": 0.0077450659541464005,
-        "r_squared": 0.00019914828904865622,
-        "deflated_sharpe_ratio": 0.04657397177151751,
-        "deflated_sharpe_pvalue": 0.9534260282284825,
-        "expected_max_sharpe": 0.9057421828943771,
+        "correlation_with_benchmark": 0.014111990966853534,
+        "beta": 0.0025816886513821326,
+        "r_squared": 0.0001991482890485452,
+        "deflated_sharpe_ratio": 0.013749191916880288,
+        "deflated_sharpe_pvalue": 0.9862508080831197,
+        "expected_max_sharpe": 0.8898173823686341,
         "n_periods": 4.0,
         "periods_with_position": 4.0,
         "n_observations": 997.0,
@@ -203,7 +203,7 @@ def test_walk_forward_benchmark_aware_zscore_mean_reversion_metrics_pinned_on_tr
             )
 
     # Honest verdict, recorded explicitly: NOT SUPPORTED, never SUPPORTED.
-    assert summary["oos_sharpe"] > 0.0
+    assert summary["oos_sharpe"] < 0.0
     assert summary["total_oos_return"] < summary["benchmark_total_return"]
     assert dsr["p_value"] >= DSR_PVALUE_THRESHOLD
     assert summary["alpha_pvalue"] >= ALPHA_PVALUE_THRESHOLD

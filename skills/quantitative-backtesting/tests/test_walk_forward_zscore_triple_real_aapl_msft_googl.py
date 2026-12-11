@@ -113,10 +113,12 @@ def test_walk_forward_zscore_triple_real_aapl_msft_googl_metrics_pinned():
     silent change to the backtest numbers is caught. Relative tolerance only,
     never exact equality.
 
-    Honest outcome: the raw out-of-sample Sharpe is positive (+0.0611) and the
-    total return is positive (+7.60%), but the Deflated Sharpe p-value (0.9534)
+    Honest outcome: the raw out-of-sample Sharpe is negative (−0.2187) and the
+    total return is positive (+3.40%), but the Deflated Sharpe p-value (0.9863)
     is far above 0.10, so the multiple-testing-corrected criterion fails and the
     verdict is NOT SUPPORTED. The test does not tune to force SUPPORT.
+    (Re-pinned session 231 after multi_pair gross normalization; the Sharpe
+    changed sign under the corrected book, verdict unchanged.)
     """
     for name in ("AAPL.csv", "MSFT.csv", "GOOGL.csv"):
         assert (SRC / name).exists()
@@ -128,10 +130,10 @@ def test_walk_forward_zscore_triple_real_aapl_msft_googl_metrics_pinned():
     summary = result["summary"]
 
     EXPECTED = {
-        "oos_sharpe": 0.061062202722359786,
-        "total_oos_return": 0.07598599975791909,
-        "deflated_sharpe_pvalue": 0.9534260282284825,
-        "deflated_sharpe_ratio": 0.04657397177151751,
+        "oos_sharpe": -0.21869372321242792,
+        "total_oos_return": 0.033963506962111145,
+        "deflated_sharpe_pvalue": 0.9862508080831197,
+        "deflated_sharpe_ratio": 0.013749191916880288,
     }
     REL_TOL = 1e-6
     for key, exp in EXPECTED.items():
@@ -146,7 +148,7 @@ def test_walk_forward_zscore_triple_real_aapl_msft_googl_metrics_pinned():
             f"{key} regression: got {got}, expected {exp}"
         )
 
-    # Honest verdict: Sharpe > 0 and total return > 0 pass; Deflated Sharpe
+    # Honest verdict: Sharpe > 0 fails; total return > 0 passes; Deflated Sharpe
     # p-value >= 0.10 fails; so the hypothesis is NOT SUPPORTED.
     sharpe = summary["oos_sharpe"]
     ret = summary["total_oos_return"]
@@ -158,7 +160,7 @@ def test_walk_forward_zscore_triple_real_aapl_msft_googl_metrics_pinned():
             dsr_pvalue is not None and float(dsr_pvalue) < DSR_PVALUE_THRESHOLD
         ),
     }
-    assert passes["oos_sharpe_gt_zero"] is True
+    assert passes["oos_sharpe_gt_zero"] is False
     assert passes["oos_total_return_positive"] is True
     assert passes["deflated_sharpe_pvalue_lt_0.10"] is False
     assert all(passes.values()) is False

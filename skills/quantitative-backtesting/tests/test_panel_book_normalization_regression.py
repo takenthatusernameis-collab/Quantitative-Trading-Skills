@@ -18,9 +18,17 @@ scalar signal on every defined bar. Unit-position strategies must also
 satisfy ``sum(|w|) <= 1``; volatility-sized strategies may reach the 2x
 per-asset cap divided by N, i.e. ``sum(|w|) <= 2``.
 
+``multi_pair_zscore_mean_reversion`` is covered here too: each of the
+45 pairs on this panel is an equal-weight sleeve (aggregate book divided
+by the pair count), so gross stays <= 1 and the dollar-neutral book's net
+exposure 0 matches its flat scalar signal. Before that normalization the
+raw summed per-pair books reached gross 24 on this panel.
+
 DualMomentum is a documented exception (book fully invested in selected
 names, gross == 1.0, deliberately more invested than its scalar signal) and
-is intentionally not covered here.
+is intentionally not covered here. ``zscore_mean_reversion`` (single-pair
+book, gross 1.0 by construction) and ``kelly_criterion`` return no book on
+an N>2 panel, so they are not covered here either.
 """
 import sys
 from pathlib import Path
@@ -47,6 +55,10 @@ UNIT_POSITION_STRATEGIES = [
     "donchian_breakout",
     "time_series_momentum",
     "fx_carry_mean_reversion",
+    "cross_sectional_momentum",
+    "cross_sectional_mean_reversion",
+    "cross_sectional_low_volatility",
+    "multi_pair_zscore_mean_reversion",
 ]
 
 # strategies whose signal is the mean of volatility/carry-sized per-asset

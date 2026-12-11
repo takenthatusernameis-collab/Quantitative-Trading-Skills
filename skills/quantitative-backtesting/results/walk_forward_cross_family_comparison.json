@@ -44,7 +44,7 @@
     ],
     "periods_with_position": 3,
     "n_periods": 3,
-    "oos_sharpe": 0.4534039587143709,
-    "oos_total_return": 0.2507236638959742
+    "oos_sharpe": 0.17898278830867945,
+    "oos_total_return": 0.08498479159194838
   }
 ]

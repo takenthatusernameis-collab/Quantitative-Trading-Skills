@@ -85,8 +85,8 @@ BASELINE_CONFIGS = [
         "family": "multi_pair_zscore_mean_reversion",
         "protocol": {"train_months": 24, "test_months": 12, "step_months": 12},
         "param_grid": {"period": [20], "entry_z": [2.0], "exit_z": [0.5]},
-        "expected_delta_sharpe": 0.11389397606659202,
-        "expected_delta_return": 0.0681859466238206,
+        "expected_delta_sharpe": 0.11964441302697651,
+        "expected_delta_return": 0.019705742960647976,
         "sign_flip": False,
     },
 ]

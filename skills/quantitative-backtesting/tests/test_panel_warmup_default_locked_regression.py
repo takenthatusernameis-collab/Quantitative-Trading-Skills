@@ -60,7 +60,7 @@ PINNED_BASELINES = [
         "multi_pair_zscore_mean_reversion",
         {"period": [20], "entry_z": [2.0], "exit_z": [0.5]},
         (24, 12, 12),
-        +0.11389,  # warm - cold = 0.56730 - 0.45340 = +0.11389
+        +0.11964,  # warm - cold = 0.29863 - 0.17898 = +0.11964 (re-pinned session 231 after multi_pair gross normalization)
     ),
 ]
 

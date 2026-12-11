@@ -68,12 +68,14 @@ PROTOCOL = dict(train_months=24, test_months=12, step_months=12)
 PARAM_GRID = {"period": [20], "entry_z": [2.0], "exit_z": [0.5]}
 
 # Pinned observed metrics from the committed fixture (regression guard).
+# Re-pinned session 231 after multi_pair gross normalization (aggregate book
+# divided by the pair count); verdict unchanged: NOT SUPPORTED.
 EXPECTED = dict(
     n_periods=3,
     periods_with_position=3,
-    oos_sharpe=0.4534039587143709,
-    total_oos_return=0.2507236638959742,
-    deflated_sharpe_p_value=0.6690554181894253,
+    oos_sharpe=0.17898278830867945,
+    total_oos_return=0.08498479159194838,
+    deflated_sharpe_p_value=0.8160264768731105,
     deflated_sharpe_n_trials=3,
 )
 

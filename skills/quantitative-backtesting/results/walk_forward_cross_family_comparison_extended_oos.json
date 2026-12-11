@@ -13,7 +13,7 @@
       "oos_sharpe": 0.619784484645797,
       "oos_total_return": 0.3184777711554385,
       "vacuous": false,
-      "exploratory_rank": 3,
+      "exploratory_rank": 2,
       "rank_label": "UNDERPOWERED"
     },
     {
@@ -55,10 +55,10 @@
       ],
       "n_periods": 7,
       "periods_with_position": 7,
-      "oos_sharpe": 0.6671257997206342,
-      "oos_total_return": 0.42547665798717826,
+      "oos_sharpe": 0.38155197402270585,
+      "oos_total_return": 0.13384956025911543,
       "vacuous": false,
-      "exploratory_rank": 2,
+      "exploratory_rank": 3,
       "rank_label": "UNDERPOWERED"
     }
   ],
@@ -79,21 +79,6 @@
       "rank_label": "UNDERPOWERED"
     },
     {
-      "family": "multi_pair_zscore_mean_reversion",
-      "protocol": [
-        24,
-        6,
-        6
-      ],
-      "n_periods": 7,
-      "periods_with_position": 7,
-      "oos_sharpe": 0.6671257997206342,
-      "oos_total_return": 0.42547665798717826,
-      "vacuous": false,
-      "exploratory_rank": 2,
-      "rank_label": "UNDERPOWERED"
-    },
-    {
       "family": "sma_crossover",
       "protocol": [
         24,
@@ -104,6 +89,21 @@
       "periods_with_position": 7,
       "oos_sharpe": 0.619784484645797,
       "oos_total_return": 0.3184777711554385,
+      "vacuous": false,
+      "exploratory_rank": 2,
+      "rank_label": "UNDERPOWERED"
+    },
+    {
+      "family": "multi_pair_zscore_mean_reversion",
+      "protocol": [
+        24,
+        6,
+        6
+      ],
+      "n_periods": 7,
+      "periods_with_position": 7,
+      "oos_sharpe": 0.38155197402270585,
+      "oos_total_return": 0.13384956025911543,
       "vacuous": false,
       "exploratory_rank": 3,
       "rank_label": "UNDERPOWERED"

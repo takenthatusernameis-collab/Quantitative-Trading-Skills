@@ -82,11 +82,14 @@ def test_elevated_cost_sweep_runs_on_triple_real_window_multi_pair_zscore():
     # backtest numbers is caught. Values reproduced on committed fixtures with
     # the current library build; compared with a relative tolerance (never exact
     # equality, since the last decimals depend on the numpy/pandas build).
+    # Re-pinned session 231 after multi_pair gross normalization; the
+    # SUPPORTED-at-low-cost / NOT SUPPORTED-at-elevated-cost pattern is
+    # unchanged (2-criterion sweep verdicts).
     EXPECTED_METRICS = {
-        (2, 1): (0.5238340753639057, 0.1287833784010597),
-        (5, 2.5): (0.4079460134784286, 0.09965228389142422),
-        (10, 5): (0.21529139085933682, 0.052727130924078214),
-        (20, 10): (-0.16656378594372429, -0.0353198542963673),
+        (2, 1): (0.31260756502368003, 0.04612079755320053),
+        (5, 2.5): (0.19697778740139604, 0.03705408453597592),
+        (10, 5): (0.004885519323213234, 0.022113494790039656),
+        (20, 10): (-0.37536602381410816, -0.007138499813301058),
     }
     REL_TOL = 1e-3
     for r in rows:
