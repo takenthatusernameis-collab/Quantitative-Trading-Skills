@@ -1,54 +1,46 @@
-# Handoff — Next Session: held-out overlap audit complete; choose next research direction
+# Handoff — Next Session: Resolution Floor Extrapolation complete; choose next methodological direction
 
-Chain tally: **64/64 NOT SUPPORTED (V1–V64), chain closed** per
-`FALSIFICATION_CHAIN_FINAL_REPORT.md`. No held-out evaluation was run
-(`QUANT_ALLOW_HELDOUT` never set; no SUPPORTED verdict exists).
+Chain tally: **64/64 NOT SUPPORTED (V1–V64), chain closed** per `FALSIFICATION_CHAIN_FINAL_REPORT.md`. No held-out evaluation was run (`QUANT_ALLOW_HELDOUT` never set; no SUPPORTED verdict exists).
 
-## What changed (session 235)
+## What changed (this session)
 
-- `HELDOUT_WINDOW_OVERLAP_AUDIT.md` created (repo root): per-guard tables
-  for 15 equity walk-forward configurations (12/12/12 and 24/12/12) plus
-  CSM futures (24/12/12 with code-enforced held-out at 2024-12-30). All
-  show **0 held-out bars** (≥ 2025-01-01) in any test window.
-- Core guards: **35 passed, 2 skipped**; `git diff --check` clean.
-- Prior "boundary bar overlap" concern resolved: the walk-forward test
-  window is `[test_start, test_end)` with **exclusive** `test_end`. For
-  12/12/12 on fixtures ending 2025-12-30, final `test_end = 2025-01-02`
-  (exclusive) → last bar = 2024-12-31. No data leakage.
-- Held-out file's claim ("excluded from all prior walk-forward windows")
-  is **verified correct**.
+- `results/resolution_floor/extrapolation_20261211.json` created: extrapolation artifact from the committed ladder `ladder_2500_to_50000_recapture.json` (5 rungs × 3 seeds × 2 series × 3 paths), per `METHODOLOGICAL_PREREGISTRATION_RESOLUTION_FLOOR_EXTRAPOLATION.md` (§8.1).
+- CLI `--extrapolate` on `measure_resolution_vs_sample_size.py` exercised; produces dated JSON artifact and human-readable table.
+- Pre-registration locked before measurement: form `mde(T) = a + c / sqrt(T)`, fitting range 2,500–50,000 bars, accuracy tolerance 30% relative error, two held-out checks.
+- All three analysis paths measured separately (they do not share a sample).
+- No threshold, bound, criterion, or verdict changed; tally stays 64/64.
+
+## Extrapolation results (point-fit crossings; may lie inside the measured ladder)
+
+| Path | Criterion | Bound | Crossing T* | Band | Accuracy (30% tol) |
+|------|-----------|-------|-------------|------|-------------------|
+| out-of-sample | Sharpe | 2.0 | **4,897** | 3,369–8,136 | **FAIL** (31.1%) |
+| out-of-sample | Alpha | 0.10 | **3,396** | 3,082–4,598 | **FAIL** (94.2%) |
+| walk-forward | Sharpe | 2.0 | **2,431** | 1,945–3,582 | PASS |
+| walk-forward | Alpha | 0.10 | **n/a** (c ≤ 0) | 115–26,058 | PASS |
+| CPCV | Sharpe | 2.0 | **1,311** | 1,239–2,340 | PASS |
+| CPCV | Alpha | 0.10 | **9,609** | 2,476–15,277 | **FAIL** (323.7%) |
+
+Key finding: **Walk-forward alpha floor is already below the 0.10 bound at all measured rungs (2,500–50,000 bars)** — the "first size all within alpha bound = 50,000" in the final report reflects the ladder's largest rung, not a true crossing. The fitted form cannot estimate a crossing because the decay coefficient is negative (resolution is flat at ~0.05).
 
 ## One precise next task
 
-**No further audit needed on this issue.** The held-out window claim is
-verified correct. Next session should advance the quantitative research
-methodology independently. Suggested directions (pick one):
+**Address the walk-forward alpha floor reporting in the final report**: the extrapolation correctly reports "no crossing: non-positive decay coefficient" for walk-forward criterion 5, but the ladder shows the minimum detectable alpha is ~0.05 at all rungs — already below the 0.10 plausibility bound. The next agent should update `FALSIFICATION_CHAIN_FINAL_REPORT.md` §5.1/§5.2 to state "below bound at all measured sizes 2,500–50,000" instead of "50,000 bars" for the walk-forward alpha crossing. Do not re-fit with a different form post-hoc; the pre-registration locks the form.
 
-1. **Address pre-existing V-number gaps**: 29 V-numbers without completion
-   records (§2.1 of final report excludes them). Pick one and close it.
+## Suggested further methodological directions (from final report §8)
 
-2. **Future-work items from §8.3**:
-   - Liquidity-event validation (define scope, data source, test)
-   - Regime-dependent participation rates (distinct from existing regime
-     impact coefficients / cost multipliers)
-
-3. **New hypothesis / falsification cycle**: Preregister a new strategy
-   hypothesis (V65+), implement walk-forward test with proper guards,
-   run falsification chain.
-
-4. **Capacity / cost realism improvements**: Extend the notional-weighted
-   impact aggregation (already implemented as opt-in) with liquidity-event
-   stress tests or regime-dependent participation caps.
-
-5. **Cross-method capacity comparison**: The `CROSS_METHOD_CAPACITY_COMPARISON.md`
-   exists but could be deepened with more strategy families.
+1. **Panel Warmup Asymmetry Documentation** (§8.2): Formalize `WARMUP_ASYMMETRY_ANALYSIS.md` findings into a reference document.
+2. **Capacity Estimation Refinement** (§8.3): Liquidity-event validation (not implemented); regime-dependent participation rates (distinct from existing regime impact coefficients).
+3. **Regime-Conditioned Falsification** (§8.4): Extend walk-forward to report criteria conditional on market regime.
+4. **Cost Realism Audit** (§8.5): Crypto funding-rate limitation (Yahoo spot lacks funding rates); benchmark total-return alignment artifact (`BENCHMARK_TOTAL_RETURN_ALIGNMENT_NOTE.md`).
 
 ## Constraints (unchanged)
 
 - `QUANT_ALLOW_HELDOUT` stays unset (no SUPPORTED verdict exists).
 - Do not author V65 without preregistration.
-- Do not weaken validation, flip `panel_warmup=True`, move thresholds/pins/
-  fixtures, or change any CLI default.
+- Do not weaken validation, flip `panel_warmup=True`, move thresholds/pins/fixtures, or change any CLI default.
 - Real data only for evaluations; committed fixtures only.
-- Preserve `git diff --check` clean; no `_EXPECTED`/pin edits without
-  corresponding evidence.
+- Preserve `git diff --check` clean; no `_EXPECTED`/pin edits without corresponding evidence.
+- All 23 regression guards must stay green.
+
+(End of file - total 54 lines)

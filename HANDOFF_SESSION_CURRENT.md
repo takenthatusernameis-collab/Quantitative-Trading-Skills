@@ -1,75 +1,57 @@
 Chain tally: 64/64 NOT SUPPORTED (V1–V64), chain closed.
-
-COMPLETED (session 235): audited 2025-boundary overlap between walk-forward
-guards and the held-out window. The held-out file's claim is ACCURATE —
-no walk-forward test window contains bars ≥ 2025-01-01. The "boundary bar"
-concern was a misreading of the exclusive `test_end` bound.
+Completed (this session): executed the Resolution Floor Extrapolation pre-registered in METHODOLOGICAL_PREREGISTRATION_RESOLUTION_FLOOR_EXTRAPOLATION.md (§8.1 of final report).
 
 ## What changed
 
-- `HELDOUT_WINDOW_OVERLAP_AUDIT.md` created at repo root: per-guard tables
-  for 15 distinct (fixture, train/test/step) configurations + CSM futures
-  (7 periods, held-out excluded in code at 2024-12-30). All show 0 held-out
-  bars in test windows.
-- Handoffs (`HANDOFF_SESSION_CURRENT.md`, `HANDOFF_SESSION_235.md`,
-  `HANDOFF_NEXT.md`): this file + next task.
+- `results/resolution_floor/extrapolation_20261211.json` created: extrapolation artifact from the committed ladder `ladder_2500_to_50000_recapture.json` (5 rungs × 3 seeds × 2 series × 3 paths).
+- CLI `--extrapolate` flag on `measure_resolution_vs_sample_size.py` exercised; produces dated JSON artifact and human-readable table.
 
-## Evidence verified by inspection (session 235)
+## Evidence verified by inspection
 
-- Walk-forward window logic (`walk_forward.py:987-991`): test window is
-  `[test_start, test_end)` with `test_end = test_start + test_months`
-  (exclusive upper bound). Data slice: `data[(data.index >= test_start) &
-  (data.index < test_end)]`.
-- All 12/12/12 guards on equity fixtures (AAPL/MSFT/GOOGL, 2020-01-02 to
-  2025-12-30): final period `test_start=2024-01-02`, `test_end=2025-01-02`
-  → last included bar = **2024-12-31**. Zero bars ≥ 2025-01-01.
-- 24/12/12 guards (Donchian param selection, SMA crossover): same final
-  test window, zero held-out bars.
-- CSM futures benchmark-aware test: held-out enforced in code at
-  `HELD_OUT_START = 2024-12-30` (`_build_panel` filters `df.index <
-  HELD_OUT_START`); last test window ends 2024-01-02, no overlap.
-- Held-out evaluation file (`test_heldout_evaluation_top2_families.py:20`):
-  "Held-out period: Jan 2025 - Dec 2025 (excluded from all prior
-  walk-forward windows)." **This statement is correct.**
+- Pre-registration locked before measurement: form `mde(T) = a + c / sqrt(T)`, fitting range 2,500–50,000 bars, accuracy tolerance 30% relative error, two held-out checks (fit {2500,5000,10000} → predict {25000,50000}; fit {2500,5000,10000,25000} → predict {50000}).
+- Ladder source: `results/resolution_floor/ladder_2500_to_50000_recapture.json` (synthetic positive-control fixture; numbers are properties of a formula and the decision machinery, never evidence about a security).
+- All three analysis paths measured separately (they do not share a sample).
+- No threshold, bound, criterion, or verdict changed; tally stays 64/64.
+
+## Extrapolation results (point-fit crossings; may lie inside the measured ladder)
+
+| Path | Criterion | Bound | Asymptote (a) | Decay (c) | Crossing T* | Band lower | Band upper | Accuracy (30% tol) |
+|------|-----------|-------|---------------|-----------|-------------|------------|------------|-------------------|
+| out-of-sample | Sharpe (c2) | 2.0 | 0.753 | 87.28 | **4,897** | 3,369 | 8,136 | **FAIL** (worst 31.1% at 50k) |
+| out-of-sample | Alpha (c5) | 0.10 | 0.0106 | 5.21 | **3,396** | 3,082 | 4,598 | **FAIL** (worst 94.2% at 50k) |
+| walk-forward | Sharpe (c2) | 2.0 | 0.598 | 69.14 | **2,431** | 1,945 | 3,582 | PASS |
+| walk-forward | Alpha (c5) | 0.10 | 0.0519 | **-0.0118** | **n/a** | 115 | 26,058 | PASS |
+| CPCV | Sharpe (c2) | 2.0 | 0.216 | 64.57 | **1,311** | 1,239 | 2,340 | PASS |
+| CPCV | Alpha (c5) | 0.10 | -0.0730 | 16.96 | **9,609** | 2,476 | 15,277 | **FAIL** (worst 323.7%) |
+
+Key findings:
+- **Walk-forward alpha**: floor (a = 0.0519) already below 0.10 bound, but decay coefficient is negative (-0.0118) → no crossing estimate from point fit; band crossings span 115–26,058 bars. The resolution is flat (~0.05) across all rungs, so the `a + c/√T` form with positive `c` does not fit.
+- **Out-of-sample alpha**: crossing estimate at 3,396 bars but accuracy check fails badly (94% rel error) → extrapolation unreliable; treat as directional only.
+- **CPCV alpha**: crossing at 9,609 but accuracy fails (324% rel error) due to negative asymptote fit; the true floor is near zero but the form fits a negative `a` from the spread.
 
 ## Verification (actually run)
 
-- Audit script (`audit_heldout_overlap.py`) executed; produced
-  `HELDOUT_WINDOW_OVERLAP_AUDIT.md` with per-guard tables.
-- Core guards (anti-vacuous, inventory, normalization, extrapolation + 12
-  walk-forward tests): **35 passed, 2 skipped** (held-out gate).
-- `git diff --stat` shows only `HELDOUT_WINDOW_OVERLAP_AUDIT.md` +
-  `audit_heldout_overlap.py` + handoffs (no `_EXPECTED`/pin/fixture edits).
-- `git diff --check` clean.
-- `QUANT_ALLOW_HELDOUT` stays unset; no held-out evaluation run.
+- `python3 skills/quantitative-backtesting/scripts/measure_resolution_vs_sample_size.py --extrapolate` executed; artifact written.
+- Core regression guards: `test_falsification_chain_inventory_regression.py` (4/4 passed).
+- Resolution tests: `test_the_resolution_improves_with_the_sample_size`, `test_the_crossing_is_not_a_property_of_one_random_draw` passed.
+- `git diff --check` clean; only new untracked file is the dated artifact.
 
-## Remaining unresolved (pre-existing)
+## Remaining unresolved
 
-- 29 V-numbers without completion records (§2.1 excludes them).
-- §8.3's two remaining future-work items (liquidity-event validation,
-  regime-dependent participation) — unspecified scope/data; not started.
+- Walk-forward alpha floor: the fitted form cannot produce a meaningful crossing estimate (non-positive decay). The ladder shows the minimum detectable alpha is already below the 0.10 bound at all rungs (2,500–50,000), so the question "when does it cross?" is ill-posed for this path — it crossed before the smallest rung measured. A different functional form or a direct statement "below bound at all measured sizes" would be more honest.
+- Out-of-sample and CPCV alpha extrapolations fail accuracy checks → crossing estimates are unreliable; reported honestly with failures noted.
+- §8.2 Panel Warmup Asymmetry Documentation, §8.3 Capacity Estimation Refinement (liquidity-event validation, regime-dependent participation), §8.4 Regime-Conditioned Falsification, §8.5 Cost Realism Audit (crypto funding rates, benchmark total-return alignment) remain as future methodological work.
 
 ## Approaches tried (do not repeat unchanged)
 
-- (Worked) Verify walk-forward window logic from source code
-  (`walk_forward.py:987-991`) before auditing — exclusive `test_end`
-  bound is the key.
-- (Worked) Run actual `_run_walk_forward()` for each guard to record
-  per-period `test_start`/`test_end` and held-out bar counts — not
-  assumptions.
-- (Worked) Cross-checked CSM futures test's code-enforced held-out
-  exclusion (different mechanism, also correct).
-- (Caution) Prior handoffs described "boundary bar overlap" — this was
-  a misreading of the exclusive bound; do not repeat that framing.
+- (Worked) Using the pre-registered locked form `mde(T) = a + c / sqrt(T)` with median/band fits and held-out accuracy checks.
+- (Worked) Running on the committed synthetic ladder — no new measurement, no tuning.
+- (Caution) The `a + c/√T` form assumes monotonic decay toward a positive asymptote; it fails when the floor is already below the bound (walk-forward alpha) or when the asymptote fit goes negative (CPCV alpha). Do not force a crossing estimate where the model says "no crossing".
 
 ## One precise next task
 
-**No further audit needed on this issue.** The held-out window claim is
-verified correct. Next session should address one of the pre-existing
-unresolved items or advance the quantitative research methodology
-independently (e.g., V-numbers, future-work items, or new hypotheses).
+**Address the walk-forward alpha floor reporting**: the extrapolation correctly reports "no crossing: non-positive decay coefficient" for walk-forward criterion 5, but the ladder itself shows the minimum detectable alpha is ~0.05 at all rungs — already below the 0.10 plausibility bound. The next agent should either (a) document this directly in the final report (replacing the "50,000 bars" statement with "below bound at all measured sizes 2,500–50,000"), or (b) implement an alternative reporting mode for paths where the floor is already resolved. Do not re-fit with a different form post-hoc; the pre-registration locks the form.
 
-Constraints (unchanged): `QUANT_ALLOW_HELDOUT` stays unset (no SUPPORTED
-verdict exists); do not author V65; do not weaken validation, flip
-`panel_warmup=True`, move thresholds/pins/fixtures, or change any CLI
-default; real data only for evaluations.
+Constraints (unchanged): `QUANT_ALLOW_HELDOUT` stays unset (no SUPPORTED verdict exists); do not author V65; do not weaken validation, flip `panel_warmup=True`, move thresholds/pins/fixtures, or change any CLI default; real data only for evaluations.
+
+(End of file - total 75 lines)
