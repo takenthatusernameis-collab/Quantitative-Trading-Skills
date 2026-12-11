@@ -5563,6 +5563,24 @@ def cpcv_analysis(
                 benchmark_cost_is_periodic=benchmark_cost_is_periodic,
             )
             summary["benchmark_metrics"] = correction["per_benchmark"]
+            # Common-window diagnostic next to the paired per-benchmark
+            # numbers (mirrors walk_forward_analysis): compounded over the
+            # intended OOS calendar (union of fold test windows), so it is
+            # comparable across strategies whose realized windows differ.
+            # Measurement only -- the paired alpha/DSR numbers above are
+            # unchanged.
+            _intended_index = _intended_oos_index(folds)
+            summary["benchmark_total_return_common_window_per_benchmark"] = [
+                _common_window_benchmark_diagnostic(
+                    bench_i, _intended_index,
+                    total_return_benchmark=total_return_benchmark,
+                    benchmark_commission=benchmark_commission,
+                    benchmark_slippage=benchmark_slippage,
+                    benchmark_expense_ratio=benchmark_expense_ratio,
+                    benchmark_cost_is_periodic=benchmark_cost_is_periodic,
+                )
+                for bench_i in benchmark
+            ]
             if correction["deflated_alpha"] is not None:
                 summary["deflated_alpha"] = correction["deflated_alpha"]
                 try:
@@ -5583,6 +5601,23 @@ def cpcv_analysis(
                     benchmark_cost_is_periodic=benchmark_cost_is_periodic,
                     benchmark_data=bench,
                 )
+            # Common-window diagnostic alongside (never replacing) the
+            # paired benchmark_total_return above (mirrors
+            # walk_forward_analysis): compounded over the intended OOS
+            # calendar (union of fold test windows), independent of this
+            # strategy's realized flat/NaN drops, so the number is
+            # comparable across strategy classes. The paired
+            # alpha/beta/DSR alignment is unchanged.
+            _common_window = _common_window_benchmark_diagnostic(
+                bench, _intended_oos_index(folds),
+                total_return_benchmark=total_return_benchmark,
+                benchmark_commission=benchmark_commission,
+                benchmark_slippage=benchmark_slippage,
+                benchmark_expense_ratio=benchmark_expense_ratio,
+                benchmark_cost_is_periodic=benchmark_cost_is_periodic,
+            )
+            if _common_window is not None:
+                summary.update(_common_window)
 
     # The resolution of the significance statistics carried by this summary:
     # the smallest annualized Sharpe / alpha the aggregate Deflated Sharpe

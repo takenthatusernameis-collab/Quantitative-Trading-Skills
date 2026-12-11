@@ -113,7 +113,7 @@ strategy on the same windows. Cross-class comparisons of that headline
 number (e.g. carry vs VRP benchmark returns in the falsification chain)
 therefore partly compare windows, not benchmarks.
 
-The walk-forward summary consequently also carries a common-window
+The walk-forward and CPCV summaries consequently also carry a common-window
 diagnostic, `_common_window_benchmark_diagnostic` in `walk_forward.py`:
 
 - **Window**: the intended OOS calendar, `_intended_oos_index(periods)` --
@@ -133,9 +133,10 @@ diagnostic, `_common_window_benchmark_diagnostic` in `walk_forward.py`:
   missing a date inside the intended calendar simply contributes no bar
   there). For multiple benchmarks the same four fields per benchmark are
   reported under `benchmark_total_return_common_window_per_benchmark`.
-- **Scope**: the aggregate `walk_forward_analysis` summary only. Per-period
-  benchmark stats remain paired, and the CPCV / out-of-sample paths do not
-  carry the diagnostic yet.
+- **Scope**: the aggregate `walk_forward_analysis` and `cpcv_analysis`
+  summaries only (for CPCV the intended calendar is the union of the folds'
+  `test_data` indices). Per-period / per-fold benchmark stats remain paired,
+  and the out-of-sample-validation path does not carry the diagnostic yet.
 
 Reading rules: compare `benchmark_total_return_common_window` **across**
 strategies (same calendar, same benchmark series); keep using the paired
@@ -147,7 +148,8 @@ Neither number is a profitability claim. Guarded by
 `tests/test_walk_forward_benchmark_common_window.py` (identical common
 window for an immediate and a NaN-warmup-delayed strategy on the same
 windows, paired total recomputed unchanged, cost-treatment parity with
-`_benchmark_stats`).
+`_benchmark_stats`; the same identical/paired-unchanged/multi-benchmark
+checks on the CPCV path).
 
 ## Parameter Optimization
 

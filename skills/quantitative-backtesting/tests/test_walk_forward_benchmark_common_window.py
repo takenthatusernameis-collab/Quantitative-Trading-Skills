@@ -5,7 +5,8 @@ The paired ``benchmark_total_return`` is inner-joined to each strategy's
 realized OOS index, so strategies with different lookbacks/warmups
 report benchmark returns over different windows and the headline
 numbers are not comparable across classes. ``walk_forward_analysis``
-now also reports ``benchmark_total_return_common_window`` (plus its
+(and, since session 239, ``cpcv_analysis``) now also reports
+``benchmark_total_return_common_window`` (plus its
 window start/end/``n``) compounded over the *intended* OOS calendar --
 the union of the test windows, fixed before any strategy runs -- next
 to the paired number. The paired number, and every alpha/beta/DSR
@@ -34,6 +35,7 @@ from walk_forward import (  # noqa: E402
     _common_window_benchmark_diagnostic,
     _compute_benchmark_returns,
     _intended_oos_index,
+    cpcv_analysis,
     walk_forward_analysis,
 )
 
@@ -243,3 +245,98 @@ def test_intended_oos_index_is_union_of_test_windows():
         {"no_test_data": True},
     ]
     assert list(_intended_oos_index(periods)) == list(idx_a.union(idx_b).sort_values())
+
+
+# --- CPCV path: same diagnostic on the cpcv_analysis summary -------------
+#
+# cpcv_analysis previously carried only the paired (realized-window)
+# benchmark_total_return, so the cross-class comparability artifact applied
+# there exactly as in walk_forward_analysis. The intended calendar is the
+# union of the folds' test windows. Note CPCV prepends a short warmup
+# history (execution warmup, 2 bars with this stub grid) before slicing
+# signals back to the test window, so the delayed stub's 30-bar NaN warmup
+# still consumes most of every fold's test window.
+
+
+def _run_cpcv(factory, data, benchmark):
+    return cpcv_analysis(
+        data=data,
+        strategy_factory=lambda params: factory(),
+        param_grid={"dummy": [0]},
+        n_splits=5,
+        test_size=0.5,
+        benchmark=benchmark,
+    )
+
+
+@pytest.fixture(scope="module")
+def cpcv_runs():
+    data = _make_data()
+    bench = _make_benchmark(data.index)
+    immediate = _run_cpcv(_ImmediateLong, data, bench)
+    delayed = _run_cpcv(lambda: _DelayedLong(30), data, bench)
+    return data, bench, immediate, delayed
+
+
+def test_cpcv_common_window_identical_across_strategies(cpcv_runs):
+    _, _, immediate, delayed = cpcv_runs
+    s_imm, s_del = immediate["summary"], delayed["summary"]
+    for key in COMMON_KEYS:
+        assert key in s_imm and key in s_del, key
+    # Same folds -> identical common-window diagnostic...
+    assert s_imm["benchmark_total_return_common_window"] == pytest.approx(
+        s_del["benchmark_total_return_common_window"], rel=1e-12
+    )
+    assert s_imm["benchmark_common_window_start"] == s_del["benchmark_common_window_start"]
+    assert s_imm["benchmark_common_window_end"] == s_del["benchmark_common_window_end"]
+    assert s_imm["benchmark_common_window_n"] == s_del["benchmark_common_window_n"]
+    # ...even though the realized windows (and paired totals) differ.
+    assert len(delayed["oos_returns"]) < len(immediate["oos_returns"])
+    assert s_del["benchmark_total_return"] != pytest.approx(
+        s_imm["benchmark_total_return"], rel=1e-9, abs=1e-9
+    )
+    assert abs(
+        s_del["benchmark_total_return_common_window"] - s_del["benchmark_total_return"]
+    ) > 0.01
+    # The common window covers the intended calendar (union of fold test
+    # windows), longer than any realized record.
+    assert s_del["benchmark_common_window_n"] > len(delayed["oos_returns"])
+    assert s_imm["benchmark_common_window_n"] > len(immediate["oos_returns"])
+
+
+def test_cpcv_paired_benchmark_total_return_unchanged(cpcv_runs):
+    _, bench, immediate, delayed = cpcv_runs
+    for results in (immediate, delayed):
+        summary = results["summary"]
+        oos = results["oos_returns"]
+        paired = _compute_benchmark_returns(bench, oos)
+        expected = _benchmark_stats(oos, paired, _annualization_factor(oos.index))[
+            "benchmark_total_return"
+        ]
+        assert summary["benchmark_total_return"] == pytest.approx(expected, rel=1e-12)
+
+
+def test_cpcv_no_benchmark_no_common_window_keys(cpcv_runs):
+    data, _, _, _ = cpcv_runs
+    results = _run_cpcv(_ImmediateLong, data, None)
+    for key in COMMON_KEYS:
+        assert key not in results["summary"]
+
+
+def test_cpcv_multi_benchmark_common_window_per_benchmark(cpcv_runs):
+    data, bench, immediate, _ = cpcv_runs
+    bench2 = _make_benchmark(data.index, seed=11)
+    results = _run_cpcv(_ImmediateLong, data, [bench, bench2])
+    per_bench = results["summary"]["benchmark_total_return_common_window_per_benchmark"]
+    assert len(per_bench) == 2
+    for diag in per_bench:
+        assert diag is not None
+        for key in COMMON_KEYS:
+            assert key in diag
+    # First benchmark's common-window diagnostic matches the single run.
+    assert per_bench[0]["benchmark_total_return_common_window"] == pytest.approx(
+        immediate["summary"]["benchmark_total_return_common_window"], rel=1e-12
+    )
+    assert per_bench[0]["benchmark_total_return_common_window"] != pytest.approx(
+        per_bench[1]["benchmark_total_return_common_window"], rel=1e-9, abs=1e-9
+    )

@@ -472,7 +472,7 @@ Risk Metrics:
   pinned by `tests/test_panel_warmup_asymmetry_reference_regression.py`.
 
 - **Benchmark total return: paired vs common-window.** The walk-forward
-  summary's `benchmark_total_return` is inner-joined to the strategy's
+  and CPCV summaries' `benchmark_total_return` is inner-joined to the strategy's
   *realized* OOS index, so lookback/warmup/NaN differences put each strategy
   class's headline benchmark return on a different window -- do not compare
   that number across classes. The paired alignment stays (it is what

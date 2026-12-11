@@ -318,7 +318,12 @@ Per `AUDIT_BORROW_COST_REALISM.md` and `BENCHMARK_TOTAL_RETURN_ALIGNMENT_NOTE.md
   multi-benchmark runs. Documented in
   `skills/quantitative-backtesting/references/validation_methods.md`
   ("Benchmark total return: paired vs common-window"), pinned by
-  `tests/test_walk_forward_benchmark_common_window.py`. The borrow-cost audit
+  `tests/test_walk_forward_benchmark_common_window.py`. **Extended to the
+  CPCV summary (2026-12-11, session 239):** `cpcv_analysis` summaries now
+  carry the same diagnostic (intended calendar = union of fold test
+  windows; per-benchmark list for multi-benchmark runs), pinned by the CPCV
+  tests in the same guard file. The out-of-sample-validation test path
+  still does not carry it. The borrow-cost audit
   and crypto funding-rate limitation above remain open; no paired
   alpha/beta/DSR number changed.
 
