@@ -471,6 +471,24 @@ Risk Metrics:
   including the family/window sign flips in `PANEL_WARMUP_FAMILY_IMPACT.md`),
   pinned by `tests/test_panel_warmup_asymmetry_reference_regression.py`.
 
+- **Benchmark total return: paired vs common-window.** The walk-forward
+  summary's `benchmark_total_return` is inner-joined to the strategy's
+  *realized* OOS index, so lookback/warmup/NaN differences put each strategy
+  class's headline benchmark return on a different window -- do not compare
+  that number across classes. The paired alignment stays (it is what
+  alpha/beta/DSR require). Alongside it, the summary reports
+  `benchmark_total_return_common_window` (+ `benchmark_common_window_start` /
+  `benchmark_common_window_end` / `benchmark_common_window_n`) compounded
+  over the *intended* OOS calendar (union of the generated test windows,
+  fixed before any strategy runs), which is identical for every strategy on
+  the same windows; with 2+ benchmarks the per-benchmark list is
+  `benchmark_total_return_common_window_per_benchmark`. Measurement only --
+  no paired number changes, and do not subtract a realized-window strategy
+  return from the common-window benchmark and call it alpha. Documented in
+  `references/validation_methods.md` under "Benchmark total return: paired
+  vs common-window", pinned by
+  `tests/test_walk_forward_benchmark_common_window.py`.
+
 - **`--fill-rate` scales the position, it does not model a partial fill**: the achieved position is `fill_rate * target_position` on every bar, so every position-change-based cost (commission, slippage, market impact) and every exposure-based cost (borrow, funding) scales linearly with it. Default `1.0` (full fill, backward compatible) is bitwise identical to no fill modeling. A `--fill-rates` sweep therefore measures position-size (leverage) sensitivity, not execution realism: the per-bar return series is exactly `fill_rate` times the full-fill series, the Sharpe is not scale-invariant (the risk-free rate is not scaled with the returns), the unfilled part of the order is charged nothing, and `estimate_capacity()` reports capacity at full fill. Do not read a fill-rate sweep as evidence that a strategy survives realistic execution. The convention is decided and pinned by `tests/test_run_backtest.py` (`test_run_backtest_fill_rate_scales_position_elementwise`) and documented in `references/validation_methods.md` under "Fill rate: decided convention".
 - **Capacity is a point-in-time reading; the trend is the distribution**: the
   market-impact capacity estimate uses the *last* bar's ADV, so a liquidity

@@ -310,6 +310,17 @@ Per `AUDIT_BORROW_COST_REALISM.md` and `BENCHMARK_TOTAL_RETURN_ALIGNMENT_NOTE.md
 - Audit borrow/cost assumptions across asset classes
 - Address crypto funding rate limitation (Yahoo spot lacks funding rates)
 - Validate benchmark total return alignment
+- **Benchmark alignment — common-window diagnostic added (2026-12-11,
+  session 238):** `walk_forward_analysis` summaries now also carry
+  `benchmark_total_return_common_window` (+ window start/end/`n`) compounded
+  over the intended OOS calendar (union of generated test windows), alongside
+  the unchanged paired `benchmark_total_return`; per-benchmark list for
+  multi-benchmark runs. Documented in
+  `skills/quantitative-backtesting/references/validation_methods.md`
+  ("Benchmark total return: paired vs common-window"), pinned by
+  `tests/test_walk_forward_benchmark_common_window.py`. The borrow-cost audit
+  and crypto funding-rate limitation above remain open; no paired
+  alpha/beta/DSR number changed.
 
 ### 8.6 `crypto_real_expanded` Search Space Exhausted (V64 complete)
 V64 (`cross_sectional_mean_reversion` on `crypto_real_expanded`) was executed and verified NOT SUPPORTED 0/4 (OOS Sharpe −0.0605, total +4.08% vs benchmark +64.08%, DSR p 0.9777, alpha p 0.3936), following the V24–V63 cadence: pre-registration (`NEXT_DIRECTION_PREREGISTRATION_V64.md`) before measurement, locked grid adopted unchanged from the pre-existing csmr source tests (V29 crypto_real, V45 commodity_real), held-out excluded in code, pinned `_EXPECTED`, verdict table, and `V64_COMPLETION_RECORD.md`. Pre-registration preceded measurement; no tuning was performed (V63's orphan-commit chronology at `8ac250d` was not repeated). **Correction (2026-12-10, session 225; see §14):** "(V29 crypto_real, V45 commodity_real)" should read "(V29 crypto_real, commodity_real CSMR source guard (unregistered; formerly mislabelled V45))" — provenance only; the locked grid, V64 metrics, and verdict are unchanged.

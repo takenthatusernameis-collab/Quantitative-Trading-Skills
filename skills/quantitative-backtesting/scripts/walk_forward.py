@@ -1383,6 +1383,23 @@ def walk_forward_analysis(
                 benchmark_cost_is_periodic=benchmark_cost_is_periodic,
             )
             summary["benchmark_metrics"] = correction["per_benchmark"]
+            # Common-window diagnostic next to the paired per-benchmark
+            # numbers: compounded over the intended OOS calendar (union
+            # of test windows), so it is comparable across strategies
+            # whose realized windows differ. Measurement only -- the
+            # paired alpha/DSR numbers above are unchanged.
+            _intended_index = _intended_oos_index(periods)
+            summary["benchmark_total_return_common_window_per_benchmark"] = [
+                _common_window_benchmark_diagnostic(
+                    bench_i, _intended_index,
+                    total_return_benchmark=total_return_benchmark,
+                    benchmark_commission=benchmark_commission,
+                    benchmark_slippage=benchmark_slippage,
+                    benchmark_expense_ratio=benchmark_expense_ratio,
+                    benchmark_cost_is_periodic=benchmark_cost_is_periodic,
+                )
+                for bench_i in benchmark
+            ]
             if correction["deflated_alpha"] is not None:
                 summary["deflated_alpha"] = correction["deflated_alpha"]
                 try:
@@ -1403,6 +1420,22 @@ def walk_forward_analysis(
                     benchmark_cost_is_periodic=benchmark_cost_is_periodic,
                     benchmark_data=bench,
                 )
+            # Common-window diagnostic alongside (never replacing) the
+            # paired benchmark_total_return above: compounded over the
+            # intended OOS calendar (union of test windows), independent
+            # of this strategy's realized flat/NaN drops, so the number
+            # is comparable across strategy classes. The paired
+            # alpha/beta/DSR alignment is unchanged.
+            _common_window = _common_window_benchmark_diagnostic(
+                bench, _intended_oos_index(periods),
+                total_return_benchmark=total_return_benchmark,
+                benchmark_commission=benchmark_commission,
+                benchmark_slippage=benchmark_slippage,
+                benchmark_expense_ratio=benchmark_expense_ratio,
+                benchmark_cost_is_periodic=benchmark_cost_is_periodic,
+            )
+            if _common_window is not None:
+                summary.update(_common_window)
 
     # Add per-period benchmark metrics to summary
     if period_benchmark_stats:
@@ -10086,6 +10119,94 @@ def _compute_benchmark_returns(
     if len(aligned_benchmark) > 0:
         return aligned_benchmark
     return None
+
+
+def _intended_oos_index(periods: Optional[List[Dict[str, Any]]]) -> pd.Index:
+    """Return the intended out-of-sample calendar for walk-forward periods.
+
+    The intended calendar is the union of every period's ``test_data``
+    index. It is fixed when the windows are generated, before any
+    strategy is evaluated, so it does not depend on a strategy's
+    lookback, warmup or NaN drops: two strategies run with the same
+    window configuration share the same intended calendar even when
+    their realized (priced) out-of-sample records start on different
+    bars. Panel test windows carry a MultiIndex; their date level is
+    the calendar a (single-series) benchmark can be measured on.
+    """
+    indices = []
+    for period in periods or []:
+        if not isinstance(period, dict):
+            continue
+        test_data = period.get("test_data")
+        if test_data is None or len(test_data) == 0:
+            continue
+        index = test_data.index
+        if isinstance(index, pd.MultiIndex):
+            index = pd.Index(sorted(set(index.get_level_values(0))))
+        indices.append(index)
+    if not indices:
+        return pd.Index([])
+    union = indices[0]
+    for index in indices[1:]:
+        union = union.union(index)
+    return union.sort_values()
+
+
+def _common_window_benchmark_diagnostic(
+    benchmark: pd.DataFrame,
+    intended_index: pd.Index,
+    total_return_benchmark: bool = False,
+    benchmark_commission: float = 0.0,
+    benchmark_slippage: float = 0.0,
+    benchmark_expense_ratio: float = 0.0,
+    benchmark_cost_is_periodic: bool = False,
+) -> Optional[Dict[str, Any]]:
+    """Benchmark total return over the intended OOS calendar (diagnostic).
+
+    The paired ``benchmark_total_return`` is measured on each strategy's
+    realized out-of-sample index (inner-joined in
+    :func:`_compute_benchmark_returns`), so strategies with different
+    lookbacks/warmups report benchmark returns over *different* windows
+    and those headline numbers are not comparable across classes. This
+    diagnostic compounds the same benchmark return series (same
+    total-return/price choice, same expense/commission adjustments as
+    ``_benchmark_stats``) over ``intended_index`` instead -- the union
+    of the walk-forward test windows -- so it is identical for every
+    strategy run on the same windows.
+
+    Measurement only: it changes no paired alpha/beta/DSR number and
+    never replaces ``benchmark_total_return``. Returns ``None`` when
+    the benchmark has no usable return on the intended calendar.
+    """
+    if benchmark is None or intended_index is None or len(intended_index) == 0:
+        return None
+    if isinstance(intended_index, pd.MultiIndex):
+        intended_index = pd.Index(sorted(set(intended_index.get_level_values(0))))
+    bench = benchmark
+    if isinstance(bench, pd.DataFrame) and "splits" in bench.columns:
+        bench = adjust_for_splits(bench)
+    if total_return_benchmark:
+        benchmark_returns = _compute_benchmark_total_return(bench)
+    else:
+        benchmark_returns = bench["close"].pct_change()
+    common = benchmark_returns.reindex(intended_index).dropna()
+    if len(common) == 0:
+        return None
+    ann_factor = _annualization_factor(common.index)
+    adjusted = common
+    if benchmark_expense_ratio > 0:
+        adjusted = adjusted - benchmark_expense_ratio / ann_factor
+    if benchmark_cost_is_periodic and (benchmark_commission > 0 or benchmark_slippage > 0):
+        adjusted = adjusted - (benchmark_commission + benchmark_slippage) / ann_factor
+    bench_total = float((1 + adjusted).prod() - 1)
+    if not benchmark_cost_is_periodic and (benchmark_commission > 0 or benchmark_slippage > 0):
+        bench_total = float((1 + bench_total) * (1 - (benchmark_commission + benchmark_slippage)) - 1)
+    return {
+        "benchmark_total_return_common_window": bench_total,
+        "benchmark_common_window_start": str(common.index[0]),
+        "benchmark_common_window_end": str(common.index[-1]),
+        "benchmark_common_window_n": int(len(common)),
+    }
 
 
 def _add_benchmark_to_summary(

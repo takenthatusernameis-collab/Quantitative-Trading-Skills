@@ -86,6 +86,68 @@ The result dictionary contains:
     charged on the book too (gross turnover, short legs, gross exposure,
     per-asset market impact), so the out-of-sample record is a costed book
     record. See `cost_models.md`, "Panel pricing modes (`--panel-pricing`)".
+  - `benchmark_total_return`: Buy-and-hold benchmark return over this
+    strategy's *realized* out-of-sample index (inner-joined to the priced
+    records). Correct for the paired alpha/beta/Deflated Alpha alignment,
+    but measured over a different window for every strategy class (lookback,
+    warmup and NaN drops differ), so it is **not comparable across classes**.
+  - `benchmark_total_return_common_window` (+ `benchmark_common_window_start`
+    / `benchmark_common_window_end` / `benchmark_common_window_n`): The same
+    benchmark return compounded over the *intended* out-of-sample calendar
+    (union of test windows; see "Benchmark total return: paired vs
+    common-window" below). Identical for every strategy run on the same
+    windows, so it is the number to compare across classes. With 2+
+    benchmarks it is reported per benchmark under
+    `benchmark_total_return_common_window_per_benchmark` instead. Absent
+    when no benchmark is given. Measurement only: no paired number changes.
+
+### Benchmark total return: paired vs common-window
+
+`_compute_benchmark_returns` inner-joins the benchmark return series to
+each strategy's realized OOS index. That pairing is required for
+alpha/beta/DSR (paired observations), but it makes the headline
+`benchmark_total_return` a per-strategy-window number: a strategy whose
+indicator warmup consumes the first 30 bars of every test window reports
+the benchmark over a strictly shorter, later window than an always-long
+strategy on the same windows. Cross-class comparisons of that headline
+number (e.g. carry vs VRP benchmark returns in the falsification chain)
+therefore partly compare windows, not benchmarks.
+
+The walk-forward summary consequently also carries a common-window
+diagnostic, `_common_window_benchmark_diagnostic` in `walk_forward.py`:
+
+- **Window**: the intended OOS calendar, `_intended_oos_index(periods)` --
+  the union of every generated period's `test_data` index. The windows are
+  generated before parameter selection, so this calendar is independent of
+  any strategy's signals, flat bars or NaN drops. Two strategies run with
+  the same `train_months`/`test_months`/`step_months` on the same data
+  share it exactly.
+- **Series**: the benchmark returns computed exactly as for the paired
+  number (total-return vs price-only per `total_return_benchmark`,
+  split-adjusted when a `splits` column is present), subset to the intended
+  calendar, with the same expense-ratio and commission/slippage treatment
+  as `_benchmark_stats` (periodic deduction, or one round trip otherwise).
+- **Keys**: `benchmark_total_return_common_window`,
+  `benchmark_common_window_start`, `benchmark_common_window_end`,
+  `benchmark_common_window_n` (the bars actually compounded; a benchmark
+  missing a date inside the intended calendar simply contributes no bar
+  there). For multiple benchmarks the same four fields per benchmark are
+  reported under `benchmark_total_return_common_window_per_benchmark`.
+- **Scope**: the aggregate `walk_forward_analysis` summary only. Per-period
+  benchmark stats remain paired, and the CPCV / out-of-sample paths do not
+  carry the diagnostic yet.
+
+Reading rules: compare `benchmark_total_return_common_window` **across**
+strategies (same calendar, same benchmark series); keep using the paired
+`benchmark_total_return` (and alpha/beta/DSR) **within** a strategy. Do
+not subtract a strategy's realized-window `total_oos_return` from the
+common-window benchmark return and call it alpha -- the windows still
+differ; that subtraction is what the paired alpha already does correctly.
+Neither number is a profitability claim. Guarded by
+`tests/test_walk_forward_benchmark_common_window.py` (identical common
+window for an immediate and a NaN-warmup-delayed strategy on the same
+windows, paired total recomputed unchanged, cost-treatment parity with
+`_benchmark_stats`).
 
 ## Parameter Optimization
 
