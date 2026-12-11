@@ -1,45 +1,54 @@
-# Handoff — Next Session: audit 2025-boundary overlap vs held-out window
+# Handoff — Next Session: held-out overlap audit complete; choose next research direction
 
 Chain tally: **64/64 NOT SUPPORTED (V1–V64), chain closed** per
 `FALSIFICATION_CHAIN_FINAL_REPORT.md`. No held-out evaluation was run
 (`QUANT_ALLOW_HELDOUT` never set; no SUPPORTED verdict exists).
 
-## What changed (session 234)
+## What changed (session 235)
 
-- §8.3 of `FALSIFICATION_CHAIN_FINAL_REPORT.md` corrected (doc-only):
-  notional-weighted aggregation = implemented opt-in
-  (`--impact-aggregation {panel,notional-weighted}`, default `panel`
-  in `run_backtest.py:80` and `walk_forward.py:13294`; implementation
-  `utils.py:43,125,417-432`); liquidity-event validation and
-  regime-dependent participation remain future work (distinct from
-  existing regime impact coefficients). Locked §13 sha256 unchanged
-  (`7a4ef40a…0485` before/after). Full record: `HANDOFF_SESSION_234.md`.
+- `HELDOUT_WINDOW_OVERLAP_AUDIT.md` created (repo root): per-guard tables
+  for 15 equity walk-forward configurations (12/12/12 and 24/12/12) plus
+  CSM futures (24/12/12 with code-enforced held-out at 2024-12-30). All
+  show **0 held-out bars** (≥ 2025-01-01) in any test window.
 - Core guards: **35 passed, 2 skipped**; `git diff --check` clean.
+- Prior "boundary bar overlap" concern resolved: the walk-forward test
+  window is `[test_start, test_end)` with **exclusive** `test_end`. For
+  12/12/12 on fixtures ending 2025-12-30, final `test_end = 2025-01-02`
+  (exclusive) → last bar = 2024-12-31. No data leakage.
+- Held-out file's claim ("excluded from all prior walk-forward windows")
+  is **verified correct**.
 
 ## One precise next task
 
-**Audit 2025-boundary overlap between walk-forward guards and the
-held-out window (diagnosis-only; no pin/fixture/threshold/default
-changes; do not run held-out):**
+**No further audit needed on this issue.** The held-out window claim is
+verified correct. Next session should advance the quantitative research
+methodology independently. Suggested directions (pick one):
 
-1. Enumerate guards asserting `summary["n_periods"] == 4` (≥10 files:
-   bollinger/donchian/CSM real-fixture tests) plus any other WF test on
-   real fixtures reaching 2025.
-2. For each distinct (fixture, train/test/step) config, run the test's
-   own `_run_walk_forward()`/`_build_data()`; record per-period
-   `test_start`/`test_end`, max `test_end`, and bars ≥ 2025-01-01
-   (`HELDOUT_START`, `test_heldout_evaluation_top2_families.py:62`)
-   inside test windows. Recon evidence: Bollinger AAPL (12/12/12)
-   last window 2024-01-02..2025-01-02 — boundary bar, not a 2025 test
-   year; session 233 found the same for `triple_panel.csv`.
-3. Write `HELDOUT_WINDOW_OVERLAP_AUDIT.md` (repo root): per-guard table
-   + recommendation (fix held-out file's "excluded from all prior
-   walk-forward windows" docstring vs truncate fixtures vs accept
-   boundary bar). Implementation is a separate later decision.
-4. Verify: `git diff --stat` shows only the audit + handoffs (no
-   `_EXPECTED`/pin/fixture edits); core guards 35 passed + 2 skipped;
-   `git diff --check` clean.
+1. **Address pre-existing V-number gaps**: 29 V-numbers without completion
+   records (§2.1 of final report excludes them). Pick one and close it.
 
-Constraints: do not run held-out (no SUPPORTED verdict); do not author
-V65; do not weaken validation, flip `panel_warmup=True`, move
-thresholds/pins/fixtures, or change any CLI default.
+2. **Future-work items from §8.3**:
+   - Liquidity-event validation (define scope, data source, test)
+   - Regime-dependent participation rates (distinct from existing regime
+     impact coefficients / cost multipliers)
+
+3. **New hypothesis / falsification cycle**: Preregister a new strategy
+   hypothesis (V65+), implement walk-forward test with proper guards,
+   run falsification chain.
+
+4. **Capacity / cost realism improvements**: Extend the notional-weighted
+   impact aggregation (already implemented as opt-in) with liquidity-event
+   stress tests or regime-dependent participation caps.
+
+5. **Cross-method capacity comparison**: The `CROSS_METHOD_CAPACITY_COMPARISON.md`
+   exists but could be deepened with more strategy families.
+
+## Constraints (unchanged)
+
+- `QUANT_ALLOW_HELDOUT` stays unset (no SUPPORTED verdict exists).
+- Do not author V65 without preregistration.
+- Do not weaken validation, flip `panel_warmup=True`, move thresholds/pins/
+  fixtures, or change any CLI default.
+- Real data only for evaluations; committed fixtures only.
+- Preserve `git diff --check` clean; no `_EXPECTED`/pin edits without
+  corresponding evidence.

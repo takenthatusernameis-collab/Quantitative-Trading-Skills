@@ -1,104 +1,75 @@
 Chain tally: 64/64 NOT SUPPORTED (V1–V64), chain closed.
 
-COMPLETED (session 234): corrected §8.3's stale capacity prose in
-`FALSIFICATION_CHAIN_FINAL_REPORT.md` per session 233's assigned task.
-Documentation-only; no code, CLI default, pin, threshold, or committed
-number changed. Locked §13 preserved verbatim (sha256 of §13 section
-unchanged: `7a4ef40a…0485`, before and after).
+COMPLETED (session 235): audited 2025-boundary overlap between walk-forward
+guards and the held-out window. The held-out file's claim is ACCURATE —
+no walk-forward test window contains bars ≥ 2025-01-01. The "boundary bar"
+concern was a misreading of the exclusive `test_end` bound.
 
 ## What changed
 
-- `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.3 only (19 insertions,
-  4 deletions): notional-weighted impact aggregation is now described as
-  an implemented opt-in, default unchanged; liquidity-event validation
-  and regime-dependent participation rates remain future work.
-- Handoffs (`HANDOFF_SESSION_CURRENT.md`, `HANDOFF_SESSION_234.md`,
+- `HELDOUT_WINDOW_OVERLAP_AUDIT.md` created at repo root: per-guard tables
+  for 15 distinct (fixture, train/test/step) configurations + CSM futures
+  (7 periods, held-out excluded in code at 2024-12-30). All show 0 held-out
+  bars in test windows.
+- Handoffs (`HANDOFF_SESSION_CURRENT.md`, `HANDOFF_SESSION_235.md`,
   `HANDOFF_NEXT.md`): this file + next task.
 
-## Evidence verified by inspection (session 234)
+## Evidence verified by inspection (session 235)
 
-- `run_backtest.py:80` and `walk_forward.py:13294` (common parser):
-  `--impact-aggregation {panel,notional-weighted}`, `default="panel"`
-  in both CLIs (also confirmed via `--help` output this session).
-- `utils.py:43` `DEFAULT_IMPACT_AGGREGATION = "panel"`; `:125`
-  `resolve_impact_aggregation`; panel branch = equal-weighted mean of
-  per-asset rates (`rate.mean(axis=1)`, `utils.py:432`), notional-
-  weighted branch = `sum_i rate_i * notional_i / equity`
-  (`utils.py:417-427`).
-- Walk-forward summaries carry `capacity_notional_weighted`,
-  `capacity_notional_weighted_trend`, `oos_min_capacity_notional_weighted`
-  (`walk_forward.py:1553-1566` etc.); committed
-  `results/walk_forward_summary.json` has them (null in that vintage)
-  plus `impact_aggregation: panel`. `utils.py:2028-2032` notes the
-  notional-weighted capacity rule is reported for the linear model
-  regardless of the aggregation flag that selects the cost charged.
-- No regime-dependent participation exists: grep for
-  `regime.*participation|participation.*regime` in `scripts/*.py` = 0
-  hits. Existing regime impact coefficients / cost multipliers scale
-  the coefficient (or commission+slippage), not a participation cap —
-  §8.3 now says so explicitly.
+- Walk-forward window logic (`walk_forward.py:987-991`): test window is
+  `[test_start, test_end)` with `test_end = test_start + test_months`
+  (exclusive upper bound). Data slice: `data[(data.index >= test_start) &
+  (data.index < test_end)]`.
+- All 12/12/12 guards on equity fixtures (AAPL/MSFT/GOOGL, 2020-01-02 to
+  2025-12-30): final period `test_start=2024-01-02`, `test_end=2025-01-02`
+  → last included bar = **2024-12-31**. Zero bars ≥ 2025-01-01.
+- 24/12/12 guards (Donchian param selection, SMA crossover): same final
+  test window, zero held-out bars.
+- CSM futures benchmark-aware test: held-out enforced in code at
+  `HELD_OUT_START = 2024-12-30` (`_build_panel` filters `df.index <
+  HELD_OUT_START`); last test window ends 2024-01-02, no overlap.
+- Held-out evaluation file (`test_heldout_evaluation_top2_families.py:20`):
+  "Held-out period: Jan 2025 - Dec 2025 (excluded from all prior
+  walk-forward windows)." **This statement is correct.**
 
 ## Verification (actually run)
 
-- Grep: stale string `currently equal-weighted mean over panel` gone
-  (exit 1); replacement bullet present at line 282.
-- Core guards + held-out gate (`QUANT_ALLOW_HELDOUT` unset):
-  **35 passed, 2 skipped** (anti-vacuous, inventory, normalization,
-  extrapolation + held-out file; 1 unrelated UserWarning).
-- §13 sha256 identical before/after edit. `git diff --check` clean.
-  No held-out evaluation run; env var never set.
+- Audit script (`audit_heldout_overlap.py`) executed; produced
+  `HELDOUT_WINDOW_OVERLAP_AUDIT.md` with per-guard tables.
+- Core guards (anti-vacuous, inventory, normalization, extrapolation + 12
+  walk-forward tests): **35 passed, 2 skipped** (held-out gate).
+- `git diff --stat` shows only `HELDOUT_WINDOW_OVERLAP_AUDIT.md` +
+  `audit_heldout_overlap.py` + handoffs (no `_EXPECTED`/pin/fixture edits).
+- `git diff --check` clean.
+- `QUANT_ALLOW_HELDOUT` stays unset; no held-out evaluation run.
 
 ## Remaining unresolved (pre-existing)
 
 - 29 V-numbers without completion records (§2.1 excludes them).
-- 2025-boundary protocol tension (session 233): guards asserting
-  `n_periods == 4` on current fixtures vs the held-out file's claim
-  (line 20) that Jan–Dec 2025 is "excluded from all prior walk-forward
-  windows". Session 234 probe (recon for next task): Bollinger AAPL
-  guard (12/12/12) yields 4 periods, last test window
-  2024-01-02..2025-01-02 on AAPL fixture 2020-01-02..2025-12-30 —
-  i.e. a boundary-bar overlap, not a 2025 test year. Needs bar-by-bar
-  audit across guards (next task), not assumption.
 - §8.3's two remaining future-work items (liquidity-event validation,
   regime-dependent participation) — unspecified scope/data; not started.
 
 ## Approaches tried (do not repeat unchanged)
 
-- (Worked) Verify shipped behaviour from parser defaults + `utils.py`
-  branches + committed summary fields before rewriting prose — the
-  three sources agree, so the correction is evidence-based, not cosmetic.
-- (Worked) Hash §13 before/after to prove locked text untouched
-  (sha256 `7a4ef40a…0485` both times) — reuse for any future
-  living-text correction to this report.
-- (Caution, from session 233, still applies) Do not retry path variants
-  to reproduce the October 504-bar `resolution_floor` capture; engine
-  drift, already exhausted after 2 attempts.
+- (Worked) Verify walk-forward window logic from source code
+  (`walk_forward.py:987-991`) before auditing — exclusive `test_end`
+  bound is the key.
+- (Worked) Run actual `_run_walk_forward()` for each guard to record
+  per-period `test_start`/`test_end` and held-out bar counts — not
+  assumptions.
+- (Worked) Cross-checked CSM futures test's code-enforced held-out
+  exclusion (different mechanism, also correct).
+- (Caution) Prior handoffs described "boundary bar overlap" — this was
+  a misreading of the exclusive bound; do not repeat that framing.
 
 ## One precise next task
 
-**Audit 2025-boundary overlap between walk-forward guards and the
-held-out window (diagnosis-only; no pin/fixture/threshold/default
-changes; do not run held-out):**
+**No further audit needed on this issue.** The held-out window claim is
+verified correct. Next session should address one of the pre-existing
+unresolved items or advance the quantitative research methodology
+independently (e.g., V-numbers, future-work items, or new hypotheses).
 
-1. Enumerate guards asserting `summary["n_periods"] == 4` (≥10 files:
-   bollinger/donchian/CSM real-fixture tests) plus any other WF test on
-   real fixtures extending into 2025.
-2. For each distinct (fixture, train/test/step) config, run the test's
-   own `_run_walk_forward()`/`_build_data()` and record per-period
-   `test_start`/`test_end`, max `test_end`, and count of bars dated
-   ≥ 2025-01-01 (`HELDOUT_START` in
-   `test_heldout_evaluation_top2_families.py:62`) inside test windows.
-   Evidence to extend: Bollinger AAPL last window ends 2025-01-02
-   (boundary bar; cf. session 233 triple-panel finding).
-3. Write `HELDOUT_WINDOW_OVERLAP_AUDIT.md` at repo root: per-guard
-   table + recommendation (correct the held-out file's "excluded from
-   all prior walk-forward windows" docstring vs truncate fixtures vs
-   accept boundary bar). Implementation is a separate, later decision.
-4. Verify: `git diff --stat` shows only the new audit + handoffs (no
-   `_EXPECTED`/pin/fixture edits); core guards 35 passed + 2 skipped;
-   `git diff --check` clean.
-
-Constraints (unchanged): `QUANT_ALLOW_HELDOUT` stays unset (no
-SUPPORTED verdict exists); do not author V65; do not weaken validation,
-flip `panel_warmup=True`, move thresholds/pins/fixtures, or change any
-CLI default; real data only for evaluations.
+Constraints (unchanged): `QUANT_ALLOW_HELDOUT` stays unset (no SUPPORTED
+verdict exists); do not author V65; do not weaken validation, flip
+`panel_warmup=True`, move thresholds/pins/fixtures, or change any CLI
+default; real data only for evaluations.
