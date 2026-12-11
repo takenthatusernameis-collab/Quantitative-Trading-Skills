@@ -197,12 +197,14 @@ The resolution ladder (`measure_resolution_vs_sample_size.py`, `results/resoluti
 | Path | First Size (all within Sharpe bound) | First Size (all within Alpha bound) | Sharpe Floor at 50k bars | Alpha Floor at 50k bars |
 |------|--------------------------------------|-------------------------------------|--------------------------|-------------------------|
 | **Out-of-Sample** | 10,000 bars | 10,000 bars | 0.93 | 0.011 |
-| **Walk-Forward** | 5,000 bars | Below bound at all measured sizes (2,500–50,000) | 0.87 | 0.052 |
+| **Walk-Forward** | 5,000 bars | 50,000 bars | 0.87 | 0.084 |
 | **CPCV** | 2,500 bars | 25,000 bars | 0.66 | 0.016 |
 
+Definitions (pinned by `test_final_report_resolution_table_regression.py` against the committed ladder): "First Size" is the smallest rung at which **every** draw's minimum detectable effect is within the plausibility bound (Sharpe < 2.0, alpha < 0.10) — i.e. the maximum across draws, not the median. "Floor at 50k bars" is the maximum `expected_max_*` across draws at 50,000 bars (`alpha_floor_at_largest_size` / its Sharpe analogue in `measure_resolution_vs_sample_size.py:summarize`). These aggregations differ from the extrapolation (§8.1), which fits the **median** minimum-detectable series; a median crossing and an all-draws first size need not coincide, and neither may be substituted for the other.
+
 ### 5.2 Interpretation
-- **Small samples cannot confirm modest edges:** At 2,500–5,000 bars (typical of many real-market universes), the minimum detectable Sharpe exceeds plausible bounds (2.0) for all paths
-- **Walk-forward alpha floor already resolved:** The minimum detectable alpha is ~0.05 at all rungs (2,500–50,000 bars), already below the 0.10 plausibility bound. The extrapolation's pre-registered form `mde(T) = a + c/√T` fits a negative decay coefficient (c = -0.012) because the resolution is flat across rungs — the question "when does it cross the bound?" is ill-posed; it crossed before the smallest rung measured
+- **Small samples cannot confirm modest edges:** At 2,500 bars (typical of many real-market universes) the out-of-sample median minimum detectable Sharpe (2.40) exceeds the plausibility bound (2.0), and walk-forward/CPCV have individual draws above it even though their medians are already below it
+- **Walk-forward alpha: median resolved early, all-draws resolved at 50,000 bars:** The **median** minimum detectable alpha is ~0.05 at every rung (2,500–50,000 bars), already below the 0.10 bound — the extrapolation's pre-registered median fit `mde(T) = a + c/√T` therefore has a negative decay coefficient (c = -0.012) and no median crossing to estimate. But the **maximum** draw exceeds 0.10 at 2,500 (0.213), 5,000 (0.148), 10,000 (0.127) and 25,000 bars (0.1002), and only at 50,000 bars is every draw within bound (max 0.094). "Below bound at all measured sizes" is true of the median series and false of the all-draws series in §5.1; conflating them understates the sample needed for every-draw resolution
 - **CPCV most efficient for Sharpe resolution:** All Sharpe draws within bound at 2,500 bars
 - **Real-market samples are large enough to rule out large effects but not tiny ones:** The tested universes (51–120 months) correspond to ~1,000–2,500 bars per symbol, placing them in the regime where only large effects (Sharpe > 1.5) are resolvable
 
@@ -268,8 +270,8 @@ Since all evaluative directions on current fixtures are exhausted (all universes
 ### 8.1 Resolution Floor Extrapolation (High Priority — **COMPLETED**)
 Extend `measure_resolution_vs_sample_size.py` to project at what sample size the alpha floor crosses the 10% plausibility bound for each path:
 - **Completed:** `results/resolution_floor/extrapolation_20261211.json` (artifact), CLI `--extrapolate` flag exercised
-- **Findings:** OOS path crosses Sharpe bound at ~4,897 bars (accuracy check fails at 50k); OOS alpha crosses at ~3,396 bars (accuracy fails); Walk-forward Sharpe crosses at ~2,431 bars (accuracy passes); **Walk-forward alpha floor already below 0.10 bound at all measured sizes (2,500–50,000) — no crossing estimate from pre-registered form (negative decay coefficient)**; CPCV Sharpe crosses at ~1,311 bars (accuracy passes); CPCV alpha crosses at ~9,609 bars (accuracy fails due to negative asymptote fit)
-- **Question answered:** "How much data would be needed to *have a chance* of confirming a plausible alpha?" — For walk-forward, the answer is "already resolvable at all measured sizes; the floor is ~0.05"
+- **Findings:** OOS path crosses Sharpe bound at ~4,897 bars (accuracy check fails at 50k); OOS alpha crosses at ~3,396 bars (accuracy fails); Walk-forward Sharpe crosses at ~2,431 bars (accuracy passes); **Walk-forward alpha: no crossing estimate from the pre-registered median fit (negative decay coefficient, c = -0.012) because the median series is flat at ~0.05, below the 0.10 bound at all rungs — while the all-draws first size in §5.1 remains 50,000 bars (maximum draw 0.1002 at 25,000 bars)**; CPCV Sharpe crosses at ~1,311 bars (accuracy passes); CPCV alpha crosses at ~9,609 bars (accuracy fails due to negative asymptote fit)
+- **Question answered:** "How much data would be needed to *have a chance* of confirming a plausible alpha?" — For walk-forward, the median series is already below the bound at the smallest rung measured, but every-draw resolution still required 50,000 bars in the ladder (§5.1)
 - **Deliverable:** Extrapolation curves with confidence bands (artifact + printed table)
 
 ### 8.2 Panel Warmup Asymmetry Documentation (High Priority)
@@ -324,7 +326,7 @@ With V64, `crypto_real_expanded` has all 7 of its viable classes tested (csm V58
 - ✅ `skills/quantitative-backtesting/PANEL_WARMUP_VERIFICATION.md` findings incorporated (end-to-end verification of --panel-warmup flag behavior)
 - ✅ Positive control verification confirmed (`test_falsifiable_hypothesis_example.py`)
 - ✅ Resolution ladder findings incorporated (`ladder_2500_to_50000_recapture.json`)
-- ✅ Resolution floor extrapolation completed (`extrapolation_20261211.json`; `--extrapolate` flag; walk-forward alpha floor already below 0.10 bound at all measured sizes 2,500–50,000)
+- ✅ Resolution floor extrapolation completed (`extrapolation_20261211.json`; `--extrapolate` flag; walk-forward alpha median series below 0.10 bound at all rungs 2,500–50,000 with no median crossing, while the §5.1 all-draws first size remains 50,000 bars — see §5.2)
 
 ---
 

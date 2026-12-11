@@ -1,57 +1,28 @@
-Chain tally: 64/64 NOT SUPPORTED (V1–V64), chain closed.
-Completed (this session): executed the Resolution Floor Extrapolation pre-registered in METHODOLOGICAL_PREREGISTRATION_RESOLUTION_FLOOR_EXTRAPOLATION.md (§8.1 of final report).
+Chain tally: 64/64 NOT SUPPORTED (V1–V64), chain closed. No held-out evaluation run (`QUANT_ALLOW_HELDOUT` unset; no SUPPORTED verdict exists).
 
-## What changed
+## What changed (this session, 236)
 
-- `results/resolution_floor/extrapolation_20261211.json` created: extrapolation artifact from the committed ladder `ladder_2500_to_50000_recapture.json` (5 rungs × 3 seeds × 2 series × 3 paths).
-- CLI `--extrapolate` flag on `measure_resolution_vs_sample_size.py` exercised; produces dated JSON artifact and human-readable table.
+- **Corrected a defective "correction" at HEAD (`967977b`)** in `FALSIFICATION_CHAIN_FINAL_REPORT.md`: HEAD had replaced the §5.1 walk-forward alpha first size (50,000 bars) with "Below bound at all measured sizes" and changed its alpha floor 0.084 → 0.052. That conflated two different aggregations of the same ladder (`results/resolution_floor/ladder_2500_to_50000_recapture.json`, numerically identical to `tests/fixtures/resolution_ladder_2500_to_50000_recapture.json`):
+  - §5.1 "First Size (all within bound)" and "Floor at 50k" are **all-draws/max** statistics: smallest rung where every draw's `min_detectable_*` is within bound; floor = max `expected_max_*` at 50,000 bars (`summarize()` in `measure_resolution_vs_sample_size.py`).
+  - The §8.1 extrapolation fits the **median** `min_detectable_*` series.
+  - Walk-forward alpha: median ~0.05 at all rungs (below 0.10; median fit `c=-0.012`, no median crossing) **but** maximum draw 0.213/0.148/0.127/0.1002 at 2,500/5,000/10,000/25,000 bars, 0.094 at 50,000 — so the all-draws first size **is** 50,000 bars.
+- Restored §5.1 WF row to `5,000 | 50,000 | 0.87 | 0.084`, added explicit definitions under the table, rewrote §5.2 (both bullets) and §8.1/§9 repetitions to keep median vs all-draws distinct. All other §5.1 cells verified correct by recomputation (OOS 10,000/10,000/0.93/0.011; CPCV 2,500/25,000/0.66/0.016).
+- New regression guard `skills/quantitative-backtesting/tests/test_final_report_resolution_table_regression.py` recomputes every §5.1 cell from the committed ladder fixture and pins the median-vs-all-draws distinction.
 
-## Evidence verified by inspection
+## Verified (actually run)
 
-- Pre-registration locked before measurement: form `mde(T) = a + c / sqrt(T)`, fitting range 2,500–50,000 bars, accuracy tolerance 30% relative error, two held-out checks (fit {2500,5000,10000} → predict {25000,50000}; fit {2500,5000,10000,25000} → predict {50000}).
-- Ladder source: `results/resolution_floor/ladder_2500_to_50000_recapture.json` (synthetic positive-control fixture; numbers are properties of a formula and the decision machinery, never evidence about a security).
-- All three analysis paths measured separately (they do not share a sample).
-- No threshold, bound, criterion, or verdict changed; tally stays 64/64.
+- Recomputation from both root ladder and fixture: identical first-size/floor cells for all 3 paths (script output this session).
+- New guard + inventory regression: 6 passed. **Mutation check:** guard run against HEAD's erroneous report version → 2 failed; against fixed version → 2 passed.
+- Focused resolution subset (`-k "alpha_crossing or floor_when_it_stops or resolution_improves or crossing_is_not"`): 6 passed, 73 deselected (111s). `test_anti_vacuous_collection_guard.py`: 4 passed.
+- Not run: full suite / `test_examples_coverage.py` (slow; unrelated to this docs+guard change — do not claim green).
 
-## Extrapolation results (point-fit crossings; may lie inside the measured ladder)
+## Approaches tried / failed — do not repeat
 
-| Path | Criterion | Bound | Asymptote (a) | Decay (c) | Crossing T* | Band lower | Band upper | Accuracy (30% tol) |
-|------|-----------|-------|---------------|-----------|-------------|------------|------------|-------------------|
-| out-of-sample | Sharpe (c2) | 2.0 | 0.753 | 87.28 | **4,897** | 3,369 | 8,136 | **FAIL** (worst 31.1% at 50k) |
-| out-of-sample | Alpha (c5) | 0.10 | 0.0106 | 5.21 | **3,396** | 3,082 | 4,598 | **FAIL** (worst 94.2% at 50k) |
-| walk-forward | Sharpe (c2) | 2.0 | 0.598 | 69.14 | **2,431** | 1,945 | 3,582 | PASS |
-| walk-forward | Alpha (c5) | 0.10 | 0.0519 | **-0.0118** | **n/a** | 115 | 26,058 | PASS |
-| CPCV | Sharpe (c2) | 2.0 | 0.216 | 64.57 | **1,311** | 1,239 | 2,340 | PASS |
-| CPCV | Alpha (c5) | 0.10 | -0.0730 | 16.96 | **9,609** | 2,476 | 15,277 | **FAIL** (worst 323.7%) |
+- (Failed, at HEAD) Taking the prior handoff's "ladder shows ~0.05 at all rungs, replace 50,000 with below-bound-at-all-sizes" at face value: ~0.05 is the **median**; the column it edited is defined over **all draws**. Always recompute the named column's aggregation from the fixture before editing a pinned table.
+- (Caution) The `a + c/√T` extrapolation form is locked by pre-registration; "no median crossing" (negative c) is a correct median-series statement and must not be re-fit or merged into all-draws reporting.
 
-Key findings:
-- **Walk-forward alpha**: floor (a = 0.0519) already below 0.10 bound, but decay coefficient is negative (-0.0118) → no crossing estimate from point fit; band crossings span 115–26,058 bars. The resolution is flat (~0.05) across all rungs, so the `a + c/√T` form with positive `c` does not fit.
-- **Out-of-sample alpha**: crossing estimate at 3,396 bars but accuracy check fails badly (94% rel error) → extrapolation unreliable; treat as directional only.
-- **CPCV alpha**: crossing at 9,609 but accuracy fails (324% rel error) due to negative asymptote fit; the true floor is near zero but the form fits a negative `a` from the spread.
+## One precise next task (§8.2, Panel Warmup Asymmetry Documentation)
 
-## Verification (actually run)
+Formalize warmup asymmetry into a references document: `WARMUP_ASYMMETRY_ANALYSIS.md` (219 lines, repo root) plus `skills/quantitative-backtesting/PANEL_WARMUP_FAMILY_IMPACT.md` and `PANEL_WARMUP_VERIFICATION.md` currently live outside `references/`; `references/validation_methods.md` covers execution warmup but does not carry the panel-warmup family/window findings. Deliverable: a `references/` section (or new reference file linked from `SKILL.md`) stating (a) why no single `panel_warmup` default is correct across strategy classes (sign of Δ Sharpe flips by family/window), (b) practitioner guidance for choosing warmup mode, (c) requirement to report both modes — with a small guard test pinning the headline deltas to the source docs. Do not flip the `panel_warmup=False` default or move any pin.
 
-- `python3 skills/quantitative-backtesting/scripts/measure_resolution_vs_sample_size.py --extrapolate` executed; artifact written.
-- Core regression guards: `test_falsification_chain_inventory_regression.py` (4/4 passed).
-- Resolution tests: `test_the_resolution_improves_with_the_sample_size`, `test_the_crossing_is_not_a_property_of_one_random_draw` passed.
-- `git diff --check` clean; only new untracked file is the dated artifact.
-
-## Remaining unresolved
-
-- Walk-forward alpha floor: the fitted form cannot produce a meaningful crossing estimate (non-positive decay). The ladder shows the minimum detectable alpha is already below the 0.10 bound at all rungs (2,500–50,000), so the question "when does it cross?" is ill-posed for this path — it crossed before the smallest rung measured. A different functional form or a direct statement "below bound at all measured sizes" would be more honest.
-- Out-of-sample and CPCV alpha extrapolations fail accuracy checks → crossing estimates are unreliable; reported honestly with failures noted.
-- §8.2 Panel Warmup Asymmetry Documentation, §8.3 Capacity Estimation Refinement (liquidity-event validation, regime-dependent participation), §8.4 Regime-Conditioned Falsification, §8.5 Cost Realism Audit (crypto funding rates, benchmark total-return alignment) remain as future methodological work.
-
-## Approaches tried (do not repeat unchanged)
-
-- (Worked) Using the pre-registered locked form `mde(T) = a + c / sqrt(T)` with median/band fits and held-out accuracy checks.
-- (Worked) Running on the committed synthetic ladder — no new measurement, no tuning.
-- (Caution) The `a + c/√T` form assumes monotonic decay toward a positive asymptote; it fails when the floor is already below the bound (walk-forward alpha) or when the asymptote fit goes negative (CPCV alpha). Do not force a crossing estimate where the model says "no crossing".
-
-## One precise next task
-
-**Address the walk-forward alpha floor reporting**: the extrapolation correctly reports "no crossing: non-positive decay coefficient" for walk-forward criterion 5, but the ladder itself shows the minimum detectable alpha is ~0.05 at all rungs — already below the 0.10 plausibility bound. The next agent should either (a) document this directly in the final report (replacing the "50,000 bars" statement with "below bound at all measured sizes 2,500–50,000"), or (b) implement an alternative reporting mode for paths where the floor is already resolved. Do not re-fit with a different form post-hoc; the pre-registration locks the form.
-
-Constraints (unchanged): `QUANT_ALLOW_HELDOUT` stays unset (no SUPPORTED verdict exists); do not author V65; do not weaken validation, flip `panel_warmup=True`, move thresholds/pins/fixtures, or change any CLI default; real data only for evaluations.
-
-(End of file - total 75 lines)
+Constraints (unchanged): `QUANT_ALLOW_HELDOUT` stays unset; do not author V65; do not weaken validation, flip `panel_warmup=True`, move thresholds/pins/fixtures, or change any CLI default; real data only for evaluations; tally stays 64/64.
