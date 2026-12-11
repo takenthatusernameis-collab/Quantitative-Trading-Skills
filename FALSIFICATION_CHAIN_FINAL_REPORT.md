@@ -458,3 +458,29 @@ all remain NOT SUPPORTED (one triple config's Sharpe changes sign,
 The 64/64 tally is unaffected; V38 has no completion record and §2.1 already
 excludes its per-row metrics. §13's locked text is preserved; this addendum
 supersedes its open question.
+
+## 17. Post-Report Correction (2026-12-11): Dual-Momentum Book Exception Guarded; Held-Out Gate Verified
+
+Two documentation-only corrections to the guard inventory (no strategy, grid,
+pin, or threshold changed; no verdict affected):
+
+- **Held-out gate (already in HEAD, verified this session):**
+  `test_heldout_evaluation_top2_families.py` skips both tests unless
+  `QUANT_ALLOW_HELDOUT=1` is set (2 collected, 2 skipped; `__main__` prints the
+  reason and exits 0). No held-out evaluation was run; the docstring Sharpes
+  are labelled walk-forward grid-selection values (0.948 dual momentum;
+  0.263 post-normalization / 0.490 pre-normalization z-score), not held-out
+  results. This supersedes the "ungated" unresolved item carried since
+  session 231.
+- **Dual-momentum exception now executable-guarded:** the book/signal
+  mismatch (§13: "documented design choice") was previously prose-only and
+  explicitly excluded from `test_panel_book_normalization_regression.py`.
+  Measured on the guard's synthetic 10-asset panel (default params and
+  lookback=20/top_quantile=0.5): book is long-only, gross == net ∈ {0, 1},
+  net == 1{signal > 0}, signal == n_selected/n_assets, selected names held
+  equally at 1/n_selected, single-asset book is `None`, and the MultiIndex
+  book is bit-identical to the dict book. Four new guard tests pin exactly
+  that relationship; the normalization guard is now **19/19** (was 15/15 in
+  §16 — superseded count only, §16 text preserved). Core guards this session:
+  anti-vacuous 4/4, inventory 4/4, normalization 19/19, extrapolation 8/8
+  (35 passed, plus the 2 gated held-out skips).

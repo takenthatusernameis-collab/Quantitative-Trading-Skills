@@ -24,12 +24,17 @@ by the pair count), so gross stays <= 1 and the dollar-neutral book's net
 exposure 0 matches its flat scalar signal. Before that normalization the
 raw summed per-pair books reached gross 24 on this panel.
 
-DualMomentum is a documented exception (book fully invested in selected
-names, gross == 1.0, deliberately more invested than its scalar signal) and
-is intentionally not covered here. ``zscore_mean_reversion`` (single-pair
-book, gross 1.0 by construction) and ``kelly_criterion`` return no book on
-an N>2 panel, so they are not covered here either.
+DualMomentum is a documented exception to ``sum(w) == signal`` (book fully
+invested in selected names, gross == 1.0, deliberately more invested than
+its scalar signal ``n_selected / n_assets``). It is covered below by its own
+guard pinning exactly that documented relationship -- long-only, gross ==
+net in {0, 1}, net == 1{signal > 0}, selected names held equally at
+``1 / n_selected`` -- so the exception cannot drift silently into a
+different (or leveraged) book. ``zscore_mean_reversion`` (single-pair book,
+gross 1.0 by construction) and ``kelly_criterion`` return no book on an N>2
+panel, so they are not covered here.
 """
+import json
 import sys
 from pathlib import Path
 
@@ -130,3 +135,83 @@ def test_unit_position_panel_book_is_portfolio_weights(strategy_name):
 @pytest.mark.parametrize("strategy_name", SIZED_POSITION_STRATEGIES)
 def test_sized_position_panel_book_matches_signal(strategy_name):
     _assert_book_matches_signal(strategy_name, max_gross=2.0)
+
+
+DUAL_MOMENTUM_PARAMS = [
+    {},
+    {"lookback": 20, "top_quantile": 0.5, "risk_free_rate": 0.0},
+]
+
+
+@pytest.mark.parametrize("params", DUAL_MOMENTUM_PARAMS)
+def test_dual_momentum_book_is_documented_exception(params):
+    strategy = build_strategy("dual_momentum", json.dumps(params))
+    weights = strategy.generate_target_weights(PANEL)
+    assert weights is not None, "dual_momentum: expected a target book"
+    assert set(weights.columns) == set(PANEL), (
+        f"dual_momentum: book columns {list(weights.columns)} != panel symbols"
+    )
+    assert float(weights.min().min()) >= 0.0, "dual_momentum: book must be long-only"
+
+    signal = strategy.generate_signals(PANEL).reindex(weights.index)
+    net = weights.sum(axis=1)
+    gross = weights.abs().sum(axis=1)
+    invested = net > 1e-12
+
+    assert invested.any(), "dual_momentum: guard panel produced no invested row (vacuous)"
+    assert (~invested).any(), "dual_momentum: guard panel produced no cash row (vacuous)"
+    assert (gross.max() <= 1.0 + 1e-12), (
+        f"dual_momentum: gross exposure {gross.max():.6f} exceeds 1.0"
+    )
+    assert np.allclose(gross, net, atol=1e-9), (
+        "dual_momentum: long-only book must have gross == net"
+    )
+    assert set(np.round(net[invested], 9)) == {1.0}, (
+        "dual_momentum: invested rows must be fully invested (net == 1.0)"
+    )
+    assert np.allclose(net, (signal > 0).astype(float), atol=1e-9), (
+        "dual_momentum: net must be 1{signal > 0}, per its documented book"
+    )
+    assert ((net >= signal - 1e-9) & (signal >= -1e-9)).all(), (
+        "dual_momentum: book must be at least as invested as the scalar signal"
+    )
+    assert (net > signal + 1e-9).any(), (
+        "dual_momentum: documented book/signal exception was not exercised"
+    )
+
+    n_nonzero = (weights.abs() > 1e-12).sum(axis=1)
+    assert np.allclose(signal, n_nonzero / N_ASSETS, atol=1e-9), (
+        "dual_momentum: scalar signal must be n_selected / n_assets on this panel"
+    )
+    for _, row in weights[invested].iterrows():
+        nonzero = row[row.abs() > 1e-12]
+        assert np.allclose(nonzero, nonzero.iloc[0], atol=1e-12), (
+            "dual_momentum: selected names must be held equally"
+        )
+        assert abs(float(nonzero.sum()) - 1.0) <= 1e-9, (
+            "dual_momentum: invested row weights must sum to 1.0"
+        )
+
+
+def test_dual_momentum_single_asset_book_is_none():
+    strategy = build_strategy("dual_momentum", json.dumps({"lookback": 20}))
+    single_asset = next(iter(PANEL.values()))
+    assert strategy.generate_target_weights(single_asset) is None
+
+
+def test_dual_momentum_multiindex_book_matches_dict_book():
+    params = {"lookback": 20, "top_quantile": 0.5, "risk_free_rate": 0.0}
+    strategy = build_strategy("dual_momentum", json.dumps(params))
+    frames = []
+    for symbol, frame in PANEL.items():
+        multi = frame.copy()
+        multi.columns = pd.MultiIndex.from_product([frame.columns, [symbol]])
+        frames.append(multi)
+    multiindex_panel = pd.concat(frames, axis=1).sort_index(axis=1)
+    dict_weights = strategy.generate_target_weights(PANEL)
+    multiindex_weights = strategy.generate_target_weights(multiindex_panel)
+    assert multiindex_weights is not None
+    aligned = multiindex_weights.reindex(columns=dict_weights.columns)
+    assert np.allclose(aligned.to_numpy(), dict_weights.to_numpy(), atol=1e-12), (
+        "dual_momentum: MultiIndex and dict panel books must be identical"
+    )
