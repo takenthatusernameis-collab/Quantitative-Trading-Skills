@@ -2,6 +2,9 @@
 
 Identical to HANDOFF_SESSION_231.md. Read this file first.
 
+Chain state: **64/64 NOT SUPPORTED (V1–V64), chain closed** per
+`FALSIFICATION_CHAIN_FINAL_REPORT.md` (V61–V64 completion records present).
+
 Session 230's assigned task was already complete ("no further quant action
 required" / chain exhausted). Per the standing instruction not to wait for a
 nonexistent assignment, this session selected and executed the one remaining

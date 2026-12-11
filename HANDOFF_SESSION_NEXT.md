@@ -1,5 +1,8 @@
 # Handoff — Next Session: V45 Complete; V46 Pending
 
+Chain tally: **64/64 NOT SUPPORTED (V1–V64), chain closed** per
+`FALSIFICATION_CHAIN_FINAL_REPORT.md`.
+
 ## Status
 
 **V45 executed (commodity_real + sma_crossover): NOT SUPPORTED (2/4 criteria).** The honest falsification chain continues across universes with real-market fixtures:
