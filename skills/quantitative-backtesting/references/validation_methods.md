@@ -217,6 +217,24 @@ reproduces the 239 numbers via the intended/realized offset; and
 the out-of-sample-validation final-test common window from the
 helper over a split-bearing benchmark).
 
+**Real-split extension (session 242).** The pin is extended to a
+benchmark with an actual split: `close = 100 * 1.01^k` with a
+2-for-1 split recorded at bar 20 (`splits=2.0`), aligned
+intended/realized windows. Split adjustment divides pre-split closes
+by 2 (the split-date close is taken as already post-split), so in
+this synthetic construction the split-date gross return is 2.02
+against 1.01 elsewhere, while the plain no-splits path ignores the
+column and compounds the continuous geometric close:
+
+| intended window | paired-splits == common | paired-plain == common-plain | common `n` |
+| --- | --- | --- | --- |
+| bars `[25:45]` (after the split) | `1.01^20 - 1 = 0.2201900399` | same | 20 |
+| bars `[0:40]` (spanning the split) | `2 * 1.01^39 - 1 = 1.9482450170` | `1.01^39 - 1 = 0.4741225085` | 39 |
+
+Pinned by `test_real_split_benchmark_aligned_paired_equals_common`
+(parametrized over the two windows; also asserts the split/plain
+totals differ for the spanning window and coincide after it).
+
 ## Parameter Optimization
 
 `parameter_optimization` performs a simpler grid search over the full dataset

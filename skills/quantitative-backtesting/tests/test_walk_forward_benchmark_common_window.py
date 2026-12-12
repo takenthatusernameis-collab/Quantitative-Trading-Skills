@@ -493,7 +493,7 @@ def test_oos_multi_benchmark_common_window_per_benchmark(oos_runs):
 # offset one bar from the realized record.
 
 
-def _growth_bench(n=50, with_splits=True):
+def _growth_bench(n=50, with_splits=True, split_at=None):
     dates = pd.date_range("2020-01-01", periods=n, freq="B")
     close = 100.0 * (1.01 ** np.arange(n))
     bench = pd.DataFrame(
@@ -506,8 +506,10 @@ def _growth_bench(n=50, with_splits=True):
         },
         index=dates,
     )
-    if with_splits:
+    if with_splits or split_at is not None:
         bench["splits"] = 0.0
+    if split_at is not None:
+        bench.iloc[split_at, bench.columns.get_loc("splits")] = 2.0
     return bench
 
 
@@ -553,6 +555,64 @@ def test_split_benchmark_aligned_paired_equals_common(lo, hi):
     else:
         assert diag["benchmark_common_window_start"] == str(intended[0])
         assert diag["benchmark_common_window_end"] == str(intended[-1])
+
+
+@pytest.mark.parametrize(
+    "lo,hi,expected_split,expected_plain,expected_n",
+    [
+        # Window wholly after the bar-20 split: adjustment rescales only
+        # pre-split bars, so every return inside the window is 1.01%
+        # on both paths and split-adjusted == plain == common.
+        (25, 45, 1.01**20 - 1, 1.01**20 - 1, 20),
+        # Window spanning the split: adjustment divides pre-split closes
+        # by 2 (split-date close taken as already post-split), so the
+        # split-date gross return is 2.02 against 1.01 elsewhere and the
+        # split-adjusted product is 2 * 1.01^39; the plain (no-splits)
+        # path ignores the column and compounds the continuous geometric
+        # close to 1.01^39 - 1. Series-head bar (k=0) is NaN-dropped.
+        (0, 40, 2 * 1.01**39 - 1, 1.01**39 - 1, 39),
+    ],
+)
+def test_real_split_benchmark_aligned_paired_equals_common(
+    lo, hi, expected_split, expected_plain, expected_n
+):
+    dates = pd.date_range("2020-01-01", periods=50, freq="B")
+    intended = dates[lo:hi]
+    bench_split = _growth_bench(with_splits=True, split_at=20)
+    bench_plain = _growth_bench(with_splits=False)
+    assert bench_split["splits"].iloc[20] == 2.0
+    assert int((bench_split["splits"] != 0).sum()) == 1
+    paired_split = _growth_paired_total(bench_split, intended, True)
+    paired_plain = _growth_paired_total(bench_plain, intended, False)
+    diag_split = _common_window_benchmark_diagnostic(bench_split, intended)
+    diag_plain = _common_window_benchmark_diagnostic(bench_plain, intended)
+    assert paired_split == pytest.approx(expected_split, rel=1e-12)
+    assert paired_plain == pytest.approx(expected_plain, rel=1e-12)
+    assert diag_split is not None and diag_plain is not None
+    assert diag_split["benchmark_total_return_common_window"] == pytest.approx(
+        paired_split, rel=1e-12
+    )
+    assert diag_plain["benchmark_total_return_common_window"] == pytest.approx(
+        paired_plain, rel=1e-12
+    )
+    assert diag_split["benchmark_common_window_n"] == expected_n
+    assert diag_plain["benchmark_common_window_n"] == expected_n
+    expected_start = intended[1] if lo == 0 else intended[0]
+    for diag in (diag_split, diag_plain):
+        assert diag["benchmark_common_window_start"] == str(expected_start)
+        assert diag["benchmark_common_window_end"] == str(intended[-1])
+    if lo == 0:
+        # Spanning window: split adjustment materially changes the total.
+        assert paired_split != pytest.approx(paired_plain, rel=1e-9, abs=1e-9)
+        assert diag_split["benchmark_total_return_common_window"] != pytest.approx(
+            diag_plain["benchmark_total_return_common_window"],
+            rel=1e-9,
+            abs=1e-9,
+        )
+        assert paired_split == pytest.approx(1.9482450170, rel=1e-9)
+        assert paired_plain == pytest.approx(0.4741225085, rel=1e-9)
+    else:
+        assert paired_split == pytest.approx(0.2201900399, rel=1e-9)
 
 
 def test_session_239_numbers_reproduced_by_intended_offset():
