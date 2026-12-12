@@ -771,7 +771,6 @@ def test_wf_real_split_benchmark_common_recomputes_from_helper():
     # Split bar strictly interior to the intended union.
     split_pos = pos[len(pos) // 2]
     assert pos[0] < split_pos < pos[-1]
-    bench["splits"] = 0.0
     bench.iloc[split_pos, bench.columns.get_loc("splits")] = 2.0
     results = _run(_ImmediateLong, data, bench)
     for key in COMMON_KEYS:
@@ -784,12 +783,6 @@ def test_wf_real_split_benchmark_common_recomputes_from_helper():
             assert s[key] == pytest.approx(expected[key], rel=1e-12)
         else:
             assert s[key] == expected[key]
-    assert s["benchmark_total_return_common_window"] == pytest.approx(
-        expected["benchmark_total_return_common_window"], rel=1e-12
-    )
-    assert s["benchmark_common_window_start"] == expected["benchmark_common_window_start"]
-    assert s["benchmark_common_window_end"] == expected["benchmark_common_window_end"]
-    assert s["benchmark_common_window_n"] == expected["benchmark_common_window_n"]
     n_expected = expected["benchmark_common_window_n"]
     assert expected["benchmark_total_return_common_window"] == pytest.approx(
         2 * 1.01**n_expected - 1, rel=1e-9
