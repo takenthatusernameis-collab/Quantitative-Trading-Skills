@@ -653,3 +653,49 @@ def test_oos_split_benchmark_common_recomputes_from_helper():
             assert tp[key] == pytest.approx(expected[key], rel=1e-12)
         else:
             assert tp[key] == expected[key]
+
+
+def test_oos_real_split_benchmark_common_recomputes_from_helper():
+    data = _make_data()
+    n = len(data)
+    close = 100.0 * (1.01 ** np.arange(n))
+    bench = pd.DataFrame(
+        {
+            "open": close,
+            "high": close * 1.001,
+            "low": close * 0.999,
+            "close": close,
+            "volume": np.full(n, 1000),
+        },
+        index=data.index,
+    )
+    bench["splits"] = 0.0
+    bench.iloc[421, bench.columns.get_loc("splits")] = 2.0
+    results = _run_oos(_ImmediateLong, data, bench)
+    tp = results["test_performance"]
+    for key in COMMON_KEYS:
+        assert key in tp, key
+    split = results["train_val_test_split"]
+    intended = data.loc[split["test_start"]:split["test_end"]].index
+    expected = _common_window_benchmark_diagnostic(bench, intended)
+    assert expected is not None
+    assert tp["benchmark_total_return_common_window"] == pytest.approx(
+        expected["benchmark_total_return_common_window"], rel=1e-12
+    )
+    assert tp["benchmark_common_window_n"] == 104
+    assert tp["benchmark_total_return_common_window"] == pytest.approx(
+        2 * 1.01**104 - 1, rel=1e-9
+    )
+    # plain helper over same intended index differs
+    bench_plain = bench.drop(columns=["splits"]).copy()
+    # reconstruct without splits column but same close
+    plain_helper = _common_window_benchmark_diagnostic(bench_plain, intended)
+    assert plain_helper is not None
+    assert tp["benchmark_total_return_common_window"] != pytest.approx(
+        plain_helper["benchmark_total_return_common_window"], rel=1e-9, abs=1e-9
+    )
+    assert plain_helper["benchmark_total_return_common_window"] == pytest.approx(
+        1.01**104 - 1, rel=1e-9
+    )
+    assert tp["benchmark_common_window_start"] == str(intended[0])
+    assert tp["benchmark_common_window_end"] == str(intended[-1])
