@@ -824,3 +824,62 @@ def test_wf_real_split_benchmark_common_recomputes_from_helper():
     assert s["benchmark_total_return"] != pytest.approx(
         s["benchmark_total_return_common_window"], rel=1e-9, abs=1e-9
     )
+
+
+def test_cpcv_real_split_benchmark_common_recomputes_from_helper():
+    data = _make_data()
+    n = len(data)
+    close = 100.0 * (1.01 ** np.arange(n))
+    bench = pd.DataFrame(
+        {
+            "open": close,
+            "high": close * 1.001,
+            "low": close * 0.999,
+            "close": close,
+            "volume": np.full(n, 1000),
+        },
+        index=data.index,
+    )
+    bench["splits"] = 0.0
+    bench_plain = bench.drop(columns=["splits"]).copy()
+    results = _run_cpcv(_ImmediateLong, data, bench_plain)
+    intended = _intended_oos_index(results["folds"])
+    pos = [data.index.get_loc(d) for d in intended]
+    split_pos = pos[len(pos) // 2]
+    assert pos[0] < split_pos < pos[-1]
+    bench.iloc[split_pos, bench.columns.get_loc("splits")] = 2.0
+    results = _run_cpcv(_ImmediateLong, data, bench)
+    for key in COMMON_KEYS:
+        assert key in results["summary"], key
+    s = results["summary"]
+    expected = _common_window_benchmark_diagnostic(bench, intended)
+    assert expected is not None
+    for key in COMMON_KEYS:
+        if key == "benchmark_total_return_common_window":
+            assert s[key] == pytest.approx(expected[key], rel=1e-12)
+        else:
+            assert s[key] == expected[key]
+    n_expected = expected["benchmark_common_window_n"]
+    assert expected["benchmark_total_return_common_window"] == pytest.approx(
+        2 * 1.01**n_expected - 1, rel=1e-9
+    )
+    plain_helper = _common_window_benchmark_diagnostic(bench_plain, intended)
+    assert plain_helper is not None
+    assert plain_helper["benchmark_total_return_common_window"] == pytest.approx(
+        1.01**n_expected - 1, rel=1e-9
+    )
+    assert expected["benchmark_total_return_common_window"] != pytest.approx(
+        plain_helper["benchmark_total_return_common_window"], rel=1e-9, abs=1e-9
+    )
+    test_returns = results["oos_returns"]
+    paired = _compute_benchmark_returns(bench, test_returns)
+    expected_paired = _benchmark_stats_with_splits(
+        test_returns,
+        paired,
+        _annualization_factor(test_returns.index),
+        benchmark_data=bench,
+    )["benchmark_total_return"]
+    assert s["benchmark_total_return"] == pytest.approx(expected_paired, rel=1e-12)
+    assert s["benchmark_total_return"] != pytest.approx(
+        s["benchmark_total_return_common_window"], rel=1e-9, abs=1e-9
+    )
