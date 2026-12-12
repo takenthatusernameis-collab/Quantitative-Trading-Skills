@@ -10335,27 +10335,15 @@ def _add_benchmark_to_summary(
     # or periodic, so gating it on benchmark_cost_is_periodic silently
     # misprices every split-bearing benchmark under the default cost model.
     if benchmark_data is not None and "splits" in benchmark_data.columns:
-        # Align benchmark data with returns
-        _, aligned_benchmark_data = strategy_returns.align(benchmark_data, join="inner")
-        if len(aligned_benchmark_data) > 0:
-            stats = _benchmark_stats_with_splits(
-                strategy_returns, benchmark_returns, ann_factor,
-                total_return_benchmark=total_return_benchmark,
-                benchmark_commission=commission,
-                benchmark_slippage=slippage,
-                benchmark_expense_ratio=benchmark_expense_ratio,
-                benchmark_cost_is_periodic=benchmark_cost_is_periodic,
-                benchmark_data=aligned_benchmark_data,
-            )
-        else:
-            stats = _benchmark_stats(
-                strategy_returns, benchmark_returns, ann_factor,
-                total_return_benchmark=total_return_benchmark,
-                benchmark_commission=commission,
-                benchmark_slippage=slippage,
-                benchmark_expense_ratio=benchmark_expense_ratio,
-                benchmark_cost_is_periodic=benchmark_cost_is_periodic,
-            )
+        stats = _benchmark_stats_with_splits(
+            strategy_returns, benchmark_returns, ann_factor,
+            total_return_benchmark=total_return_benchmark,
+            benchmark_commission=commission,
+            benchmark_slippage=slippage,
+            benchmark_expense_ratio=benchmark_expense_ratio,
+            benchmark_cost_is_periodic=benchmark_cost_is_periodic,
+            benchmark_data=benchmark_data,
+        )
     else:
         stats = _benchmark_stats(
             strategy_returns, benchmark_returns, ann_factor,
