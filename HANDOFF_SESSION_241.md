@@ -1,0 +1,29 @@
+Chain tally: 64/64 NOT SUPPORTED (V1–V64), chain closed. No held-out evaluation run (`QUANT_ALLOW_HELDOUT` unset, verified this session; no SUPPORTED verdict exists).
+
+## What changed (this session, 241 — completes the §8.5 splits-boundary convention audit)
+
+- **Executed the task assigned in session 240's handoff:** reproduced session 239's probe (split-bearing benchmark = zero `splits` column, `close = 100·1.01^k`, paired via `_benchmark_stats_with_splits`, common via `_common_window_benchmark_diagnostic`) and identified the input difference behind the divergent numbers.
+- **Finding:** no code-path boundary-bar asymmetry on aligned inputs. On aligned inputs (realized index == intended calendar), paired (split path), paired (non-splits path) and common agree for both window positions: window from bar 0 → 0.474123 (=1.01^39−1, common `n=39`); window from bar 10 → 0.488864 (=1.01^40−1, common `n=40`). Both paths drop a bar only where the benchmark return is undefined (the series-head bar, where `pct_change()` is NaN). The session-239 numbers (paired 0.474123 with n=39 vs common 0.488864 with n=40) are reproduced exactly when the intended calendar passed to the common diagnostic is offset one bar from the realized record (realized bars [0:40] with intended bars [0:41] or [1:41]): the paired keeps 39 bars, the common covers 40. That is an input mismatch (intended calendar vs realized record), not a code-path asymmetry; the common window is defined over the intended calendar and may extend beyond any single strategy's realized record (e.g. delayed strategies whose NaN warmup shortens the realized record).
+- **3 new guard tests** in `tests/test_walk_forward_benchmark_common_window.py` (now 21 total; the import list gains `_benchmark_stats_with_splits`): `test_split_benchmark_aligned_paired_equals_common` (parametrized over the two window positions; pins paired-splits == paired-non-splits == common, with exact expected totals/n and common start/end), `test_session_239_numbers_reproduced_by_intended_offset` (reproduces the 239 numbers via the intended/realized offset), `test_oos_split_benchmark_common_recomputes_from_helper` (out-of-sample-validation final-test common window recomputes from the helper over a split-bearing benchmark, through an aggregate path).
+- **Docs:** `validation_methods.md` new subsection "Boundary-bar convention (splits audit, session 241)" with the probe table and the decided convention; `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.5 benchmark-alignment bullet gained the session-241 note.
+
+## Verified (actually run)
+
+- `test_walk_forward_benchmark_common_window.py`: **21 passed** (17 pre-existing WF/CPCV/helper + 4 new: 2 parametrized aligned pin cases, the offset reproduction, the OOS split-benchmark helper recomputation).
+- Guards `test_anti_vacuous_collection_guard.py` + `test_falsification_chain_inventory_regression.py` + `test_final_report_resolution_table_regression.py`: **10 passed**.
+- Real-split probe (informational, not a test): with a 2-for-1 split recorded at bar 20 (`splits=2.0`), aligned inputs still show the split-adjusted paired path == common for a window after the split (bars [25:45]: total 0.2201900399, `n=20`) and for a window spanning the split (bars [0:40]: total 1.9482450170, `n=39`); the non-splits paired/common for the spanning window stay at 0.4741225085 (n=39) because the unadjusted series shows the artificial split drop.
+- Environment note: this session's system python had no numpy/pandas; a venv at `/home/runner/work/_temp/kilo-tmp/kilo/venv` was built from the skill's pinned `requirements.txt` (numpy 2.5.4 / pandas 3.1.1 / scipy 1.18.1) and used for every run above. `QUANT_ALLOW_HELDOUT` unset (checked). `git diff --check` clean.
+
+## Approaches tried / failed — do not repeat
+
+- (Session 240's aligned-input re-probe, function-level) **Aligned inputs: no asymmetry** — paired-splits, paired-non-splits and common agree on both window positions (above); this session re-confirmed with the zero-`splits`-column setup and the exact expected totals/n.
+- (Off-by-one index variants) **Session-239 numbers reproduced only via intended/realized offset** — with realized bars [0:40] and intended bars [0:41] or [1:41], paired = 0.474123 (n=39) and common = 0.488864 (n=40); with aligned inputs the numbers agree. Do not "fix" either path based on the 239 numbers alone.
+- No other approach failed this session; the audit was implemented as documentation + pin tests only (no paired number, pin or fixture changed).
+
+## One precise next task (§8.5 boundary-bar convention: real-split pin)
+
+Extend the splits-boundary-convention pin to a benchmark with an actual split (nonzero `splits`): with `close = 100·1.01^k`, a 2-for-1 split recorded at bar 20 (`splits=2.0`), and aligned intended/realized windows, assert in `tests/test_walk_forward_benchmark_common_window.py` that (a) for a window after the split (bars [25:45]) the split-adjusted paired path (`_benchmark_stats_with_splits`) equals the common-window diagnostic with total 0.2201900399 (=1.01^20−1) and `n=20`; (b) for a window spanning the split (bars [0:40]) the split-adjusted paired path equals the common-window diagnostic with total 1.9482450170 and `n=39` (series-head bar NaN-dropped), while the non-splits paired/common for the same window stay at 0.4741225085 (n=39) because the unadjusted series shows the artificial split drop. Verified facts (from the probe, not yet pinned): paired_split == common_split for both windows; paired_plain == common_plain for both windows; paired_split != paired_plain / common for the window spanning the split.
+
+## Constraints (unchanged)
+
+`QUANT_ALLOW_HELDOUT` stays unset; do not author V65; do not weaken validation, flip `panel_warmup=True`, move thresholds/pins/fixtures, or change any CLI default; real data only for evaluations; tally stays 64/64.

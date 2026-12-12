@@ -40,6 +40,7 @@ sys.path.insert(0, str(SKILLS_DIR / "scripts"))
 from walk_forward import (  # noqa: E402
     _annualization_factor,
     _benchmark_stats,
+    _benchmark_stats_with_splits,
     _common_window_benchmark_diagnostic,
     _compute_benchmark_returns,
     _intended_oos_index,
@@ -475,3 +476,120 @@ def test_oos_multi_benchmark_common_window_per_benchmark(oos_runs):
     assert delayed_list["summary"][
         "benchmark_total_return_common_window_per_benchmark"
     ] == per_bench
+
+
+# --- splits-boundary convention audit (session 241) -------------------
+#
+# Reproduced probe (session 239's setup): a split-bearing benchmark
+# (zero `splits` column) with `close = 100 * 1.01^k`, strategy returns
+# on the intended window. On aligned inputs (realized index ==
+# intended calendar) the paired number -- via `_benchmark_stats_with_splits`
+# with the split-bearing benchmark data (the paired-splits path) and via
+# `_benchmark_stats` without the `splits` column (the paired-non-splits
+# path) -- equals the common-window diagnostic, for both window
+# positions. The session-239 numbers (paired 0.47412 = 1.01^39 - 1
+# with n=39 vs common 0.48886 = 1.01^40 - 1 with n=40) are reproduced
+# only when the intended calendar passed to the common diagnostic is
+# offset one bar from the realized record.
+
+
+def _growth_bench(n=50, with_splits=True):
+    dates = pd.date_range("2020-01-01", periods=n, freq="B")
+    close = 100.0 * (1.01 ** np.arange(n))
+    bench = pd.DataFrame(
+        {
+            "open": close,
+            "high": close * 1.001,
+            "low": close * 0.999,
+            "close": close,
+            "volume": np.full(n, 1000),
+        },
+        index=dates,
+    )
+    if with_splits:
+        bench["splits"] = 0.0
+    return bench
+
+
+def _growth_paired_total(bench, intended, with_splits):
+    strategy_returns = pd.Series(0.01, index=intended)
+    benchmark_returns = _compute_benchmark_returns(bench, strategy_returns)
+    if with_splits:
+        stats = _benchmark_stats_with_splits(
+            strategy_returns,
+            benchmark_returns,
+            _annualization_factor(strategy_returns.index),
+            benchmark_data=bench,
+        )
+    else:
+        stats = _benchmark_stats(
+            strategy_returns,
+            benchmark_returns,
+            _annualization_factor(strategy_returns.index),
+        )
+    return stats["benchmark_total_return"]
+
+
+@pytest.mark.parametrize("lo,hi", [(0, 40), (10, 50)])
+def test_split_benchmark_aligned_paired_equals_common(lo, hi):
+    dates = pd.date_range("2020-01-01", periods=50, freq="B")
+    intended = dates[lo:hi]
+    bench_split = _growth_bench(with_splits=True)
+    bench_plain = _growth_bench(with_splits=False)
+    paired_split = _growth_paired_total(bench_split, intended, True)
+    paired_plain = _growth_paired_total(bench_plain, intended, False)
+    diag = _common_window_benchmark_diagnostic(bench_split, intended)
+    n_expected = len(intended) - (1 if lo == 0 else 0)
+    assert paired_split == pytest.approx(1.01**n_expected - 1)
+    assert paired_plain == pytest.approx(paired_split, rel=1e-12)
+    assert diag is not None
+    assert diag["benchmark_total_return_common_window"] == pytest.approx(
+        paired_split, rel=1e-12
+    )
+    assert diag["benchmark_common_window_n"] == n_expected
+    if lo == 0:
+        assert diag["benchmark_common_window_start"] == str(intended[1])
+        assert diag["benchmark_common_window_end"] == str(intended[-1])
+    else:
+        assert diag["benchmark_common_window_start"] == str(intended[0])
+        assert diag["benchmark_common_window_end"] == str(intended[-1])
+
+
+def test_session_239_numbers_reproduced_by_intended_offset():
+    dates = pd.date_range("2020-01-01", periods=50, freq="B")
+    bench_split = _growth_bench(with_splits=True)
+    realized = dates[0:40]
+    strategy_returns = pd.Series(0.01, index=realized)
+    benchmark_returns = _compute_benchmark_returns(bench_split, strategy_returns)
+    stats = _benchmark_stats_with_splits(
+        strategy_returns,
+        benchmark_returns,
+        _annualization_factor(strategy_returns.index),
+        benchmark_data=bench_split,
+    )
+    assert stats["benchmark_total_return"] == pytest.approx(1.01**39 - 1)
+    for intended in (dates[0:41], dates[1:41]):
+        diag = _common_window_benchmark_diagnostic(bench_split, intended)
+        assert diag is not None
+        assert diag["benchmark_total_return_common_window"] == pytest.approx(
+            1.01**40 - 1
+        )
+        assert diag["benchmark_common_window_n"] == 40
+
+
+def test_oos_split_benchmark_common_recomputes_from_helper():
+    data = _make_data()
+    bench = _growth_bench(len(data), with_splits=True)
+    results = _run_oos(_ImmediateLong, data, bench)
+    tp = results["test_performance"]
+    for key in COMMON_KEYS:
+        assert key in tp, key
+    split = results["train_val_test_split"]
+    intended = data.loc[split["test_start"]:split["test_end"]].index
+    expected = _common_window_benchmark_diagnostic(bench, intended)
+    assert expected is not None
+    for key in COMMON_KEYS:
+        if key in ("benchmark_total_return_common_window",):
+            assert tp[key] == pytest.approx(expected[key], rel=1e-12)
+        else:
+            assert tp[key] == expected[key]

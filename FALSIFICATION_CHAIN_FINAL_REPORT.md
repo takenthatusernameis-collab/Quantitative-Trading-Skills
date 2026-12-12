@@ -331,7 +331,18 @@ Per `AUDIT_BORROW_COST_REALISM.md` and `BENCHMARK_TOTAL_RETURN_ALIGNMENT_NOTE.md
   by the OOS tests in the same guard file. All three aggregate paths now
   carry it. The borrow-cost audit
   and crypto funding-rate limitation above remain open; no paired
-  alpha/beta/DSR number changed.
+  alpha/beta/DSR number changed. **Boundary-bar convention audit
+  (2026-12-12, session 241):** the session-239 paired-splits vs
+  common-window divergence (0.474123 vs 0.488864) is reproduced only
+  when the intended calendar passed to the common diagnostic is
+  offset one bar from the realized record; on aligned inputs
+  (realized == intended) paired-splits == paired-non-splits == common
+  for both window positions, recorded with the probe table in
+  `skills/quantitative-backtesting/references/validation_methods.md`
+  ("Boundary-bar convention (splits audit, session 241)") and pinned
+  by `test_split_benchmark_aligned_paired_equals_common`,
+  `test_session_239_numbers_reproduced_by_intended_offset`, and
+  `test_oos_split_benchmark_common_recomputes_from_helper`.
 
 ### 8.6 `crypto_real_expanded` Search Space Exhausted (V64 complete)
 V64 (`cross_sectional_mean_reversion` on `crypto_real_expanded`) was executed and verified NOT SUPPORTED 0/4 (OOS Sharpe −0.0605, total +4.08% vs benchmark +64.08%, DSR p 0.9777, alpha p 0.3936), following the V24–V63 cadence: pre-registration (`NEXT_DIRECTION_PREREGISTRATION_V64.md`) before measurement, locked grid adopted unchanged from the pre-existing csmr source tests (V29 crypto_real, V45 commodity_real), held-out excluded in code, pinned `_EXPECTED`, verdict table, and `V64_COMPLETION_RECORD.md`. Pre-registration preceded measurement; no tuning was performed (V63's orphan-commit chronology at `8ac250d` was not repeated). **Correction (2026-12-10, session 225; see §14):** "(V29 crypto_real, V45 commodity_real)" should read "(V29 crypto_real, commodity_real CSMR source guard (unregistered; formerly mislabelled V45))" — provenance only; the locked grid, V64 metrics, and verdict are unchanged.

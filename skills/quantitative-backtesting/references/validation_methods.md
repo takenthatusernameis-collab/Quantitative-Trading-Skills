@@ -166,6 +166,57 @@ checks on the CPCV path and on the out-of-sample-validation final-test
 path, where the common window recomputes exactly from the helper over
 the held-out test window's index).
 
+### Boundary-bar convention (splits audit, session 241)
+
+Audit of the boundary-bar convention for a split-bearing benchmark
+(zero `splits` column; a real split is orthogonal to the boundary
+handling). Reproduced with the helpers directly:
+
+- paired, split-bearing path: `_benchmark_stats_with_splits` with
+  `benchmark_data` (the split-adjusted recomputation, inner-aligned to
+  the strategy's realized index, `dropna()`-ing only a genuine leading
+  NaN);
+- paired, non-splits path: `_benchmark_stats` on the aligned benchmark
+  returns;
+- common window: `_common_window_benchmark_diagnostic` over the
+  intended index.
+
+On aligned inputs (realized index == intended calendar), the three
+agree for both window positions, with a `close = 100 * 1.01^k` series:
+
+| intended window | paired (both paths) | common | common `n` |
+| --- | --- | --- | --- |
+| bars `[0:40]` (starts at the series head) | `1.01^39 - 1 = 0.474123` | same | 39 |
+| bars `[10:50]` | `1.01^40 - 1 = 0.488864` | same | 40 |
+
+Both paths drop a bar only where the benchmark return is undefined
+there: the first bar of the benchmark series, where `pct_change()` is
+NaN (so a window that starts at the series head loses that bar in
+both paths; a window starting later keeps all of its bars). The
+paired number and the common window therefore coincide on aligned
+inputs; there is no code-path boundary-bar asymmetry.
+
+The session-239 reported divergence (paired `0.474123` with `n=39`
+vs common `0.488864` with `n=40`) is reproduced only when the
+intended calendar passed to the common diagnostic is offset one bar
+from the realized record (e.g. realized bars `[0:40]` with intended
+bars `[0:41]` or `[1:41]`): the paired keeps 39 bars
+(`0.474123`) while the common covers 40 bars (`0.488864`). That is
+an input mismatch (intended calendar vs realized record), not a
+code-path asymmetry; the common window is defined over the intended
+calendar by design and may extend beyond any single strategy's
+realized record (e.g. delayed strategies whose NaN warmup shortens
+the realized record).
+
+Guarded by `tests/test_walk_forward_benchmark_common_window.py`
+(`test_split_benchmark_aligned_paired_equals_common` pins
+paired-splits == paired-non-splits == common on aligned inputs for
+both window positions; `test_session_239_numbers_reproduced_by_intended_offset`
+reproduces the 239 numbers via the intended/realized offset; and
+`test_oos_split_benchmark_common_recomputes_from_helper` recomputes
+the out-of-sample-validation final-test common window from the
+helper over a split-bearing benchmark).
+
 ## Parameter Optimization
 
 `parameter_optimization` performs a simpler grid search over the full dataset
