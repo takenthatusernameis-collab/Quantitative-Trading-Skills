@@ -271,6 +271,35 @@ execution warmup drops the first bars) at `2 * 1.01^190 - 1 =
 12.2461910431` (plain paired: `1.01^190 - 1 = 5.6230955216`), so
 paired != common by window length, not by any boundary asymmetry.
 
+**Aggregate-path real-split pin for `cpcv_analysis` (session 245).**
+The same construction is pinned through `cpcv_analysis`
+(`test_cpcv_real_split_benchmark_common_recomputes_from_helper`; note
+CPCV's result key is `folds`, not `periods`): benchmark built on
+`data.index` explicitly (`close = 100 * 1.01^k` over `_make_data()`'s
+520 bars, `splits=2.0` at bar 234, the median position of the CPCV
+intended OOS union and strictly interior to it). The intended union
+is 260 dates at positions 0–467, non-contiguous (208 gaps across the
+5 fold test groups). The common-window total in `summary` recomputes
+from the helper over the intended union; the helper `n` is 259, not
+260, because the series-head intended bar at position 0 is NaN-dropped
+by `pct_change` (helper start is the second intended bar,
+2019-01-02 — assert start/end/`n` against the helper's own fields,
+not against the intended first bar blindly), giving
+`2 * 1.01^259 - 1 = 25.3187831249`, while the plain (no-`splits`)
+helper over the same intended index gives
+`1.01^259 - 1 = 12.1593915624`. The paired
+`benchmark_total_return` recomputes via `_compute_benchmark_returns`
++ `_benchmark_stats_with_splits(..., benchmark_data=bench)` over the
+realized `oos_returns` (250 unique dates spanning bar 234) at
+`2 * 1.01^250 - 1 = 23.0643115366` (plain paired:
+`1.01^250 - 1 = 11.0321557683`), so paired != common by window length
+(250 vs 259), not by any boundary asymmetry — both still carry the
+split factor 2 because the realized record spans the split bar. With
+the session-243 (out-of-sample) and session-244 (walk-forward) pins,
+all three aggregate paths now carry a single-benchmark real-split
+pin; the multi-benchmark list branch has common-window pins without
+splits (all three paths) but no real-split pin yet.
+
 ## Parameter Optimization
 
 `parameter_optimization` performs a simpler grid search over the full dataset
