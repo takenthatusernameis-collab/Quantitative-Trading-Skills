@@ -979,6 +979,7 @@ def test_wf_list_real_split_benchmark_common_recomputes_from_helper():
         si["benchmark_total_return_common_window"], rel=1e-12
     )
     n0 = expected0["benchmark_common_window_n"]
+    assert expected1["benchmark_common_window_n"] == n0
     assert expected0["benchmark_total_return_common_window"] == pytest.approx(
         2 * 1.01**n0 - 1, rel=1e-9
     )
@@ -990,12 +991,21 @@ def test_wf_list_real_split_benchmark_common_recomputes_from_helper():
     )
 
     # (c) Paired (list-branch benchmark_metrics) recomputes via splits/plain.
+    # Probed construction: helper n=196 (= len(intended); intended starts
+    # at bar 261, so no series-head pct_change drop) and realized n=190
+    # (execution warmup), still spanning the split bar (median intended
+    # position, bar 359 in the probed construction -- derived above,
+    # not hardcoded), so paired != common by window length, not by any
+    # boundary-bar asymmetry.
     test_returns = results["oos_returns"]
+    assert len(test_returns) < n0
     bm = s["benchmark_metrics"]
     assert isinstance(bm, list) and len(bm) == 2
     paired0 = _compute_benchmark_returns(bench_split, test_returns)
     exp_paired0 = _benchmark_stats_with_splits(
-        test_returns, paired0, _annualization_factor(test_returns.index),
+        test_returns,
+        paired0,
+        _annualization_factor(test_returns.index),
         benchmark_data=bench_split,
     )["benchmark_total_return"]
     assert bm[0]["benchmark_total_return"] == pytest.approx(exp_paired0, rel=1e-12)
@@ -1009,6 +1019,15 @@ def test_wf_list_real_split_benchmark_common_recomputes_from_helper():
     assert bm[1]["benchmark_total_return"] == pytest.approx(plain_paired1, rel=1e-12)
     assert bm[1]["benchmark_total_return"] == pytest.approx(
         1.01**len(test_returns) - 1, rel=1e-9
+    )
+    assert bm[0]["benchmark_total_return"] != pytest.approx(
+        plain_paired1, rel=1e-9, abs=1e-9
+    )
+    assert bm[0]["benchmark_total_return"] != pytest.approx(
+        bm[1]["benchmark_total_return"], rel=1e-9, abs=1e-9
+    )
+    assert bm[0]["benchmark_total_return"] != pytest.approx(
+        per_bench[0]["benchmark_total_return_common_window"], rel=1e-9, abs=1e-9
     )
     # Parity with single-benchmark paired total for split bench.
     assert bm[0]["benchmark_total_return"] == pytest.approx(
