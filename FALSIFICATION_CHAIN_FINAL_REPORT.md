@@ -322,8 +322,14 @@ Per `AUDIT_BORROW_COST_REALISM.md` and `BENCHMARK_TOTAL_RETURN_ALIGNMENT_NOTE.md
   CPCV summary (2026-12-11, session 239):** `cpcv_analysis` summaries now
   carry the same diagnostic (intended calendar = union of fold test
   windows; per-benchmark list for multi-benchmark runs), pinned by the CPCV
-  tests in the same guard file. The out-of-sample-validation test path
-  still does not carry it. The borrow-cost audit
+  tests in the same guard file. **Extended to the out-of-sample-validation
+  final-test path (2026-12-12, session 240):** `out_of_sample_validation`
+  now carries the same diagnostic on its held-out test reporting (intended
+  calendar = the final test window's `test_data.index`; single-benchmark
+  keys in `test_performance` next to the paired stats, per-benchmark list
+  in the summary next to `benchmark_metrics` for list benchmarks), pinned
+  by the OOS tests in the same guard file. All three aggregate paths now
+  carry it. The borrow-cost audit
   and crypto funding-rate limitation above remain open; no paired
   alpha/beta/DSR number changed.
 

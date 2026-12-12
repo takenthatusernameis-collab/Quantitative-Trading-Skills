@@ -12,6 +12,14 @@ the union of the test windows, fixed before any strategy runs -- next
 to the paired number. The paired number, and every alpha/beta/DSR
 value derived from it, must be unchanged.
 
+Since session 239 ``cpcv_analysis`` carries it too, and since session
+240 ``out_of_sample_validation`` does: there the intended calendar is
+the single held-out test window (``test_data.index``, fixed by the
+chronological split), the single-benchmark keys land in
+``test_performance`` next to the paired stats, and the list branch
+carries the per-benchmark list in the summary next to
+``benchmark_metrics``.
+
 These tests use deterministic synthetic stubs (an immediate always-long
 strategy and a delayed strategy whose NaN warmup shortens its realized
 window) on the same intended windows: the common-window diagnostic
@@ -36,6 +44,7 @@ from walk_forward import (  # noqa: E402
     _compute_benchmark_returns,
     _intended_oos_index,
     cpcv_analysis,
+    out_of_sample_validation,
     walk_forward_analysis,
 )
 
@@ -340,3 +349,129 @@ def test_cpcv_multi_benchmark_common_window_per_benchmark(cpcv_runs):
     assert per_bench[0]["benchmark_total_return_common_window"] != pytest.approx(
         per_bench[1]["benchmark_total_return_common_window"], rel=1e-9, abs=1e-9
     )
+
+
+# --- Out-of-sample-validation path: same diagnostic on the final test ----
+#
+# out_of_sample_validation previously carried only the paired (realized
+# test-window) benchmark_total_return in test_performance, so the
+# cross-class comparability artifact applied there exactly as in
+# walk_forward_analysis / cpcv_analysis. The intended calendar is the
+# single held-out test window's index, fixed by the chronological split
+# before the selected strategy runs. The test phase runs the selected
+# strategy on test_data alone (no prepended warmup history), so the
+# delayed stub's 30-bar NaN warmup shortens its realized test record
+# directly while the validation phase (walk-forward periods with their
+# own warmup history) still selects a parameter for it.
+
+
+def _run_oos(factory, data, benchmark):
+    return out_of_sample_validation(
+        data=data,
+        strategy_factory=lambda params: factory(),
+        param_grid={"dummy": [0]},
+        benchmark=benchmark,
+    )
+
+
+@pytest.fixture(scope="module")
+def oos_runs():
+    data = _make_data()
+    bench = _make_benchmark(data.index)
+    immediate = _run_oos(_ImmediateLong, data, bench)
+    delayed = _run_oos(lambda: _DelayedLong(30), data, bench)
+    return data, bench, immediate, delayed
+
+
+def test_oos_common_window_identical_across_strategies(oos_runs):
+    data, bench, immediate, delayed = oos_runs
+    for results in (immediate, delayed):
+        assert results["selected_params"] is not None
+    tp_imm, tp_del = immediate["test_performance"], delayed["test_performance"]
+    for key in COMMON_KEYS:
+        assert key in tp_imm and key in tp_del, key
+    # Same split -> identical common-window diagnostic in test_performance...
+    assert tp_imm["benchmark_total_return_common_window"] == pytest.approx(
+        tp_del["benchmark_total_return_common_window"], rel=1e-12
+    )
+    assert tp_imm["benchmark_common_window_start"] == tp_del["benchmark_common_window_start"]
+    assert tp_imm["benchmark_common_window_end"] == tp_del["benchmark_common_window_end"]
+    assert tp_imm["benchmark_common_window_n"] == tp_del["benchmark_common_window_n"]
+    # ...and on the summary / test_benchmark surfaces that mirror the
+    # paired stats.
+    for results in (immediate, delayed):
+        for surface in (results["summary"], results["test_benchmark"]):
+            assert surface["benchmark_total_return_common_window"] == pytest.approx(
+                tp_imm["benchmark_total_return_common_window"], rel=1e-12
+            )
+    # The intended calendar is the held-out test window itself: the
+    # diagnostic recomputes exactly from the helper over that index,
+    # and covers every bar of it.
+    split = immediate["train_val_test_split"]
+    intended = data.loc[split["test_start"]:split["test_end"]].index
+    expected = _common_window_benchmark_diagnostic(bench, intended)
+    assert tp_imm["benchmark_total_return_common_window"] == pytest.approx(
+        expected["benchmark_total_return_common_window"], rel=1e-12
+    )
+    assert tp_imm["benchmark_common_window_n"] == len(intended) == split["test_size"]
+    # ...even though the realized test records (and paired totals) differ:
+    # the delayed stub's NaN warmup drops bars from the test window.
+    assert len(tp_del["test_returns"]) < len(tp_imm["test_returns"])
+    assert tp_del["benchmark_total_return"] != pytest.approx(
+        tp_imm["benchmark_total_return"], rel=1e-9, abs=1e-9
+    )
+    assert abs(
+        tp_del["benchmark_total_return_common_window"] - tp_del["benchmark_total_return"]
+    ) > 0.01
+    assert tp_del["benchmark_common_window_n"] > len(tp_del["test_returns"])
+    assert tp_imm["benchmark_common_window_n"] > len(tp_imm["test_returns"])
+
+
+def test_oos_paired_benchmark_total_return_unchanged(oos_runs):
+    _, bench, immediate, delayed = oos_runs
+    for results in (immediate, delayed):
+        tp = results["test_performance"]
+        test_returns = tp["test_returns"]
+        paired = _compute_benchmark_returns(bench, test_returns)
+        expected = _benchmark_stats(
+            test_returns, paired, _annualization_factor(test_returns.index)
+        )["benchmark_total_return"]
+        assert tp["benchmark_total_return"] == pytest.approx(expected, rel=1e-12)
+        assert results["summary"]["benchmark_total_return"] == pytest.approx(
+            expected, rel=1e-12
+        )
+
+
+def test_oos_no_benchmark_no_common_window_keys(oos_runs):
+    data, _, _, _ = oos_runs
+    results = _run_oos(_ImmediateLong, data, None)
+    for key in COMMON_KEYS:
+        assert key not in results["test_performance"]
+        assert key not in results["summary"]
+
+
+def test_oos_multi_benchmark_common_window_per_benchmark(oos_runs):
+    data, bench, immediate, _ = oos_runs
+    bench2 = _make_benchmark(data.index, seed=11)
+    results = _run_oos(_ImmediateLong, data, [bench, bench2])
+    per_bench = results["summary"][
+        "benchmark_total_return_common_window_per_benchmark"
+    ]
+    assert len(per_bench) == 2
+    for diag in per_bench:
+        assert diag is not None
+        for key in COMMON_KEYS:
+            assert key in diag
+    # First benchmark's common-window diagnostic matches the single run.
+    assert per_bench[0]["benchmark_total_return_common_window"] == pytest.approx(
+        immediate["test_performance"]["benchmark_total_return_common_window"],
+        rel=1e-12,
+    )
+    assert per_bench[0]["benchmark_total_return_common_window"] != pytest.approx(
+        per_bench[1]["benchmark_total_return_common_window"], rel=1e-9, abs=1e-9
+    )
+    # Identical for the delayed stub on the same split, list branch too.
+    delayed_list = _run_oos(lambda: _DelayedLong(30), data, [bench, bench2])
+    assert delayed_list["summary"][
+        "benchmark_total_return_common_window_per_benchmark"
+    ] == per_bench

@@ -8081,7 +8081,15 @@ def out_of_sample_validation(
     # Benchmark comparison on test set
     test_benchmark = None
     correction_result = None
+    test_benchmark_common_window = None
     if benchmark is not None and len(test_returns) > 0:
+        # Intended calendar for the common-window diagnostic: the final
+        # test window itself, fixed by the chronological split before the
+        # selected strategy runs on it. Independent of that strategy's
+        # realized (priced) test index, so it is comparable across
+        # strategy classes on identical splits. Measurement only -- no
+        # paired alpha/beta/DSR number below changes.
+        _intended_index = _intended_oos_index([{"test_data": test_data}])
         if isinstance(benchmark, list):
             # Use the shared helper for multiple-testing correction
             correction_result = _benchmark_list_alpha_correction(
@@ -8093,6 +8101,21 @@ def out_of_sample_validation(
                 benchmark_cost_is_periodic=benchmark_cost_is_periodic,
             )
             test_benchmark = correction_result["per_benchmark"]
+            # Common-window diagnostic next to the paired per-benchmark
+            # numbers (mirrors walk_forward_analysis / cpcv_analysis):
+            # compounded over the intended test calendar above. Surfaced
+            # in the summary next to `benchmark_metrics` below.
+            test_benchmark_common_window = [
+                _common_window_benchmark_diagnostic(
+                    bench_i, _intended_index,
+                    total_return_benchmark=total_return_benchmark,
+                    benchmark_commission=benchmark_commission,
+                    benchmark_slippage=benchmark_slippage,
+                    benchmark_expense_ratio=benchmark_expense_ratio,
+                    benchmark_cost_is_periodic=benchmark_cost_is_periodic,
+                )
+                for bench_i in benchmark
+            ]
             # Preserve backward compatibility: keep the list of deflated alphas
             # and also provide the canonical single deflated_alpha for the primary benchmark
         else:
@@ -8119,6 +8142,28 @@ def out_of_sample_validation(
                         benchmark_cost_is_periodic=benchmark_cost_is_periodic,
                     )
                 test_performance.update(test_benchmark)
+            # Common-window diagnostic alongside (never replacing) the
+            # paired benchmark_total_return above (mirrors
+            # walk_forward_analysis / cpcv_analysis): compounded over the
+            # intended test calendar, independent of this strategy's
+            # realized flat/NaN drops, so the number is comparable across
+            # strategy classes. Merged into `test_performance` next to the
+            # paired stats (and into `test_benchmark` when the paired
+            # stats exist, so the summary surface that mirrors them via
+            # `summary.update(test_benchmark)` carries it too). The paired
+            # alpha/beta/DSR alignment is unchanged.
+            _common_window = _common_window_benchmark_diagnostic(
+                benchmark, _intended_index,
+                total_return_benchmark=total_return_benchmark,
+                benchmark_commission=benchmark_commission,
+                benchmark_slippage=benchmark_slippage,
+                benchmark_expense_ratio=benchmark_expense_ratio,
+                benchmark_cost_is_periodic=benchmark_cost_is_periodic,
+            )
+            if _common_window is not None:
+                if isinstance(test_benchmark, dict):
+                    test_benchmark.update(_common_window)
+                test_performance.update(_common_window)
     summary = {
         "train_val_test_split": split_info,
         "validation_method": validation_method,
@@ -8224,6 +8269,13 @@ def out_of_sample_validation(
             else test_benchmark
         )
         summary["benchmark_metrics"] = per_benchmark
+        # Common-window diagnostic next to the paired per-benchmark list
+        # (`test_benchmark` / `benchmark_metrics`): same intended test
+        # calendar for every benchmark and every strategy class.
+        if test_benchmark_common_window is not None:
+            summary["benchmark_total_return_common_window_per_benchmark"] = (
+                test_benchmark_common_window
+            )
         if correction_result is not None:
             alpha_pvalues = [
                 b["alpha_pvalue"]

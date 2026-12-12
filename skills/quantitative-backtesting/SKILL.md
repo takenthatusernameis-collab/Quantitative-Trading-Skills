@@ -471,16 +471,19 @@ Risk Metrics:
   including the family/window sign flips in `PANEL_WARMUP_FAMILY_IMPACT.md`),
   pinned by `tests/test_panel_warmup_asymmetry_reference_regression.py`.
 
-- **Benchmark total return: paired vs common-window.** The walk-forward
-  and CPCV summaries' `benchmark_total_return` is inner-joined to the strategy's
-  *realized* OOS index, so lookback/warmup/NaN differences put each strategy
-  class's headline benchmark return on a different window -- do not compare
-  that number across classes. The paired alignment stays (it is what
-  alpha/beta/DSR require). Alongside it, the summary reports
+- **Benchmark total return: paired vs common-window.** The walk-forward,
+  CPCV and out-of-sample-validation summaries' `benchmark_total_return` is
+  inner-joined to the strategy's *realized* OOS index, so
+  lookback/warmup/NaN differences put each strategy class's headline
+  benchmark return on a different window -- do not compare that number
+  across classes. The paired alignment stays (it is what alpha/beta/DSR
+  require). Alongside it, the summary reports
   `benchmark_total_return_common_window` (+ `benchmark_common_window_start` /
   `benchmark_common_window_end` / `benchmark_common_window_n`) compounded
   over the *intended* OOS calendar (union of the generated test windows,
-  fixed before any strategy runs), which is identical for every strategy on
+  fixed before any strategy runs; for the out-of-sample-validation final
+  test, the held-out test window itself, with the single-benchmark keys in
+  `test_performance`), which is identical for every strategy on
   the same windows; with 2+ benchmarks the per-benchmark list is
   `benchmark_total_return_common_window_per_benchmark`. Measurement only --
   no paired number changes, and do not subtract a realized-window strategy
