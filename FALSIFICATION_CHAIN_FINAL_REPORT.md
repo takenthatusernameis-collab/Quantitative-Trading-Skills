@@ -362,7 +362,18 @@ Per `AUDIT_BORROW_COST_REALISM.md` and `BENCHMARK_TOTAL_RETURN_ALIGNMENT_NOTE.md
   splits path over the realized `test_returns` at
   `2 * 1.01^102 - 1 = 4.5183611748` (realized 102 bars vs intended
   104 — execution warmup, not a boundary asymmetry), pinned by
-  `test_oos_real_split_benchmark_common_recomputes_from_helper`.
+   `test_oos_real_split_benchmark_common_recomputes_from_helper`.
+  **Aggregate-path real-split pin for `walk_forward_analysis` (2026-12-12, session 244):** the
+  real-split construction is additionally pinned through
+  `walk_forward_analysis` (benchmark on `data.index`,
+  `close = 100 * 1.01^k`, `splits=2.0` at bar 359, strictly interior
+  to the walk-forward intended OOS union at positions 261–456):
+  common-window total `2 * 1.01^196 - 1 = 13.0610987110` (`n=196`)
+  vs plain helper `1.01^196 - 1 = 6.0305493555`; paired total
+  recomputes via the splits path over the realized `oos_returns`
+  (190 bars, execution warmup) at `2 * 1.01^190 - 1 =
+  12.2461910431` (plain paired `1.01^190 - 1 = 5.6230955216`), pinned
+  by `test_wf_real_split_benchmark_common_recomputes_from_helper`.
 
 ### 8.6 `crypto_real_expanded` Search Space Exhausted (V64 complete)
 V64 (`cross_sectional_mean_reversion` on `crypto_real_expanded`) was executed and verified NOT SUPPORTED 0/4 (OOS Sharpe −0.0605, total +4.08% vs benchmark +64.08%, DSR p 0.9777, alpha p 0.3936), following the V24–V63 cadence: pre-registration (`NEXT_DIRECTION_PREREGISTRATION_V64.md`) before measurement, locked grid adopted unchanged from the pre-existing csmr source tests (V29 crypto_real, V45 commodity_real), held-out excluded in code, pinned `_EXPECTED`, verdict table, and `V64_COMPLETION_RECORD.md`. Pre-registration preceded measurement; no tuning was performed (V63's orphan-commit chronology at `8ac250d` was not repeated). **Correction (2026-12-10, session 225; see §14):** "(V29 crypto_real, V45 commodity_real)" should read "(V29 crypto_real, commodity_real CSMR source guard (unregistered; formerly mislabelled V45))" — provenance only; the locked grid, V64 metrics, and verdict are unchanged.

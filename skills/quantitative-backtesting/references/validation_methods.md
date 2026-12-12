@@ -254,6 +254,23 @@ warmup drops the first test bars, so paired != common here by
 window length, not by any boundary asymmetry — both still carry the
 split factor 2 because the realized record spans bar 421.
 
+**Aggregate-path real-split pin for `walk_forward_analysis` (session 244).**
+The same construction is pinned through `walk_forward_analysis`
+(`test_wf_real_split_benchmark_common_recomputes_from_helper`):
+benchmark built on `data.index` explicitly (`close = 100 * 1.01^k`
+over `_make_data()`'s 520 bars, `splits=2.0` at bar position 359,
+strictly interior to the walk-forward intended OOS union at
+positions 261–456). The common-window total in `summary`
+recomputes from the helper over the intended OOS union (n=196) at
+`2 * 1.01^196 - 1 = 13.0610987110`, while the plain (no-`splits`)
+helper over the same intended index gives `1.01^196 - 1 =
+6.0305493555`. The paired `benchmark_total_return` recomputes via
+`_compute_benchmark_returns` + `_benchmark_stats_with_splits(...,
+benchmark_data=bench)` over the realized `oos_returns` (190 bars:
+execution warmup drops the first bars) at `2 * 1.01^190 - 1 =
+12.2461910431` (plain paired: `1.01^190 - 1 = 5.6230955216`), so
+paired != common by window length, not by any boundary asymmetry.
+
 ## Parameter Optimization
 
 `parameter_optimization` performs a simpler grid search over the full dataset
