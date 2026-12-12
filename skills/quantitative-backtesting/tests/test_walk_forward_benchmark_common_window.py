@@ -655,6 +655,14 @@ def test_oos_split_benchmark_common_recomputes_from_helper():
             assert tp[key] == expected[key]
 
 
+# Aggregate-path real-split pin (session 243): same construction as the
+# helper-level pin above, but through out_of_sample_validation, with the
+# benchmark built on data.index explicitly. (Building it via
+# _growth_bench(len(data), split_at=...) would misalign the dates --
+# _growth_bench starts 2020-01-01, _make_data 2019-01-01 -- and mask the
+# split effect; see session 242's discarded probe.)
+
+
 def test_oos_real_split_benchmark_common_recomputes_from_helper():
     data = _make_data()
     n = len(data)
@@ -699,3 +707,35 @@ def test_oos_real_split_benchmark_common_recomputes_from_helper():
     )
     assert tp["benchmark_common_window_start"] == str(intended[0])
     assert tp["benchmark_common_window_end"] == str(intended[-1])
+    for key in COMMON_KEYS:
+        if key == "benchmark_total_return_common_window":
+            assert tp[key] == pytest.approx(expected[key], rel=1e-12)
+        else:
+            assert tp[key] == expected[key]
+    # (c) Paired total over the realized test record recomputes via the
+    # splits path. The realized record is shorter than the intended
+    # window (102 bars vs 104: execution warmup drops the first test
+    # bars), but it still spans the bar-421 split, so the paired total
+    # is 2 * 1.01^102 - 1 -- split-adjusted, yet != common (different n).
+    test_returns = tp["test_returns"]
+    assert len(test_returns) == 102
+    paired = _compute_benchmark_returns(bench, test_returns)
+    expected_paired = _benchmark_stats_with_splits(
+        test_returns,
+        paired,
+        _annualization_factor(test_returns.index),
+        benchmark_data=bench,
+    )["benchmark_total_return"]
+    assert tp["benchmark_total_return"] == pytest.approx(expected_paired, rel=1e-12)
+    assert tp["benchmark_total_return"] == pytest.approx(2 * 1.01**102 - 1, rel=1e-9)
+    paired_plain = _compute_benchmark_returns(bench_plain, test_returns)
+    plain_paired = _benchmark_stats(
+        test_returns, paired_plain, _annualization_factor(test_returns.index)
+    )["benchmark_total_return"]
+    assert plain_paired == pytest.approx(1.01**102 - 1, rel=1e-9)
+    assert tp["benchmark_total_return"] != pytest.approx(
+        plain_paired, rel=1e-9, abs=1e-9
+    )
+    assert tp["benchmark_total_return"] != pytest.approx(
+        tp["benchmark_total_return_common_window"], rel=1e-9, abs=1e-9
+    )

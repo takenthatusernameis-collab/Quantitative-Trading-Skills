@@ -235,6 +235,25 @@ Pinned by `test_real_split_benchmark_aligned_paired_equals_common`
 (parametrized over the two windows; also asserts the split/plain
 totals differ for the spanning window and coincide after it).
 
+**Aggregate-path real-split pin (session 243).** The same
+construction is pinned through `out_of_sample_validation`
+(`test_oos_real_split_benchmark_common_recomputes_from_helper`):
+benchmark built on `data.index` explicitly (`close = 100 * 1.01^k`
+over `_make_data()`'s 520 bars, `splits=2.0` at bar 421, interior to
+the held-out test window at positions 416–519). The common-window
+total in `test_performance` recomputes from the helper over the
+intended test index at `2 * 1.01^104 - 1 = 4.6292802344` (`n=104`),
+while the plain (no-`splits`) helper over the same intended index
+gives `1.01^104 - 1 = 1.8146401172`. The paired
+`benchmark_total_return` recomputes via `_compute_benchmark_returns`
++ `_benchmark_stats_with_splits(..., benchmark_data=bench)` over the
+realized `test_returns` at `2 * 1.01^102 - 1 = 4.5183611748` (plain
+paired: `1.01^102 - 1 = 1.7591805874`): the realized record (102 bars)
+is shorter than the intended window (104 bars) because execution
+warmup drops the first test bars, so paired != common here by
+window length, not by any boundary asymmetry — both still carry the
+split factor 2 because the realized record spans bar 421.
+
 ## Parameter Optimization
 
 `parameter_optimization` performs a simpler grid search over the full dataset
