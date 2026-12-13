@@ -323,6 +323,33 @@ paired != common by window length (190 vs 196), not by any
 boundary-bar asymmetry. The list-branch real-split pins for
 `cpcv_analysis` and `out_of_sample_validation` remain follow-ons.
 
+**Aggregate-path real-split pin for the `cpcv_analysis`
+multi-benchmark list branch (session 247).** The same construction is
+pinned through the CPCV list branch
+(`test_cpcv_list_real_split_benchmark_common_recomputes_from_helper`):
+benchmarks built on `data.index` explicitly (`close = 100 * 1.01^k`
+over `_make_data()`'s 520 bars; the split benchmark has `splits=2.0`
+at bar 234, the median position of the CPCV intended OOS union
+derived in-test after a first plain run via `folds`, strictly
+interior; the second benchmark is the same close with no `splits`
+column), run as `[bench_split, bench_plain]`. Each entry of
+`summary["benchmark_total_return_common_window_per_benchmark"]`
+recomputes from the helper over the intended union (260 dates at
+positions 0–467, non-contiguous; helper `n=259` for both entries
+because the series-head intended bar at position 0 is NaN-dropped by
+`pct_change` — assert start/end/`n` against the helper's own fields,
+not against the intended first bar: entry 0
+`2 * 1.01^259 - 1 = 25.3187831249`, entry 1
+`1.01^259 - 1 = 12.1593915624`, entries differ) and entry 0 equals the
+single-benchmark CPCV run's common total. The paired totals in
+`summary["benchmark_metrics"]` recompute over the realized
+`oos_returns` (250 bars spanning bar 234) at `2 * 1.01^250 - 1 =
+23.0643115366` (split path, `[0]`, equal to the single-run paired
+total) and `1.01^250 - 1 = 11.0321557683` (plain path, `[1]`), so
+paired != common by window length (250 vs 259), not by any
+boundary-bar asymmetry. The list-branch real-split pin for
+`out_of_sample_validation` remains the follow-on.
+
 ## Parameter Optimization
 
 `parameter_optimization` performs a simpler grid search over the full dataset

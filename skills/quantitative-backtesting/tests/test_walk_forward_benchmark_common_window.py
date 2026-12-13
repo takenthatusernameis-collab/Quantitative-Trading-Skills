@@ -1033,3 +1033,124 @@ def test_wf_list_real_split_benchmark_common_recomputes_from_helper():
     assert bm[0]["benchmark_total_return"] == pytest.approx(
         si["benchmark_total_return"], rel=1e-12
     )
+
+
+# Aggregate-path real-split pin for the cpcv_analysis multi-benchmark
+# (list) branch (session 247): counterpart of the session-246 WF list
+# pin and the session-245 CPCV single-benchmark pin. No CPCV list-branch
+# test carried a real `splits` bar before this; the list branch was
+# common-window-pinned only with split-free `_make_benchmark` benchmarks.
+def test_cpcv_list_real_split_benchmark_common_recomputes_from_helper():
+    data = _make_data()
+    n = len(data)
+    close = 100.0 * (1.01 ** np.arange(n))
+    bench_split = pd.DataFrame(
+        {
+            "open": close,
+            "high": close * 1.001,
+            "low": close * 0.999,
+            "close": close,
+            "volume": np.full(n, 1000),
+        },
+        index=data.index,
+    )
+    bench_split["splits"] = 0.0
+    bench_plain = bench_split.drop(columns=["splits"]).copy()
+    # First probe run without the split to locate the intended OOS
+    # union (union of the CPCV fold test windows; CPCV's result key is
+    # `folds`, not `periods`). Do not hardcode the split bar.
+    results_plain = _run_cpcv(_ImmediateLong, data, bench_plain)
+    intended = _intended_oos_index(results_plain["folds"])
+    pos = [data.index.get_loc(d) for d in intended]
+    # Split bar strictly interior to the intended union (median
+    # intended position, bar 234 in the probed construction).
+    split_pos = pos[len(pos) // 2]
+    assert pos[0] < split_pos < pos[-1]
+    bench_split.iloc[split_pos, bench_split.columns.get_loc("splits")] = 2.0
+
+    # Single-benchmark reference run for entry-0 parity.
+    single = _run_cpcv(_ImmediateLong, data, bench_split)
+    si = single["summary"]
+
+    # List-branch run.
+    results = _run_cpcv(_ImmediateLong, data, [bench_split, bench_plain])
+    s = results["summary"]
+    per_bench = s["benchmark_total_return_common_window_per_benchmark"]
+    assert isinstance(per_bench, list) and len(per_bench) == 2
+    for diag in per_bench:
+        assert diag is not None
+        for key in COMMON_KEYS:
+            assert key in diag, key
+
+    # (b) entry 0 recomputes from the split helper; entry 1 from plain.
+    # Assert start/end/n against the helper's own fields, NOT against
+    # intended[0]: the helper NaN-drops the series-head intended bar
+    # (position 0), so helper start is the second intended bar.
+    expected0 = _common_window_benchmark_diagnostic(bench_split, intended)
+    expected1 = _common_window_benchmark_diagnostic(bench_plain, intended)
+    assert expected0 is not None and expected1 is not None
+    for key in COMMON_KEYS:
+        if key == "benchmark_total_return_common_window":
+            assert per_bench[0][key] == pytest.approx(expected0[key], rel=1e-12)
+            assert per_bench[1][key] == pytest.approx(expected1[key], rel=1e-12)
+        else:
+            assert per_bench[0][key] == expected0[key]
+            assert per_bench[1][key] == expected1[key]
+    # Parity with the single-benchmark CPCV run's common total.
+    assert per_bench[0]["benchmark_total_return_common_window"] == pytest.approx(
+        si["benchmark_total_return_common_window"], rel=1e-12
+    )
+    n0 = expected0["benchmark_common_window_n"]
+    assert expected1["benchmark_common_window_n"] == n0
+    assert expected0["benchmark_total_return_common_window"] == pytest.approx(
+        2 * 1.01**n0 - 1, rel=1e-9
+    )
+    assert expected1["benchmark_total_return_common_window"] == pytest.approx(
+        1.01**n0 - 1, rel=1e-9
+    )
+    assert per_bench[0]["benchmark_total_return_common_window"] != pytest.approx(
+        per_bench[1]["benchmark_total_return_common_window"], rel=1e-9, abs=1e-9
+    )
+
+    # (c) Paired (list-branch benchmark_metrics) recomputes via splits/plain.
+    # Probed construction: helper n=259 (intended 260 dates at positions
+    # 0-467, non-contiguous; series-head bar NaN-dropped) and realized
+    # n=250 (execution warmup), still spanning the split bar, so paired
+    # != common by window length (250 vs 259), not by any boundary-bar
+    # asymmetry -- both carry the split factor 2.
+    test_returns = results["oos_returns"]
+    assert len(test_returns) < n0
+    bm = s["benchmark_metrics"]
+    assert isinstance(bm, list) and len(bm) == 2
+    paired0 = _compute_benchmark_returns(bench_split, test_returns)
+    exp_paired0 = _benchmark_stats_with_splits(
+        test_returns,
+        paired0,
+        _annualization_factor(test_returns.index),
+        benchmark_data=bench_split,
+    )["benchmark_total_return"]
+    assert bm[0]["benchmark_total_return"] == pytest.approx(exp_paired0, rel=1e-12)
+    assert bm[0]["benchmark_total_return"] == pytest.approx(
+        2 * 1.01**len(test_returns) - 1, rel=1e-9
+    )
+    paired1 = _compute_benchmark_returns(bench_plain, test_returns)
+    plain_paired1 = _benchmark_stats(
+        test_returns, paired1, _annualization_factor(test_returns.index)
+    )["benchmark_total_return"]
+    assert bm[1]["benchmark_total_return"] == pytest.approx(plain_paired1, rel=1e-12)
+    assert bm[1]["benchmark_total_return"] == pytest.approx(
+        1.01**len(test_returns) - 1, rel=1e-9
+    )
+    assert bm[0]["benchmark_total_return"] != pytest.approx(
+        plain_paired1, rel=1e-9, abs=1e-9
+    )
+    assert bm[0]["benchmark_total_return"] != pytest.approx(
+        bm[1]["benchmark_total_return"], rel=1e-9, abs=1e-9
+    )
+    assert bm[0]["benchmark_total_return"] != pytest.approx(
+        per_bench[0]["benchmark_total_return_common_window"], rel=1e-9, abs=1e-9
+    )
+    # Parity with single-benchmark paired total for split bench.
+    assert bm[0]["benchmark_total_return"] == pytest.approx(
+        si["benchmark_total_return"], rel=1e-12
+    )
