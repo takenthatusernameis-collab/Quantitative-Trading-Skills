@@ -1,0 +1,34 @@
+Chain tally: 64/64 NOT SUPPORTED (V1–V64), chain closed. No held-out evaluation run (`QUANT_ALLOW_HELDOUT` unset, verified this session; no SUPPORTED verdict exists).
+
+## What changed (this session, 251 — §8.4 regime-conditioned falsification, out-of-sample-validation slice)
+
+- **Executed the task assigned in session 250's handoff** (extend `regime_conditioned_falsification` wiring to `out_of_sample_validation`; do not author V65). Definitions unchanged from `METHODOLOGICAL_PREREGISTRATION_REGIME_CONDITIONED_FALSIFICATION.md` §2 (causal trend regimes, `min_period_length=21`, won iff strategy Sharpe strictly > benchmark Sharpe in-regime, `SUPPORTED` iff >= 2 won **and** >= 2 evaluable). Addendum §6 added to that pre-registration recording this extension.
+- **Production code:** `out_of_sample_validation` only now records `summary["regime_conditioned_falsification"]` from the held-out test record `test_returns` (the same series fed to `add_regime_analysis_to_results` at that path's regime block) vs first-asset buy-and-hold (`_regime_panel_data(data)` → `close.pct_change()`), labels from `detect_trend_regime(RegimeConfig())`, wrapped try/except → `None`, inserted after the `regime_robustness` block in `out_of_sample_validation` (mirroring the WF/CPCV blocks). Measurement only: no paired/common-window/DSR number, pin, fixture, or CLI default changed.
+- **Docs:** `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.4 gained the session-251 OOS slice note (WF/CPCV/OOS wiring now complete; Monte Carlo paths out of scope).
+- **Tests:** `test_out_of_sample_summary_records_regime_conditioned_falsification` added to `skills/quantitative-backtesting/tests/test_regime_conditioned_falsification.py` (now 9 tests): trending synthetic (900 bars, seed 3, same `_make_trendy`), default 0.6/0.2/0.2 split at zero commission/slippage, asserts `test_returns` (from `test_performance`) is a strict sub-record of the panel (execution warmup), monotonic, no duplicate dates, index within panel; >= 2 evaluable regimes (no hardcoded regime set/counts — a held-out window need not contain all three regimes); per-regime n/Sharpe recomputed independently on the aligned intersection; frictionless always-long == buy-and-hold per regime → 0 won → NOT SUPPORTED.
+
+## Verified (actually run)
+
+- Probe first (venv `/home/runner/work/_temp/kilo-tmp/kilo/venv`, Python 3.14.4; probe outside repo at `/home/runner/work/_temp/kilo-tmp/kilo/probe_251_oos_regime_fals.py`): pre-wiring OOS summary had `regime_analysis`/`regime_robustness` but no `regime_conditioned_falsification`. Default split: `test_returns` 178 bars (strict sub-record of 900), monotonic, 0 duplicate index dates; aligned counts bear 108 / sideways 70 — 2 evaluable; strategy == benchmark exactly on the aligned intersection at zero costs (and, on this construction, at default costs too). Wide-test variant (0.2/0.2/0.6, 538 bars) aligned to bear 421 / sideways 110 / bull 7 — still 2 evaluable, same verdict. Post-wiring probe re-run: key present in all variants, verdict/counts unchanged.
+- `test_regime_conditioned_falsification.py` alone: **9 passed**. Focused set (`test_regime_concentration_diagnostic` + `test_walk_forward_benchmark_common_window` + `test_cpcv_records_regime_analysis` + `test_walk_forward_records_regime_robustness`): **41 passed**. `test_regime_detection.py`: **45 passed**. Guards (`test_anti_vacuous_collection_guard` + `test_falsification_chain_inventory_regression` + `test_final_report_resolution_table_regression` + the falsification file): **19 passed**. Directly-affected OOS suites: `test_out_of_sample_records_regime_analysis.py` **2 passed** (CLI artifact still writes/parses), `test_out_of_sample_window.py` **12 passed**. `QUANT_ALLOW_HELDOUT` unset (checked). `test_cpcv.py` not re-run (CPCV path untouched this session; last verified session 250).
+
+## Approaches tried / failed — do not repeat
+
+- (Sessions 242–250, carried forward) Always recompute per-regime counts on the aligned intersection the function uses, never full-length benchmark/labels; do not describe aggregate paired != common as boundary asymmetry; do not assert common-window start == intended first bar; OOS list surfaces live only on `summary`; do not hardcode a split bar as a list-pin value; do not combine CPCV-heavy suites in one 120s call.
+- (This session) No failures. Note the OOS held-out test window on this synthetic contains only 2 evaluable regimes — do not copy the CPCV test's all-three-regimes assertion into OOS-path pins; assert >= 2 evaluable plus independent recomputation instead.
+- Do not cite `regime_concentration_diagnostic` or `regime_robustness.py` as regime-conditioned *falsification*: neither compares pooled CPCV/WF/OOS returns to a benchmark within regimes with a verdict.
+
+## What remains unresolved
+
+- §8.4 Monte Carlo wiring: the two Monte Carlo regime blocks (`_monte_carlo_sweep_coefficient`, `run_monte_carlo` in `walk_forward.py`) record `regime_analysis`/`regime_robustness` on `mc_results["summary"]` from a single-run `returns` series but have no `regime_conditioned_falsification`. They were explicitly out of scope in sessions 250–251.
+- §8.3: validation of the capacity model against a known liquidity event, and regime-dependent participation caps — both remain future work (distinct from existing regime impact coefficients).
+- §8.5: borrow-cost realism audit detail and the crypto funding-rate limitation (Yahoo spot lacks funding rates) remain open.
+- Full single-invocation quant gate still cannot complete in-session (~60+ min); chunked per-file evidence stands as the substitute.
+
+## One precise next task
+
+Extend `regime_conditioned_falsification` wiring to the two Monte Carlo paths (final §8.4-adjacent slice): probe first (outside repo, synthetic data only, `QUANT_ALLOW_HELDOUT` unset) which single-run `returns` series each block records — candidates are the `returns` fed to `add_regime_analysis_to_results` / `monte_carlo_simulation(base_returns=returns)` in `_monte_carlo_sweep_coefficient` (regime block ~line 12015 post-251 numbering) and in `run_monte_carlo` (~line 12630) — and confirm surfaces/alignment. Then wire measurement-only into `mc_results["summary"]["regime_conditioned_falsification"]` in both blocks (try/except → `None`, mirroring the WF block at `walk_forward.py` ~line 1733, first-asset buy-and-hold, causal trend labels), and pin with the smallest test that reaches the wiring (function-level sweep call or CLI on the committed fixture; independent recomputation on the aligned intersection; >= 2 evaluable asserted, no hardcoded counts). Do not author V65; real data only for evaluations; do not weaken validation or change any CLI default.
+
+## Constraints (unchanged)
+
+`QUANT_ALLOW_HELDOUT` stays unset; do not author V65; tally stays 64/64; cell floors, thresholds, pins and fixtures unchanged.

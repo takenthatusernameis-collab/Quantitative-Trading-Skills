@@ -124,3 +124,29 @@ always-long matched buy-and-hold Sharpe exactly per regime. Pinned by
 `test_cpcv_summary_records_regime_conditioned_falsification`. No
 held-out evaluation was run; `QUANT_ALLOW_HELDOUT` stayed unset;
 out-of-sample-validation wiring remains future work.
+
+## 6. Addendum — out-of-sample-validation slice (session 251, 2026-12-13)
+
+The out-of-sample-validation wiring listed above was extended under the
+*same* locked definitions in §2 (no re-tuning):
+`out_of_sample_validation` records
+`summary["regime_conditioned_falsification"]` from the held-out test
+record `test_returns` (the same series fed to
+`add_regime_analysis_to_results` in that path's regime block) against
+first-asset buy-and-hold with causal `detect_trend_regime` labels,
+`try/except` → `None`, inserted after that path's `regime_robustness`
+block, measurement only. Probed before wiring on synthetic data only
+(no real held-out evaluation; `QUANT_ALLOW_HELDOUT` unset): pre-wiring
+summary had `regime_analysis`/`regime_robustness` but no
+`regime_conditioned_falsification`; the default 0.6/0.2/0.2 split's
+`test_returns` is a strict sub-record of the panel (178 of 900 bars,
+execution warmup), monotonic, no duplicate dates, with 2 evaluable
+regimes after alignment (bear 108 / sideways 70) — a held-out test
+window need not contain all three regimes, so the pin asserts
+>= 2 evaluable with independent recomputation rather than a hardcoded
+regime set. Frictionless always-long matched buy-and-hold exactly on
+the aligned intersection (0 won → NOT SUPPORTED); the pin runs at zero
+commission/slippage. Pinned by
+`test_out_of_sample_summary_records_regime_conditioned_falsification`.
+Monte Carlo paths were not in scope. No existing number, pin, fixture,
+or CLI default changed; chain tally stays 64/64 NOT SUPPORTED, no V65.

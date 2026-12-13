@@ -8572,6 +8572,35 @@ def out_of_sample_validation(
     except Exception:
         summary["regime_robustness"] = None
 
+    # Regime-conditioned falsification (§8.4): per-regime strategy-vs-
+    # benchmark Sharpe on the held-out test record (`test_returns`, the
+    # same series fed to the regime block above), regimes from the causal
+    # trend detector on the first panel asset's close (the same first-
+    # asset convention as add_regime_analysis_to_results). A measurement
+    # only; it changes no return, cost, impact or capacity number.
+    try:
+        _regime_data = _regime_panel_data(data)
+        if isinstance(_regime_data, dict):
+            _regime_close = next(iter(_regime_data.values()))["close"]
+        else:
+            _regime_close = _regime_data["close"]
+        _regime_cfg = RegimeConfig()
+        _regime_labels = detect_trend_regime(
+            _regime_close,
+            _regime_cfg.trend_ma_short,
+            _regime_cfg.trend_ma_long,
+            _regime_cfg.trend_threshold,
+        )
+        summary["regime_conditioned_falsification"] = (
+            regime_conditioned_falsification(
+                test_returns,
+                _regime_close.pct_change(),
+                _regime_labels,
+            )
+        )
+    except Exception:
+        summary["regime_conditioned_falsification"] = None
+
     return {
         "train_val_test_split": split_info,
         "validation_results": validation_results,

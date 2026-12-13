@@ -316,7 +316,18 @@ Extend walk-forward to report falsification criteria **conditional on market reg
   carry the same key on the pooled fold-union OOS record (non-contiguous test
   windows aligned on intersection with first-asset buy-and-hold and causal trend
   labels; measurement only, `None` on failure), pinned by the CPCV wiring test in
-  the same guard file. OOS-validation wiring remains future work; no existing
+  the same guard file. No existing
+  number or CLI default changed.
+- **Out-of-sample-validation slice implemented (2026-12-13, session 251):**
+  `out_of_sample_validation` summaries now carry the same key on the held-out
+  test record (`test_returns`, aligned on intersection with first-asset
+  buy-and-hold and causal trend labels; measurement only, `None` on failure),
+  pinned by the OOS wiring test in the same guard file. A held-out test
+  window need not contain every regime: the pin asserts >= 2 evaluable
+  regimes with independent recomputation, no hardcoded counts. This
+  completes the §8.4 wiring across the walk-forward, CPCV and
+  out-of-sample-validation paths (Monte Carlo paths out of scope); no
+  held-out evaluation was run (`QUANT_ALLOW_HELDOUT` unset) and no existing
   number or CLI default changed.
 
 ### 8.5 Cost Realism Audit (Medium Priority)
