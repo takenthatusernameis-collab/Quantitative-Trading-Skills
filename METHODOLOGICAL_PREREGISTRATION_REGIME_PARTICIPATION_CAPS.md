@@ -237,3 +237,87 @@ Scope of this slice, locked before implementation:
   trends) is unchanged and the summary key is `None`; (c) invalid
   rates are rejected fail-fast. Measurement only: no return, cost, pin,
   fixture, or CLI default changes.
+
+---
+
+## 7. Addendum (session 256) — out-of-sample threading slice
+
+**Parent Handoff:** `HANDOFF_SESSION_255.md` ("One precise next task").
+Scope of this slice, locked before implementation:
+
+- **Probe finding (verified, not assumed):** like CPCV in §6 (and unlike
+  walk-forward in §5), `out_of_sample_validation` has no
+  `regime_participation_rates` parameter at all. Passing it today is
+  silently swallowed by `**kwargs`: a synthetic 600-bar probe
+  (`probe_256.py`, uniform binding rate 0.0001 over every detector
+  label, impact coefficient 0.5) left the summary, validation-window,
+  and test-window capacities byte-identical to the uncapped run
+  (summary 567539.61… in both), produced no
+  `summary["regime_participation_rates"]` key, and left the test
+  window's `capacity_detail["participation_capacity"]` at `None`.
+  `--regime-participation-rates` is absent from both
+  `out-of-sample --help` and `optimize --help`. That silent-swallow is
+  exactly the failure mode this slice removes; no part of the
+  forwarding is pre-existing in the OOS function itself (the inner
+  `walk_forward_analysis` / `cpcv_analysis` selection calls already
+  accept the parameter since sessions 254/255 — verified in the probe:
+  the inner validation summary records `None` by default).
+- **Gaps this slice closes (mirroring `max_participation_rate` in
+  `out_of_sample_validation` today, and sessions 254/255 conventions):**
+  1. Parameter `regime_participation_rates` (default `None`) placed
+     next to `max_participation_rate` in `out_of_sample_validation`,
+     with the same fail-fast entry validation as
+     `walk_forward_analysis` / `cpcv_analysis` immediately after the
+     existing `max_participation_rate` check (dict of finite, > 0,
+     non-bool, numeric rates).
+  2. Forwarding to: the internal parameter-selection calls
+     (`walk_forward_analysis` and `cpcv_analysis` on the training
+     split — both accept the parameter since sessions 254/255), the
+     validation-window `estimate_capacity`, the test-window
+     `estimate_capacity`, and the whole-sample summary
+     `estimate_capacity`. **Not** forwarded into the
+     `_calculate_strategy_returns` calls (validation and test):
+     regime caps are reporting-only (they affect the capacity
+     estimate, never returns/positions), as in every prior slice.
+     Book-based capacity paths are likewise untouched.
+  3. `summary["regime_participation_rates"]` recorded next to
+     `summary["max_participation_rate"]` (dict copy, or `None` when
+     unset/empty).
+  4. CLI: `--regime-participation-rates` added to the
+     **out-of-sample subparser only** (not the common parser:
+     optimize / Monte-Carlo still do not consume it), parsed via the
+     existing `_parse_regime_participation_rates` in
+     `run_out_of_sample_validation`, forwarded at **every**
+     `out_of_sample_validation(` call there — the single run and every
+     sweep branch (impact / borrow / funding / latency-fill-rate /
+     commission / slippage, all routed through
+     `_oos_sweep_coefficient`, which gains the parameter with the
+     args-fallback convention of `_cpcv_sweep_coefficient` /
+     `_walk_forward_sweep_coefficient`, so a flag the sweeps silently
+     ignore cannot recur) — and recorded in the persisted OOS summary
+     config next to `max_participation_rate`. The walk-forward and
+     CPCV flag help is updated from "Walk-forward and CPCV only" to
+     name all three subcommands.
+- **Out of scope (recorded, not silently dropped):** threading through
+  `parameter_optimization`, `run_backtest.py`, or the Monte-Carlo
+  paths; liquidity-event validation; backtest-loop position scaling
+  (regime caps still affect the reported capacity only). No V65;
+  `QUANT_ALLOW_HELDOUT` stays unset.
+- **Falsification criteria for this slice:** (a) with a binding
+  uniform last-regime rate, the summary `capacity`, `validation_capacity`
+  (== `validation_performance["capacity"]`), and `test_capacity`
+  (== `test_performance["capacity"]` / `capacity_detail`) recompute
+  independently from the raw bars of each window as
+  `min(impact_capacity, rate_last * binding_ADV_notional) /
+  (1 + cost_drag * holding_period_years)`, with `rate_last` from
+  `detect_combined_regime` on that window's own close (a uniform
+  mapping over every detector label makes each window's rate_last the
+  same binding scalar; leverage 2.0 / funding 0.03 pins the drag
+  denominator, holding = 1/252 for the daily fixture); (b) with the
+  parameter unset (or explicitly `None`), every OOS capacity number
+  (summary, validation, test, trends, inner validation results) is
+  unchanged and the summary key is `None`; (c) invalid rates are
+  rejected fail-fast; (d) the CLI flag is present on
+  `out-of-sample --help` and still absent from `optimize --help`.
+  Measurement only: no return, cost, pin, fixture, or CLI default
+  changes.

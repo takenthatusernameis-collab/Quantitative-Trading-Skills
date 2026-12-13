@@ -361,6 +361,41 @@ Improve the book-based capacity model:
   artifact check. Threading through out-of-sample-validation /
   `parameter_optimization` / `run_backtest.py` and the Monte-Carlo
   paths, and liquidity-event validation, remain future work.
+- **Out-of-sample threading implemented opt-in (2026-12-13, session
+  256):** pre-registered addendum §7 in
+  `METHODOLOGICAL_PREREGISTRATION_REGIME_PARTICIPATION_CAPS.md`.
+  Like CPCV, `out_of_sample_validation` had no such parameter at all —
+  passing one was silently swallowed by `**kwargs` (probe-verified:
+  whole-sample, validation-window, and test-window capacities stayed
+  at the uncapped impact values, no summary key was recorded, and the
+  test `capacity_detail["participation_capacity"]` stayed `None`). It
+  now accepts `regime_participation_rates` (default `None`) next to
+  `max_participation_rate`, validates it fail-fast, forwards it to the
+  inner parameter-selection calls (`walk_forward_analysis` /
+  `cpcv_analysis` on the training split) and to the
+  validation-window, test-window, and whole-sample `estimate_capacity`
+  calls, and records `summary["regime_participation_rates"]` (dict copy
+  or `None`). It is deliberately **not** forwarded into the
+  `_calculate_strategy_returns` calls: regime caps are reporting-only
+  and never change returns or positions. The out-of-sample CLI exposes
+  `--regime-participation-rates` on the out-of-sample subparser only
+  (still absent from `optimize`), parsed by
+  `_parse_regime_participation_rates`, forwarded by
+  `run_out_of_sample_validation` at the single run and at every sweep
+  branch (impact / borrow / funding / latency-fill-rate / commission /
+  slippage, via `_oos_sweep_coefficient` with the args-fallback
+  convention), and recorded in the persisted out-of-sample summary
+  config. The walk-forward and CPCV flag help now name all three
+  subcommands. Default `None` leaves every pre-existing out-of-sample
+  capacity number unchanged. Pinned by 5 additional tests in
+  `tests/test_regime_participation_caps.py` (31 total): binding
+  summary/validation/test capacities recomputed independently as
+  `min(impact_capacity, rate_last * binding_ADV) / (1 + cost_drag *
+  holding_period_years)` per window from raw bars, unset parity,
+  fail-fast rejection, sweep forwarding, updated CLI scope, and an
+  out-of-sample CLI end-to-end artifact check. Threading through
+  `parameter_optimization` / `run_backtest.py` and the Monte-Carlo
+  paths, and liquidity-event validation, remain future work.
 
 ### 8.4 Regime-Conditioned Falsification (Medium Priority)
 Extend walk-forward to report falsification criteria **conditional on market regime** (bull/bear/sideways via returns-based regime detector), testing whether any class passes in specific regimes.

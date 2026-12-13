@@ -20,6 +20,13 @@ Session 255 extends the pins to the CPCV threading slice (addendum
 it to the per-fold and whole-sample capacity estimates, and the CPCV
 CLI exposes the same flag on the cpcv subparser only.
 
+Session 256 extends the pins to the out-of-sample threading slice
+(addendum §7): ``out_of_sample_validation`` records the mapping in its
+summary and forwards it to the inner parameter-selection calls and to
+the validation-window, test-window, and whole-sample capacity
+estimates (never to the return calculation), and the out-of-sample CLI
+exposes the same flag on the out-of-sample subparser only.
+
 Offline, synthetic constructions only; no live network, no held-out data.
 """
 
@@ -42,10 +49,12 @@ from utils import regime_participation_rate_series  # noqa: E402
 import walk_forward as wf_module  # noqa: E402
 from walk_forward import (  # noqa: E402
     _cpcv_sweep_coefficient,
+    _oos_sweep_coefficient,
     _parse_regime_participation_rates,
     _walk_forward_sweep_coefficient,
     cpcv_analysis,
     estimate_capacity,
+    out_of_sample_validation,
     walk_forward_analysis,
 )
 
@@ -464,8 +473,7 @@ def test_walk_forward_cli_flag_scoped_to_walk_forward_subcommand():
     assert cpcv_help.returncode == 0, cpcv_help.stderr
     assert "--regime-participation-rates" in cpcv_help.stdout
 
-    # Out-of-sample does not consume it yet, so it must not silently
-    # accept it via the common parser.
+    # Session 256: the out-of-sample subcommand consumes the flag too.
     oos_help = subprocess.run(
         [sys.executable, script, "out-of-sample", "--help"],
         capture_output=True,
@@ -473,7 +481,18 @@ def test_walk_forward_cli_flag_scoped_to_walk_forward_subcommand():
         timeout=120,
     )
     assert oos_help.returncode == 0, oos_help.stderr
-    assert "--regime-participation-rates" not in oos_help.stdout
+    assert "--regime-participation-rates" in oos_help.stdout
+
+    # Optimize does not consume it yet, so it must not silently accept
+    # it via the common parser.
+    opt_help = subprocess.run(
+        [sys.executable, script, "optimize", "--help"],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert opt_help.returncode == 0, opt_help.stderr
+    assert "--regime-participation-rates" not in opt_help.stdout
 
 
 def test_walk_forward_sweep_helper_forwards_regime_participation_rates(monkeypatch):
@@ -816,3 +835,293 @@ def test_cpcv_cli_records_regime_participation_rates(tmp_path):
         assert fold["capacity"] == pytest.approx(
             detail["cost_adjusted_capacity"]
         )
+
+
+# ---------------------------------------------------------------------------
+# out_of_sample_validation threading (session 256 addendum §7)
+# ---------------------------------------------------------------------------
+
+def _oos_common(data, **overrides):
+    common = dict(
+        data=data,
+        strategy_factory=lambda p: build_strategy("sma_crossover", json.dumps(p)),
+        param_grid={"fast_period": [5, 10], "slow_period": [15, 20]},
+        validation_method="walk_forward",
+        impact_coefficient=0.5,
+        validate_pit=False,
+    )
+    common.update(overrides)
+    return common
+
+
+def _oos_windows(data, res):
+    """(whole, validation, test) raw slices from the recorded split sizes."""
+    split = res["train_val_test_split"]
+    n_train = split["train_size"]
+    n_val = split["val_size"]
+    n_test = split["test_size"]
+    whole = data
+    val = data.iloc[n_train:n_train + n_val]
+    test = data.iloc[n_train + n_val:n_train + n_val + n_test]
+    assert len(val) == n_val > 0 and len(test) == n_test > 0
+    assert len(whole) == n_train + n_val + n_test
+    return whole, val, test
+
+
+def _expected_capped_capacity(window, rates, drag=0.03):
+    """Closed-form min(impact, rate_last * ADV) / (1 + drag * holding).
+
+    Recomputed from raw bars only (no ``estimate_capacity`` call):
+    ADV_notional = mean(volume[-20:]) * close[-1]; impact capacity at
+    the default 5 bps target / 0.5 coefficient; ``rate_last`` from
+    ``detect_combined_regime`` on this window's own close; daily bars
+    -> holding_period_years = 1/252.
+    """
+    adv_notional = float(window["volume"].iloc[-20:].mean() * window["close"].iloc[-1])
+    rate_last = rates[detect_combined_regime(window["close"]).iloc[-1]]
+    impact = 0.0005 * adv_notional / 0.5
+    participation = rate_last * adv_notional
+    expected = min(impact, participation) / (1.0 + drag * (1.0 / 252))
+    return adv_notional, impact, participation, expected
+
+
+def test_oos_regime_rate_binds_all_windows_independent_recomputation():
+    data = _walk_forward_data(periods=600)
+    # Uniform binding rate over every label the detector can emit, so each
+    # window's own last-regime rate (rate_last) is the same scalar and every
+    # window is checkable in closed form from its raw bars.
+    rates = {label: 0.0001 for label in _ALL_REGIME_LABELS}
+    # Leverage/funding drag is exercised so the /drag denominator is pinned.
+    res = out_of_sample_validation(
+        **_oos_common(data, leverage=2.0, funding_cost=0.03),
+        regime_participation_rates=rates,
+    )
+    summary = res["summary"]
+    assert summary["regime_participation_rates"] == rates
+    assert summary["max_participation_rate"] is None
+    # Forwarded into the inner parameter-selection run as well.
+    assert res["validation_results"]["summary"][
+        "regime_participation_rates"
+    ] == rates
+
+    whole, val, test = _oos_windows(data, res)
+    for window, summary_key, perf in (
+        (whole, "capacity", None),
+        (val, "validation_capacity", "validation_performance"),
+        (test, "test_capacity", "test_performance"),
+    ):
+        _, impact, participation, expected = _expected_capped_capacity(
+            window, rates
+        )
+        assert summary[summary_key] == pytest.approx(expected)
+        assert summary[summary_key] < impact
+        if perf is not None:
+            assert res[perf]["capacity"] == pytest.approx(expected)
+            assert summary[summary_key] == res[perf]["capacity"]
+
+    # The test window's detail dict pins the same closed form piece by piece.
+    _, test_impact, test_participation, test_expected = (
+        _expected_capped_capacity(test, rates)
+    )
+    detail = res["test_performance"]["capacity_detail"]
+    assert detail is not None
+    assert detail["impact_capacity"] == pytest.approx(test_impact)
+    assert detail["participation_capacity"] == pytest.approx(test_participation)
+    assert detail["cost_adjusted_capacity"] == pytest.approx(test_expected)
+    assert detail["cost_drag"] == pytest.approx(0.03)
+    assert detail["holding_period_years"] == pytest.approx(1.0 / 252)
+    assert detail["effective_participation_rate"] == pytest.approx(0.0001)
+
+
+def test_oos_unset_regime_rates_leave_capacities_unchanged():
+    data = _walk_forward_data(periods=600)
+    omitted = out_of_sample_validation(**_oos_common(data))
+    explicit_none = out_of_sample_validation(
+        **_oos_common(data), regime_participation_rates=None
+    )
+    for res in (omitted, explicit_none):
+        assert res["summary"]["regime_participation_rates"] is None
+        assert res["summary"]["max_participation_rate"] is None
+        assert res["validation_results"]["summary"][
+            "regime_participation_rates"
+        ] is None
+    for key in (
+        "capacity",
+        "capacity_trend",
+        "validation_capacity",
+        "test_capacity",
+        "validation_capacity_trend",
+        "test_capacity_trend",
+    ):
+        assert explicit_none["summary"][key] == omitted["summary"][key], key
+    assert (
+        explicit_none["validation_performance"]["capacity"]
+        == omitted["validation_performance"]["capacity"]
+    )
+    assert (
+        explicit_none["validation_performance"]["capacity_trend"]
+        == omitted["validation_performance"]["capacity_trend"]
+    )
+    assert (
+        explicit_none["test_performance"]["capacity"]
+        == omitted["test_performance"]["capacity"]
+    )
+    assert (
+        explicit_none["test_performance"]["capacity_detail"]
+        == omitted["test_performance"]["capacity_detail"]
+    )
+    assert (
+        explicit_none["test_performance"]["capacity_trend"]
+        == omitted["test_performance"]["capacity_trend"]
+    )
+
+    # Independent impact-only recomputation: with no cap anywhere the
+    # whole-sample and test-window capacities are exactly the impact
+    # capacities (zero drag here), with no participation cap recorded.
+    adv_notional = float(data["volume"].iloc[-20:].mean() * data["close"].iloc[-1])
+    assert omitted["summary"]["capacity"] == pytest.approx(
+        0.0005 * adv_notional / 0.5
+    )
+    detail = omitted["test_performance"]["capacity_detail"]
+    assert detail is not None
+    assert detail["participation_capacity"] is None
+    assert detail["effective_participation_rate"] is None
+
+
+def test_oos_invalid_regime_rate_fails_fast():
+    data = _walk_forward_data(periods=600)
+    for bad in (0.0, -0.1, np.inf, np.nan, "0.1", True):
+        with pytest.raises(ValueError, match="regime participation rate"):
+            out_of_sample_validation(
+                **_oos_common(data),
+                regime_participation_rates={"bear_low": bad},
+            )
+    with pytest.raises(ValueError, match="regime_participation_rates must be a dict"):
+        out_of_sample_validation(
+            **_oos_common(data),
+            regime_participation_rates=["bear_low"],
+        )
+
+
+def test_oos_sweep_helper_forwards_regime_participation_rates(monkeypatch):
+    captured = {}
+
+    def fake_out_of_sample_validation(**kwargs):
+        captured.update(kwargs)
+        return {
+            "test_performance": {
+                "test_total_return": 0.0,
+                "test_sharpe": 0.0,
+            },
+            "summary": {
+                "inert_grid_params": [],
+                "deflated_sharpe": None,
+                "bias_controls_engaged": False,
+                "test_resolution": None,
+            },
+        }
+
+    monkeypatch.setattr(
+        wf_module, "out_of_sample_validation", fake_out_of_sample_validation
+    )
+    args = SimpleNamespace(
+        borrow_cost=0.0,
+        funding_cost=0.0,
+        commission=0.0002,
+        slippage=0.0001,
+        latency=0,
+        fill_rate=1.0,
+        deflate=False,
+        train_frac=0.6,
+        val_frac=0.2,
+        test_frac=0.2,
+        validation_method="walk_forward",
+        wf_train_months=12,
+        wf_test_months=3,
+        wf_step_months=3,
+        cpcv_n_splits=10,
+        cpcv_test_size=0.1,
+        cpcv_purge_size=0.0,
+        cpcv_embargo_size=0.0,
+        selection_criterion="best_oos_sharpe",
+        initial_capital=100000,
+        adv_window=20,
+        param_grid='{"fast_period": [5], "slow_period": [15]}',
+        strategy="sma_crossover",
+        regime_participation_rates='{"bear_low": 0.02}',
+    )
+    row = _oos_sweep_coefficient(
+        args, _walk_forward_data(periods=30), None, False, 0.0, 0.0, 0.0, 0.5
+    )
+    assert row["impact_coefficient"] == 0.5
+    # Fallback: parsed from the CLI args string when the caller passes none.
+    assert captured["regime_participation_rates"] == {"bear_low": 0.02}
+
+    captured.clear()
+    _oos_sweep_coefficient(
+        args,
+        _walk_forward_data(periods=30),
+        None,
+        False,
+        0.0,
+        0.0,
+        0.0,
+        0.5,
+        regime_participation_rates={"bull_high": 0.05},
+    )
+    # An explicit caller argument wins over the args fallback.
+    assert captured["regime_participation_rates"] == {"bull_high": 0.05}
+
+
+def test_oos_cli_records_regime_participation_rates(tmp_path):
+    data = _walk_forward_data(periods=600)
+    rates = {label: 0.0001 for label in _ALL_REGIME_LABELS}
+    csv_path = tmp_path / "data.csv"
+    data.reset_index().rename(columns={"index": "date"}).to_csv(csv_path, index=False)
+    out_dir = tmp_path / "out"
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(SKILLS_DIR / "scripts" / "walk_forward.py"),
+            "out-of-sample",
+            "--data",
+            str(csv_path),
+            "--param-grid",
+            '{"fast_period": [5, 10], "slow_period": [15, 20]}',
+            "--strategy",
+            "sma_crossover",
+            "--impact-coefficient",
+            "0.5",
+            "--regime-participation-rates",
+            json.dumps(rates),
+            "--output",
+            str(out_dir),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=600,
+    )
+    assert result.returncode == 0, result.stdout[-2000:] + result.stderr[-2000:]
+    artifact = json.loads((out_dir / "out_of_sample_summary.json").read_text())
+    assert artifact["config"]["regime_participation_rates"] == rates
+    assert artifact["summary"]["regime_participation_rates"] == rates
+    # Zero drag on this CLI run: every window binds at 0.0001 * its ADV.
+    split = artifact["train_val_test_split"]
+    n_train = split["train_size"]
+    n_val = split["val_size"]
+    windows = {
+        "capacity": data,
+        "validation_capacity": data.iloc[n_train:n_train + n_val],
+        "test_capacity": data.iloc[n_train + n_val:],
+    }
+    for key, window in windows.items():
+        adv_notional = float(
+            window["volume"].iloc[-20:].mean() * window["close"].iloc[-1]
+        )
+        assert artifact["summary"][key] == pytest.approx(0.0001 * adv_notional), key
+    detail = artifact["test_performance"]["capacity_detail"]
+    assert detail is not None
+    assert detail["participation_capacity"] < detail["impact_capacity"]
+    assert artifact["test_performance"]["capacity"] == pytest.approx(
+        detail["cost_adjusted_capacity"]
+    )

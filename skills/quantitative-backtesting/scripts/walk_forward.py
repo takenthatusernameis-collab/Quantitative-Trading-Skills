@@ -7620,6 +7620,7 @@ def out_of_sample_validation(
     survivorship: Optional[Dict[str, Any]] = None,
     max_impact: Optional[float] = None,
     max_participation_rate: Optional[float] = None,
+    regime_participation_rates: Optional[Dict[str, float]] = None,
     leverage: float = 1.0,
     short_exposure: float = 0.0,
     max_borrow_cost: Optional[float] = None,
@@ -7706,6 +7707,14 @@ def out_of_sample_validation(
             panels). This is a reporting-only constraint; it does not scale
             positions during the backtest. Opt-in; when None (default), the
             impact-based capacity is reported without a participation-rate cap.
+        regime_participation_rates: Optional dict mapping regime name (e.g.,
+            'bull_high_vol', 'bear_low_vol') to maximum participation rate as
+            a fraction of ADV. When provided, the flat
+            max_participation_rate cap is replaced period-by-period by the
+            mapped rate for that bar's causal combined regime (same
+            convention as `estimate_capacity`); unmapped regimes fall back
+            to max_participation_rate when set, else uncapped. Reporting-only;
+            None (default) leaves every published number unchanged.
 
     Returns:
         Dictionary with:
@@ -7730,6 +7739,20 @@ def out_of_sample_validation(
     if max_participation_rate is not None:
         if not np.isfinite(max_participation_rate) or max_participation_rate <= 0:
             raise ValueError(f"max_participation_rate must be positive and finite, got {max_participation_rate}")
+    if regime_participation_rates is not None:
+        if not isinstance(regime_participation_rates, dict):
+            raise ValueError(f"regime_participation_rates must be a dict mapping regime names to rates, got {type(regime_participation_rates).__name__}")
+        for _label, _rate in regime_participation_rates.items():
+            if (
+                isinstance(_rate, bool)
+                or not isinstance(_rate, (int, float, np.integer, np.floating))
+                or not np.isfinite(_rate)
+                or _rate <= 0
+            ):
+                raise ValueError(
+                    f"regime participation rate for {_label!r} must be positive "
+                    f"and finite, got {_rate}"
+                )
     panel_pricing = resolve_panel_pricing(panel_pricing)
 
     # Normalize data format
@@ -7951,6 +7974,7 @@ def out_of_sample_validation(
             pit_strict=pit_strict,
             lookahead_warning_threshold=lookahead_warning_threshold,
             max_participation_rate=max_participation_rate,
+            regime_participation_rates=regime_participation_rates,
             max_borrow_cost=max_borrow_cost,
             max_funding_cost=max_funding_cost,
             leverage=leverage,
@@ -7983,6 +8007,7 @@ def out_of_sample_validation(
             pit_strict=pit_strict,
             lookahead_warning_threshold=lookahead_warning_threshold,
             max_participation_rate=max_participation_rate,
+            regime_participation_rates=regime_participation_rates,
             max_borrow_cost=max_borrow_cost,
             max_funding_cost=max_funding_cost,
             leverage=leverage,
@@ -8107,6 +8132,7 @@ def out_of_sample_validation(
     val_capacity = estimate_capacity(
         val_data, impact_coefficient, adv_window=adv_window,
         max_participation_rate=max_participation_rate,
+        regime_participation_rates=regime_participation_rates,
         borrow_cost=borrow_cost, funding_cost=funding_cost,
         leverage=leverage, short_exposure=short_exposure,
         max_borrow_cost=max_borrow_cost,
@@ -8220,6 +8246,7 @@ def out_of_sample_validation(
     test_capacity = estimate_capacity(
         test_data, impact_coefficient, adv_window=adv_window,
         max_participation_rate=max_participation_rate,
+        regime_participation_rates=regime_participation_rates,
         borrow_cost=borrow_cost, funding_cost=funding_cost,
         leverage=leverage, short_exposure=short_exposure,
         max_borrow_cost=max_borrow_cost, max_funding_cost=max_funding_cost,
@@ -8639,6 +8666,7 @@ def out_of_sample_validation(
     # enabled and estimable; keep None (backward compatible) otherwise.
     _capacity = estimate_capacity(data, impact_coefficient, adv_window=adv_window,
                                   max_participation_rate=max_participation_rate,
+                                  regime_participation_rates=regime_participation_rates,
                                   borrow_cost=borrow_cost, funding_cost=funding_cost,
                                   leverage=leverage, short_exposure=short_exposure,
                                   max_borrow_cost=max_borrow_cost, max_funding_cost=max_funding_cost,
@@ -8651,6 +8679,11 @@ def out_of_sample_validation(
     # so a capped number is never confused with an impact-only one.
     summary["max_participation_rate"] = (
         float(max_participation_rate) if max_participation_rate is not None else None
+    )
+    summary["regime_participation_rates"] = (
+        dict(regime_participation_rates)
+        if regime_participation_rates is not None and len(regime_participation_rates) > 0
+        else None
     )
     # Record leverage and short exposure for traceability; these scale the
     # borrow/funding cost drag applied to the capacity estimate.
@@ -9215,10 +9248,11 @@ def _oos_sweep_coefficient(args, data, benchmark, total_return_benchmark,
                            commission=None, slippage=None, latency=None, fill_rate=None,
                            leverage=None, short_exposure=None,
                             pit_results=None, survivorship=None, pit_strict=None,
-                            regime_cost_multipliers: Optional[Dict[str, float]] = None,
-                            regime_impact_coefficients: Optional[Dict[str, float]] = None,
-                            max_participation_rate: Optional[float] = None,
-                            max_impact: Optional[float] = None):
+                             regime_cost_multipliers: Optional[Dict[str, float]] = None,
+                             regime_impact_coefficients: Optional[Dict[str, float]] = None,
+                             max_participation_rate: Optional[float] = None,
+                             regime_participation_rates: Optional[Dict[str, float]] = None,
+                             max_impact: Optional[float] = None):
     """Run out-of-sample validation for a single cost coefficient (sweep helper).
 
     No file I/O or stdout; returns the per-coefficient metrics used by the
@@ -9242,6 +9276,12 @@ def _oos_sweep_coefficient(args, data, benchmark, total_return_benchmark,
     `survivorship` carries the survivorship-bias detection report from the
     caller so the sweep artifact records the same bias-controls signal as the
     single-run out-of-sample JSON.
+
+    `regime_participation_rates` likewise carries the regime participation
+    caps; when the caller does not pass them they are parsed from the CLI
+    args (the same fallback convention as `_cpcv_sweep_coefficient` /
+    `_walk_forward_sweep_coefficient`), so every sweep point applies the
+    same caps as the single run.
     """
     if borrow_cost is None:
         borrow_cost = args.borrow_cost
@@ -9277,6 +9317,10 @@ def _oos_sweep_coefficient(args, data, benchmark, total_return_benchmark,
         raise ValueError(f"fill_rate must be in (0, 1], got {fill_rate}")
     if max_participation_rate is None:
         max_participation_rate = getattr(args, "max_participation_rate", None)
+    if regime_participation_rates is None:
+        regime_participation_rates = _parse_regime_participation_rates(
+            getattr(args, "regime_participation_rates", None)
+        )
     if max_impact is None:
         max_impact = getattr(args, "max_impact", None)
     param_grid = _parse_param_grid(args.param_grid)
@@ -9322,6 +9366,7 @@ def _oos_sweep_coefficient(args, data, benchmark, total_return_benchmark,
         regime_impact_coefficients=regime_impact_coefficients,
         survivorship=survivorship,
         max_participation_rate=max_participation_rate,
+        regime_participation_rates=regime_participation_rates,
         max_impact=max_impact,
     )
     test_perf = results.get("test_performance") or {}
@@ -13157,6 +13202,7 @@ def run_out_of_sample_validation(args) -> int:
         if not np.isfinite(max_participation_rate) or max_participation_rate <= 0:
             print(f"--max-participation-rate must be positive and finite, got {max_participation_rate}")
             return 1
+    regime_participation_rates = _parse_regime_participation_rates(getattr(args, "regime_participation_rates", None))
 
     impact_coefficients = [float(c) for c in (args.impact_coefficients or [args.impact_coefficient])]
     borrow_costs = [float(c) for c in (args.borrow_costs or [args.borrow_cost])]
@@ -13175,6 +13221,7 @@ def run_out_of_sample_validation(args) -> int:
                 bench_commission, bench_slippage, bench_expense_ratio, coeff,
                 survivorship=survivorship,
                 max_participation_rate=max_participation_rate,
+                regime_participation_rates=regime_participation_rates,
             )
             sweep_rows.append(row)
         sweep_path = output_dir / "out_of_sample_impact_sweep.json"
@@ -13210,6 +13257,7 @@ def run_out_of_sample_validation(args) -> int:
                 args.impact_coefficient, borrow_cost=cost, funding_cost=args.funding_cost,
                 survivorship=survivorship,
                 max_participation_rate=max_participation_rate,
+                regime_participation_rates=regime_participation_rates,
             )
             sweep_rows.append(row)
         sweep_path = output_dir / "out_of_sample_borrow_sweep.json"
@@ -13245,6 +13293,7 @@ def run_out_of_sample_validation(args) -> int:
                 args.impact_coefficient, borrow_cost=args.borrow_cost, funding_cost=cost,
                 survivorship=survivorship,
                 max_participation_rate=max_participation_rate,
+                regime_participation_rates=regime_participation_rates,
             )
             sweep_rows.append(row)
         sweep_path = output_dir / "out_of_sample_funding_sweep.json"
@@ -13283,6 +13332,7 @@ def run_out_of_sample_validation(args) -> int:
             funding_cost=args.funding_cost, **{key: v},
             survivorship=survivorship,
             max_participation_rate=max_participation_rate,
+            regime_participation_rates=regime_participation_rates,
         ),
         latency_values=latencies,
         fill_rate_values=fill_rates,
@@ -13318,6 +13368,7 @@ def run_out_of_sample_validation(args) -> int:
                 funding_cost=args.funding_cost, commission=cost,
                 survivorship=survivorship,
                 max_participation_rate=max_participation_rate,
+                regime_participation_rates=regime_participation_rates,
             )
             sweep_rows.append(row)
         sweep_path = output_dir / "out_of_sample_commission_sweep.json"
@@ -13358,6 +13409,7 @@ def run_out_of_sample_validation(args) -> int:
                 funding_cost=args.funding_cost, slippage=cost,
                 survivorship=survivorship,
                 max_participation_rate=max_participation_rate,
+                regime_participation_rates=regime_participation_rates,
             )
             sweep_rows.append(row)
         sweep_path = output_dir / "out_of_sample_slippage_sweep.json"
@@ -13441,6 +13493,7 @@ def run_out_of_sample_validation(args) -> int:
         pit_strict=getattr(args, "point_in_time_strict", False),
         survivorship=survivorship,
         max_participation_rate=max_participation_rate,
+        regime_participation_rates=regime_participation_rates,
         leverage=getattr(args, "leverage", 1.0),
         short_exposure=getattr(args, "short_exposure", 0.0),
         max_borrow_cost=getattr(args, "max_borrow_cost", None),
@@ -13717,6 +13770,7 @@ def run_out_of_sample_validation(args) -> int:
             "cpcv_embargo_size": args.cpcv_embargo_size,
             "multi_symbol": getattr(args, "multi_symbol", False),
             "max_participation_rate": getattr(args, "max_participation_rate", None),
+            "regime_participation_rates": regime_participation_rates,
             "panel_pricing": getattr(args, "panel_pricing", "net-exposure"),
             "impact_aggregation": getattr(args, "impact_aggregation", "panel"),
             "regime_impact_coefficients": _parse_regime_impact_coefficients(getattr(args, "regime_impact_coefficients", None)),
@@ -13936,7 +13990,7 @@ def main():
     wf_parser.add_argument("--family-pbo", action="store_true", help="Also compute the CSCV probability of backtest overfitting on the family returns (requires --family-returns). Opt-in: unset adds no family_pbo key to the summary.")
     wf_parser.add_argument("--family-pbo-splits", type=int, default=8, help="Even number of contiguous CSCV blocks S (>= 4) for --family-pbo. Default 8.")
     wf_parser.add_argument("--family-bootstrap", type=int, default=1000, help="Stationary-block bootstrap resamples for the family diagnostics (default 1000).")
-    wf_parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). Walk-forward and CPCV only: when set and --impact-coefficient > 0, the reported strategy capacity (per-period, trend, and summary) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset). Opt-in; unset leaves every published number unchanged. Recorded in the summary config as regime_participation_rates.")
+    wf_parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). Walk-forward, CPCV, and out-of-sample only: when set and --impact-coefficient > 0, the reported strategy capacity (per-period, trend, and summary) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset). Opt-in; unset leaves every published number unchanged. Recorded in the summary config as regime_participation_rates.")
     wf_parser.set_defaults(func=run_walk_forward)
 
     # Parameter optimization
@@ -13977,7 +14031,7 @@ def main():
     cpcv_parser.add_argument("--funding-costs", type=float, nargs="+", default=None, help="Sweep over multiple annual funding costs for leveraged positions; overrides --funding-cost when given (e.g. --funding-costs 0 0.01 0.02).")
     cpcv_parser.add_argument("--max-borrow-costs", type=float, nargs="+", default=None, help="Sweep over multiple max borrow cost drag limits; overrides --max-borrow-cost when given (e.g. --max-borrow-costs 0.02 0.05 0.10).")
     cpcv_parser.add_argument("--max-funding-costs", type=float, nargs="+", default=None, help="Sweep over multiple max funding cost drag limits; overrides --max-funding-cost when given (e.g. --max-funding-costs 0.01 0.03 0.05).")
-    cpcv_parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). CPCV only: when set and --impact-coefficient > 0, the reported strategy capacity (per-fold, trend, and summary) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset). Opt-in; unset leaves every published number unchanged. Recorded in the summary config as regime_participation_rates.")
+    cpcv_parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). Walk-forward, CPCV, and out-of-sample only: when set and --impact-coefficient > 0, the reported strategy capacity (per-fold, trend, and summary) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset). Opt-in; unset leaves every published number unchanged. Recorded in the summary config as regime_participation_rates.")
     cpcv_parser.set_defaults(func=run_cpcv)
 
     # Out-of-sample validation
@@ -14003,6 +14057,7 @@ def main():
     oos_parser.add_argument("--cpcv-test-size", type=float, default=0.1, help="Fraction of each group to use as test set in CPCV")
     oos_parser.add_argument("--cpcv-purge-size", type=float, default=0.0, help="Fraction of observations to purge from training around test")
     oos_parser.add_argument("--cpcv-embargo-size", type=float, default=0.0, help="Fraction of observations to embargo after test set")
+    oos_parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). Out-of-sample only: when set and --impact-coefficient > 0, the reported strategy capacity (validation-window, test-window, trend, and summary) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset). Opt-in; unset leaves every published number unchanged. Recorded in the summary config as regime_participation_rates.")
     oos_parser.set_defaults(func=run_out_of_sample_validation)
 
     args = parser.parse_args()
