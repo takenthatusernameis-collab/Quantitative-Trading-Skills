@@ -647,6 +647,77 @@ def regime_cost_multiplier_series(
     return multiplier
 
 
+def regime_participation_rate_series(
+    regimes: Optional[pd.Series],
+    regime_participation_rates: Optional[Dict[str, float]] = None,
+    index: Optional[pd.Index] = None,
+    default: Optional[float] = None,
+) -> Optional[pd.Series]:
+    """Per-period participation-cap rate from regime labels.
+
+    A participation cap bounds the notional traded in one period as a
+    fraction of ADV (the flat ``max_participation_rate`` convention in
+    ``walk_forward.estimate_capacity``). This helper turns a mapping of
+    regime label -> cap rate into a per-period Series so the cap can vary
+    by regime: a desk may accept 10% of ADV in a calm regime but only 2%
+    in a stressed one. Unlike ``regime_cost_multiplier_series`` (which
+    scales a cost price) and ``regime_impact_coefficients`` (which scale
+    the impact coefficient), this scales a tradable *quantity*.
+
+    Point-in-time: the caller supplies ``regimes`` (already aligned to the
+    target index, e.g. from the causal ``detect_combined_regime``). This
+    function does not detect regimes itself and never looks ahead.
+
+    Args:
+        regimes: ``pd.Series`` of regime labels aligned to ``index``, or
+            ``None``.
+        regime_participation_rates: Optional dict mapping regime label
+            (e.g. ``'bear_high'``) to a positive participation-cap rate
+            as a fraction of ADV. ``None`` or empty -> ``None`` returned,
+            so callers keep the flat/no-cap path bit-identical.
+        index: Index the returned Series is aligned to. Defaults to
+            ``regimes.index``.
+        default: Cap rate for unmapped regime labels (typically the flat
+            ``max_participation_rate``). ``None`` leaves unmapped periods
+            as NaN, meaning "no cap that period". When given, must be
+            finite and positive.
+
+    Returns:
+        ``pd.Series`` of per-period cap rates named
+        ``regime_participation_rate``, or ``None`` when there is nothing
+        to apply (no mapping, or no regime series to map from).
+
+    Raises:
+        ValueError: on a non-finite or non-positive mapped rate, or on a
+            non-finite or non-positive ``default``.
+    """
+    if regime_participation_rates is None or len(regime_participation_rates) == 0:
+        return None
+    for label, rate in regime_participation_rates.items():
+        if not np.isfinite(rate) or rate <= 0:
+            raise ValueError(
+                f"regime participation rate for {label!r} must be positive "
+                f"and finite, got {rate}"
+            )
+    if default is not None and (not np.isfinite(default) or default <= 0):
+        raise ValueError(
+            f"default regime participation rate must be positive and "
+            f"finite, got {default}"
+        )
+
+    if regimes is None or not isinstance(regimes, pd.Series) or regimes.empty:
+        return None
+
+    target_index = index if index is not None else regimes.index
+    aligned = regimes.reindex(target_index)
+    rate_series = aligned.map(regime_participation_rates)
+    if default is not None:
+        rate_series = rate_series.fillna(float(default))
+    rate_series = rate_series.astype(float)
+    rate_series.name = "regime_participation_rate"
+    return rate_series
+
+
 def book_cost_components(
     held_book,
     commission: float = 0.0,

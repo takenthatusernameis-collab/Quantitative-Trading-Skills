@@ -297,10 +297,22 @@ Improve the book-based capacity model:
   reported regardless of which aggregation is charged).
 - Validation against known liquidity events — **remains future work**
   (no such validation exists in the scripts).
-- Regime-dependent participation rates — **remains future work**. This
-  is distinct from the existing opt-in regime impact coefficients / cost
-  multipliers, which scale the impact coefficient (or commission +
-  slippage) by regime; no regime-dependent participation cap exists.
+- Regime-dependent participation rates — **function-level slice
+  implemented opt-in (2026-12-13, session 253):** pre-registered in
+  `METHODOLOGICAL_PREREGISTRATION_REGIME_PARTICIPATION_CAPS.md`. New pure
+  helper `regime_participation_rate_series` (`scripts/utils.py`, next to
+  `regime_cost_multiplier_series`) maps causal regime labels to per-period
+  cap rates (unmapped labels fall back to the flat
+  `max_participation_rate`, or stay uncapped when that is unset), and
+  `estimate_capacity` gained an opt-in `regime_participation_rates`
+  parameter (default `None` = flat-cap path byte-identical) applying the
+  per-period rate to binding ADV in both the point-in-time reading (last
+  bar's regime) and the `capacity_trend` series, on single-asset and
+  panel branches. Additive keys `regime_participation_rates` /
+  `effective_participation_rate`. Pinned by
+  `tests/test_regime_participation_caps.py` (14 tests). Threading through
+  `walk_forward_analysis` / CLI and liquidity-event validation remain
+  future work.
 
 ### 8.4 Regime-Conditioned Falsification (Medium Priority)
 Extend walk-forward to report falsification criteria **conditional on market regime** (bull/bear/sideways via returns-based regime detector), testing whether any class passes in specific regimes.

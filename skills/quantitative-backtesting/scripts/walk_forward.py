@@ -48,6 +48,7 @@ from utils import (
     market_impact_cost,
     reality_check_test,
     regime_cost_multiplier_series,
+    regime_participation_rate_series,
     romano_wolf_stepdown,
     resolve_impact_aggregation,
     resolve_panel_pricing,
@@ -4006,6 +4007,7 @@ def estimate_capacity(
     max_borrow_cost: Optional[float] = None,
     max_funding_cost: Optional[float] = None,
     regime_impact_coefficients: Optional[Dict[str, float]] = None,
+    regime_participation_rates: Optional[Dict[str, float]] = None,
 ) -> Dict[str, Any]:
     """
     Estimate strategy capacity from the market-impact cost model with an
@@ -4117,12 +4119,28 @@ def estimate_capacity(
             ``impact_coefficient`` unchanged, so every published number is
             byte-identical. Point-in-time: the detector uses only bars up to
             and including each bar.
+        regime_participation_rates: Optional dict mapping regime name (e.g.,
+            ``'bear_high'``) to a maximum participation rate (fraction of
+            ADV) for that regime. When provided, the flat
+            ``max_participation_rate`` cap is replaced period-by-period by
+            the mapped rate for that period's causal combined regime
+            (``detect_combined_regime`` on the first-asset close, the same
+            convention as ``regime_impact_coefficients``), falling back to
+            ``max_participation_rate`` for unmapped regimes; when that is
+            also unset, an unmapped period carries no cap. The point-in-time
+            reading uses the last bar's rate. This scales a tradable
+            quantity, unlike ``regime_impact_coefficients`` /
+            ``regime_cost_multipliers`` which scale prices. Default ``None``
+            leaves the flat-cap path unchanged, so every published number
+            is byte-identical. Point-in-time: the detector uses only bars
+            up to and including each bar.
 
     Returns:
         Dictionary with keys: impact_coefficient, max_impact, adv_window,
         impact_model, max_participation_rate, borrow_cost, funding_cost,
         leverage, short_exposure, max_borrow_cost, max_funding_cost,
         regime_impact_coefficients, effective_impact_coefficient,
+        regime_participation_rates, effective_participation_rate,
         cost_drag, holding_period_years,
         impact_capacity, participation_capacity, cost_adjusted_capacity,
         price, adv_shares, adv_notional, periods_per_year,
@@ -4162,6 +4180,12 @@ def estimate_capacity(
             else None
         ),
         "effective_impact_coefficient": float(impact_coefficient),
+        "regime_participation_rates": (
+            dict(regime_participation_rates)
+            if regime_participation_rates is not None and len(regime_participation_rates) > 0
+            else None
+        ),
+        "effective_participation_rate": None,
         "cost_drag": None,
         "holding_period_years": None,
         "impact_capacity": None,
@@ -4190,6 +4214,14 @@ def estimate_capacity(
     if max_participation_rate is not None:
         if not np.isfinite(max_participation_rate) or max_participation_rate <= 0:
             raise ValueError(f"max_participation_rate must be positive and finite, got {max_participation_rate}")
+
+    if regime_participation_rates is not None and len(regime_participation_rates) > 0:
+        for _label, _rate in regime_participation_rates.items():
+            if not np.isfinite(_rate) or _rate <= 0:
+                raise ValueError(
+                    f"regime participation rate for {_label!r} must be positive "
+                    f"and finite, got {_rate}"
+                )
 
     if max_borrow_cost is not None:
         if not np.isfinite(max_borrow_cost) or max_borrow_cost <= 0:
@@ -4318,6 +4350,43 @@ def estimate_capacity(
                 effective_impact_coefficient = float(impact_coefficient)
     result["effective_impact_coefficient"] = float(effective_impact_coefficient)
 
+    # Regime-dependent participation caps (opt-in; default None keeps the
+    # flat `max_participation_rate` path and every published number
+    # byte-identical). Per-period rates come from the causal combined
+    # regimes on the first-asset close; unmapped regimes fall back to the
+    # flat rate via the helper's `default`, and stay uncapped (NaN) when
+    # no flat rate is set. If regime detection fails, fall back to the
+    # flat cap for every period.
+    _participation_rates = None
+    if regime_participation_rates is not None and len(regime_participation_rates) > 0:
+        if is_panel:
+            _part_close = (
+                close.iloc[:, 0]
+                if isinstance(close, pd.DataFrame) and close.shape[1] > 0
+                else close
+            )
+        else:
+            _part_close = close
+        if isinstance(_part_close, pd.Series) and len(_part_close) > 0:
+            try:
+                _part_regimes = detect_combined_regime(_part_close).reindex(data.index)
+                _participation_rates = regime_participation_rate_series(
+                    _part_regimes,
+                    regime_participation_rates,
+                    index=data.index,
+                    default=max_participation_rate,
+                )
+            except Exception:
+                _participation_rates = None
+    _effective_participation_rate = None
+    if _participation_rates is not None and len(_participation_rates) > 0:
+        _last_rate = _participation_rates.iloc[-1]
+        if pd.notna(_last_rate) and np.isfinite(_last_rate):
+            _effective_participation_rate = float(_last_rate)
+    elif max_participation_rate is not None:
+        _effective_participation_rate = float(max_participation_rate)
+    result["effective_participation_rate"] = _effective_participation_rate
+
     if is_panel:
         # Equal-weighted basket: every asset carries 1/n_assets of the
         # portfolio notional, so the least liquid asset binds the portfolio
@@ -4347,9 +4416,11 @@ def estimate_capacity(
         portfolio_capacity = impact_capacity
 
         # Participation-rate limit (hard cap independent of the impact model).
+        # With regime-dependent rates the last bar's regime rate applies
+        # (`_effective_participation_rate`); otherwise the flat rate.
         participation_capacity = None
-        if max_participation_rate is not None:
-            participation_capacity = n_assets * max_participation_rate * binding_adv_notional
+        if _effective_participation_rate is not None:
+            participation_capacity = n_assets * _effective_participation_rate * binding_adv_notional
             portfolio_capacity = min(portfolio_capacity, participation_capacity)
 
         # Cost-aware capacity drag: borrow/funding costs reduce the capacity
@@ -4371,7 +4442,18 @@ def estimate_capacity(
             _capacity_series = n_assets * max_impact * _row_min_adv / effective_impact_coefficient
 
         # Apply participation-rate limit to the capacity trend series.
-        if max_participation_rate is not None:
+        if _participation_rates is not None:
+            _participation_series = (
+                n_assets
+                * _participation_rates.reindex(_row_min_adv.index)
+                * _row_min_adv
+            )
+            _capacity_series = _capacity_series.where(
+                _participation_series.isna()
+                | (_capacity_series <= _participation_series),
+                _participation_series,
+            )
+        elif max_participation_rate is not None:
             _participation_series = n_assets * max_participation_rate * _row_min_adv
             _capacity_series = _capacity_series.where(
                 _capacity_series <= _participation_series, _participation_series
@@ -4415,9 +4497,11 @@ def estimate_capacity(
     impact_capacity = max_notional_per_trade
 
     # Participation-rate limit (hard cap independent of the impact model).
+    # With regime-dependent rates the last bar's regime rate applies
+    # (`_effective_participation_rate`); otherwise the flat rate.
     participation_capacity = None
-    if max_participation_rate is not None:
-        participation_capacity = max_participation_rate * last_adv_notional
+    if _effective_participation_rate is not None:
+        participation_capacity = _effective_participation_rate * last_adv_notional
         max_notional_per_trade = min(max_notional_per_trade, participation_capacity)
 
     # Cost-aware capacity drag: borrow/funding costs reduce the capacity a
@@ -4435,7 +4519,16 @@ def estimate_capacity(
         _capacity_series = max_impact * _valid_adv / effective_impact_coefficient
 
     # Apply participation-rate limit to the capacity trend series.
-    if max_participation_rate is not None:
+    if _participation_rates is not None:
+        _participation_series = (
+            _participation_rates.reindex(_valid_adv.index) * _valid_adv
+        )
+        _capacity_series = _capacity_series.where(
+            _participation_series.isna()
+            | (_capacity_series <= _participation_series),
+            _participation_series,
+        )
+    elif max_participation_rate is not None:
         _participation_series = max_participation_rate * _valid_adv
         _capacity_series = _capacity_series.where(
             _capacity_series <= _participation_series, _participation_series
