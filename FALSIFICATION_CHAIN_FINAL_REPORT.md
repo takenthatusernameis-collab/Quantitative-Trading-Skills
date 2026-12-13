@@ -332,9 +332,35 @@ Improve the book-based capacity model:
   `min(impact_capacity, rate_last * binding_ADV) / (1 + cost_drag *
   holding_period_years)`, unset parity, fail-fast/parser rejection,
   CLI scope, sweep forwarding, and a CLI end-to-end artifact check.
-  Threading through CPCV / out-of-sample-validation /
+  Threading through out-of-sample-validation /
   `parameter_optimization` / `run_backtest.py`, and liquidity-event
   validation, remain future work.
+- **CPCV threading implemented opt-in (2026-12-13, session 255):**
+  pre-registered addendum §6 in
+  `METHODOLOGICAL_PREREGISTRATION_REGIME_PARTICIPATION_CAPS.md`.
+  Unlike walk-forward, `cpcv_analysis` had no such parameter at all —
+  passing one was silently swallowed by `**kwargs` (probe-verified:
+  summary capacity stayed at the uncapped impact value and no summary
+  key was recorded). It now accepts `regime_participation_rates`
+  (default `None`) next to `max_participation_rate`, validates it
+  fail-fast, forwards it to both CPCV `estimate_capacity` calls
+  (per-fold test window and whole-sample summary), and records
+  `summary["regime_participation_rates"]` (dict copy or `None`). The
+  CPCV CLI exposes `--regime-participation-rates` on the cpcv subparser
+  only (still absent from out-of-sample), parsed by
+  `_parse_regime_participation_rates`, forwarded by `run_cpcv` (single
+  run, impact sweep, and — via the args-fallback in
+  `_cpcv_sweep_coefficient` — every other CPCV sweep) and recorded in
+  the persisted CPCV summary config. Default `None` leaves every
+  pre-existing CPCV capacity number unchanged. Pinned by 5 additional
+  tests in `tests/test_regime_participation_caps.py` (26 total):
+  binding summary/per-fold capacities recomputed independently as
+  `min(impact_capacity, rate_last * binding_ADV) / (1 + cost_drag *
+  holding_period_years)` per window, unset parity, fail-fast rejection,
+  sweep forwarding, updated CLI scope, and a CPCV CLI end-to-end
+  artifact check. Threading through out-of-sample-validation /
+  `parameter_optimization` / `run_backtest.py` and the Monte-Carlo
+  paths, and liquidity-event validation, remain future work.
 
 ### 8.4 Regime-Conditioned Falsification (Medium Priority)
 Extend walk-forward to report falsification criteria **conditional on market regime** (bull/bear/sideways via returns-based regime detector), testing whether any class passes in specific regimes.

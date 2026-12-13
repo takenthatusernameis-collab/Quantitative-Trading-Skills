@@ -176,3 +176,64 @@ Scope of this slice, locked before implementation:
   unchanged and the summary key is `None`; (c) invalid rates are
   rejected fail-fast. Measurement only: no return, cost, pin, fixture,
   or CLI default changes.
+
+---
+
+## 6. Addendum (session 255) — CPCV threading slice
+
+**Parent Handoff:** `HANDOFF_SESSION_254.md` ("One precise next task").
+Scope of this slice, locked before implementation:
+
+- **Probe finding (verified, not assumed):** unlike the walk-forward
+  slice (§5, where the core forwarding already existed),
+  `cpcv_analysis` has no `regime_participation_rates` parameter at all.
+  Passing it today is silently swallowed by `**kwargs`: a synthetic
+  500-bar probe with a binding last-regime rate (`bull_low: 0.0001`,
+  impact coefficient 0.5) left the summary capacity at the uncapped
+  impact value, produced no `summary["regime_participation_rates"]`
+  key, and left every fold's `participation_capacity` at `None`. The
+  `_cpcv_sweep_coefficient` helper likewise has no such parameter, and
+  `--regime-participation-rates` is absent from both `cpcv --help` and
+  `out-of-sample --help`. That silent-swallow is exactly the failure
+  mode this slice removes; no part of the forwarding is pre-existing.
+- **Gaps this slice closes (mirroring `max_participation_rate` in
+  `cpcv_analysis` today, and session 254's walk-forward conventions):**
+  1. Parameter `regime_participation_rates` (default `None`) placed
+     next to `max_participation_rate` in `cpcv_analysis`, with the
+     same fail-fast entry validation as `walk_forward_analysis`
+     (dict of finite, > 0, non-bool, numeric rates).
+  2. Forwarding to both CPCV `estimate_capacity` calls: the per-fold
+     call on each fold's test window and the whole-sample summary
+     call. (The book-based capacity path is untouched, as in §5.)
+  3. `summary["regime_participation_rates"]` recorded next to
+     `summary["max_participation_rate"]` (dict copy, or `None` when
+     unset/empty).
+  4. CLI: `--regime-participation-rates` added to the **cpcv subparser
+     only** (not the common parser: out-of-sample / optimize /
+     Monte-Carlo still do not consume it), parsed via the existing
+     `_parse_regime_participation_rates`, forwarded by `run_cpcv` to
+     both its single-run `cpcv_analysis` call and every
+     `_cpcv_sweep_coefficient` call, and recorded in the persisted
+     CPCV summary config next to `max_participation_rate`.
+     `_cpcv_sweep_coefficient` gains the parameter with the
+     args-fallback convention (parse from CLI args when the caller
+     passes none), matching `_walk_forward_sweep_coefficient` (§5),
+     so every CPCV sweep point applies the same caps as the single run.
+- **Out of scope (recorded, not silently dropped):** threading through
+  `out_of_sample_validation`, `parameter_optimization`, `run_backtest.py`,
+  or the Monte-Carlo paths; liquidity-event validation; backtest-loop
+  position scaling (regime caps still affect the reported capacity
+  only). No V65; `QUANT_ALLOW_HELDOUT` stays unset.
+- **Falsification criteria for this slice:** (a) with a binding
+  last-regime rate, the CPCV summary capacity and each fold capacity
+  recompute independently as `min(impact_capacity, rate_last *
+  binding_ADV_notional) / (1 + cost_drag * holding_period_years)`,
+  with `rate_last` from `detect_combined_regime` on that window's own
+  close and ADV recomputed from raw volume/close in the test (a
+  uniform mapping over the regimes present in the synthetic fixture
+  makes every window's rate_last the same binding scalar, so each
+  window is checkable in closed form); (b) with the parameter unset
+  (or explicitly `None`), every CPCV capacity number (summary, per-fold,
+  trends) is unchanged and the summary key is `None`; (c) invalid
+  rates are rejected fail-fast. Measurement only: no return, cost, pin,
+  fixture, or CLI default changes.

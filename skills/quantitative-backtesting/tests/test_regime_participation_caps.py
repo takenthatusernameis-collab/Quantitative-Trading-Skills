@@ -15,6 +15,11 @@ records the mapping in its summary and forwards it to every capacity
 estimate, and the walk-forward CLI exposes it as
 ``--regime-participation-rates``.
 
+Session 255 extends the pins to the CPCV threading slice (addendum
+§6): ``cpcv_analysis`` records the mapping in its summary and forwards
+it to the per-fold and whole-sample capacity estimates, and the CPCV
+CLI exposes the same flag on the cpcv subparser only.
+
 Offline, synthetic constructions only; no live network, no held-out data.
 """
 
@@ -36,8 +41,10 @@ from strategy_builder import build_strategy  # noqa: E402
 from utils import regime_participation_rate_series  # noqa: E402
 import walk_forward as wf_module  # noqa: E402
 from walk_forward import (  # noqa: E402
+    _cpcv_sweep_coefficient,
     _parse_regime_participation_rates,
     _walk_forward_sweep_coefficient,
+    cpcv_analysis,
     estimate_capacity,
     walk_forward_analysis,
 )
@@ -447,9 +454,7 @@ def test_walk_forward_cli_flag_scoped_to_walk_forward_subcommand():
     assert wf_help.returncode == 0, wf_help.stderr
     assert "--regime-participation-rates" in wf_help.stdout
 
-    # The flag is walk-forward only in this slice: the other subcommands do
-    # not consume it, so they must not silently accept it via the common
-    # parser.
+    # Session 255: the CPCV subcommand now consumes the flag too.
     cpcv_help = subprocess.run(
         [sys.executable, script, "cpcv", "--help"],
         capture_output=True,
@@ -457,7 +462,18 @@ def test_walk_forward_cli_flag_scoped_to_walk_forward_subcommand():
         timeout=120,
     )
     assert cpcv_help.returncode == 0, cpcv_help.stderr
-    assert "--regime-participation-rates" not in cpcv_help.stdout
+    assert "--regime-participation-rates" in cpcv_help.stdout
+
+    # Out-of-sample does not consume it yet, so it must not silently
+    # accept it via the common parser.
+    oos_help = subprocess.run(
+        [sys.executable, script, "out-of-sample", "--help"],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert oos_help.returncode == 0, oos_help.stderr
+    assert "--regime-participation-rates" not in oos_help.stdout
 
 
 def test_walk_forward_sweep_helper_forwards_regime_participation_rates(monkeypatch):
@@ -559,3 +575,244 @@ def test_walk_forward_cli_records_regime_participation_rates(tmp_path):
     assert artifact["summary"]["capacity"]["cost_adjusted_capacity"] == pytest.approx(
         0.0001 * adv_notional
     )
+
+
+# ---------------------------------------------------------------------------
+# cpcv_analysis threading (session 255 addendum §6)
+# ---------------------------------------------------------------------------
+
+_ALL_REGIME_LABELS = (
+    "bull_high", "bear_high", "bull_low", "bear_low",
+    "sideways_high", "sideways_low", "unknown",
+)
+
+
+def _cpcv_common(data, **overrides):
+    common = dict(
+        data=data,
+        strategy_factory=lambda p: build_strategy("sma_crossover", json.dumps(p)),
+        param_grid={"fast_period": [3, 5], "slow_period": [10, 12]},
+        n_splits=4,
+        test_size=0.2,
+        initial_capital=100000,
+        commission=0.0002,
+        slippage=0.0001,
+        impact_coefficient=0.5,
+    )
+    common.update(overrides)
+    return common
+
+
+def test_cpcv_regime_rate_binds_summary_and_folds_independent_recomputation():
+    data = _walk_forward_data()
+    # Uniform binding rate over every label the detector can emit, so each
+    # window's own last-regime rate (rate_last) is the same scalar and every
+    # window is checkable in closed form from its raw bars.
+    rates = {label: 0.0001 for label in _ALL_REGIME_LABELS}
+    # Leverage/funding drag is exercised so the /drag denominator is pinned.
+    res = cpcv_analysis(
+        **_cpcv_common(data, leverage=2.0, funding_cost=0.03),
+        regime_participation_rates=rates,
+    )
+    summary = res["summary"]
+    assert summary["regime_participation_rates"] == rates
+
+    # Whole-sample recomputation from raw bars (no estimate_capacity call):
+    # daily bars -> holding_period_years = 1/252; drag = (2-1)*0.03.
+    adv_notional = float(data["volume"].iloc[-20:].mean() * data["close"].iloc[-1])
+    rate_last = rates[_last_regime(data)]
+    expected_impact = 0.0005 * adv_notional / 0.5
+    expected_participation = rate_last * adv_notional
+    expected = min(expected_impact, expected_participation) / (
+        1.0 + 0.03 * (1.0 / 252)
+    )
+    assert summary["capacity"] == pytest.approx(expected)
+    assert summary["capacity"] == pytest.approx(expected_participation / (
+        1.0 + 0.03 * (1.0 / 252)
+    ))
+    assert summary["capacity"] < expected_impact
+
+    assert len(res["folds"]) > 0
+    for fold in res["folds"]:
+        test_data = fold["test_data"]
+        assert len(test_data) >= 20
+        fold_last = detect_combined_regime(test_data["close"]).iloc[-1]
+        fold_adv = float(
+            test_data["volume"].iloc[-20:].mean() * test_data["close"].iloc[-1]
+        )
+        fold_impact = 0.0005 * fold_adv / 0.5
+        fold_participation = rates[fold_last] * fold_adv
+        fold_expected = min(fold_impact, fold_participation) / (
+            1.0 + 0.03 * (1.0 / 252)
+        )
+        assert fold["capacity"] == pytest.approx(fold_expected)
+        detail = fold["capacity_detail"]
+        assert detail is not None
+        assert detail["impact_capacity"] == pytest.approx(fold_impact)
+        assert detail["participation_capacity"] == pytest.approx(fold_participation)
+        assert detail["cost_adjusted_capacity"] == pytest.approx(fold_expected)
+        assert detail["cost_drag"] == pytest.approx(0.03)
+        assert detail["holding_period_years"] == pytest.approx(1.0 / 252)
+        assert fold["capacity_trend"]["last_capacity"] == pytest.approx(
+            fold["capacity"]
+        )
+
+
+def test_cpcv_unset_regime_rates_leave_capacities_unchanged():
+    data = _walk_forward_data()
+    omitted = cpcv_analysis(**_cpcv_common(data))
+    explicit_none = cpcv_analysis(
+        **_cpcv_common(data), regime_participation_rates=None
+    )
+    for res in (omitted, explicit_none):
+        assert res["summary"]["regime_participation_rates"] is None
+        assert res["summary"]["max_participation_rate"] is None
+    assert explicit_none["summary"]["capacity"] == omitted["summary"]["capacity"]
+    assert (
+        explicit_none["summary"]["capacity_trend"]
+        == omitted["summary"]["capacity_trend"]
+    )
+    assert explicit_none["summary"]["oos_min_capacity"] == omitted["summary"][
+        "oos_min_capacity"
+    ]
+    assert len(explicit_none["folds"]) == len(omitted["folds"]) > 0
+    for none_fold, omitted_fold in zip(
+        explicit_none["folds"], omitted["folds"]
+    ):
+        assert none_fold["capacity"] == omitted_fold["capacity"]
+        assert none_fold["capacity_detail"] == omitted_fold["capacity_detail"]
+        assert none_fold["capacity_trend"] == omitted_fold["capacity_trend"]
+
+    # Independent impact-only recomputation: with no cap anywhere the
+    # summary capacity is exactly the impact capacity (zero drag here).
+    adv_notional = float(data["volume"].iloc[-20:].mean() * data["close"].iloc[-1])
+    assert omitted["summary"]["capacity"] == pytest.approx(
+        0.0005 * adv_notional / 0.5
+    )
+    for fold in omitted["folds"]:
+        assert fold["capacity_detail"] is not None
+        assert fold["capacity_detail"]["participation_capacity"] is None
+
+
+def test_cpcv_invalid_regime_rate_fails_fast():
+    data = _walk_forward_data()
+    for bad in (0.0, -0.1, np.inf, np.nan, "0.1", True):
+        with pytest.raises(ValueError, match="regime participation rate"):
+            cpcv_analysis(
+                **_cpcv_common(data),
+                regime_participation_rates={"bear_low": bad},
+            )
+    with pytest.raises(ValueError, match="regime_participation_rates must be a dict"):
+        cpcv_analysis(
+            **_cpcv_common(data),
+            regime_participation_rates=["bear_low"],
+        )
+
+
+def test_cpcv_sweep_helper_forwards_regime_participation_rates(monkeypatch):
+    captured = {}
+
+    def fake_cpcv_analysis(**kwargs):
+        captured.update(kwargs)
+        return {
+            "summary": {
+                "total_oos_return": 0.0,
+                "oos_sharpe": 0.0,
+                "avg_param_stability": 0.0,
+                "overfitting_risk": None,
+                "inert_grid_params": [],
+                "deflated_sharpe": None,
+                "n_folds": 1,
+                "bias_controls_engaged": False,
+                "test_resolution": None,
+            }
+        }
+
+    monkeypatch.setattr(wf_module, "cpcv_analysis", fake_cpcv_analysis)
+    args = SimpleNamespace(
+        borrow_cost=0.0,
+        funding_cost=0.0,
+        commission=0.0002,
+        slippage=0.0001,
+        latency=0,
+        fill_rate=1.0,
+        deflate=False,
+        n_splits=4,
+        test_size=0.2,
+        purge_size=0.0,
+        embargo_size=0.0,
+        adv_window=20,
+        param_grid='{"fast_period": [3], "slow_period": [10]}',
+        strategy="sma_crossover",
+        regime_participation_rates='{"bear_low": 0.02}',
+    )
+    row = _cpcv_sweep_coefficient(
+        args, _walk_forward_data(periods=30), None, False, 0.0, 0.0, 0.0, 0.5
+    )
+    assert row["impact_coefficient"] == 0.5
+    # Fallback: parsed from the CLI args string when the caller passes none.
+    assert captured["regime_participation_rates"] == {"bear_low": 0.02}
+
+    captured.clear()
+    _cpcv_sweep_coefficient(
+        args,
+        _walk_forward_data(periods=30),
+        None,
+        False,
+        0.0,
+        0.0,
+        0.0,
+        0.5,
+        regime_participation_rates={"bull_high": 0.05},
+    )
+    # An explicit caller argument wins over the args fallback.
+    assert captured["regime_participation_rates"] == {"bull_high": 0.05}
+
+
+def test_cpcv_cli_records_regime_participation_rates(tmp_path):
+    data = _walk_forward_data()
+    rates = {label: 0.0001 for label in _ALL_REGIME_LABELS}
+    csv_path = tmp_path / "data.csv"
+    data.reset_index().rename(columns={"index": "date"}).to_csv(csv_path, index=False)
+    out_dir = tmp_path / "out"
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(SKILLS_DIR / "scripts" / "walk_forward.py"),
+            "cpcv",
+            "--data",
+            str(csv_path),
+            "--param-grid",
+            '{"fast_period": [3, 5], "slow_period": [10, 12]}',
+            "--strategy",
+            "sma_crossover",
+            "--n-splits",
+            "4",
+            "--test-size",
+            "0.2",
+            "--impact-coefficient",
+            "0.5",
+            "--regime-participation-rates",
+            json.dumps(rates),
+            "--output",
+            str(out_dir),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert result.returncode == 0, result.stdout[-2000:] + result.stderr[-2000:]
+    artifact = json.loads((out_dir / "cpcv_summary.json").read_text())
+    assert artifact["config"]["regime_participation_rates"] == rates
+    assert artifact["summary"]["regime_participation_rates"] == rates
+    # The summary capacity binds at the regime rate (zero drag on this run).
+    adv_notional = float(data["volume"].iloc[-20:].mean() * data["close"].iloc[-1])
+    assert artifact["summary"]["capacity"] == pytest.approx(0.0001 * adv_notional)
+    assert len(artifact["capacity_per_fold"]) > 0
+    for fold in artifact["capacity_per_fold"]:
+        detail = fold["capacity_detail"]
+        assert detail is not None
+        assert detail["participation_capacity"] < detail["impact_capacity"]
+        assert fold["capacity"] == pytest.approx(
+            detail["cost_adjusted_capacity"]
+        )
