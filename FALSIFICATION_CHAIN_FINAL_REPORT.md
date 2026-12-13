@@ -324,10 +324,14 @@ Extend walk-forward to report falsification criteria **conditional on market reg
   buy-and-hold and causal trend labels; measurement only, `None` on failure),
   pinned by the OOS wiring test in the same guard file. A held-out test
   window need not contain every regime: the pin asserts >= 2 evaluable
-  regimes with independent recomputation, no hardcoded counts. This
-  completes the §8.4 wiring across the walk-forward, CPCV and
-  out-of-sample-validation paths (Monte Carlo paths out of scope); no
-  held-out evaluation was run (`QUANT_ALLOW_HELDOUT` unset) and no existing
+  regimes with independent recomputation, no hardcoded counts. The Monte
+  Carlo paths (`run_monte_carlo` and `_monte_carlo_sweep_coefficient`)
+  were extended in session 252: they record the key from the base returns
+  record, against first-asset buy-and-hold and causal trend labels
+  (pinned by the Monte Carlo wiring tests in the same guard file). This
+  completes the §8.4 wiring across the walk-forward, CPCV,
+  out-of-sample-validation and Monte Carlo paths; no held-out
+  evaluation was run (`QUANT_ALLOW_HELDOUT` unset) and no existing
   number or CLI default changed.
 
 ### 8.5 Cost Realism Audit (Medium Priority)

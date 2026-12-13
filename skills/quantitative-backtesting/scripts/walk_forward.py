@@ -12035,6 +12035,34 @@ def _monte_carlo_sweep_coefficient(args, data, benchmark, total_return_benchmark
     except Exception:
         mc_results["summary"]["regime_robustness"] = None
 
+    # Regime-conditioned falsification (§8.4): per-regime strategy-vs-
+    # benchmark Sharpe on the Monte Carlo base record, regimes from the
+    # causal trend detector on the first panel asset's close (the same
+    # first-asset convention as add_regime_analysis_to_results). A
+    # measurement only; it changes no return, cost, impact or capacity number.
+    try:
+        _regime_data = _regime_panel_data(data)
+        if isinstance(_regime_data, dict):
+            _regime_close = next(iter(_regime_data.values()))["close"]
+        else:
+            _regime_close = _regime_data["close"]
+        _regime_cfg = RegimeConfig()
+        _regime_labels = detect_trend_regime(
+            _regime_close,
+            _regime_cfg.trend_ma_short,
+            _regime_cfg.trend_ma_long,
+            _regime_cfg.trend_threshold,
+        )
+        mc_results["summary"]["regime_conditioned_falsification"] = (
+            regime_conditioned_falsification(
+                returns,
+                _regime_close.pct_change(),
+                _regime_labels,
+            )
+        )
+    except Exception:
+        mc_results["summary"]["regime_conditioned_falsification"] = None
+
     sm = mc_results["summary"]
     mc_sharpe = float(sm.get("sharpe_ratio", {}).get("mean", 0.0))
     # The Monte Carlo point's Deflated Sharpe was computed on `returns`
@@ -12621,6 +12649,34 @@ def run_monte_carlo(args) -> int:
         )
     except Exception:
         mc_results["summary"]["regime_robustness"] = None
+
+    # Regime-conditioned falsification (§8.4): per-regime strategy-vs-
+    # benchmark Sharpe on the Monte Carlo base record, regimes from the
+    # causal trend detector on the first panel asset's close (the same
+    # first-asset convention as add_regime_analysis_to_results). A
+    # measurement only; it changes no return, cost, impact or capacity number.
+    try:
+        _regime_data = _regime_panel_data(data)
+        if isinstance(_regime_data, dict):
+            _regime_close = next(iter(_regime_data.values()))["close"]
+        else:
+            _regime_close = _regime_data["close"]
+        _regime_cfg = RegimeConfig()
+        _regime_labels = detect_trend_regime(
+            _regime_close,
+            _regime_cfg.trend_ma_short,
+            _regime_cfg.trend_ma_long,
+            _regime_cfg.trend_threshold,
+        )
+        mc_results["summary"]["regime_conditioned_falsification"] = (
+            regime_conditioned_falsification(
+                returns,
+                _regime_close.pct_change(),
+                _regime_labels,
+            )
+        )
+    except Exception:
+        mc_results["summary"]["regime_conditioned_falsification"] = None
 
     # Surface market-impact capacity estimate in the Monte Carlo summary so
     # the path reports capacity consistently with run_backtest/walk-forward/

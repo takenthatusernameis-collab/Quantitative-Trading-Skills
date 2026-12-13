@@ -47,7 +47,9 @@ pre-registered pass/fail criterion. That is the §8.4 deliverable.
 Out of scope for this slice (recorded, not silently dropped):
 
 - CPCV / out-of-sample-validation wiring (§8.4 names walk-forward; extend
-  only after the WF slice is verified).
+  only after the WF slice is verified) and the Monte Carlo wiring — all
+  four paths are now wired (addenda §5–§7); recorded here as the original
+  slice boundary.
 - Regime-dependent participation caps (§8.3) and the crypto funding-rate
   limitation (§8.5) remain future work.
 
@@ -150,3 +152,29 @@ commission/slippage. Pinned by
 `test_out_of_sample_summary_records_regime_conditioned_falsification`.
 Monte Carlo paths were not in scope. No existing number, pin, fixture,
 or CLI default changed; chain tally stays 64/64 NOT SUPPORTED, no V65.
+
+## 7. Addendum — Monte Carlo slice (session 252, 2026-12-13)
+
+The two Monte Carlo blocks that record regime analysis
+(`_monte_carlo_sweep_coefficient` and the `run_monte_carlo` single-run
+body, in `scripts/walk_forward.py`) were extended under the *same*
+locked definitions in §2 (no re-tuning): each records
+`summary["regime_conditioned_falsification"]` from the base returns
+record (the `returns` series fed to
+`add_regime_analysis_to_results` / `monte_carlo_simulation(base_returns=returns)`)
+against first-asset buy-and-hold with causal `detect_trend_regime`
+labels, `try/except` → `None`, inserted after each block's
+`regime_robustness` block. Probed before wiring on synthetic data only
+(no real Monte Carlo evaluation; `QUANT_ALLOW_HELDOUT` unset): pre-wiring
+the Monte Carlo summaries had `regime_analysis`/`regime_robustness`
+but no `regime_conditioned_falsification`; the captured wiring series
+was the base returns (a sub-record of the first-asset buy-and-hold,
+execution warmup dropped 2 of 900 bars), benchmark == first-asset
+buy-and-hold (`close.pct_change()`), regimes == causal trend labels;
+frictionless always-long matched buy-and-hold on the aligned
+intersection (0 won → NOT SUPPORTED), 3 evaluable regimes. Pinned by
+the two Monte Carlo wiring tests in
+`tests/test_regime_conditioned_falsification.py` (independent
+recomputation on the aligned intersection; >= 2 evaluable asserted,
+no hardcoded counts). No existing number, pin, fixture, or CLI default
+changed; chain tally stays 64/64 NOT SUPPORTED, no V65.

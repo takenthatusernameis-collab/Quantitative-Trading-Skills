@@ -8,16 +8,21 @@ regimes evaluable; ``METHODOLOGICAL_PREREGISTRATION_REGIME_CONDITIONED_
 FALSIFICATION.md``). ``walk_forward_analysis`` records it in the summary
 from the pooled OOS record, as does ``cpcv_analysis`` from the pooled
 (non-contiguous) fold-union OOS record, and ``out_of_sample_validation``
-from the held-out test record (``test_returns``). Neither changes any
-existing number.
+from the held-out test record (``test_returns``). The Monte Carlo paths
+(``run_monte_carlo`` and ``_monte_carlo_sweep_coefficient``) record it
+from the base returns record, against first-asset buy-and-hold. Neither
+changes any existing number.
 
 Offline, synthetic constructions only; no live network, no held-out data.
 """
 
 import contextlib
 import io
+import json
 import sys
+import tempfile
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 import pandas as pd
@@ -31,7 +36,14 @@ from regime_detection import (  # noqa: E402
     detect_trend_regime,
     regime_conditioned_falsification,
 )
-from walk_forward import cpcv_analysis, out_of_sample_validation, walk_forward_analysis  # noqa: E402
+import walk_forward  # noqa: E402
+from walk_forward import (  # noqa: E402
+    _monte_carlo_sweep_coefficient,
+    cpcv_analysis,
+    out_of_sample_validation,
+    run_monte_carlo,
+    walk_forward_analysis,
+)
 
 
 def _blocks(blocks):
@@ -320,6 +332,205 @@ def test_out_of_sample_summary_records_regime_conditioned_falsification():
     assert rcf["verdict"] == "NOT SUPPORTED"
 
 
+def _mc_run_args():
+    class _RunArgs:
+        data = "unused.csv"
+        symbol = "TEST"
+        start = None
+        end = None
+        validate_point_in_time = False
+        point_in_time_strict = False
+        lookahead_warning_threshold = None
+        multi_symbol = False
+        benchmark = None
+        benchmark_commission = None
+        benchmark_slippage = None
+        benchmark_expense_ratio = None
+        total_return_benchmark = False
+        commission = 0.0
+        slippage = 0.0
+        latency = 0
+        fill_rate = 1.0
+        impact_coefficients = None
+        impact_coefficient = 0.1
+        adv_window = 20
+        borrow_costs = None
+        borrow_cost = 0.0
+        funding_costs = None
+        funding_cost = 0.0
+        max_participation_rate = None
+        max_impact = None
+        param_grid = "{}"
+        strategy = "sma_crossover"
+        regime_impact_coefficients = None
+        regime_cost_multipliers = None
+        n_trials = None
+        panel_pricing = "net-exposure"
+        initial_capital = 100_000.0
+        n_simulations = 50
+        confidence_levels = [0.95]
+        block_size = 50
+        seed = 0
+        latencies = None
+        fill_rates = None
+        commissions = None
+        slippages = None
+    return _RunArgs
+
+
+def _mc_sweep_args():
+    class _SweepArgs:
+        borrow_cost = 0.0
+        funding_cost = 0.0
+        commission = 0.0
+        slippage = 0.0
+        param_grid = "{}"
+        strategy = "sma_crossover"
+        impact_model = "linear"
+        adv_window = 20
+        benchmark_cost_is_periodic = False
+        panel_pricing = "net-exposure"
+        initial_capital = 100_000.0
+        max_participation_rate = None
+        max_impact = None
+        regime_cost_multipliers = None
+        latency = 0
+        fill_rate = 1.0
+        n_trials = None
+        n_simulations = 50
+        confidence_levels = [0.95]
+        block_size = 50
+        seed = 0
+    return _SweepArgs
+
+
+def _capture_rcf(cap):
+    orig_rcf = walk_forward.regime_conditioned_falsification
+
+    def _rec(strategy_returns, benchmark_returns, regimes, *a, **k):
+        cap["strategy"] = strategy_returns
+        cap["benchmark"] = benchmark_returns
+        cap["regimes"] = regimes
+        return orig_rcf(strategy_returns, benchmark_returns, regimes, *a, **k)
+
+    return _rec, orig_rcf
+
+
+def _assert_mc_rcf_series(data, cap):
+    """Assert the captured MC wiring series match the locked definitions.
+
+    Strategy: the base returns record (subset of the first-asset buy-and-
+    hold), benchmark: first-asset buy-and-hold (``close.pct_change()``),
+    regimes: causal trend labels on the first panel asset's close.
+    """
+    strat = cap["strategy"]
+    bench = cap["benchmark"]
+    regs = cap["regimes"]
+    pct = data["close"].pct_change()
+    # Benchmark is the first-asset buy-and-hold on the full panel.
+    assert bench.index.equals(pct.index)
+    nonan = pct.dropna()
+    assert (bench.reindex(nonan.index).values == nonan.values).all()
+    # Regimes are the causal trend labels on the first panel asset's close.
+    cfg = RegimeConfig()
+    labels = detect_trend_regime(
+        data["close"], cfg.trend_ma_short, cfg.trend_ma_long,
+        cfg.trend_threshold,
+    )
+    assert regs.index.equals(labels.index)
+    assert (regs.values == labels.values).all()
+    # The strategy record is a sub-record of the buy-and-hold: every
+    # strategy bar exists in the benchmark.
+    assert strat.index.isin(bench.index).all()
+    common = strat.index.intersection(pct.dropna().index)
+    assert list(strat.index) == list(common)
+    # Offline synthetic construction, frictionless always-long: the
+    # strategy equals the buy-and-hold on the aligned intersection.
+    assert (strat.reindex(common).values == bench.reindex(common).values).all()
+    return strat, bench, regs
+
+
+def _assert_rcf_recomputation(rcf, strat, bench, regs):
+    """Independent per-regime recomputation on the aligned intersection."""
+    aligned = pd.DataFrame({
+        "strategy": strat,
+        "benchmark": bench,
+        "regime": regs,
+    }).dropna()
+    strat_perf = compute_regime_performance(aligned["strategy"], aligned["regime"])
+    bench_perf = compute_regime_performance(aligned["benchmark"], aligned["regime"])
+    assert set(rcf["regimes"]) == set(strat_perf)
+    for regime, detail in rcf["regimes"].items():
+        assert detail["strategy"]["n_observations"] == (
+            strat_perf[regime]["n_observations"]
+        )
+        assert detail["benchmark"]["n_observations"] == (
+            bench_perf[regime]["n_observations"]
+        )
+        assert detail["strategy"]["sharpe_ratio"] == (
+            strat_perf[regime]["sharpe_ratio"]
+        )
+        assert detail["benchmark"]["sharpe_ratio"] == (
+            bench_perf[regime]["sharpe_ratio"]
+        )
+        assert detail["strategy_beats_benchmark_sharpe"] is False
+    assert rcf["n_regimes_won"] == 0
+    assert rcf["verdict"] == "NOT SUPPORTED"
+
+
+def test_run_monte_carlo_summary_records_regime_conditioned_falsification():
+    data = _make_trendy()
+    cap = {}
+    rec, _ = _capture_rcf(cap)
+    with mock.patch.object(walk_forward, "regime_conditioned_falsification", rec):
+        with mock.patch.object(
+            walk_forward, "_make_strategy_factory",
+            lambda strategy_type: (lambda params: _ImmediateLong()),
+        ):
+            with mock.patch.object(
+                walk_forward, "_load_and_validate_data",
+                return_value=(data, None, None),
+            ):
+                with tempfile.TemporaryDirectory() as tmpdir:
+                    args = _mc_run_args()
+                    args.output = tmpdir
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        rc = run_monte_carlo(args)
+                    assert rc == 0
+                    mc_path = Path(tmpdir) / "monte_carlo_results.json"
+                    assert mc_path.exists()
+                    payload = json.loads(mc_path.read_text())
+    summary = payload["summary"]
+    assert "regime_conditioned_falsification" in summary
+    rcf = summary["regime_conditioned_falsification"]
+    assert rcf is not None
+    assert rcf["n_regimes_evaluated"] >= 2
+    strat, bench, regs = _assert_mc_rcf_series(data, cap)
+    _assert_rcf_recomputation(rcf, strat, bench, regs)
+    # The recorded verdict is the function applied to the captured series.
+    assert rcf == regime_conditioned_falsification(strat, bench, regs)
+
+
+def test_monte_carlo_sweep_helper_records_regime_conditioned_falsification():
+    data = _make_trendy()
+    cap = {}
+    rec, _ = _capture_rcf(cap)
+    with mock.patch.object(walk_forward, "regime_conditioned_falsification", rec):
+        with mock.patch.object(
+            walk_forward, "_make_strategy_factory",
+            lambda strategy_type: (lambda params: _ImmediateLong()),
+        ):
+            row = _monte_carlo_sweep_coefficient(
+                _mc_sweep_args(), data, None, False, None, None, 0.0, 0.0,
+            )
+    assert row is not None
+    strat, bench, regs = _assert_mc_rcf_series(data, cap)
+    result = regime_conditioned_falsification(strat, bench, regs)
+    assert result["n_regimes_evaluated"] >= 2
+    assert result["verdict"] == "NOT SUPPORTED"
+    assert result["n_regimes_won"] == 0
+
+
 if __name__ == "__main__":
     _fns = [
         test_supported_when_two_regimes_won,
@@ -331,6 +542,8 @@ if __name__ == "__main__":
         test_walk_forward_summary_records_regime_conditioned_falsification,
         test_cpcv_summary_records_regime_conditioned_falsification,
         test_out_of_sample_summary_records_regime_conditioned_falsification,
+        test_run_monte_carlo_summary_records_regime_conditioned_falsification,
+        test_monte_carlo_sweep_helper_records_regime_conditioned_falsification,
     ]
     for _fn in _fns:
         _fn()
