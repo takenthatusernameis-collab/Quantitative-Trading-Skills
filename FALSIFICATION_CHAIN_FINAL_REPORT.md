@@ -310,9 +310,31 @@ Improve the book-based capacity model:
   bar's regime) and the `capacity_trend` series, on single-asset and
   panel branches. Additive keys `regime_participation_rates` /
   `effective_participation_rate`. Pinned by
-  `tests/test_regime_participation_caps.py` (14 tests). Threading through
-  `walk_forward_analysis` / CLI and liquidity-event validation remain
-  future work.
+  `tests/test_regime_participation_caps.py` (14 tests at session 253).
+- **Walk-forward threading implemented opt-in (2026-12-13, session 254):**
+  pre-registered addendum §5 in
+  `METHODOLOGICAL_PREREGISTRATION_REGIME_PARTICIPATION_CAPS.md`.
+  `walk_forward_analysis` validates the mapping fail-fast (every rate
+  finite and > 0), forwards it to both of its `estimate_capacity` calls
+  (per-period and whole-sample summary), and records
+  `summary["regime_participation_rates"]` next to
+  `summary["max_participation_rate"]` (dict copy or `None`). The
+  walk-forward CLI exposes `--regime-participation-rates` (JSON mapping,
+  walk-forward subparser only in this slice — not the common parser, so
+  subcommands that do not consume it cannot silently ignore it),
+  parsed by `_parse_regime_participation_rates`, forwarded by
+  `run_walk_forward` and by `_walk_forward_sweep_coefficient` (args
+  fallback, as for `regime_cost_multipliers`), and recorded in the
+  persisted summary config. Default `None` leaves every pre-existing
+  walk-forward capacity number unchanged. Pinned by 7 additional tests
+  in `tests/test_regime_participation_caps.py` (21 total): binding
+  summary recomputed independently as
+  `min(impact_capacity, rate_last * binding_ADV) / (1 + cost_drag *
+  holding_period_years)`, unset parity, fail-fast/parser rejection,
+  CLI scope, sweep forwarding, and a CLI end-to-end artifact check.
+  Threading through CPCV / out-of-sample-validation /
+  `parameter_optimization` / `run_backtest.py`, and liquidity-event
+  validation, remain future work.
 
 ### 8.4 Regime-Conditioned Falsification (Medium Priority)
 Extend walk-forward to report falsification criteria **conditional on market regime** (bull/bear/sideways via returns-based regime detector), testing whether any class passes in specific regimes.

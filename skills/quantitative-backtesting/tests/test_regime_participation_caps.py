@@ -9,11 +9,20 @@ period-by-period, in place of the flat ``max_participation_rate`` cap
 ``METHODOLOGICAL_PREREGISTRATION_REGIME_PARTICIPATION_CAPS.md``).
 Default ``None`` must leave every existing number unchanged.
 
+Session 254 extends the pins to the walk-forward threading slice
+(addendum §5 of the pre-registration): ``walk_forward_analysis``
+records the mapping in its summary and forwards it to every capacity
+estimate, and the walk-forward CLI exposes it as
+``--regime-participation-rates``.
+
 Offline, synthetic constructions only; no live network, no held-out data.
 """
 
+import json
+import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -23,8 +32,15 @@ SKILLS_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILLS_DIR / "scripts"))
 
 from regime_detection import detect_combined_regime  # noqa: E402
+from strategy_builder import build_strategy  # noqa: E402
 from utils import regime_participation_rate_series  # noqa: E402
-from walk_forward import estimate_capacity  # noqa: E402
+import walk_forward as wf_module  # noqa: E402
+from walk_forward import (  # noqa: E402
+    _parse_regime_participation_rates,
+    _walk_forward_sweep_coefficient,
+    estimate_capacity,
+    walk_forward_analysis,
+)
 
 
 def _mixed_regime_data(seed=7, n=400):
@@ -274,3 +290,272 @@ def test_regime_rate_binds_panel_on_least_liquid_asset():
     assert cap["participation_capacity"] == pytest.approx(expected)
     assert cap["estimated_capacity"] == pytest.approx(expected)
     assert cap["estimated_capacity"] < cap["impact_capacity"]
+
+
+# ---------------------------------------------------------------------------
+# walk_forward_analysis threading (session 254 addendum §5)
+# ---------------------------------------------------------------------------
+
+def _walk_forward_data(periods=500, seed=42):
+    """Same deterministic construction as test_walk_forward._make_ohlcv_data."""
+    rng = np.random.default_rng(seed)
+    dates = pd.date_range("2020-01-01", periods=periods, freq="B")
+    trend = np.linspace(0, 0.5, periods)
+    noise = rng.normal(0, 0.01, periods)
+    returns = trend / periods + noise
+    prices = 100 * np.exp(np.cumsum(returns))
+    return pd.DataFrame(
+        {
+            "open": prices * rng.uniform(0.995, 1.005, periods),
+            "high": prices * rng.uniform(1.005, 1.02, periods),
+            "low": prices * rng.uniform(0.98, 0.995, periods),
+            "close": prices,
+            "volume": rng.integers(1_000_000, 10_000_000, periods),
+        },
+        index=dates,
+    )
+
+
+def _walk_forward_common(data, **overrides):
+    common = dict(
+        data=data,
+        strategy_factory=lambda p: build_strategy("sma_crossover", json.dumps(p)),
+        param_grid={"fast_period": [3, 5, 7], "slow_period": [10, 12, 15]},
+        train_months=12,
+        test_months=3,
+        step_months=3,
+        initial_capital=100000,
+        commission=0.0002,
+        slippage=0.0001,
+        impact_coefficient=0.5,
+    )
+    common.update(overrides)
+    return common
+
+
+def test_walk_forward_regime_rate_binds_summary_independent_recomputation():
+    data = _walk_forward_data()
+    last = _last_regime(data)
+    # Leverage/funding drag is exercised so the /drag denominator is pinned,
+    # not just the min() with the participation cap.
+    res = walk_forward_analysis(
+        **_walk_forward_common(data, leverage=2.0, funding_cost=0.03),
+        regime_participation_rates={last: 0.0001},
+    )
+    summary = res["summary"]
+    assert summary["regime_participation_rates"] == {last: 0.0001}
+    cap = summary["capacity"]
+    assert cap is not None
+
+    # Independent recomputation from raw bars (no estimate_capacity call):
+    # ADV_notional(last bar) = mean(volume[-20:]) * close[-1]; impact
+    # capacity at the default 5 bps target / 0.5 coefficient; the regime
+    # rate binds (0.0001 < 0.001 impact-equivalent participation).
+    adv_notional = float(data["volume"].iloc[-20:].mean() * data["close"].iloc[-1])
+    expected_impact = 0.0005 * adv_notional / 0.5
+    expected_participation = 0.0001 * adv_notional
+    expected_drag = (2.0 - 1.0) * 0.03
+    expected_cost_adjusted = (
+        min(expected_impact, expected_participation)
+        / (1.0 + expected_drag * cap["holding_period_years"])
+    )
+    assert cap["impact_capacity"] == pytest.approx(expected_impact)
+    assert cap["participation_capacity"] == pytest.approx(expected_participation)
+    assert cap["cost_drag"] == pytest.approx(expected_drag)
+    assert cap["cost_adjusted_capacity"] == pytest.approx(expected_cost_adjusted)
+    assert cap["cost_adjusted_capacity"] < cap["impact_capacity"]
+    # The point-in-time summary number is the trend's last reading.
+    assert summary["capacity_trend"]["last_capacity"] == cap["cost_adjusted_capacity"]
+    assert len(res["periods"]) > 0
+
+
+def test_walk_forward_unset_regime_rates_leave_capacities_unchanged():
+    data = _walk_forward_data()
+    omitted = walk_forward_analysis(**_walk_forward_common(data))
+    explicit_none = walk_forward_analysis(
+        **_walk_forward_common(data), regime_participation_rates=None
+    )
+    for res in (omitted, explicit_none):
+        assert res["summary"]["regime_participation_rates"] is None
+        assert res["summary"]["max_participation_rate"] is None
+    assert explicit_none["summary"]["capacity"] == omitted["summary"]["capacity"]
+    assert (
+        explicit_none["summary"]["capacity_trend"]
+        == omitted["summary"]["capacity_trend"]
+    )
+    assert explicit_none["summary"]["oos_min_capacity"] == omitted["summary"][
+        "oos_min_capacity"
+    ]
+    assert len(explicit_none["periods"]) == len(omitted["periods"]) > 0
+    for none_period, omitted_period in zip(
+        explicit_none["periods"], omitted["periods"]
+    ):
+        assert none_period["capacity"] == omitted_period["capacity"]
+        assert none_period["capacity_trend"] == omitted_period["capacity_trend"]
+
+    # Independent impact-only recomputation: with no cap anywhere the
+    # summary capacity is exactly the impact capacity (zero drag here).
+    cap = omitted["summary"]["capacity"]
+    adv_notional = float(data["volume"].iloc[-20:].mean() * data["close"].iloc[-1])
+    assert cap["participation_capacity"] is None
+    assert cap["impact_capacity"] == pytest.approx(0.0005 * adv_notional / 0.5)
+    assert cap["cost_adjusted_capacity"] == pytest.approx(cap["impact_capacity"])
+
+
+def test_walk_forward_invalid_regime_rate_fails_fast():
+    data = _walk_forward_data()
+    for bad in (0.0, -0.1, np.inf, np.nan, "0.1", True):
+        with pytest.raises(ValueError, match="regime participation rate"):
+            walk_forward_analysis(
+                **_walk_forward_common(data),
+                regime_participation_rates={"bear_low": bad},
+            )
+    with pytest.raises(ValueError, match="regime_participation_rates must be a dict"):
+        walk_forward_analysis(
+            **_walk_forward_common(data),
+            regime_participation_rates=["bear_low"],
+        )
+
+
+def test_parse_regime_participation_rates():
+    assert _parse_regime_participation_rates(None) is None
+    assert _parse_regime_participation_rates('{"bear_low": 0.02}') == {
+        "bear_low": 0.02
+    }
+    assert _parse_regime_participation_rates('{"bull_high": 1}') == {"bull_high": 1.0}
+    for bad in (
+        "not json",
+        "[0.02]",
+        '{"bear_low": 0}',
+        '{"bear_low": -0.02}',
+        '{"bear_low": Infinity}',
+        '{"bear_low": true}',
+        '{"bear_low": "0.02"}',
+    ):
+        with pytest.raises(ValueError):
+            _parse_regime_participation_rates(bad)
+
+
+def test_walk_forward_cli_flag_scoped_to_walk_forward_subcommand():
+    script = str(SKILLS_DIR / "scripts" / "walk_forward.py")
+    wf_help = subprocess.run(
+        [sys.executable, script, "walk-forward", "--help"],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert wf_help.returncode == 0, wf_help.stderr
+    assert "--regime-participation-rates" in wf_help.stdout
+
+    # The flag is walk-forward only in this slice: the other subcommands do
+    # not consume it, so they must not silently accept it via the common
+    # parser.
+    cpcv_help = subprocess.run(
+        [sys.executable, script, "cpcv", "--help"],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert cpcv_help.returncode == 0, cpcv_help.stderr
+    assert "--regime-participation-rates" not in cpcv_help.stdout
+
+
+def test_walk_forward_sweep_helper_forwards_regime_participation_rates(monkeypatch):
+    captured = {}
+
+    def fake_walk_forward_analysis(**kwargs):
+        captured.update(kwargs)
+        return {
+            "summary": {
+                "deflated_sharpe": None,
+                "total_oos_return": 0.0,
+                "oos_sharpe": 0.0,
+                "n_periods": 1,
+                "inert_grid_params": [],
+                "bias_controls_engaged": False,
+                "test_resolution": None,
+            }
+        }
+
+    monkeypatch.setattr(wf_module, "walk_forward_analysis", fake_walk_forward_analysis)
+    args = SimpleNamespace(
+        borrow_cost=0.0,
+        funding_cost=0.0,
+        commission=0.0002,
+        slippage=0.0001,
+        latency=0,
+        fill_rate=1.0,
+        deflate=False,
+        train_months=12,
+        test_months=3,
+        step_months=3,
+        initial_capital=100000,
+        adv_window=20,
+        param_grid='{"fast_period": [3], "slow_period": [10]}',
+        strategy="sma_crossover",
+        regime_participation_rates='{"bear_low": 0.02}',
+    )
+    row = _walk_forward_sweep_coefficient(
+        args, _walk_forward_data(periods=30), None, False, 0.0, 0.0, 0.0, 0.5
+    )
+    assert row["impact_coefficient"] == 0.5
+    # Fallback: parsed from the CLI args string when the caller passes none.
+    assert captured["regime_participation_rates"] == {"bear_low": 0.02}
+
+    captured.clear()
+    _walk_forward_sweep_coefficient(
+        args,
+        _walk_forward_data(periods=30),
+        None,
+        False,
+        0.0,
+        0.0,
+        0.0,
+        0.5,
+        regime_participation_rates={"bull_high": 0.05},
+    )
+    # An explicit caller argument wins over the args fallback.
+    assert captured["regime_participation_rates"] == {"bull_high": 0.05}
+
+
+def test_walk_forward_cli_records_regime_participation_rates(tmp_path):
+    data = _walk_forward_data()
+    last = _last_regime(data)
+    csv_path = tmp_path / "data.csv"
+    data.reset_index().rename(columns={"index": "date"}).to_csv(csv_path, index=False)
+    out_dir = tmp_path / "out"
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(SKILLS_DIR / "scripts" / "walk_forward.py"),
+            "walk-forward",
+            "--data",
+            str(csv_path),
+            "--param-grid",
+            '{"fast_period": [3, 5], "slow_period": [10, 12]}',
+            "--strategy",
+            "sma_crossover",
+            "--impact-coefficient",
+            "0.5",
+            "--regime-participation-rates",
+            json.dumps({last: 0.0001}),
+            "--output",
+            str(out_dir),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert result.returncode == 0, result.stdout[-2000:] + result.stderr[-2000:]
+    artifact = json.loads((out_dir / "walk_forward_summary.json").read_text())
+    expected_rates = {last: 0.0001}
+    assert artifact["config"]["regime_participation_rates"] == expected_rates
+    assert artifact["summary"]["regime_participation_rates"] == expected_rates
+    # The summary capacity binds at the regime rate (zero drag on this run).
+    adv_notional = float(data["volume"].iloc[-20:].mean() * data["close"].iloc[-1])
+    assert artifact["summary"]["capacity"]["participation_capacity"] == pytest.approx(
+        0.0001 * adv_notional
+    )
+    assert artifact["summary"]["capacity"]["cost_adjusted_capacity"] == pytest.approx(
+        0.0001 * adv_notional
+    )

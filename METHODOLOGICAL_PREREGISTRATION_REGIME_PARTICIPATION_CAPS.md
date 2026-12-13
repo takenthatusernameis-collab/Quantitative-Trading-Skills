@@ -127,3 +127,52 @@ capacity *report*, not a return series.
   three guard suites (`test_anti_vacuous_collection_guard.py`,
   `test_falsification_chain_inventory_regression.py`,
   `test_final_report_resolution_table_regression.py`).
+
+---
+
+## 5. Addendum (session 254) — walk-forward threading slice
+
+**Parent Handoff:** `HANDOFF_SESSION_253.md` ("One precise next task").
+Scope of this slice, locked before implementation:
+
+- **Already present (verified by probe, not re-implemented):**
+  `walk_forward_analysis` already accepts `regime_participation_rates`
+  (default `None`) and forwards it to both of its `estimate_capacity`
+  calls (per-period and whole-sample summary). A probe on synthetic
+  500-bar data confirmed the summary capacity binds at
+  `0.0001 * ADV_notional` when the last regime is mapped at `0.0001`.
+- **Gaps this slice closes:**
+  1. Fail-fast validation in `walk_forward_analysis` entry (every mapped
+     rate finite and > 0), mirroring `max_participation_rate`; today an
+     invalid rate is only rejected later, inside `estimate_capacity`.
+  2. `summary["regime_participation_rates"]` recorded next to
+     `summary["max_participation_rate"]` (dict copy, or `None` when
+     unset/empty — the same convention as `estimate_capacity`'s key).
+  3. CLI: a JSON-string parser `_parse_regime_participation_rates`
+     (non-object / non-numeric / non-finite / <= 0 values raise
+     `ValueError`, mirroring `_parse_regime_cost_multipliers` with the
+     participation bounds), a `--regime-participation-rates` flag on the
+     **walk-forward subparser only** (not the common parser: CPCV /
+     out-of-sample / optimize / Monte-Carlo do not consume it yet, and a
+     common flag they silently ignore would be a methodological no-op),
+     forwarding in `run_walk_forward` to `walk_forward_analysis`, the
+     parsed mapping recorded in the persisted summary config next to
+     `max_participation_rate`, and forwarding inside
+     `_walk_forward_sweep_coefficient` (fallback: parse from CLI args,
+     the same convention as `regime_cost_multipliers` there) so sweep
+     points use the same caps as the single run.
+- **Out of scope (recorded, not silently dropped):** threading through
+  `cpcv_analysis`, `out_of_sample_validation`, `parameter_optimization`,
+  `run_backtest.py`, or the Monte-Carlo paths; liquidity-event
+  validation; backtest-loop position scaling (regime caps still affect
+  the reported capacity only). No V65; `QUANT_ALLOW_HELDOUT` stays unset.
+- **Falsification criteria for this slice:** (a) with a binding
+  last-regime rate, the walk-forward summary capacity recomputes
+  independently as `min(impact_capacity, rate_last * binding_ADV) /
+  (1 + cost_drag * holding_period_years)` with `rate_last` from
+  `detect_combined_regime` and ADV recomputed from raw volume/close in
+  the test; (b) with the parameter unset (or explicitly `None`), every
+  walk-forward capacity number (summary + per-period + trends) is
+  unchanged and the summary key is `None`; (c) invalid rates are
+  rejected fail-fast. Measurement only: no return, cost, pin, fixture,
+  or CLI default changes.

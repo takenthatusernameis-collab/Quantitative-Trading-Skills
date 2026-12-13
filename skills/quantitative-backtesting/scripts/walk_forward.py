@@ -857,6 +857,20 @@ def walk_forward_analysis(
     if max_participation_rate is not None:
         if not np.isfinite(max_participation_rate) or max_participation_rate <= 0:
             raise ValueError(f"max_participation_rate must be positive and finite, got {max_participation_rate}")
+    if regime_participation_rates is not None:
+        if not isinstance(regime_participation_rates, dict):
+            raise ValueError(f"regime_participation_rates must be a dict mapping regime names to rates, got {type(regime_participation_rates).__name__}")
+        for _label, _rate in regime_participation_rates.items():
+            if (
+                isinstance(_rate, bool)
+                or not isinstance(_rate, (int, float, np.integer, np.floating))
+                or not np.isfinite(_rate)
+                or _rate <= 0
+            ):
+                raise ValueError(
+                    f"regime participation rate for {_label!r} must be positive "
+                    f"and finite, got {_rate}"
+                )
     if impact_model not in IMPACT_MODEL_TYPES:
         raise ValueError(f"impact_model must be one of {IMPACT_MODEL_TYPES}, got {impact_model}")
     panel_pricing = resolve_panel_pricing(panel_pricing)
@@ -1773,6 +1787,11 @@ def walk_forward_analysis(
 
     # Record max_participation_rate in the summary config for traceability
     summary["max_participation_rate"] = float(max_participation_rate) if max_participation_rate is not None else None
+    summary["regime_participation_rates"] = (
+        dict(regime_participation_rates)
+        if regime_participation_rates is not None and len(regime_participation_rates) > 0
+        else None
+    )
     # Record borrow/funding cost for traceability; capacity already reflects
     # the cost drag via estimate_capacity (zero drag when both are 0).
     summary["borrow_cost"] = float(borrow_cost)
@@ -8841,8 +8860,9 @@ def _walk_forward_sweep_coefficient(args, data, benchmark, total_return_benchmar
                                     leverage=None, short_exposure=None,
                                     survivorship=None, pit_strict=None,
                                     max_borrow_cost=None, max_funding_cost=None,
-                                     regime_impact_coefficients: Optional[Dict[str, float]] = None,
-                                     regime_cost_multipliers: Optional[Dict[str, float]] = None):
+                                      regime_impact_coefficients: Optional[Dict[str, float]] = None,
+                                      regime_cost_multipliers: Optional[Dict[str, float]] = None,
+                                       regime_participation_rates: Optional[Dict[str, float]] = None):
     """Run walk-forward for a single cost coefficient (sweep helper).
 
     No file I/O or stdout; returns the per-coefficient metrics used by the
@@ -8863,6 +8883,11 @@ def _walk_forward_sweep_coefficient(args, data, benchmark, total_return_benchmar
 
     `regime_impact_coefficients` carries the regime-aware impact coefficients
     from the caller so the sweep uses the same regime-aware modeling.
+
+    `regime_participation_rates` likewise carries the regime participation
+    caps; when the caller does not pass them they are parsed from the CLI
+    args (the same fallback convention as `regime_cost_multipliers`), so
+    every sweep point applies the same caps as the single run.
     """
     if borrow_cost is None:
         borrow_cost = args.borrow_cost
@@ -8883,6 +8908,10 @@ def _walk_forward_sweep_coefficient(args, data, benchmark, total_return_benchmar
     if regime_cost_multipliers is None:
         regime_cost_multipliers = _parse_regime_cost_multipliers(
             getattr(args, "regime_cost_multipliers", None)
+        )
+    if regime_participation_rates is None:
+        regime_participation_rates = _parse_regime_participation_rates(
+            getattr(args, "regime_participation_rates", None)
         )
     if latency is None:
         latency = getattr(args, "latency", 0)
@@ -8934,6 +8963,7 @@ def _walk_forward_sweep_coefficient(args, data, benchmark, total_return_benchmar
         regime_cost_multipliers=regime_cost_multipliers,
         max_impact=max_impact,
         max_participation_rate=max_participation_rate,
+        regime_participation_rates=regime_participation_rates,
         max_borrow_cost=max_borrow_cost,
         max_funding_cost=max_funding_cost,
         leverage=leverage,
@@ -10842,6 +10872,40 @@ def _parse_regime_cost_multipliers(regime_cost_str: Optional[str]) -> Optional[D
         raise ValueError(f"Invalid JSON for regime_cost_multipliers: {e}")
 
 
+def _parse_regime_participation_rates(regime_participation_str: Optional[str]) -> Optional[Dict[str, float]]:
+    """Parse regime participation rates from JSON string.
+
+    Args:
+        regime_participation_str: JSON string mapping regime names to
+            maximum participation rates (fractions of ADV,
+            e.g., '{"bear_low": 0.02}').
+
+    Returns:
+        Dict mapping regime names to float participation rates, or None
+        if not provided. Every rate must be finite and > 0, the same
+        bounds as ``max_participation_rate``.
+    """
+    if regime_participation_str is None:
+        return None
+    try:
+        rates = json.loads(regime_participation_str)
+        if not isinstance(rates, dict):
+            raise ValueError(
+                f"regime_participation_rates must be a JSON object, got {type(rates).__name__}"
+            )
+        for k, v in rates.items():
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                raise ValueError(f"Regime participation rate for '{k}' must be a number, got {type(v).__name__}")
+            if not np.isfinite(v) or v <= 0:
+                raise ValueError(
+                    f"Regime participation rate for '{k}' must be positive and finite, got {v}"
+                )
+            rates[k] = float(v)
+        return rates
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Invalid JSON for regime_participation_rates: {e}")
+
+
 def run_walk_forward(args) -> int:
     """Run walk-forward analysis from CLI args."""
     print(f"Loading data from {args.data}...")
@@ -10885,6 +10949,7 @@ def run_walk_forward(args) -> int:
     param_grid = _parse_param_grid(args.param_grid)
     regime_impact_coefficients = _parse_regime_impact_coefficients(getattr(args, "regime_impact_coefficients", None))
     regime_cost_multipliers = _parse_regime_cost_multipliers(getattr(args, "regime_cost_multipliers", None))
+    regime_participation_rates = _parse_regime_participation_rates(getattr(args, "regime_participation_rates", None))
     strategy_factory = _make_strategy_factory(args.strategy)
 
     print(f"Running walk-forward analysis with {args.strategy}...")
@@ -11148,6 +11213,7 @@ def run_walk_forward(args) -> int:
         regime_cost_multipliers=regime_cost_multipliers,
         max_impact=max_impact,
         max_participation_rate=max_participation_rate,
+        regime_participation_rates=regime_participation_rates,
         max_borrow_cost=getattr(args, "max_borrow_cost", None),
         max_funding_cost=getattr(args, "max_funding_cost", None),
         family_returns=family_returns,
@@ -11340,6 +11406,7 @@ def run_walk_forward(args) -> int:
             "benchmark_cost_is_periodic": getattr(args, "benchmark_cost_is_periodic", False),
             "multi_symbol": getattr(args, "multi_symbol", False),
             "max_participation_rate": getattr(args, "max_participation_rate", None),
+            "regime_participation_rates": regime_participation_rates,
             "panel_pricing": getattr(args, "panel_pricing", "net-exposure"),
             "impact_aggregation": getattr(args, "impact_aggregation", "panel"),
             "regime_impact_coefficients": _parse_regime_impact_coefficients(getattr(args, "regime_impact_coefficients", None)),
@@ -13824,6 +13891,7 @@ def main():
     wf_parser.add_argument("--family-pbo", action="store_true", help="Also compute the CSCV probability of backtest overfitting on the family returns (requires --family-returns). Opt-in: unset adds no family_pbo key to the summary.")
     wf_parser.add_argument("--family-pbo-splits", type=int, default=8, help="Even number of contiguous CSCV blocks S (>= 4) for --family-pbo. Default 8.")
     wf_parser.add_argument("--family-bootstrap", type=int, default=1000, help="Stationary-block bootstrap resamples for the family diagnostics (default 1000).")
+    wf_parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). Walk-forward only: when set and --impact-coefficient > 0, the reported strategy capacity (per-period, trend, and summary) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset). Opt-in; unset leaves every published number unchanged. Recorded in the summary config as regime_participation_rates.")
     wf_parser.set_defaults(func=run_walk_forward)
 
     # Parameter optimization
