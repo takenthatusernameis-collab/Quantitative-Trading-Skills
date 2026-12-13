@@ -5864,6 +5864,35 @@ def cpcv_analysis(
     except Exception:
         summary["regime_robustness"] = None
 
+    # Regime-conditioned falsification (§8.4): per-regime strategy-vs-
+    # benchmark Sharpe on the pooled CPCV out-of-sample record (the
+    # non-contiguous union of fold test windows), regimes from the causal
+    # trend detector on the first panel asset's close (the same first-
+    # asset convention as add_regime_analysis_to_results). A measurement
+    # only; it changes no return, cost, impact or capacity number.
+    try:
+        _regime_data = _regime_panel_data(data)
+        if isinstance(_regime_data, dict):
+            _regime_close = next(iter(_regime_data.values()))["close"]
+        else:
+            _regime_close = _regime_data["close"]
+        _regime_cfg = RegimeConfig()
+        _regime_labels = detect_trend_regime(
+            _regime_close,
+            _regime_cfg.trend_ma_short,
+            _regime_cfg.trend_ma_long,
+            _regime_cfg.trend_threshold,
+        )
+        summary["regime_conditioned_falsification"] = (
+            regime_conditioned_falsification(
+                oos_returns,
+                _regime_close.pct_change(),
+                _regime_labels,
+            )
+        )
+    except Exception:
+        summary["regime_conditioned_falsification"] = None
+
     # Record max_participation_rate in the summary config for traceability
     summary["max_participation_rate"] = float(max_participation_rate) if max_participation_rate is not None else None
     # Record borrow/funding cost for traceability; capacity already reflects

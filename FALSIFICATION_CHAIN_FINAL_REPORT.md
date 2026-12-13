@@ -311,8 +311,13 @@ Extend walk-forward to report falsification criteria **conditional on market reg
   `min_period_length=21`); verdict `SUPPORTED` iff >= 2 regimes won **and** >= 2 evaluable.
   `walk_forward_analysis` summaries now carry it on the pooled OOS record
   (`summary["regime_conditioned_falsification"]`, measurement only, `None` on failure),
-  pinned by `tests/test_regime_conditioned_falsification.py`. CPCV/OOS wiring remains
-  future work; no existing number or CLI default changed.
+  pinned by `tests/test_regime_conditioned_falsification.py`.
+- **CPCV slice implemented (2026-12-13, session 250):** `cpcv_analysis` summaries now
+  carry the same key on the pooled fold-union OOS record (non-contiguous test
+  windows aligned on intersection with first-asset buy-and-hold and causal trend
+  labels; measurement only, `None` on failure), pinned by the CPCV wiring test in
+  the same guard file. OOS-validation wiring remains future work; no existing
+  number or CLI default changed.
 
 ### 8.5 Cost Realism Audit (Medium Priority)
 Per `AUDIT_BORROW_COST_REALISM.md` and `BENCHMARK_TOTAL_RETURN_ALIGNMENT_NOTE.md`:

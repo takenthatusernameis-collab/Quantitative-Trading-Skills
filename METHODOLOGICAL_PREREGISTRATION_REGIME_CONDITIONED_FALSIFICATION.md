@@ -107,3 +107,20 @@ only "beats buy-and-hold Sharpe in >= 2 evaluable regimes on this record".
   suites (`test_anti_vacuous_collection_guard.py`,
   `test_falsification_chain_inventory_regression.py`,
   `test_final_report_resolution_table_regression.py`).
+
+## 5. Addendum — CPCV slice (session 250, 2026-12-13)
+
+The CPCV wiring listed as out of scope in §1 was extended after the
+walk-forward slice was verified, under the *same* locked definitions in
+§2 (no re-tuning): `cpcv_analysis` records
+`summary["regime_conditioned_falsification"]` from the pooled fold-union
+`oos_returns` (non-contiguous test windows, aligned on intersection)
+against first-asset buy-and-hold with causal `detect_trend_regime`
+labels, `try/except` → `None`, measurement only. Probed before wiring
+(synthetic trending panel, `n_splits=5`, `test_size=0.5`): pooled OOS
+440 bars, monotonic, no duplicate dates, all three regimes evaluable
+(bull 78 / bear 170 / sideways 87 after alignment); frictionless
+always-long matched buy-and-hold Sharpe exactly per regime. Pinned by
+`test_cpcv_summary_records_regime_conditioned_falsification`. No
+held-out evaluation was run; `QUANT_ALLOW_HELDOUT` stayed unset;
+out-of-sample-validation wiring remains future work.
