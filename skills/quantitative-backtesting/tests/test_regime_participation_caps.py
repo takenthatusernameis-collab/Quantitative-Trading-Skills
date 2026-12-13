@@ -34,6 +34,15 @@ it to the single per-combo capacity estimate (never to the return
 calculation), and the optimize CLI exposes the same flag on the
 optimize subparser only (still absent from monte-carlo).
 
+Session 258 extends the pins to the Monte-Carlo threading slice
+(addendum §9): ``_monte_carlo_sweep_coefficient`` forwards the mapping
+to its parameter-optimization and whole-data capacity calls (never to
+the return calculation, and not into the sweep row), ``run_monte_carlo``
+forwards it at every sweep branch, its parameter-optimization call, and
+the summary capacity estimate, recording it in the summary and persisted
+config, and the monte-carlo CLI exposes the same flag — after this slice
+every ``walk_forward.py`` subcommand consumes it.
+
 Offline, synthetic constructions only; no live network, no held-out data.
 """
 
@@ -56,6 +65,7 @@ from utils import regime_participation_rate_series  # noqa: E402
 import walk_forward as wf_module  # noqa: E402
 from walk_forward import (  # noqa: E402
     _cpcv_sweep_coefficient,
+    _monte_carlo_sweep_coefficient,
     _optimize_sweep_coefficient,
     _oos_sweep_coefficient,
     _parse_regime_participation_rates,
@@ -502,9 +512,9 @@ def test_walk_forward_cli_flag_scoped_to_walk_forward_subcommand():
     assert opt_help.returncode == 0, opt_help.stderr
     assert "--regime-participation-rates" in opt_help.stdout
 
-    # Monte-Carlo does not consume it (its parameter_optimization
-    # callers pass nothing), so it must not silently accept it via the
-    # common parser.
+    # Session 258: the monte-carlo subcommand consumes the flag too.
+    # After this slice every walk_forward.py subcommand consumes it, so
+    # the scope assertion is now presence on all five subcommands.
     mc_help = subprocess.run(
         [sys.executable, script, "monte-carlo", "--help"],
         capture_output=True,
@@ -512,7 +522,7 @@ def test_walk_forward_cli_flag_scoped_to_walk_forward_subcommand():
         timeout=120,
     )
     assert mc_help.returncode == 0, mc_help.stderr
-    assert "--regime-participation-rates" not in mc_help.stdout
+    assert "--regime-participation-rates" in mc_help.stdout
 
 
 def test_walk_forward_sweep_helper_forwards_regime_participation_rates(monkeypatch):
@@ -1344,3 +1354,217 @@ def test_optimize_cli_records_regime_participation_rates(tmp_path):
             0.0001 * adv_notional
         )
         assert detail["participation_capacity"] < detail["impact_capacity"]
+
+
+# ---------------------------------------------------------------------------
+# Monte-Carlo threading (session 258 addendum §9)
+# ---------------------------------------------------------------------------
+
+def _mc_sweep_args(**overrides):
+    args = SimpleNamespace(
+        borrow_cost=0.0,
+        funding_cost=0.03,
+        commission=0.0002,
+        slippage=0.0001,
+        leverage=2.0,
+        short_exposure=0.0,
+        param_grid="{}",
+        strategy="sma_crossover",
+        symbol="TEST",
+        impact_model="linear",
+        adv_window=20,
+        benchmark_cost_is_periodic=False,
+        panel_pricing="net-exposure",
+        initial_capital=100000,
+        max_participation_rate=None,
+        max_impact=None,
+        regime_cost_multipliers=None,
+        regime_participation_rates=None,
+        latency=0,
+        fill_rate=1.0,
+        n_trials=None,
+        n_simulations=20,
+        confidence_levels=[0.95],
+        block_size=20,
+        seed=0,
+    )
+    for key, value in overrides.items():
+        setattr(args, key, value)
+    return args
+
+
+def _mc_sweep_row(args, data, **kwargs):
+    return _monte_carlo_sweep_coefficient(
+        args, data, None, False, 0.0, 0.0, 0.0, 0.5, **kwargs
+    )
+
+
+def test_mc_regime_rate_binds_sweep_capacity_independent_recomputation():
+    data = _walk_forward_data()
+    # Uniform binding rate over every label the detector can emit, so the
+    # whole-data window's rate_last is the same binding scalar (the sweep
+    # helper's estimate_capacity call uses the full data). Leverage 2.0 /
+    # funding 0.03 in the args pin the drag denominator (see
+    # _expected_capped_capacity: drag 0.03, holding 1/252 daily).
+    rates = {label: 0.0001 for label in _ALL_REGIME_LABELS}
+    row = _mc_sweep_row(
+        _mc_sweep_args(), data, regime_participation_rates=rates
+    )
+    _, impact, participation, expected = _expected_capped_capacity(data, rates)
+    assert row["capacity"] == pytest.approx(expected)
+    assert row["capacity"] < impact
+    assert participation < impact
+    assert row["capacity_trend"]["last_capacity"] == pytest.approx(expected)
+    # Sweep-row decision (§9): neither the flat cap nor the regime mapping
+    # is surfaced in Monte-Carlo sweep rows.
+    assert "regime_participation_rates" not in row
+    assert "max_participation_rate" not in row
+
+
+def test_mc_unset_regime_rates_leave_capacities_unchanged():
+    data = _walk_forward_data()
+    omitted = _mc_sweep_row(_mc_sweep_args(), data)
+    explicit_none = _mc_sweep_row(
+        _mc_sweep_args(), data, regime_participation_rates=None
+    )
+    for row in (omitted, explicit_none):
+        assert "regime_participation_rates" not in row
+        assert "max_participation_rate" not in row
+    assert explicit_none["capacity"] == omitted["capacity"]
+    assert explicit_none["capacity_trend"] == omitted["capacity_trend"]
+    # Reporting-only: the identical return series is resampled, so the
+    # resampled base metrics are unchanged too.
+    assert explicit_none["sharpe_ratio"] == omitted["sharpe_ratio"]
+    assert explicit_none["total_return"] == omitted["total_return"]
+    assert explicit_none["probability_of_ruin"] == omitted["probability_of_ruin"]
+
+    # Independent impact-only recomputation: with no cap anywhere the
+    # capacity is the impact capacity over the drag denominator.
+    adv_notional = float(data["volume"].iloc[-20:].mean() * data["close"].iloc[-1])
+    expected_impact = 0.0005 * adv_notional / 0.5
+    assert omitted["capacity"] == pytest.approx(
+        expected_impact / (1.0 + 0.03 * (1.0 / 252))
+    )
+
+
+def test_mc_sweep_helper_forwards_regime_participation_rates(monkeypatch):
+    captured = {}
+
+    class _Stop(Exception):
+        pass
+
+    def recording_parameter_optimization(**kwargs):
+        captured.update(kwargs)
+        raise _Stop()
+
+    monkeypatch.setattr(
+        wf_module, "parameter_optimization", recording_parameter_optimization
+    )
+    data = _walk_forward_data(periods=30)
+    args = _mc_sweep_args(
+        param_grid='{"fast_period": [3], "slow_period": [10]}',
+        regime_participation_rates='{"bear_low": 0.02}',
+    )
+    # Fallback: parsed from the CLI args string when the caller passes none.
+    with pytest.raises(_Stop):
+        _mc_sweep_row(args, data)
+    assert captured["regime_participation_rates"] == {"bear_low": 0.02}
+
+    captured.clear()
+    # An explicit caller argument wins over the args fallback.
+    with pytest.raises(_Stop):
+        _mc_sweep_row(
+            args, data, regime_participation_rates={"bull_high": 0.05}
+        )
+    assert captured["regime_participation_rates"] == {"bull_high": 0.05}
+
+
+def _run_monte_carlo_cli(tmp_path, name, extra_args):
+    data = _walk_forward_data()
+    csv_path = tmp_path / "data.csv"
+    data.reset_index().rename(columns={"index": "date"}).to_csv(csv_path, index=False)
+    out_dir = tmp_path / name
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(SKILLS_DIR / "scripts" / "walk_forward.py"),
+            "monte-carlo",
+            "--data",
+            str(csv_path),
+            "--param-grid",
+            '{"fast_period": [3, 5], "slow_period": [10, 12]}',
+            "--strategy",
+            "sma_crossover",
+            "--n-simulations",
+            "50",
+            "--impact-coefficient",
+            "0.5",
+            *extra_args,
+            "--output",
+            str(out_dir),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=600,
+    )
+    return data, out_dir, result
+
+
+def test_monte_carlo_cli_records_regime_participation_rates(tmp_path):
+    rates = {label: 0.0001 for label in _ALL_REGIME_LABELS}
+    data, out_dir, result = _run_monte_carlo_cli(
+        tmp_path,
+        "capped",
+        ["--regime-participation-rates", json.dumps(rates)],
+    )
+    assert result.returncode == 0, result.stdout[-2000:] + result.stderr[-2000:]
+    artifact = json.loads((out_dir / "monte_carlo_results.json").read_text())
+    assert artifact["config"]["regime_participation_rates"] == rates
+    assert artifact["summary"]["regime_participation_rates"] == rates
+    assert artifact["summary"]["max_participation_rate"] is None
+    # Zero drag on this CLI run (leverage 1.0, funding 0.0): the summary
+    # capacity binds at 0.0001 * ADV recomputed from the raw bars.
+    adv_notional = float(data["volume"].iloc[-20:].mean() * data["close"].iloc[-1])
+    assert artifact["summary"]["capacity"] == pytest.approx(0.0001 * adv_notional)
+    detail = artifact["summary"]["capacity_detail"]
+    assert detail is not None
+    assert detail["participation_capacity"] == pytest.approx(0.0001 * adv_notional)
+    assert detail["participation_capacity"] < detail["impact_capacity"]
+    # Capacity-detail decision (§9): the 5-key subset dict is unchanged.
+    assert set(detail) == {
+        "impact_capacity",
+        "participation_capacity",
+        "cost_adjusted_capacity",
+        "cost_drag",
+        "holding_period_years",
+    }
+
+    # Unset parity: same seed and identical return series, so every
+    # resampled base metric is unchanged and both keys are None.
+    _, unset_dir, unset_result = _run_monte_carlo_cli(tmp_path, "uncapped", [])
+    assert unset_result.returncode == 0, (
+        unset_result.stdout[-2000:] + unset_result.stderr[-2000:]
+    )
+    unset = json.loads((unset_dir / "monte_carlo_results.json").read_text())
+    assert unset["config"]["regime_participation_rates"] is None
+    assert unset["summary"]["regime_participation_rates"] is None
+    assert unset["summary"]["capacity"] == pytest.approx(
+        0.0005 * adv_notional / 0.5
+    )
+    assert unset["summary"]["capacity_detail"]["participation_capacity"] is None
+    for key in ("sharpe_ratio", "total_return", "max_drawdown"):
+        assert unset["summary"][key] == artifact["summary"][key], key
+    assert unset["probability_of_ruin"] == artifact["probability_of_ruin"]
+
+
+def test_monte_carlo_cli_invalid_regime_rate_rejected_at_parse_time(tmp_path):
+    # §9 item 3: run_monte_carlo parses without a try/except (as in
+    # sessions 254-257), so an invalid mapping propagates a ValueError
+    # and the CLI exits non-zero rather than silently ignoring the flag.
+    _, _, result = _run_monte_carlo_cli(
+        tmp_path,
+        "invalid",
+        ["--regime-participation-rates", '{"bear_low": 0}'],
+    )
+    assert result.returncode == 1, result.stdout[-2000:] + result.stderr[-2000:]
+    assert "Regime participation rate for 'bear_low' must be positive" in result.stderr

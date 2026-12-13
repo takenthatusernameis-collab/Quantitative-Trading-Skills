@@ -439,6 +439,54 @@ Improve the book-based capacity model:
   artifact check. Threading through `run_backtest.py` and the
   Monte-Carlo paths, and liquidity-event validation, remain future
   work.
+- **Monte-Carlo threading implemented opt-in (2026-12-13,
+  session 258):** pre-registered addendum §9 in
+  `METHODOLOGICAL_PREREGISTRATION_REGIME_PARTICIPATION_CAPS.md`.
+  Like CPCV, out-of-sample, and parameter-optimization, the
+  Monte-Carlo paths had no such parameter at all — passing one to
+  `_monte_carlo_sweep_coefficient` raised `TypeError` (no `**kwargs`)
+  and setting it on the args object was silently ignored
+  (probe-verified: sweep capacity stayed at the uncapped impact value
+  while a direct `estimate_capacity` call with the same rates bound at
+  exactly 0.1x). `_monte_carlo_sweep_coefficient` now accepts
+  `regime_participation_rates` (default `None`) next to
+  `max_participation_rate`, with the args-fallback convention, and
+  forwards it to its `parameter_optimization` call (only when a
+  `--param-grid` is searched) and to its whole-data `estimate_capacity`
+  call (the sweep-row capacity point). `run_monte_carlo` parses it once
+  via `_parse_regime_participation_rates` right after its
+  `max_participation_rate` check, forwards it at **every** sweep branch
+  (impact / borrow / funding / latency-fill-rate / commission /
+  slippage — the commission branch previously omitted even the explicit
+  flat cap and now gains both explicitly), at its
+  `parameter_optimization` call, and at the summary `estimate_capacity`,
+  and records `summary["regime_participation_rates"]` (dict copy or
+  `None`) plus the parsed mapping in the persisted config. It is
+  deliberately **not** forwarded into either
+  `_calculate_strategy_returns` call: reporting-only, as in every prior
+  slice, so the resampled return series is identical with and without
+  the parameter. Two explicit decisions, recorded in addendum §9: the
+  Monte-Carlo sweep rows surface neither the flat cap (pre-existing)
+  nor the regime mapping (summary/config only), and the 5-key
+  `capacity_detail` subset dict is unchanged. The monte-carlo CLI
+  exposes `--regime-participation-rates` on the monte-carlo subparser
+  only — the last `walk_forward.py` subcommand without it — and the
+  four existing flags' help now name all five subcommands; after this
+  slice every `walk_forward.py` subcommand consumes the flag. Invalid
+  mappings are rejected at parse time via the propagated `ValueError`
+  behaviour of sessions 254–257. Default `None` leaves every
+  pre-existing Monte-Carlo capacity and resampled base metric
+  unchanged. Pinned by 5 additional tests in
+  `tests/test_regime_participation_caps.py` (41 total): binding
+  sweep-helper and summary capacities recomputed independently as
+  `min(impact_capacity, rate_last * binding_ADV) / (1 + cost_drag *
+  holding_period_years)` from raw bars, unset parity (capacities and
+  resampled metrics), sweep-helper forwarding (args fallback + explicit
+  override), CLI parse-time rejection, updated CLI scope
+  (presence-on-all-five), and a monte-carlo CLI end-to-end artifact
+  check (summary + config recording, `capacity_detail` unchanged).
+  Threading through `run_backtest.py` and liquidity-event validation
+  remain future work.
 
 ### 8.4 Regime-Conditioned Falsification (Medium Priority)
 Extend walk-forward to report falsification criteria **conditional on market regime** (bull/bear/sideways via returns-based regime detector), testing whether any class passes in specific regimes.
