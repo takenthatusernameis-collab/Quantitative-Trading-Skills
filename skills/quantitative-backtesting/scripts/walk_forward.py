@@ -648,6 +648,7 @@ def walk_forward_analysis(
     regime_cost_multipliers: Optional[Dict[str, float]] = None,
     max_impact: Optional[float] = None,
     max_participation_rate: Optional[float] = None,
+    regime_participation_rates: Optional[Dict[str, float]] = None,
     max_borrow_cost: Optional[float] = None,
     max_funding_cost: Optional[float] = None,
     leverage: float = 1.0,
@@ -757,6 +758,20 @@ def walk_forward_analysis(
             max_participation_rate * ADV_notional (scaled by n_assets for
             panels). Opt-in; when None (default), the impact-based capacity is
             reported without a participation-rate cap.
+        regime_participation_rates: Optional dict mapping regime name (e.g.,
+            'bull_high', 'bear_low') to a maximum participation rate (fraction
+            of ADV) for that regime. When provided, the flat
+            max_participation_rate cap is replaced period-by-period by the
+            mapped rate for that period's causal combined regime
+            (detect_combined_regime on the first-asset close, the same
+            convention as regime_impact_coefficients), falling back to
+            max_participation_rate for unmapped regimes; when that is also
+            unset, an unmapped period carries no cap. The point-in-time
+            capacity reading uses the last bar's rate. This scales a tradable
+            quantity, unlike regime_impact_coefficients / regime_cost_multipliers
+            which scale prices. Default None leaves the flat-cap path unchanged,
+            so every published number is byte-identical. Point-in-time: the
+            detector uses only bars up to and including each bar.
         leverage: Gross leverage multiple of the position (default 1.0).
             Drives the funding-cost leg of the capacity cost drag via
             ``(leverage - 1) * funding_cost``. A value above 1.0 lowers the
@@ -1271,6 +1286,7 @@ def walk_forward_analysis(
         _period_capacity = estimate_capacity(
             period["test_data"], impact_coefficient, adv_window=adv_window,
             max_participation_rate=max_participation_rate,
+            regime_participation_rates=regime_participation_rates,
             borrow_cost=borrow_cost, funding_cost=funding_cost,
             leverage=leverage, short_exposure=short_exposure,
             max_borrow_cost=max_borrow_cost, max_funding_cost=max_funding_cost,
@@ -1530,6 +1546,7 @@ def walk_forward_analysis(
     # capacity alongside the per-period breakdown.
     _capacity = estimate_capacity(data, impact_coefficient, adv_window=adv_window,
                                   max_participation_rate=max_participation_rate,
+                                  regime_participation_rates=regime_participation_rates,
                                   borrow_cost=borrow_cost, funding_cost=funding_cost,
                                   leverage=leverage, short_exposure=short_exposure,
                                   max_borrow_cost=max_borrow_cost, max_funding_cost=max_funding_cost,
