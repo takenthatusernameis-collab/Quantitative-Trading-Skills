@@ -422,3 +422,121 @@ Scope of this slice, locked before implementation:
   `optimize --help` and still absent from `monte-carlo --help`.
   Measurement only: no return, cost, pin, fixture, or CLI default
   changes.
+
+---
+
+## 9. Addendum (session 258) — Monte-Carlo threading slice
+
+**Parent Handoff:** `HANDOFF_SESSION_257.md` ("One precise next task").
+Scope of this slice, locked before implementation:
+
+- **Probe finding (verified, not assumed):** like CPCV in §6,
+  out-of-sample in §7, and parameter-optimization in §8 (and unlike
+  walk-forward in §5), the Monte-Carlo paths have no
+  `regime_participation_rates` parameter at all. A synthetic 500-bar
+  probe (`probe_258.py`, uniform binding rate 0.0001 over every
+  detector label, impact coefficient 0.5) showed:
+  `_monte_carlo_sweep_coefficient` has no such parameter (passing it
+  explicitly raises `TypeError: ... unexpected keyword argument`, the
+  helper has no `**kwargs`); setting it on the args object is silently
+  ignored (sweep capacity stayed at the uncapped impact value
+  649802.4591700658, no recorded key); a direct `estimate_capacity`
+  call with the same rates binds at 64980.24591700658 (exactly 0.1x)
+  with `effective_participation_rate` 0.0001. `--regime-participation-rates`
+  is absent from `monte-carlo --help`. That silent-ignore is exactly
+  the failure mode this slice removes; no part of the forwarding is
+  pre-existing in either Monte-Carlo entry point.
+- **Sweep-row decision (probe-based, explicit):** the
+  `_monte_carlo_sweep_coefficient` return row does **not** surface
+  `max_participation_rate` today (verified by probe). Per the
+  established rule — do not surface summary-only keys in Monte-Carlo
+  sweep rows (sessions 254–257) — the regime mapping is likewise
+  **not** added to sweep rows; it is recorded only in the single-run
+  summary and the persisted config (item 4 below). Unlike the
+  optimize sweep row (§8), which already surfaces the flat cap and
+  therefore also surfaces the regime mapping, the Monte-Carlo rows
+  surface neither.
+- **Capacity-detail decision (probe-based, explicit):** the 5-key
+  additive `capacity_detail` subset dict in `run_monte_carlo` is left
+  unchanged, mirroring the CPCV fold detail in §6 (not the optimize
+  detail in §8, whose addition was separately decided there). The
+  mapping is carried by `summary["regime_participation_rates"]` and
+  the persisted config key, which is sufficient to disambiguate a
+  binding `participation_capacity`; no published number changes when
+  both keys are `None`.
+- **Gaps this slice closes (mirroring `max_participation_rate` in the
+  Monte-Carlo paths today, and sessions 254–257 conventions):**
+  1. Parameter `regime_participation_rates` (default `None`) next to
+     `max_participation_rate` in `_monte_carlo_sweep_coefficient`,
+     with the args-fallback convention (parse from CLI args via
+     `_parse_regime_participation_rates` when the caller passes none,
+     as in `_walk_forward_sweep_coefficient` /
+     `_cpcv_sweep_coefficient` / `_oos_sweep_coefficient` /
+     `_optimize_sweep_coefficient`), forwarded to its
+     `parameter_optimization` call (only when a `--param-grid` is
+     searched) and to its whole-data `estimate_capacity` call (the
+     sweep-row capacity point). **Not** forwarded into either
+     `_calculate_strategy_returns` call (sweep helper and
+     `run_monte_carlo`): regime caps are reporting-only (they affect
+     the capacity estimate, never returns/positions or the resampled
+     series), as in every prior slice; the flat
+     `max_participation_rate` position scaling there is untouched.
+  2. In `run_monte_carlo`: parse once via
+     `_parse_regime_participation_rates` right after its
+     `max_participation_rate` check, forwarded at **every**
+     `_monte_carlo_sweep_coefficient(` call site — impact, borrow,
+     funding, latency/fill-rate, commission, and slippage branches
+     (the commission branch today omits even the explicit
+     `max_participation_rate=` and relies on the args fallback; it
+     gains both explicitly in this slice, which cannot change any
+     number since the fallback reads the same args value) — at the
+     `parameter_optimization` call (the parsed variable, replacing
+     the inline `getattr(args, ...)` convention used for the flat cap
+     there), and at the summary `estimate_capacity` (whole-data
+     window).
+  3. Fail-fast behaviour is inherited from
+     `_parse_regime_participation_rates` at parse time: like the
+     handlers in sessions 254–257 (probe-verified on the walk-forward
+     CLI: exit code 1 with the `ValueError` propagated, no
+     print-and-return), `run_monte_carlo` parses without a
+     try/except, so an invalid mapping is rejected loudly rather
+     than silently ignored.
+  4. `mc_results["summary"]["regime_participation_rates"]` recorded
+     next to `mc_results["summary"]["max_participation_rate"]` (dict
+     copy, or `None` when unset/empty), and the parsed mapping
+     recorded in the persisted config dict next to
+     `"max_participation_rate"`. Sweep rows record neither (see the
+     sweep-row decision above).
+  5. CLI: `--regime-participation-rates` added to the **monte-carlo
+     subparser only** (the last `walk_forward.py` subcommand without
+     it; not the common parser, established style). The four existing
+     flag helps are updated from "Walk-forward, CPCV, out-of-sample,
+     and optimize only" to name all five subcommands; the new flag's
+     help names monte-carlo only, in the established style. After
+     this slice every `walk_forward.py` subcommand consumes the flag.
+- **Out of scope (recorded, not silently dropped):** threading
+  through `run_backtest.py`; liquidity-event validation; backtest-loop
+  participation scaling (regime caps still affect the reported
+  capacity only); adding the mapping to Monte-Carlo sweep rows or to
+  its `capacity_detail` subset (decisions above). No V65;
+  `QUANT_ALLOW_HELDOUT` stays unset.
+- **Falsification criteria for this slice:** (a) with a binding
+  uniform-rate mapping, the Monte-Carlo summary capacity and the
+  sweep helper's capacity point recompute independently from the raw
+  bars as `min(impact_capacity, rate_last * binding_ADV_notional) /
+  (1 + cost_drag * holding_period_years)` (whole-data window, as both
+  calls use the full `data`; leverage 2.0 / funding 0.03 pins the drag
+  denominator, holding = 1/252 for the daily fixture); (b) with the
+  parameter unset (or explicitly `None`), every Monte-Carlo capacity
+  number is unchanged, the summary/config keys are `None`, and the
+  resampled base metrics are unchanged (reporting-only: the identical
+  return series is resampled with and without the parameter);
+  (c) invalid rates are rejected at parse time via
+  `_parse_regime_participation_rates` (the propagated-`ValueError`
+  behaviour of sessions 254–257); (d) the sweep-helper forwarding
+  pattern (args fallback + explicit override, monkeypatch capture);
+  (e) CLI `--help` scope assertions updated (flag now present on
+  `monte-carlo --help` — after this slice every subcommand consumes
+  it, so the scope test becomes a presence-on-all-five assertion).
+  Measurement only: no return, cost, pin, fixture, or CLI default
+  changes.
