@@ -27,6 +27,13 @@ the validation-window, test-window, and whole-sample capacity
 estimates (never to the return calculation), and the out-of-sample CLI
 exposes the same flag on the out-of-sample subparser only.
 
+Session 257 extends the pins to the parameter-optimization threading
+slice (addendum §8): ``parameter_optimization`` records the mapping on
+every combo result (and in its ``capacity_detail`` subset) and forwards
+it to the single per-combo capacity estimate (never to the return
+calculation), and the optimize CLI exposes the same flag on the
+optimize subparser only (still absent from monte-carlo).
+
 Offline, synthetic constructions only; no live network, no held-out data.
 """
 
@@ -49,12 +56,14 @@ from utils import regime_participation_rate_series  # noqa: E402
 import walk_forward as wf_module  # noqa: E402
 from walk_forward import (  # noqa: E402
     _cpcv_sweep_coefficient,
+    _optimize_sweep_coefficient,
     _oos_sweep_coefficient,
     _parse_regime_participation_rates,
     _walk_forward_sweep_coefficient,
     cpcv_analysis,
     estimate_capacity,
     out_of_sample_validation,
+    parameter_optimization,
     walk_forward_analysis,
 )
 
@@ -483,8 +492,7 @@ def test_walk_forward_cli_flag_scoped_to_walk_forward_subcommand():
     assert oos_help.returncode == 0, oos_help.stderr
     assert "--regime-participation-rates" in oos_help.stdout
 
-    # Optimize does not consume it yet, so it must not silently accept
-    # it via the common parser.
+    # Session 257: the optimize subcommand consumes the flag too.
     opt_help = subprocess.run(
         [sys.executable, script, "optimize", "--help"],
         capture_output=True,
@@ -492,7 +500,19 @@ def test_walk_forward_cli_flag_scoped_to_walk_forward_subcommand():
         timeout=120,
     )
     assert opt_help.returncode == 0, opt_help.stderr
-    assert "--regime-participation-rates" not in opt_help.stdout
+    assert "--regime-participation-rates" in opt_help.stdout
+
+    # Monte-Carlo does not consume it (its parameter_optimization
+    # callers pass nothing), so it must not silently accept it via the
+    # common parser.
+    mc_help = subprocess.run(
+        [sys.executable, script, "monte-carlo", "--help"],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert mc_help.returncode == 0, mc_help.stderr
+    assert "--regime-participation-rates" not in mc_help.stdout
 
 
 def test_walk_forward_sweep_helper_forwards_regime_participation_rates(monkeypatch):
@@ -1125,3 +1145,202 @@ def test_oos_cli_records_regime_participation_rates(tmp_path):
     assert artifact["test_performance"]["capacity"] == pytest.approx(
         detail["cost_adjusted_capacity"]
     )
+
+
+# ---------------------------------------------------------------------------
+# parameter_optimization threading (session 257 addendum §8)
+# ---------------------------------------------------------------------------
+
+def _optimize_common(data, **overrides):
+    common = dict(
+        data=data,
+        strategy_factory=lambda p: build_strategy("sma_crossover", json.dumps(p)),
+        param_grid={"fast_period": [3, 5], "slow_period": [10, 12]},
+        impact_coefficient=0.5,
+    )
+    common.update(overrides)
+    return common
+
+
+def test_opt_regime_rate_binds_every_combo_independent_recomputation():
+    data = _walk_forward_data()
+    # Uniform binding rate over every label the detector can emit, so the
+    # whole-data window's rate_last is the same binding scalar for every
+    # combo (the per-combo estimate_capacity call uses the full data).
+    rates = {label: 0.0001 for label in _ALL_REGIME_LABELS}
+    # Leverage/funding drag is exercised so the /drag denominator is pinned;
+    # daily bars -> holding_period_years = 1/252.
+    res = parameter_optimization(
+        **_optimize_common(data, leverage=2.0, funding_cost=0.03),
+        regime_participation_rates=rates,
+    )
+    assert len(res) > 0
+    adv_notional = float(data["volume"].iloc[-20:].mean() * data["close"].iloc[-1])
+    rate_last = rates[_last_regime(data)]
+    expected_impact = 0.0005 * adv_notional / 0.5
+    expected_participation = rate_last * adv_notional
+    expected = min(expected_impact, expected_participation) / (
+        1.0 + 0.03 * (1.0 / 252)
+    )
+    for result in res:
+        assert result["regime_participation_rates"] == rates
+        assert result["max_participation_rate"] is None
+        assert result["capacity"] == pytest.approx(expected)
+        assert result["capacity"] < expected_impact
+        detail = result["capacity_detail"]
+        assert detail is not None
+        assert detail["impact_capacity"] == pytest.approx(expected_impact)
+        assert detail["participation_capacity"] == pytest.approx(
+            expected_participation
+        )
+        assert detail["participation_capacity"] < detail["impact_capacity"]
+        assert detail["cost_adjusted_capacity"] == pytest.approx(expected)
+        assert detail["cost_drag"] == pytest.approx(0.03)
+        assert detail["holding_period_years"] == pytest.approx(1.0 / 252)
+        assert detail["regime_participation_rates"] == rates
+        assert detail["effective_participation_rate"] == pytest.approx(rate_last)
+
+
+def test_opt_unset_regime_rates_leave_capacities_unchanged():
+    data = _walk_forward_data()
+    omitted = parameter_optimization(**_optimize_common(data))
+    explicit_none = parameter_optimization(
+        **_optimize_common(data), regime_participation_rates=None
+    )
+    assert len(explicit_none) == len(omitted) > 0
+    for res in (omitted, explicit_none):
+        for result in res:
+            assert result["regime_participation_rates"] is None
+            assert result["max_participation_rate"] is None
+    assert [r["capacity"] for r in explicit_none] == [
+        r["capacity"] for r in omitted
+    ]
+    assert [r["capacity_trend"] for r in explicit_none] == [
+        r["capacity_trend"] for r in omitted
+    ]
+    assert [r["capacity_detail"] for r in explicit_none] == [
+        r["capacity_detail"] for r in omitted
+    ]
+    assert [r["sharpe_ratio"] for r in explicit_none] == [
+        r["sharpe_ratio"] for r in omitted
+    ]
+
+    # Independent impact-only recomputation: with no cap anywhere every
+    # combo's capacity is exactly the impact capacity (zero drag here).
+    adv_notional = float(data["volume"].iloc[-20:].mean() * data["close"].iloc[-1])
+    for result in omitted:
+        assert result["capacity"] == pytest.approx(0.0005 * adv_notional / 0.5)
+        detail = result["capacity_detail"]
+        assert detail is not None
+        assert detail["participation_capacity"] is None
+        assert detail["effective_participation_rate"] is None
+        assert detail["regime_participation_rates"] is None
+
+
+def test_opt_invalid_regime_rate_fails_fast():
+    data = _walk_forward_data()
+    for bad in (0.0, -0.1, np.inf, np.nan, "0.1", True):
+        with pytest.raises(ValueError, match="regime participation rate"):
+            parameter_optimization(
+                **_optimize_common(data),
+                regime_participation_rates={"bear_low": bad},
+            )
+    with pytest.raises(ValueError, match="regime_participation_rates must be a dict"):
+        parameter_optimization(
+            **_optimize_common(data),
+            regime_participation_rates=["bear_low"],
+        )
+
+
+def test_opt_sweep_helper_forwards_regime_participation_rates(monkeypatch):
+    captured = {}
+
+    def fake_parameter_optimization(**kwargs):
+        captured.update(kwargs)
+        return [{"sharpe_ratio": 0.0, "total_return": 0.0}]
+
+    monkeypatch.setattr(
+        wf_module, "parameter_optimization", fake_parameter_optimization
+    )
+    args = SimpleNamespace(
+        borrow_cost=0.0,
+        funding_cost=0.0,
+        commission=0.0002,
+        slippage=0.0001,
+        latency=0,
+        fill_rate=1.0,
+        deflate=False,
+        adv_window=20,
+        param_grid='{"fast_period": [3], "slow_period": [10]}',
+        strategy="sma_crossover",
+        regime_participation_rates='{"bear_low": 0.02}',
+    )
+    row = _optimize_sweep_coefficient(
+        args, _walk_forward_data(periods=30), None, False, 0.0, 0.0, 0.0, 0.5
+    )
+    assert row["impact_coefficient"] == 0.5
+    # Fallback: parsed from the CLI args string when the caller passes none.
+    assert captured["regime_participation_rates"] == {"bear_low": 0.02}
+    assert row["regime_participation_rates"] == {"bear_low": 0.02}
+
+    captured.clear()
+    row = _optimize_sweep_coefficient(
+        args,
+        _walk_forward_data(periods=30),
+        None,
+        False,
+        0.0,
+        0.0,
+        0.0,
+        0.5,
+        regime_participation_rates={"bull_high": 0.05},
+    )
+    # An explicit caller argument wins over the args fallback.
+    assert captured["regime_participation_rates"] == {"bull_high": 0.05}
+    assert row["regime_participation_rates"] == {"bull_high": 0.05}
+
+
+def test_optimize_cli_records_regime_participation_rates(tmp_path):
+    data = _walk_forward_data()
+    rates = {label: 0.0001 for label in _ALL_REGIME_LABELS}
+    csv_path = tmp_path / "data.csv"
+    data.reset_index().rename(columns={"index": "date"}).to_csv(csv_path, index=False)
+    out_dir = tmp_path / "out"
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(SKILLS_DIR / "scripts" / "walk_forward.py"),
+            "optimize",
+            "--data",
+            str(csv_path),
+            "--param-grid",
+            '{"fast_period": [3, 5], "slow_period": [10, 12]}',
+            "--strategy",
+            "sma_crossover",
+            "--impact-coefficient",
+            "0.5",
+            "--regime-participation-rates",
+            json.dumps(rates),
+            "--output",
+            str(out_dir),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert result.returncode == 0, result.stdout[-2000:] + result.stderr[-2000:]
+    artifact = json.loads((out_dir / "parameter_optimization.json").read_text())
+    assert len(artifact) > 0
+    # Zero drag on this CLI run: every combo binds at 0.0001 * ADV.
+    adv_notional = float(data["volume"].iloc[-20:].mean() * data["close"].iloc[-1])
+    for combo in artifact:
+        assert combo["regime_participation_rates"] == rates
+        assert combo["capacity"] == pytest.approx(0.0001 * adv_notional)
+        detail = combo["capacity_detail"]
+        assert detail is not None
+        assert detail["regime_participation_rates"] == rates
+        assert detail["effective_participation_rate"] == pytest.approx(0.0001)
+        assert detail["participation_capacity"] == pytest.approx(
+            0.0001 * adv_notional
+        )
+        assert detail["participation_capacity"] < detail["impact_capacity"]

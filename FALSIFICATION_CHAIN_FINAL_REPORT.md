@@ -393,9 +393,52 @@ Improve the book-based capacity model:
   `min(impact_capacity, rate_last * binding_ADV) / (1 + cost_drag *
   holding_period_years)` per window from raw bars, unset parity,
   fail-fast rejection, sweep forwarding, updated CLI scope, and an
-  out-of-sample CLI end-to-end artifact check. Threading through
+  out-of-sample CLI end-to-end   artifact check. Threading through
   `parameter_optimization` / `run_backtest.py` and the Monte-Carlo
   paths, and liquidity-event validation, remain future work.
+- **Parameter-optimization threading implemented opt-in (2026-12-13,
+  session 257):** pre-registered addendum §8 in
+  `METHODOLOGICAL_PREREGISTRATION_REGIME_PARTICIPATION_CAPS.md`.
+  Like CPCV and out-of-sample, `parameter_optimization` had no such
+  parameter at all — passing one was silently swallowed by `**kwargs`
+  (probe-verified: every combo's capacity stayed at the uncapped
+  impact value, no result key was recorded, and every
+  `capacity_detail["participation_capacity"]` stayed `None`, while a
+  direct `estimate_capacity` call with the same rates bound at exactly
+  0.1x). It now accepts `regime_participation_rates` (default `None`)
+  next to `max_participation_rate`, validates it fail-fast, forwards
+  it to the single per-combo `estimate_capacity` call (whole-data
+  window), and records `result["regime_participation_rates"]` (dict
+  copy or `None`) on every combo in both the try and except branches.
+  The additive `capacity_detail` subset dict also gains
+  `regime_participation_rates` and `effective_participation_rate`
+  copied from the per-combo estimate (mirroring `estimate_capacity`'s
+  own keys, so a binding participation capacity is never ambiguous
+  between the flat and regime caps). It is deliberately **not**
+  forwarded into the `_calculate_strategy_returns` call: reporting-only,
+  as in every prior slice (probe-verified: Sharpe series unchanged).
+  The optimize CLI exposes `--regime-participation-rates` on the
+  optimize subparser only (still absent from `monte-carlo`, whose
+  callers of `parameter_optimization` pass nothing), parsed by
+  `_parse_regime_participation_rates`, forwarded by
+  `run_parameter_optimization` at the single run and at every sweep
+  branch (impact / borrow / funding / latency-fill-rate / commission /
+  slippage, via `_optimize_sweep_coefficient` with the args-fallback
+  convention; sweep rows record it next to `max_participation_rate`).
+  The three existing flags' help now name all four subcommands. There
+  is no summary-config dict in `run_parameter_optimization` to record
+  into (the single-run artifact is the ranked results list itself,
+  which now carries the key per combo). Default `None` leaves every
+  pre-existing per-combo capacity number unchanged. Pinned by 5
+  additional tests in `tests/test_regime_participation_caps.py` (36
+  total): binding per-combo capacities recomputed independently as
+  `min(impact_capacity, rate_last * binding_ADV) / (1 + cost_drag *
+  holding_period_years)` from raw bars (`capacity_detail` checked
+  piece-by-piece), unset parity, fail-fast rejection, sweep-helper
+  forwarding, updated CLI scope, and an optimize CLI end-to-end
+  artifact check. Threading through `run_backtest.py` and the
+  Monte-Carlo paths, and liquidity-event validation, remain future
+  work.
 
 ### 8.4 Regime-Conditioned Falsification (Medium Priority)
 Extend walk-forward to report falsification criteria **conditional on market regime** (bull/bear/sideways via returns-based regime detector), testing whether any class passes in specific regimes.

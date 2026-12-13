@@ -321,3 +321,104 @@ Scope of this slice, locked before implementation:
   `out-of-sample --help` and still absent from `optimize --help`.
   Measurement only: no return, cost, pin, fixture, or CLI default
   changes.
+
+---
+
+## 8. Addendum (session 257) — parameter-optimization threading slice
+
+**Parent Handoff:** `HANDOFF_SESSION_256.md` ("One precise next task").
+Scope of this slice, locked before implementation:
+
+- **Probe finding (verified, not assumed):** like CPCV in §6 and
+  out-of-sample in §7 (and unlike walk-forward in §5),
+  `parameter_optimization` has no `regime_participation_rates`
+  parameter at all (signature at `walk_forward.py:1813` has
+  `max_participation_rate` at `:1840` and `**kwargs` at `:1847`).
+  Passing it is silently swallowed by `**kwargs`: a synthetic
+  500-bar probe (`probe_257.py`, uniform binding rate 0.0001 over
+  every detector label, impact coefficient 0.5, SMA-crossover grid
+  of 4 combos) left every combo's capacity byte-identical to the
+  uncapped run (649802.4591700658 in both), produced no
+  `result["regime_participation_rates"]` key, and left every combo's
+  `capacity_detail["participation_capacity"]` at `None` — while a
+  direct `estimate_capacity` call with the same rates binds at
+  64980.24591700658 (exactly 0.1x the uncapped impact value) and
+  reports `effective_participation_rate` 0.0001. `--regime-participation-rates`
+  is absent from `optimize --help` (count 0). That silent-swallow is
+  exactly the failure mode this slice removes; no part of the
+  forwarding is pre-existing in `parameter_optimization` itself.
+- **Gaps this slice closes (mirroring `max_participation_rate` in
+  `parameter_optimization` today, and sessions 254–256 conventions):**
+  1. Parameter `regime_participation_rates` (default `None`) placed
+     next to `max_participation_rate` in `parameter_optimization`,
+     with the same fail-fast entry validation as
+     `walk_forward_analysis` / `cpcv_analysis` / `out_of_sample_validation`
+     (dict of finite, > 0, non-bool, numeric rates) immediately after
+     the existing entry checks.
+  2. Forwarding to the single per-combo `estimate_capacity` call
+     (whole-data window, as that call uses the full `data`). **Not**
+     forwarded into the `_calculate_strategy_returns` call inside
+     `parameter_optimization` (which keeps the flat
+     `max_participation_rate` position-scaling behaviour untouched):
+     regime caps are reporting-only (they affect the capacity
+     estimate, never returns/positions), as in every prior slice.
+  3. `result["regime_participation_rates"]` recorded next to every
+     `result["max_participation_rate"]` in that function — both the
+     try branch and the except branch (dict copy, or `None` when
+     unset/empty).
+  4. **Capacity-detail decision (probe-based, explicit):** the
+     additive `capacity_detail` subset dict in `parameter_optimization`
+     (impact / participation / cost-adjusted / cost-drag / holding)
+     gains `regime_participation_rates` and `effective_participation_rate`
+     copied from the per-combo `estimate_capacity` result, mirroring
+     `estimate_capacity`'s own keys. Rationale: without the effective
+     rate, a binding `participation_capacity` in the detail dict is
+     ambiguous (flat cap vs regime cap); the OOS test-window detail
+     dict already carries both keys. Both are `None` when the
+     parameter is unset, so no published number changes; the dict
+     stays `None` as a whole when the per-combo estimate fails.
+  5. CLI: `--regime-participation-rates` added to the **optimize
+     subparser only** (not the common parser: Monte-Carlo still does
+     not consume it), parsed via the existing
+     `_parse_regime_participation_rates` in
+     `run_parameter_optimization` right after its
+     `max_participation_rate` check, forwarded at **every**
+     `parameter_optimization(` call there — the single run and every
+     sweep branch (impact / borrow / funding / latency-fill-rate /
+     commission / slippage, all routed through
+     `_optimize_sweep_coefficient`, which gains the parameter with
+     the args-fallback convention of the CPCV / OOS / walk-forward
+     sweep helpers, so a flag the sweeps silently ignore cannot
+     recur). The three existing flags' help is updated to name all
+     four subcommands ("Walk-forward, CPCV, out-of-sample, and
+     optimize"). The Monte-Carlo callers of `parameter_optimization`
+     (`_monte_carlo_sweep_coefficient`, `run_monte_carlo`) must
+     **not** receive it (the monte-carlo CLI flag remains absent).
+- **Persisted-artifact note (verified by inspection):**
+  `run_parameter_optimization` has no summary-config dict recording
+  `max_participation_rate` (unlike the walk-forward / CPCV / OOS
+  handlers): the single-run artifact `parameter_optimization.json`
+  is the ranked `results` list itself, in which each combo now
+  records `regime_participation_rates` per item 3 above, and each
+  sweep row records it next to `max_participation_rate` (item 5
+  helper). No separate config key is invented.
+- **Out of scope (recorded, not silently dropped):** threading through
+  `run_backtest.py` or the Monte-Carlo paths; liquidity-event
+  validation; backtest-loop participation scaling (regime caps still
+  affect the reported capacity only). No V65; `QUANT_ALLOW_HELDOUT`
+  stays unset.
+- **Falsification criteria for this slice:** (a) with a binding
+  uniform-rate mapping, every combo's `capacity` recomputes
+  independently from the raw bars as `min(impact_capacity, rate_last *
+  binding_ADV_notional) / (1 + cost_drag * holding_period_years)`
+  (whole-data window; leverage 2.0 / funding 0.03 pins the drag
+  denominator, holding = 1/252 for the daily fixture), and its
+  `capacity_detail["participation_capacity"]` binds (and
+  `capacity_detail["effective_participation_rate"]` records the
+  binding scalar); (b) with the parameter unset (or explicitly
+  `None`), every per-combo capacity/detail number is unchanged and
+  `result["regime_participation_rates"]` is `None`; (c) invalid rates
+  are rejected fail-fast; (d) the CLI flag is present on
+  `optimize --help` and still absent from `monte-carlo --help`.
+  Measurement only: no return, cost, pin, fixture, or CLI default
+  changes.
