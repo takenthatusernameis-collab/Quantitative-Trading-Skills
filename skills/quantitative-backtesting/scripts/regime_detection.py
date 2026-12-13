@@ -1483,6 +1483,94 @@ def regime_concentration_diagnostic(
     return result
 
 
+def regime_conditioned_falsification(
+    strategy_returns: pd.Series,
+    benchmark_returns: pd.Series,
+    regimes: pd.Series,
+    min_regime_length: int = 21,
+    min_regimes_won: int = 2,
+) -> Dict:
+    """
+    Per-regime falsification: does the strategy beat the benchmark within
+    market regimes (§8.4, measurement only)?
+
+    A regime is *won* when the strategy's Sharpe ratio strictly exceeds
+    the benchmark's in that regime, both computed by
+    ``compute_regime_performance`` at the same ``min_regime_length`` on
+    the intersection of the three aligned series. ``unknown`` labels are
+    excluded, matching ``compute_regime_performance``. The verdict is
+    ``SUPPORTED`` only when at least ``min_regimes_won`` regimes are won
+    **and** at least ``min_regimes_won`` regimes are evaluable, so a
+    verdict never rests on a single evaluated regime; otherwise it is
+    ``NOT SUPPORTED`` (insufficient evidence never passes). This changes
+    no return, cost, impact or capacity number; callers pass returns
+    already net of their configured costs.
+    """
+    empty = {
+        "verdict": "NOT SUPPORTED",
+        "criterion": (
+            "strategy Sharpe > benchmark Sharpe in >="
+            f"{min_regimes_won} evaluable regimes"
+        ),
+        "n_regimes_won": 0,
+        "n_regimes_evaluated": 0,
+        "n_regimes_total": 0,
+        "min_regimes_won": int(min_regimes_won),
+        "regimes": {},
+        "config": {"min_regime_length": int(min_regime_length)},
+    }
+    if strategy_returns is None or benchmark_returns is None or regimes is None:
+        return empty
+
+    aligned = pd.DataFrame({
+        "strategy": strategy_returns,
+        "benchmark": benchmark_returns,
+        "regime": regimes,
+    }).dropna()
+    if len(aligned) == 0:
+        return empty
+
+    present = {r for r in aligned["regime"].unique() if r != "unknown"}
+    strategy_perf = compute_regime_performance(
+        aligned["strategy"], aligned["regime"],
+        min_period_length=min_regime_length,
+    )
+    benchmark_perf = compute_regime_performance(
+        aligned["benchmark"], aligned["regime"],
+        min_period_length=min_regime_length,
+    )
+
+    detail = {}
+    n_won = 0
+    for regime in sorted(set(strategy_perf) & set(benchmark_perf)):
+        s = strategy_perf[regime]
+        b = benchmark_perf[regime]
+        beats = float(s["sharpe_ratio"]) > float(b["sharpe_ratio"])
+        if beats:
+            n_won += 1
+        detail[regime] = {
+            "strategy": s,
+            "benchmark": b,
+            "strategy_beats_benchmark_sharpe": bool(beats),
+        }
+
+    n_evaluated = len(detail)
+    verdict = (
+        "SUPPORTED"
+        if n_won >= min_regimes_won and n_evaluated >= min_regimes_won
+        else "NOT SUPPORTED"
+    )
+
+    return {
+        **empty,
+        "verdict": verdict,
+        "n_regimes_won": int(n_won),
+        "n_regimes_evaluated": int(n_evaluated),
+        "n_regimes_total": int(len(present)),
+        "regimes": detail,
+    }
+
+
 if __name__ == "__main__":
     # Demo
     import tempfile

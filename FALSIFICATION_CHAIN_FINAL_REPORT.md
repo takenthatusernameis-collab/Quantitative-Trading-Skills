@@ -304,6 +304,15 @@ Improve the book-based capacity model:
 
 ### 8.4 Regime-Conditioned Falsification (Medium Priority)
 Extend walk-forward to report falsification criteria **conditional on market regime** (bull/bear/sideways via returns-based regime detector), testing whether any class passes in specific regimes.
+- **Walk-forward slice implemented (2026-12-13, session 249):** pre-registered in
+  `METHODOLOGICAL_PREREGISTRATION_REGIME_CONDITIONED_FALSIFICATION.md`. New pure function
+  `regime_conditioned_falsification` (`scripts/regime_detection.py`) compares strategy vs
+  buy-and-hold Sharpe within each trend regime (causal `detect_trend_regime` labels,
+  `min_period_length=21`); verdict `SUPPORTED` iff >= 2 regimes won **and** >= 2 evaluable.
+  `walk_forward_analysis` summaries now carry it on the pooled OOS record
+  (`summary["regime_conditioned_falsification"]`, measurement only, `None` on failure),
+  pinned by `tests/test_regime_conditioned_falsification.py`. CPCV/OOS wiring remains
+  future work; no existing number or CLI default changed.
 
 ### 8.5 Cost Realism Audit (Medium Priority)
 Per `AUDIT_BORROW_COST_REALISM.md` and `BENCHMARK_TOTAL_RETURN_ALIGNMENT_NOTE.md`:

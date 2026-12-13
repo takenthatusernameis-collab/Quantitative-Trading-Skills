@@ -63,7 +63,7 @@ from utils import (
 )
 from reporting import generate_tear_sheet
 from monte_carlo import monte_carlo_simulation
-from regime_detection import add_regime_analysis_to_results, RegimeConfig, detect_combined_regime, regime_concentration_diagnostic
+from regime_detection import add_regime_analysis_to_results, RegimeConfig, detect_combined_regime, detect_trend_regime, regime_conditioned_falsification, regime_concentration_diagnostic
 
 
 # The outcome of ONE parameter combination inside ONE validation window.
@@ -1724,6 +1724,34 @@ def walk_forward_analysis(
         )
     except Exception:
         summary["regime_robustness"] = None
+
+    # Regime-conditioned falsification (§8.4): per-regime strategy-vs-
+    # benchmark Sharpe on the pooled OOS record, regimes from the causal
+    # trend detector on the first panel asset's close (the same first-
+    # asset convention as add_regime_analysis_to_results). A measurement
+    # only; it changes no return, cost, impact or capacity number.
+    try:
+        _regime_data = _regime_panel_data(data)
+        if isinstance(_regime_data, dict):
+            _regime_close = next(iter(_regime_data.values()))["close"]
+        else:
+            _regime_close = _regime_data["close"]
+        _regime_cfg = RegimeConfig()
+        _regime_labels = detect_trend_regime(
+            _regime_close,
+            _regime_cfg.trend_ma_short,
+            _regime_cfg.trend_ma_long,
+            _regime_cfg.trend_threshold,
+        )
+        summary["regime_conditioned_falsification"] = (
+            regime_conditioned_falsification(
+                oos_returns,
+                _regime_close.pct_change(),
+                _regime_labels,
+            )
+        )
+    except Exception:
+        summary["regime_conditioned_falsification"] = None
 
     # Record max_participation_rate in the summary config for traceability
     summary["max_participation_rate"] = float(max_participation_rate) if max_participation_rate is not None else None
