@@ -1574,3 +1574,99 @@ Scope of this slice, locked before implementation:
     capacity/monte_carlo/optimize subsets (42 / 16 / 15) must stay
     green at their current counts. `git diff --check` clean;
     `QUANT_ALLOW_HELDOUT` unset throughout.
+
+## 19. Monte Carlo direct-call threading (session 269)
+
+- **Probe (session 269, synthetic data only):** both Monte Carlo
+  direct base-return calls are whole-data calls — the sweep helper's
+  `_calculate_strategy_returns(data, ...)` (`walk_forward.py:12468`)
+  receives the whole loaded frame/panel that `run_monte_carlo` passes
+  at every sweep branch, and the single-run call (`:13003`) uses the
+  same whole `data` — so no short-window rescue is needed. Forwarding
+  the mapping with a causal full-history `regime_series` binds on
+  single-asset whole data (400-bar `_mixed_regime_data`, uniform
+  non-`unknown` rate 1e-5: capped ≠ unset; the calculator's internal
+  whole-history detection `.equals` the explicit series) and, post-§18,
+  on a 400-bar dict panel (binds with and without the explicit series;
+  a 120-bar panel is all-`unknown` and correctly does not bind).
+  Pre-slice the sweep is reporting-only end-to-end: on
+  `_walk_forward_data` (500 bars) a uniform `_ALL_REGIME_LABELS` rate
+  of 1e-4 binds sweep capacity (64972.5 vs 649725.1 unset) while sweep
+  Sharpe/total are identical capped vs unset. Both call sites forward
+  `max_participation_rate=`/`max_impact=` but not
+  `regime_participation_rates=`/`regime_series=`; their internal
+  `parameter_optimization` calls already scale since §17.
+- **Locked scope (smallest slice, mirroring §§14–17):**
+  1. `_monte_carlo_sweep_coefficient`: compute the causal full-history
+     regime series once per helper call (first-asset close via
+     `_regime_panel_data`, gated on the resolved mapping being
+     non-empty — unset leaves it `None`), and forward
+     `regime_participation_rates=` + `regime_series=` into the
+     `:12468` direct call. Its docstring's "reporting-only" sentence
+     is superseded for this path.
+  2. `run_monte_carlo`: compute the same series once after the mapping
+     is parsed (`:12695` region, gated identically; sweep branches
+     keep delegating to the helper, which computes its own), and
+     forward both kwargs into the `:13003` direct call.
+  3. Amend only the monte-carlo subparser's
+     `--regime-participation-rates` help to state the direct-call
+     scaling. No signature, validation, detector, threshold,
+     result-key, or CLI-default changes.
+  Stated spillover: the sweep coefficient's base returns feed the
+  Deflated Sharpe correction and Monte Carlo resampling, and the
+  single-run base returns feed the same — so opted-in MC summaries
+  (Sharpe, total return, drawdown, ruin probability, DSR) will move
+  when the mapping is set, exactly as opted-in optimize summaries
+  moved under §17. Unset runs are unaffected.
+- **Out of scope (recorded, not silently dropped):** `run_backtest.py`
+  forwarding (its return calculation remains reporting-only; own
+  slice); threading `regime_series` through the six sweep-helper call
+  branches in `run_monte_carlo` (the helper computes it from the
+  whole `data` it already receives). No V65; `QUANT_ALLOW_HELDOUT`
+  stays unset. Real data only for evaluations — pinned on synthetic
+  data only.
+- **Falsification criteria for this slice:** falsified (must not ship
+  as-is) if any of:
+  1. With the mapping unset, any MC base-return series or sweep/single
+     -run summary differs from the pre-change run on the same inputs
+     (omitted-vs-`None` in-repo, plus a `git archive HEAD` byte-parity
+     check out-of-band).
+  2. With a binding mapping (uniform rate over every detector label,
+     precondition asserted by an independent direct recomputation on
+     the captured signals), the sweep helper's or `run_monte_carlo`'s
+     direct call does not receive/apply the mapping — captured kwargs
+     must carry the rates and a non-`None` causal `regime_series`
+     equal to `detect_combined_regime` on the first-asset close, and
+     opted-in sweep metrics must differ from unset.
+  3. The panel form does not bind on a 400-bar panel (post-§18
+     whole-data behaviour proved in the probe): a MultiIndex panel
+     (the CLI-loaded form) must engage the causal first-asset series
+     and bind; a dict panel binds via the calculator's internal
+     whole-history detection with `regime_series=None` (the §§14–17
+     `_regime_panel_data` dict convention, unchanged here).
+  4. With `impact_coefficient=0`, setting the mapping changes the MC
+     base returns (the §13 gate must hold end-to-end; the flat-cap
+     form still raises at calculator validation, pre-existing, so the
+     gate pin uses the regime mapping).
+  5. Invalid rates stop failing fast at the existing parse sites
+     (session-258 CLI pin must stay green unchanged).
+- **Verification plan:**
+  - Tests: `tests/test_regime_participation_caps.py` (extend the
+    module docstring with a session-269 paragraph superseding the
+    session-258 "never to the return calculation" note for the Monte
+    Carlo direct calls only) — synthetic data only: (a) sweep-helper
+    capture + binding (single-asset and panel) with independent
+    recomputation from captured signals; (b) `run_monte_carlo`
+    single-run capture (opted-in kwargs + causal series; unset →
+    `None`/`None`); (c) unset parity (omitted vs explicit `None`)
+    at the sweep row; (d) `impact_coefficient=0` gate parity via the
+    sweep helper.
+  - Probed spillover on existing pins before editing: no
+    `test_walk_forward.py` pin sets regime rates on the MC path (the
+    `monte_carlo` subset runs unset or flat-cap, both unchanged); the
+    caps-file MC pins assert capacities, config recording, and unset
+    parity — all preserved. Run the caps file, both liquidity files
+    (5 + 10), the three guard suites (10), and the walk-forward
+    capacity/monte_carlo/optimize subsets (42 / 16 / 15) — all must
+    stay green at their current counts. `git diff --check` clean;
+    `QUANT_ALLOW_HELDOUT` unset throughout.

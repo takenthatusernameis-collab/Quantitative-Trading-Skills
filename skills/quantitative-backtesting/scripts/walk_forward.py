@@ -12378,7 +12378,9 @@ def _monte_carlo_sweep_coefficient(args, data, benchmark, total_return_benchmark
     regime-aware market impact modeling.
     `regime_participation_rates` likewise carries the regime participation
     caps from the caller (falling back to the CLI args) so the sweep's
-    capacity point uses the same caps as the single run; reporting-only.
+    capacity point and its direct base-return calculation use the same
+    caps as the single run (§19: the mapping now scales positions in
+    the base returns themselves, not only in reported capacity).
     """
     if borrow_cost is None:
         borrow_cost = args.borrow_cost
@@ -12416,6 +12418,23 @@ def _monte_carlo_sweep_coefficient(args, data, benchmark, total_return_benchmark
         )
     if max_impact is None:
         max_impact = getattr(args, "max_impact", None)
+    # Causal full-history regime series for the regime participation-cap
+    # mapping (§19, mirroring optimize §17). This helper always prices the
+    # whole input ``data``, so the calculator's internal whole-history
+    # detection would already bind; engaging the shared first-asset series
+    # keeps one convention across paths. Computed ONCE here, before the
+    # direct return call -- never inside a per-coefficient try. Engaged
+    # ONLY when a participation mapping is supplied: with it unset the
+    # series stays None and every number is byte-identical.
+    _mc_full_regime_series = None
+    if regime_participation_rates is not None and len(regime_participation_rates) > 0:
+        try:
+            _regime_frame = _regime_panel_data(data)
+            _regime_close = _regime_frame["close"]
+            if isinstance(_regime_close, pd.Series) and len(_regime_close) > 0:
+                _mc_full_regime_series = detect_combined_regime(_regime_close)
+        except Exception:
+            _mc_full_regime_series = None
     param_grid = _parse_param_grid(args.param_grid)
     strategy_factory = _make_strategy_factory(args.strategy)
 
@@ -12476,7 +12495,9 @@ def _monte_carlo_sweep_coefficient(args, data, benchmark, total_return_benchmark
                                           regime_cost_multipliers=regime_cost_multipliers,
                                           book_weights=book_weights,
                                           max_impact=max_impact,
-                                          max_participation_rate=max_participation_rate)
+                                          max_participation_rate=max_participation_rate,
+                                          regime_participation_rates=regime_participation_rates,
+                                          regime_series=_mc_full_regime_series)
 
     dsr = None
     n_trials = getattr(args, "n_trials", None)
@@ -12693,6 +12714,22 @@ def run_monte_carlo(args) -> int:
             print(f"--max-participation-rate must be positive and finite, got {max_participation_rate}")
             return 1
     regime_participation_rates = _parse_regime_participation_rates(getattr(args, "regime_participation_rates", None))
+
+    # Causal full-history regime series for the regime participation-cap
+    # mapping (§19, mirroring optimize §17): engaged ONLY when a mapping
+    # is supplied, so the unset path is byte-identical. Computed once on
+    # the whole loaded ``data``; the sweep branches above delegate to
+    # ``_monte_carlo_sweep_coefficient``, which computes its own from the
+    # same whole data.
+    _mc_full_regime_series = None
+    if regime_participation_rates is not None and len(regime_participation_rates) > 0:
+        try:
+            _regime_frame = _regime_panel_data(data)
+            _regime_close = _regime_frame["close"]
+            if isinstance(_regime_close, pd.Series) and len(_regime_close) > 0:
+                _mc_full_regime_series = detect_combined_regime(_regime_close)
+        except Exception:
+            _mc_full_regime_series = None
 
     # Parse regime_impact_coefficients for regime-aware market impact modeling.
     # This mirrors the parsing in run_walk_forward so both entry points
@@ -13011,7 +13048,9 @@ def run_monte_carlo(args) -> int:
                                           regime_cost_multipliers=regime_cost_multipliers,
                                           book_weights=book_weights,
                                           max_impact=getattr(args, "max_impact", None),
-                                          max_participation_rate=getattr(args, "max_participation_rate", None))
+                                          max_participation_rate=getattr(args, "max_participation_rate", None),
+                                          regime_participation_rates=regime_participation_rates,
+                                          regime_series=_mc_full_regime_series)
     # The warmup convention of the series the Monte Carlo resamples.
     _print_execution_warmup(
         execution_warmup_metadata(WARMUP_CONVENTION_WALK_FORWARD, latency)
@@ -14270,7 +14309,7 @@ def main():
     mc_parser.add_argument("--funding-costs", type=float, nargs="+", default=None, help="Sweep over multiple annual funding costs for leveraged positions; overrides --funding-cost when given (e.g. --funding-costs 0 0.01 0.02).")
     mc_parser.add_argument("--max-borrow-costs", type=float, nargs="+", default=None, help="Sweep over multiple max borrow cost drag limits; overrides --max-borrow-cost when given (e.g. --max-borrow-costs 0.02 0.05 0.10).")
     mc_parser.add_argument("--max-funding-costs", type=float, nargs="+", default=None, help="Sweep over multiple max funding cost drag limits; overrides --max-funding-cost when given (e.g. --max-funding-costs 0.01 0.03 0.05).")
-    mc_parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). Walk-forward, CPCV, out-of-sample, optimize, and Monte-Carlo only: when set and --impact-coefficient > 0, the reported strategy capacity (single-run summary and sweep capacity points) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset). Opt-in; unset leaves every published number unchanged. Recorded in the Monte Carlo summary and config as regime_participation_rates.")
+    mc_parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). Walk-forward, CPCV, out-of-sample, optimize, and Monte-Carlo only: when set and --impact-coefficient > 0, the reported strategy capacity (single-run summary and sweep capacity points) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset); on the Monte-Carlo path the mapped rate also scales positions in the base return calculation itself (single-run and every sweep) when --impact-coefficient > 0 and volume is available. Opt-in; unset leaves every published number unchanged. Recorded in the Monte Carlo summary and config as regime_participation_rates.")
     mc_parser.set_defaults(func=run_monte_carlo)
 
     # CPCV analysis

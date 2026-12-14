@@ -134,6 +134,18 @@ mean-across-assets ``max_change`` semantics -- superseding the
 "no-ops cap scaling on panels" sentence above. Single-asset capped
 numbers and every unset number are byte-identical to the pre-fix
 code (verified against a ``git archive HEAD`` copy).
+
+Session 269 extends the pins to the Monte Carlo direct-call threading
+slice (addendum §19 of the pre-registration):
+``_monte_carlo_sweep_coefficient`` and ``run_monte_carlo`` now forward
+``regime_participation_rates`` into their whole-data
+``_calculate_strategy_returns`` base-return calls and engage the causal
+full-history regime series (computed once per call site, gated on the
+mapping alone) -- superseding the session-258 "never to the return
+calculation" note above for the Monte Carlo direct calls only (the §17
+optimize spillover already moved opted-in MC summaries; §19 makes the
+base returns themselves scale). ``run_backtest.py`` remains
+reporting-only. With the parameter unset every number is byte-identical.
 """
 
 import json
@@ -2810,6 +2822,156 @@ def test_panel_unset_parity_and_impact_disabled_gate():
     )
     unset0 = _calculate_strategy_returns(data, sig, **common0)
     assert gated.equals(unset0)
+
+
+# ---------------------------------------------------------------------------
+# Monte Carlo direct-call threading (session 269 addendum §19)
+# ---------------------------------------------------------------------------
+
+def _capture_mc_direct(monkeypatch):
+    """Capture the (single) direct _calculate_strategy_returns call kwargs
+    while letting the real calculator run."""
+    real = wf_module._calculate_strategy_returns
+    captured = {}
+
+    def recording(*args, **kwargs):
+        captured["args"] = args
+        captured["kwargs"] = kwargs
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(wf_module, "_calculate_strategy_returns", recording)
+    return captured, real
+
+
+def test_mc_sweep_direct_call_binds_single_asset(monkeypatch):
+    data = _walk_forward_data()
+    rates = {label: 0.0001 for label in _ALL_REGIME_LABELS}
+    captured, real = _capture_mc_direct(monkeypatch)
+    capped_row = _mc_sweep_row(
+        _mc_sweep_args(), data, regime_participation_rates=rates
+    )
+    assert captured["kwargs"]["regime_participation_rates"] == rates
+    expected_series = detect_combined_regime(data["close"])
+    assert captured["kwargs"]["regime_series"] is not None
+    assert captured["kwargs"]["regime_series"].equals(expected_series)
+    # Binding precondition + independent recomputation from the captured
+    # signals: same positional economics, mapping on vs off.
+    args, kwargs = captured["args"], dict(captured["kwargs"])
+    capped_direct = real(*args, **kwargs)
+    kwargs_off = dict(kwargs, regime_participation_rates=None, regime_series=None)
+    uncapped_direct = real(*args, **kwargs_off)
+    assert not capped_direct.equals(uncapped_direct)
+    # Opted-in sweep metrics move (base returns feed DSR/resampling).
+    unset_row = _mc_sweep_row(_mc_sweep_args(), data)
+    assert capped_row["sharpe_ratio"] != unset_row["sharpe_ratio"]
+    assert capped_row["total_return"] != unset_row["total_return"]
+    assert capped_row["capacity"] == pytest.approx(
+        _expected_capped_capacity(data, rates)[3]
+    )
+
+
+def test_mc_sweep_direct_call_binds_panel(monkeypatch):
+    # MultiIndex panel (the CLI-loaded form), 400 bars so the causal
+    # detector emits non-unknown labels.
+    panel = _panel_dict(n=400)
+    data = wf_module._dict_to_multiindex(panel)
+    rates = {label: 1e-5 for label in _ALL_REGIME_LABELS}
+    captured, real = _capture_mc_direct(monkeypatch)
+    capped_row = _mc_sweep_row(
+        _mc_sweep_args(), data, regime_participation_rates=rates
+    )
+    assert captured["kwargs"]["regime_participation_rates"] == rates
+    # First-asset (BBB) causal series, the _regime_panel_data convention.
+    expected_series = detect_combined_regime(panel["BBB"]["close"])
+    assert captured["kwargs"]["regime_series"] is not None
+    assert captured["kwargs"]["regime_series"].equals(expected_series)
+    args, kwargs = captured["args"], dict(captured["kwargs"])
+    capped_direct = real(*args, **kwargs)
+    kwargs_off = dict(kwargs, regime_participation_rates=None, regime_series=None)
+    uncapped_direct = real(*args, **kwargs_off)
+    assert not capped_direct.equals(uncapped_direct)
+    unset_row = _mc_sweep_row(_mc_sweep_args(), data)
+    assert capped_row["sharpe_ratio"] != unset_row["sharpe_ratio"]
+    assert capped_row["total_return"] != unset_row["total_return"]
+
+
+def test_mc_sweep_unset_parity_and_impact_zero_gate():
+    data = _walk_forward_data()
+    rates = {label: 0.0001 for label in _ALL_REGIME_LABELS}
+    # Unset parity at the row level (omitted vs explicit None).
+    omitted = _mc_sweep_row(_mc_sweep_args(), data)
+    explicit_none = _mc_sweep_row(
+        _mc_sweep_args(), data, regime_participation_rates=None
+    )
+    assert explicit_none["sharpe_ratio"] == omitted["sharpe_ratio"]
+    assert explicit_none["total_return"] == omitted["total_return"]
+    # Impact-0 gate (§13, via the regime mapping): at coefficient 0 the
+    # mapping changes no base return, hence no sweep metric.
+    def _row0(**kwargs):
+        return _monte_carlo_sweep_coefficient(
+            _mc_sweep_args(), data, None, False, 0.0, 0.0, 0.0, 0.0, **kwargs
+        )
+
+    gated = _row0(regime_participation_rates=rates)
+    plain = _row0()
+    assert gated["sharpe_ratio"] == plain["sharpe_ratio"]
+    assert gated["total_return"] == plain["total_return"]
+    assert gated["probability_of_ruin"] == plain["probability_of_ruin"]
+
+
+def test_run_monte_carlo_direct_call_forwards_mapping(monkeypatch, tmp_path):
+    data = _walk_forward_data()
+    rates = {label: 0.0001 for label in _ALL_REGIME_LABELS}
+
+    class _Stop(Exception):
+        pass
+
+    captured = {}
+
+    def recording(*args, **kwargs):
+        captured["args"] = args
+        captured["kwargs"] = kwargs
+        raise _Stop()
+
+    monkeypatch.setattr(wf_module, "_calculate_strategy_returns", recording)
+    monkeypatch.setattr(
+        wf_module, "_load_and_validate_data",
+        lambda *a, **k: (data, None, None),
+    )
+
+    def _args(**overrides):
+        ns = _mc_sweep_args(**overrides)
+        ns.data = "unused.csv"
+        ns.start = None
+        ns.end = None
+        ns.benchmark = None
+        ns.impact_coefficients = None
+        ns.impact_coefficient = 0.5
+        ns.borrow_costs = None
+        ns.funding_costs = None
+        ns.latencies = None
+        ns.fill_rates = None
+        ns.commissions = None
+        ns.slippages = None
+        return ns
+
+    # Opted in: parsed mapping + causal full-history series forwarded.
+    with pytest.raises(_Stop):
+        wf_module.run_monte_carlo(
+            _args(regime_participation_rates=json.dumps(rates))
+        )
+    assert captured["kwargs"]["regime_participation_rates"] == rates
+    assert captured["kwargs"]["regime_series"] is not None
+    assert captured["kwargs"]["regime_series"].equals(
+        detect_combined_regime(data["close"])
+    )
+
+    captured.clear()
+    # Unset: both kwargs stay None (byte-identical path).
+    with pytest.raises(_Stop):
+        wf_module.run_monte_carlo(_args())
+    assert captured["kwargs"]["regime_participation_rates"] is None
+    assert captured["kwargs"]["regime_series"] is None
 
 
 if __name__ == "__main__":
