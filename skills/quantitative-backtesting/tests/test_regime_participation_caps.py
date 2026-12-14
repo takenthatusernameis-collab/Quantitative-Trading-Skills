@@ -43,6 +43,19 @@ the summary capacity estimate, recording it in the summary and persisted
 config, and the monte-carlo CLI exposes the same flag — after this slice
 every ``walk_forward.py`` subcommand consumes it.
 
+Session 259 extends the pins to the ``run_backtest.py`` threading slice
+(addendum §10): ``run_backtest()`` fail-fast parses the mapping via the
+imported walk-forward parser, forwards it to its single
+``estimate_capacity`` call (reporting-only), records the parsed copy in
+``results["config"]`` (no top-level key, matching the flat cap), and the
+CLI records it in the csv summary row. The tear-sheet JSON has no
+``config`` object and ``metrics["capacity"]`` there is the scalar
+cost-adjusted capacity; sweep artifacts surface no capacity/config by
+the pre-existing sweep-row convention, so sweep propagation is pinned
+by raw-string capture at the ``run_backtest`` boundary plus CLI sweep
+return-parity. After this slice every capacity-reporting path in the
+skill consumes the flag.
+
 Offline, synthetic constructions only; no live network, no held-out data.
 """
 
@@ -1578,10 +1591,20 @@ _RUN_BACKTEST_SCRIPT = str(SKILLS_DIR / "scripts" / "run_backtest.py")
 
 
 def _run_backtest_cli(tmp_path, data, extra_args):
-    """Run run_backtest.py CLI with the given data and extra args."""
-    csv_path = tmp_path / "data.csv"
+    """Run run_backtest.py CLI with the given data and extra args.
+
+    Each call gets its own data/output subdirectory: several tests run
+    the CLI twice (capped vs unset) into one ``tmp_path`` and compare
+    artifacts, so a shared ``out`` directory would silently overwrite
+    the first run's artifact before it is read.
+    """
+    import uuid
+
+    run_dir = Path(tmp_path) / uuid.uuid4().hex[:12]
+    run_dir.mkdir(parents=True, exist_ok=True)
+    csv_path = run_dir / "data.csv"
     data.reset_index().rename(columns={"index": "date"}).to_csv(csv_path, index=False)
-    out_dir = tmp_path / "out"
+    out_dir = run_dir / "out"
     cmd = [
         sys.executable,
         _RUN_BACKTEST_SCRIPT,
@@ -1629,7 +1652,12 @@ def test_run_backtest_regime_rate_binds_summary_independent_recomputation(tmp_pa
     assert result.returncode == 0, result.stdout[-2000:] + result.stderr[-2000:]
     artifact = json.loads((out_dir / "tear_sheet_summary.json").read_text())
     expected_rates = {last: 0.0001}
-    assert artifact["config"]["regime_participation_rates"] == expected_rates
+    # The tear-sheet JSON carries no "config" object (reporting.py emits
+    # symbol/strategy/metrics/...); metrics["capacity"] is the scalar
+    # cost-adjusted capacity (results["capacity"]), not the
+    # estimate_capacity breakdown dict. Recording is pinned separately
+    # via the results config (function-level test) and the CSV row.
+    assert "config" not in artifact
     cap = artifact["metrics"]["capacity"]
     assert cap is not None
 
@@ -1640,39 +1668,46 @@ def test_run_backtest_regime_rate_binds_summary_independent_recomputation(tmp_pa
     adv_notional, impact, participation, expected = _expected_run_backtest_capacity(
         data, expected_rates, drag=(2.0 - 1.0) * 0.03
     )
-    assert artifact["metrics"]["capacity"]["impact_capacity"] == pytest.approx(impact)
-    assert artifact["metrics"]["capacity"]["participation_capacity"] == pytest.approx(participation)
-    assert artifact["metrics"]["capacity"]["cost_adjusted_capacity"] == pytest.approx(expected)
-    assert artifact["metrics"]["capacity"]["cost_adjusted_capacity"] < impact
+    assert cap == pytest.approx(expected)
+    assert cap < impact
 
 
 def test_run_backtest_unset_regime_rates_leave_capacities_unchanged(tmp_path):
     data = _walk_forward_data()
     omitted_out, omitted_res = _run_backtest_cli(tmp_path, data, [])
     assert omitted_res.returncode == 0, omitted_res.stderr
-    explicit_out, explicit_res = _run_backtest_cli(
-        tmp_path, data, ["--regime-participation-rates", "null"]
+    # NOTE (probe-verified): the CLI string "null" is NOT an unset
+    # spelling -- the shared parser json-loads it to None and rejects
+    # it as a non-object (fail-fast, identical on every walk-forward
+    # subcommand). Unset means omitting the flag (args value None).
+    last = _last_regime(data)
+    capped_out, capped_res = _run_backtest_cli(
+        tmp_path, data,
+        ["--regime-participation-rates", json.dumps({last: 0.0001})],
     )
-    # The parser may not accept "null" as a string, so we just test omission.
-    # The explicit_none path is tested at function level in estimate_capacity.
-    assert explicit_res.returncode == 0, explicit_res.stderr
+    assert capped_res.returncode == 0, capped_res.stderr
     omitted_artifact = json.loads((omitted_out / "tear_sheet_summary.json").read_text())
-    explicit_artifact = json.loads((explicit_out / "tear_sheet_summary.json").read_text())
-    assert omitted_artifact["config"]["regime_participation_rates"] is None
-    assert explicit_artifact["config"]["regime_participation_rates"] is None
-    assert explicit_artifact["metrics"]["capacity"] == omitted_artifact["metrics"]["capacity"]
-    assert explicit_artifact["metrics"]["capacity_trend"] == omitted_artifact["metrics"]["capacity_trend"]
-    assert explicit_artifact["metrics"]["total_return"] == omitted_artifact["metrics"]["total_return"]
-    assert explicit_artifact["metrics"]["sharpe_ratio"] == omitted_artifact["metrics"]["sharpe_ratio"]
+    capped_artifact = json.loads((capped_out / "tear_sheet_summary.json").read_text())
+    # Reporting-only: every return/metric identical with and without
+    # the parameter; only the reported capacity moves. (The tear sheet
+    # carries no capacity_trend dict -- dict metrics are filtered to
+    # scalars there; trend parity is pinned via the CSV row below and
+    # the function-level test.)
+    assert capped_artifact["metrics"]["total_return"] == omitted_artifact["metrics"]["total_return"]
+    assert capped_artifact["metrics"]["sharpe_ratio"] == omitted_artifact["metrics"]["sharpe_ratio"]
+    assert capped_artifact["metrics"]["capacity"] < omitted_artifact["metrics"]["capacity"]
 
     # Independent impact-only recomputation: with no cap anywhere the
-    # capacity is exactly the impact capacity (zero drag here).
+    # (scalar) capacity is exactly the impact capacity (zero drag here).
     adv_notional = float(data["volume"].iloc[-20:].mean() * data["close"].iloc[-1])
-    assert omitted_artifact["metrics"]["capacity"]["participation_capacity"] is None
-    assert omitted_artifact["metrics"]["capacity"]["impact_capacity"] == pytest.approx(0.0005 * adv_notional / 0.5)
-    assert omitted_artifact["metrics"]["capacity"]["cost_adjusted_capacity"] == pytest.approx(
-        omitted_artifact["metrics"]["capacity"]["impact_capacity"]
-    )
+    assert omitted_artifact["metrics"]["capacity"] == pytest.approx(0.0005 * adv_notional / 0.5)
+
+    # Unset recording in the CSV row is empty (None), not a stale mapping.
+    csv_out, csv_res = _run_backtest_cli(tmp_path, data, ["--output-format", "csv"])
+    assert csv_res.returncode == 0, csv_res.stderr
+    row = pd.read_csv(csv_out / "backtest_summary.csv").iloc[0]
+    assert pd.isna(row["regime_participation_rates"])
+    assert float(row["trend_last_capacity"]) == pytest.approx(float(row["capacity"]))
 
 
 def test_run_backtest_invalid_regime_rate_fails_fast(tmp_path):
@@ -1690,36 +1725,72 @@ def test_run_backtest_invalid_regime_rate_fails_fast(tmp_path):
         ["--regime-participation-rates", '["bear_low"]'],
     )
     assert result.returncode != 0, "Expected failure for non-dict, got success"
-    assert "regime_participation_rates must be a dict" in result.stderr
+    # Actual parser wording (walk_forward._parse_regime_participation_rates).
+    assert "regime_participation_rates must be a JSON object" in result.stderr
 
 
-def test_run_backtest_sweep_propagates_regime_participation_rates(tmp_path):
+def test_run_backtest_sweep_propagates_regime_participation_rates(tmp_path, monkeypatch):
     # _run_backtest_sweep_coefficient copies base.__dict__ into SweepArgs,
-    # so the raw CLI string propagates automatically. Verify by probing
-    # that a binding rate binds on every sweep point.
+    # so the raw CLI JSON string propagates to every sweep point's
+    # run_backtest() call (which parses it fail-fast). Probe-verified
+    # shape (session 259 verification): the sweep artifact is a separate
+    # file (run_backtest_impact_sweep.json -> {"results": [...]}) whose
+    # rows surface only return metrics -- no capacity and no config, by
+    # the pre-existing sweep-row convention (cf. session 258: do not
+    # surface summary-only keys in sweep rows). So per-point binding is
+    # pinned here by (i) capturing the propagated raw string at the
+    # run_backtest boundary and (ii) CLI sweep return-parity capped vs
+    # unset; the capacity binding itself is pinned by the single-run
+    # tests above through the same run_backtest()->estimate_capacity call.
+    import run_backtest as rb_module
+
     data = _walk_forward_data()
     last = _last_regime(data)
     rates = {last: 0.0001}
-    out_dir, result = _run_backtest_cli(
+    raw = json.dumps(rates)
+
+    captured = {}
+
+    class _Sentinel(Exception):
+        pass
+
+    def _capturing_run_backtest(data_, strategy_, sweep_args, **kwargs):
+        captured["raw"] = getattr(sweep_args, "regime_participation_rates", "<missing>")
+        raise _Sentinel
+
+    base_args = SimpleNamespace(
+        impact_coefficient=0.5, borrow_cost=0.0, funding_cost=0.03,
+        commission=0.0002, slippage=0.0001, fill_rate=1.0, latency=0,
+        max_impact=None, regime_participation_rates=raw,
+    )
+    monkeypatch.setattr(rb_module, "run_backtest", _capturing_run_backtest)
+    with pytest.raises(_Sentinel):
+        rb_module._run_backtest_sweep_coefficient(
+            base_args, data, None, None, None, impact_coefficient=0.5,
+        )
+    assert captured["raw"] == raw
+
+    # CLI sweep end-to-end (reporting-only): capped and unset sweep rows
+    # carry identical return metrics at every point.
+    capped_out, capped_res = _run_backtest_cli(
         tmp_path,
         data,
         ["--impact-coefficients", "0.5", "1.0", "--leverage", "2.0", "--funding-cost", "0.03",
-         "--regime-participation-rates", json.dumps(rates)],
+         "--regime-participation-rates", raw],
     )
-    assert result.returncode == 0, result.stdout[-2000:] + result.stderr[-2000:]
-    artifact = json.loads((out_dir / "tear_sheet_summary.json").read_text())
-    # The sweep rows should have the regime_participation_rates in their config
-    assert "impact_sweep" in artifact
-    for row in artifact["impact_sweep"]:
-        assert row["config"]["regime_participation_rates"] == rates
-        # The capacity at each sweep point should bind at the regime rate
-        adv_notional = float(data["volume"].iloc[-20:].mean() * data["close"].iloc[-1])
-        drag = (2.0 - 1.0) * 0.03
-        expected_participation = 0.0001 * adv_notional
-        impact = 0.0005 * adv_notional / row["impact_coefficient"]
-        expected = min(impact, expected_participation) / (1.0 + drag * (1.0 / 252))
-        assert row["capacity"] == pytest.approx(expected)
-        assert row["capacity"] < impact
+    assert capped_res.returncode == 0, capped_res.stdout[-2000:] + capped_res.stderr[-2000:]
+    unset_out, unset_res = _run_backtest_cli(
+        tmp_path,
+        data,
+        ["--impact-coefficients", "0.5", "1.0", "--leverage", "2.0", "--funding-cost", "0.03"],
+    )
+    assert unset_res.returncode == 0, unset_res.stdout[-2000:] + unset_res.stderr[-2000:]
+    capped_rows = json.loads((capped_out / "run_backtest_impact_sweep.json").read_text())["results"]
+    unset_rows = json.loads((unset_out / "run_backtest_impact_sweep.json").read_text())["results"]
+    assert [r["impact_coefficient"] for r in capped_rows] == [0.5, 1.0]
+    for capped_row, unset_row in zip(capped_rows, unset_rows):
+        assert capped_row["total_return"] == pytest.approx(unset_row["total_return"])
+        assert capped_row["sharpe_ratio"] == pytest.approx(unset_row["sharpe_ratio"])
 
 
 def test_run_backtest_cli_csv_records_regime_participation_rates(tmp_path):
@@ -1729,18 +1800,81 @@ def test_run_backtest_cli_csv_records_regime_participation_rates(tmp_path):
     out_dir, result = _run_backtest_cli(
         tmp_path,
         data,
-        ["--output-format", "csv", "--regime-participation-rates", json.dumps(rates)],
+        ["--output-format", "csv", "--leverage", "2.0", "--funding-cost", "0.03",
+         "--regime-participation-rates", json.dumps(rates)],
     )
     assert result.returncode == 0, result.stdout[-2000:] + result.stderr[-2000:]
-    artifact = json.loads((out_dir / "tear_sheet_summary.json").read_text())
-    assert artifact["config"]["regime_participation_rates"] == rates
-    # Check CSV
-    import pandas as pd
     csv_path = out_dir / "backtest_summary.csv"
     assert csv_path.exists()
     df = pd.read_csv(csv_path)
     assert "regime_participation_rates" in df.columns
-    assert df.iloc[0]["regime_participation_rates"] == json.dumps(rates)
+    assert json.loads(df.iloc[0]["regime_participation_rates"]) == rates
+    # Capacity and capacity-trend last point both bind at the regime rate
+    # (independent recomputation from raw bars, drag included).
+    _, impact, _, expected = _expected_run_backtest_capacity(
+        data, rates, drag=(2.0 - 1.0) * 0.03
+    )
+    assert float(df.iloc[0]["capacity"]) == pytest.approx(expected)
+    assert float(df.iloc[0]["capacity"]) < impact
+    assert float(df.iloc[0]["trend_last_capacity"]) == pytest.approx(expected)
+
+
+def _run_backtest_direct_args(**overrides):
+    """Namespace mirroring test_run_backtest._Args, plus the §10 flag."""
+    values = dict(
+        commission=0.0002, slippage=0.0001, initial_capital=100000,
+        strategy="sma_crossover", symbol="TEST", n_trials=None,
+        impact_coefficient=0.5, adv_window=20,
+        borrow_cost=0.0, funding_cost=0.0,
+        validate_point_in_time=False, point_in_time_strict=False,
+        multi_symbol=False, benchmark=None, risk_free_rate=None,
+        fill_rate=1.0, latency=0, panel_pricing="net-exposure",
+        impact_aggregation="panel",
+        train_frac=None, val_frac=None, test_frac=None, run_split=None,
+        max_impact=None, regime_impact_coefficients=None,
+        max_participation_rate=None, leverage=2.0, short_exposure=0.0,
+        regime_participation_rates=None,
+    )
+    values.update(overrides)
+    return SimpleNamespace(**values)
+
+
+def test_run_backtest_direct_records_config_and_trend():
+    # Function-level pin for §10 gap (4): the parsed mapping (a copy) is
+    # recorded in results["config"] next to max_participation_rate, the
+    # capacity trend's last point binds at the same recomputed value,
+    # and unset records None. No top-level results key is added (the
+    # flat cap is likewise config-only; §10 addendum decision).
+    from run_backtest import run_backtest as _direct_run_backtest
+
+    data = _walk_forward_data()
+    last = _last_regime(data)
+    rates = {last: 0.0001}
+    strategy = build_strategy("sma_crossover", '{"fast_period": 5, "slow_period": 20}')
+    capped = _direct_run_backtest(
+        data, strategy,
+        _run_backtest_direct_args(funding_cost=0.03,
+                                  regime_participation_rates=json.dumps(rates)),
+    )
+    assert capped["config"]["regime_participation_rates"] == rates
+    assert "regime_participation_rates" not in capped
+    _, impact, _, expected = _expected_run_backtest_capacity(
+        data, rates, drag=(2.0 - 1.0) * 0.03
+    )
+    assert capped["capacity"] == pytest.approx(expected)
+    assert capped["capacity"] < impact
+    assert capped["capacity_trend"]["last_capacity"] == pytest.approx(expected)
+
+    unset = _direct_run_backtest(
+        data, strategy,
+        _run_backtest_direct_args(funding_cost=0.03),
+    )
+    assert unset["config"]["regime_participation_rates"] is None
+    assert unset["capacity"] == pytest.approx(impact / (1.0 + 0.03 * (1.0 / 252)))
+    pd.testing.assert_series_equal(
+        capped["returns"].reset_index(drop=True),
+        unset["returns"].reset_index(drop=True),
+    )
 
 
 if __name__ == "__main__":

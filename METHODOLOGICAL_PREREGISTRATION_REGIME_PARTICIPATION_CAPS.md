@@ -622,3 +622,54 @@ Scope of this slice, locked before implementation:
   continue to pass at their current counts (79 / 42 / 16 / 15).
   After this slice, the only remaining §8.3 item is liquidity-event
   validation (no event dataset committed — do not fabricate one).
+
+### §10 verification record (session 259, probe-verified decisions)
+
+Decisions taken and verified against the landed slice (which arrived
+as an orphan commit with no handoff; its tests had never passed —
+probe, not assumption, settles each item):
+
+- **Parser: fail-fast governs.** The imported
+  `_parse_regime_participation_rates` is used in `run_backtest()`
+  immediately after the `max_participation_rate` validation, exactly as
+  recommended in §10 item "Parser decision" above; the file's inline
+  silencing convention for `regime_impact_coefficients` /
+  `regime_cost_multipliers` was explicitly not inherited. Invalid
+  mappings (zero/negative/non-finite/non-numeric/bool, non-object JSON)
+  raise `ValueError` at parse time. Note: the CLI string `"null"` is
+  rejected (json-loads to `None`, not an object) on every path sharing
+  this parser; unset means omitting the flag.
+- **Recording: `results["config"]` + csv row; no top-level key, no
+  tear-sheet config.** The tear-sheet JSON (`reporting.py`) has no
+  `config` object at all, and `metrics["capacity"]` there is the scalar
+  cost-adjusted capacity (`results["capacity"]`), not the
+  `estimate_capacity` breakdown dict. The flat cap is likewise
+  config-only, so no top-level `results["regime_participation_rates"]`
+  key was added. The csv summary row records the JSON-string mapping
+  (additive column; the exact-column pin in `test_run_backtest.py`
+  was updated).
+- **Defect found and fixed:** the csv block in `main()` referenced
+  `regime_participation_rates` as a bare name — a local of
+  `run_backtest()` — so `--output-format csv` crashed with `NameError`
+  on every run. It now derives the mapping from
+  `results["config"]`, mirroring the existing
+  `(results.get("config") or {}).get(...)` pattern in the same
+  function.
+- **Sweeps:** `_run_backtest_sweep_coefficient` copies `base.__dict__`
+  into `SweepArgs`, so the raw CLI string propagates to every sweep
+  point's `run_backtest()` call (probe-verified by capture at that
+  boundary). The sweep artifact
+  (`run_backtest_impact_sweep.json`, `{"results": [...]}`) surfaces no
+  capacity and no config in its rows — the pre-existing sweep-row
+  convention, unchanged ("do not surface summary-only keys in sweep
+  rows", session 258). Per-point binding is therefore pinned by the
+  capture plus CLI sweep return-parity, with the capacity binding
+  itself pinned through the single-run tests over the same
+  `run_backtest()` -> `estimate_capacity` call.
+- **Trend:** the capacity trend's last point equals the point-in-time
+  capacity on this path; pinned via the csv `trend_last_capacity`
+  column and the function-level `capacity_trend["last_capacity"]`
+  against the same independent recomputation.
+- After this slice every capacity-reporting path in the skill consumes
+  the flag. The only remaining §8.3 item is liquidity-event validation
+  (no event dataset committed — do not fabricate one).

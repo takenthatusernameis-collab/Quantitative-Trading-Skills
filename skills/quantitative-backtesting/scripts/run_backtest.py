@@ -85,7 +85,7 @@ def parse_args():
     parser.add_argument("--max-impact", type=float, default=None, help="Maximum acceptable market impact per trade (as decimal, e.g., 0.0005 = 5 bps). When set and --impact-coefficient > 0, target positions are scaled so the estimated market impact of each trade stays below this threshold (capacity-aware position cap). Opt-in; unset means no capacity-aware scaling.")
     parser.add_argument("--max-impacts", type=float, nargs="+", default=None, help="List of max-impact thresholds to sweep (overrides --max-impact).")
     parser.add_argument("--max-participation-rate", type=float, default=None, help="Maximum participation rate per trade as a fraction of ADV (e.g. 0.10 = 10%%). When set and --impact-coefficient > 0, the reported strategy capacity is the minimum of the impact-based capacity and max_participation_rate * ADV_notional. Opt-in; unset reports the impact-based capacity only.")
-    parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). When set and --impact-coefficient > 0, the reported strategy capacity (point-in-time and trend) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset). Opt-in; unset leaves every published number unchanged. Recorded in the summary config as regime_participation_rates.")
+    parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). When set and --impact-coefficient > 0, the reported strategy capacity (point-in-time and trend) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset). Opt-in; unset leaves every published number unchanged. Recorded in the results config, and in the csv summary row, as regime_participation_rates.")
     parser.add_argument("--borrow-cost", type=float, default=0.0, help="Annual borrow cost rate for short positions (as decimal, e.g., 0.03 = 3%% per year)")
     parser.add_argument("--borrow-costs", type=float, nargs="+", default=None, help="List of annual borrow costs to sweep (overrides --borrow-cost).")
     parser.add_argument("--funding-cost", type=float, default=0.0, help="Annual funding cost rate for leveraged positions (as decimal, e.g., 0.02 = 2%% per year)")
@@ -1851,6 +1851,7 @@ def main():
     if getattr(args, "output_format", "json") == "csv":
         _cap = results.get("capacity")
         _trend = results.get("capacity_trend") or {}
+        _parsed_regime_rates = (results.get("config") or {}).get("regime_participation_rates")
         _summary_row = {
             "symbol": args.symbol,
             "strategy": args.strategy,
@@ -1861,7 +1862,7 @@ def main():
             "leverage": getattr(args, "leverage", 1.0),
             "short_exposure": getattr(args, "short_exposure", 0.0),
             "max_participation_rate": getattr(args, "max_participation_rate", None),
-            "regime_participation_rates": json.dumps(regime_participation_rates) if regime_participation_rates is not None else None,
+            "regime_participation_rates": json.dumps(_parsed_regime_rates) if _parsed_regime_rates is not None else None,
             "capacity_book": results.get("capacity_book"),
             "capacity_notional_weighted": results.get("capacity_notional_weighted"),
             "trend_n_periods": _trend.get("n_periods"),

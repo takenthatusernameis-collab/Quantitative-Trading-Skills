@@ -4426,6 +4426,7 @@ def test_cli_run_backtest_output_format_csv_writes_capacity_rows():
             "symbol", "strategy", "capacity",
             "impact_coefficient", "borrow_cost", "funding_cost",
             "leverage", "short_exposure", "max_participation_rate",
+            "regime_participation_rates",
             "capacity_book", "capacity_notional_weighted",
             "trend_n_periods", "trend_min_capacity", "trend_median_capacity",
             "trend_max_capacity", "trend_last_capacity",

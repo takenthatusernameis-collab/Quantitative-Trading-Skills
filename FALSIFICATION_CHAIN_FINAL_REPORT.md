@@ -487,6 +487,53 @@ Improve the book-based capacity model:
   check (summary + config recording, `capacity_detail` unchanged).
   Threading through `run_backtest.py` and liquidity-event validation
   remain future work.
+- **run_backtest threading implemented opt-in (session 259):**
+  pre-registered addendum §10 in
+  `METHODOLOGICAL_PREREGISTRATION_REGIME_PARTICIPATION_CAPS.md`, then
+  independently probe-verified in the same session (the landed slice,
+  like sessions 244–245/258, arrived as an orphan commit with no
+  handoff and its tests had never passed). `run_backtest.py` had no
+  such parameter at all. `run_backtest()` now parses the mapping once,
+  fail-fast via the imported `_parse_regime_participation_rates`
+  (explicit decision, recorded in §10: this governs over the file's
+  local silencing convention for `regime_impact_coefficients` /
+  `regime_cost_multipliers`, consistent with this file's own
+  `--max-participation-rate` fail-fast validation), forwards it to its
+  single whole-window `estimate_capacity` call (reporting-only; the
+  backtest loop's own position scaling is untouched), and records the
+  parsed copy in `results["config"]` next to `max_participation_rate`.
+  Explicit decisions recorded in §10: no top-level
+  `results["regime_participation_rates"]` key (the flat cap is likewise
+  config-only), and no sweep-row keys (sweep rows surface no
+  capacity/config by the pre-existing convention; propagation is pinned
+  by capture at the `run_backtest` boundary plus CLI sweep
+  return-parity). The CLI `--regime-participation-rates` flag sits next
+  to `--max-participation-rate`; the csv summary row records the JSON
+  mapping string (one additive column, exact-column pin in
+  `test_run_backtest.py` updated). Verification found and fixed two
+  defects in the orphan slice: the csv block in `main()` referenced
+  `regime_participation_rates`, a local of `run_backtest()`, so
+  `--output-format csv` crashed with `NameError` on every run — now
+  derived from `results["config"]`; and the slice's tests assumed
+  artifact shapes that do not exist (the tear-sheet JSON has no
+  `config` object and `metrics["capacity"]` is the scalar
+  cost-adjusted capacity; sweeps write a separate
+  `run_backtest_impact_sweep.json` whose rows carry no capacity) —
+  rewritten to the actual artifacts. Also probe-verified: the CLI
+  string `"null"` is rejected by the shared parser on every path
+  (unset means omitting the flag). Pinned by 6 tests in
+  `tests/test_regime_participation_caps.py` (now 47 total): CLI binding
+  capacity recomputed independently from raw bars with the
+  leverage/funding drag denominator, unset reporting-only parity
+  (returns/Sharpe identical, capacity at the impact value, csv
+  recording empty), fail-fast rejection (zero/negative/non-finite/
+  non-numeric/bool/non-object), sweep propagation + CLI sweep
+  return-parity, csv recording with capacity and trend-last both
+  binding at the recomputed value, and a function-level
+  `results["config"]` / trend / returns-parity pin. After this slice
+  every capacity-reporting path in the skill consumes the flag; the
+  only remaining §8.3 item is liquidity-event validation (no event
+  dataset committed — do not fabricate one).
 
 ### 8.4 Regime-Conditioned Falsification (Medium Priority)
 Extend walk-forward to report falsification criteria **conditional on market regime** (bull/bear/sideways via returns-based regime detector), testing whether any class passes in specific regimes.
