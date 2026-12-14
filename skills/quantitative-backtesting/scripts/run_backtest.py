@@ -85,8 +85,8 @@ def parse_args():
     parser.add_argument("--adv-window", type=int, default=20, help="Rolling window for Average Daily Volume calculation")
     parser.add_argument("--max-impact", type=float, default=None, help="Maximum acceptable market impact per trade (as decimal, e.g., 0.0005 = 5 bps). When set and --impact-coefficient > 0, target positions are scaled so the estimated market impact of each trade stays below this threshold (capacity-aware position cap). Opt-in; unset means no capacity-aware scaling.")
     parser.add_argument("--max-impacts", type=float, nargs="+", default=None, help="List of max-impact thresholds to sweep (overrides --max-impact).")
-    parser.add_argument("--max-participation-rate", type=float, default=None, help="Maximum participation rate per trade as a fraction of ADV (e.g. 0.10 = 10%%). When set and --impact-coefficient > 0, the reported strategy capacity is the minimum of the impact-based capacity and max_participation_rate * ADV_notional; on the run_backtest path the flat rate also scales positions in the return calculation itself when --impact-coefficient > 0 and volume is available (net-exposure pricing). Opt-in; unset reports the impact-based capacity only.")
-    parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). When set and --impact-coefficient > 0, the reported strategy capacity (point-in-time and trend) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset); on the run_backtest path the mapped rate also scales positions in the return calculation itself when --impact-coefficient > 0 and volume is available (net-exposure pricing). Opt-in; unset leaves every published number unchanged. Recorded in the results config, and in the csv summary row, as regime_participation_rates.")
+    parser.add_argument("--max-participation-rate", type=float, default=None, help="Maximum participation rate per trade as a fraction of ADV (e.g. 0.10 = 10%%). When set and --impact-coefficient > 0, the reported strategy capacity is the minimum of the impact-based capacity and max_participation_rate * ADV_notional; on the run_backtest path the flat rate also scales positions (net-exposure pricing) and per-asset held-book weight changes (book pricing) in the return calculation itself when --impact-coefficient > 0 and volume is available. Opt-in; unset reports the impact-based capacity only.")
+    parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). When set and --impact-coefficient > 0, the reported strategy capacity (point-in-time and trend) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset); on the run_backtest path the mapped rate also scales positions (net-exposure pricing) and per-asset held-book weight changes (book pricing) in the return calculation itself when --impact-coefficient > 0 and volume is available. Opt-in; unset leaves every published number unchanged. Recorded in the results config, and in the csv summary row, as regime_participation_rates.")
     parser.add_argument("--borrow-cost", type=float, default=0.0, help="Annual borrow cost rate for short positions (as decimal, e.g., 0.03 = 3%% per year)")
     parser.add_argument("--borrow-costs", type=float, nargs="+", default=None, help="List of annual borrow costs to sweep (overrides --borrow-cost).")
     parser.add_argument("--funding-cost", type=float, default=0.0, help="Annual funding cost rate for leveraged positions (as decimal, e.g., 0.02 = 2%% per year)")
@@ -640,13 +640,18 @@ def run_backtest(data, strategy, args, data_provenance=None, benchmark=None, sur
                 # Recompute book_returns from the capped held_book
                 book_returns = book_return_from_held(held_book, close)
 
-    # Participation-rate-aware position scaling (opt-in, §20/§21): mirror of
-    # walk_forward.py's `_calculate_strategy_returns` participation block so
-    # both entry points scale the same way when a regime mapping is set,
-    # and when only a flat max_participation_rate is set (§21). Engaged when
-    # a mapping is supplied or a flat rate is set, impact is enabled, volume
-    # exists, and pricing is net-exposure (held_book is None; neither entry
-    # point scales the held book for participation caps).
+    # Participation-rate-aware position scaling (opt-in, §20/§21/§22): mirror
+    # of walk_forward.py's `_calculate_strategy_returns` participation block so
+    # both entry points scale the same way when a regime mapping is set, and
+    # when only a flat max_participation_rate is set (§21). Engaged when a
+    # mapping is supplied or a flat rate is set, impact is enabled, and volume
+    # exists. On net-exposure pricing (held_book is None) it scales the scalar
+    # position changes; on book pricing (held_book is not None) it scales the
+    # per-asset held-book weight changes under the same series/gates, mirroring
+    # this file's own max_impact book block (max_impact block runs first, then
+    # participation — calculator order). Neither entry point previously scaled
+    # the held book for participation caps (§22 closes that gap here; the
+    # calculator book path is the follow-on slice §23).
     _participation_rate_series = None
     if regime_participation_rates:
         _participation_rate_series = regime_participation_rate_series(
@@ -668,29 +673,54 @@ def run_backtest(data, strategy, args, data_provenance=None, benchmark=None, sur
         _participation_rate_series is not None
         and args.impact_coefficient > 0
         and volume is not None
-        and held_book is None
     ):
         equity = args.initial_capital * (1 + raw_returns).cumprod()
         adv_shares = volume.rolling(window=args.adv_window, min_periods=1).mean()
         adv_notional = adv_shares * close
-        unscaled_changes = positions.diff().abs()
-        max_change = adv_notional.mul(_participation_rate_series, axis=0).div(equity, axis=0)
-        if is_panel:
-            max_change = max_change.mean(axis=1)
-        scale_factor = (max_change / unscaled_changes).clip(upper=1.0)
-        scale_factor = scale_factor.fillna(1.0)
-        scaled_changes = unscaled_changes * scale_factor
-        positions = positions.copy()
-        first_valid = positions.first_valid_index()
-        if first_valid is not None:
-            first_loc = positions.index.get_loc(first_valid)
-            for i in range(first_loc + 1, len(positions)):
-                direction = np.sign(positions.diff().iloc[i])
-                if pd.isna(direction):
-                    direction = 0.0
-                positions.iloc[i] = (
-                    positions.iloc[i - 1] + direction * scaled_changes.iloc[i]
-                )
+        if held_book is None:
+            # Net-exposure path: scale the scalar position changes (§20/§21).
+            unscaled_changes = positions.diff().abs()
+            max_change = adv_notional.mul(_participation_rate_series, axis=0).div(equity, axis=0)
+            if is_panel:
+                max_change = max_change.mean(axis=1)
+            scale_factor = (max_change / unscaled_changes).clip(upper=1.0)
+            scale_factor = scale_factor.fillna(1.0)
+            scaled_changes = unscaled_changes * scale_factor
+            positions = positions.copy()
+            first_valid = positions.first_valid_index()
+            if first_valid is not None:
+                first_loc = positions.index.get_loc(first_valid)
+                for i in range(first_loc + 1, len(positions)):
+                    direction = np.sign(positions.diff().iloc[i])
+                    if pd.isna(direction):
+                        direction = 0.0
+                    positions.iloc[i] = (
+                        positions.iloc[i - 1] + direction * scaled_changes.iloc[i]
+                    )
+        else:
+            # Book path (§22): scale per-asset held-book weight changes under
+            # the same series/gates, mirroring the max_impact book block
+            # (:605-641): per-asset max_dw = rate(t) * ADV_notional_i(t) /
+            # equity(t) (axis=0 broadcast of the rate series), scale factor
+            # clip(upper=1).fillna(1), direction-preserving reconstruction
+            # seeded at the first valid held-book row.
+            unscaled_dw = held_book.diff().abs()
+            max_dw = adv_notional.mul(_participation_rate_series, axis=0).div(equity, axis=0)
+            max_dw = max_dw.reindex(index=held_book.index, columns=held_book.columns)
+            scale_factor = (max_dw / unscaled_dw).clip(upper=1.0).fillna(1.0)
+            scaled_dw = unscaled_dw * scale_factor
+            scaled_book = held_book.copy()
+            first_valid = held_book.first_valid_index()
+            if first_valid is not None:
+                first_loc = held_book.index.get_loc(first_valid)
+                for i in range(first_loc + 1, len(held_book)):
+                    direction = np.sign(held_book.diff().iloc[i])
+                    direction = direction.fillna(0.0)
+                    scaled_book.iloc[i] = (
+                        scaled_book.iloc[i - 1] + direction * scaled_dw.iloc[i]
+                    )
+            held_book = scaled_book
+            book_returns = book_return_from_held(held_book, close)
 
     # Borrow and funding costs are annualized rates applied per period.
     # The per-period rate divides by the number of periods per year

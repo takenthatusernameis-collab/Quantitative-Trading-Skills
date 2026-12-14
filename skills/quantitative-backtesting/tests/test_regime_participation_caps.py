@@ -168,6 +168,19 @@ superseding the §20 flat-only reporting-only note for this path.
 Detection-failure with a mapping set also falls back to the flat series
 (calculator semantics). With all parameters unset every number is
 byte-identical (verified against a ``git archive HEAD`` copy).
+
+Session 272 extends the pins to the ``run_backtest.py`` book-mode
+participation scaling slice (addendum §22 of the pre-registration):
+``run_backtest()`` now also scales per-asset held-book weight changes under
+book pricing (``panel_pricing="book"``) when a flat
+``max_participation_rate`` or a regime mapping is set (impact > 0, volume
+present), mirroring this file's own ``max_impact`` book block -- per-asset
+``max_dw = rate(t) * ADV_notional_i(t) / equity(t)`` with an axis=0
+broadcast of the rate series, scale factor clip(upper=1).fillna(1), and
+direction-preserving reconstruction seeded at the first valid held-book
+row, placed after the ``max_impact`` book block. The net-exposure path is
+unchanged by this slice. With all parameters unset every number is
+byte-identical (verified against a ``git archive HEAD`` copy).
 """
 
 import json
@@ -187,9 +200,15 @@ from regime_detection import detect_combined_regime  # noqa: E402
 from strategy_builder import build_strategy  # noqa: E402
 from utils import (  # noqa: E402
     EXECUTION_WARMUP_BARS,
+    _annualization_factor,
+    book_cost_components,
+    book_market_impact_cost,
+    book_return_from_held,
     build_market_model,
+    held_book_weights,
     market_impact_cost,
     regime_participation_rate_series,
+    strategy_target_weights,
 )
 import walk_forward as wf_module  # noqa: E402
 from walk_forward import (  # noqa: E402
@@ -3377,6 +3396,204 @@ def test_run_backtest_flat_invalid_rate_rejected():
             assert "max-participation-rate" in str(exc).lower()
         else:
             raise AssertionError(f"expected ValueError for max_participation_rate={bad}")
+
+
+# ---------------------------------------------------------------------------
+# run_backtest.py book-mode participation scaling (session 272 addendum §22)
+# ---------------------------------------------------------------------------
+
+def _book_strategy_params():
+    return json.dumps({"lookback": 60, "top_quantile": 0.4, "bottom_quantile": 0.2})
+
+
+def _expected_run_backtest_book_capped_returns(data, rates, args, flat_rate=None):
+    """Independent recomputation of run_backtest's book-pricing pipeline
+    with participation scaling, from raw bars + generated weights only
+    (no run_backtest call): strategy target weights -> held book ->
+    per-asset ``max_dw = rate(t) * ADV_notional_i(t) / equity(t)``
+    (axis=0 broadcast of the rate series) -> direction-preserving
+    reconstruction seeded at the first valid held-book row ->
+    ``book_return_from_held`` -> book costs on the scaled book.
+    Mirrors the production block ordering (held_book built, participation
+    scaling applied, then book_returns and costs computed on the scaled
+    book).
+    """
+    strategy = build_strategy("cross_sectional_momentum", _book_strategy_params())
+    market = build_market_model(data)
+    raw_returns = market["raw_returns"]
+    close = market["close"]
+    volume = market["volume"]
+    is_panel = market["is_panel"]
+    book_weights = strategy_target_weights(strategy, data)
+    latency = getattr(args, "latency", 0) or 0
+    fill_rate = getattr(args, "fill_rate", 1.0)
+    if fill_rate is None:
+        fill_rate = 1.0
+    held_book = held_book_weights(
+        book_weights, market, lag=1 + latency, fill_rate=fill_rate
+    )
+    if held_book is None:
+        raise AssertionError("book mode did not build a held book for the fixture")
+
+    equity = args.initial_capital * (1.0 + raw_returns).cumprod()
+    adv_shares = volume.rolling(window=args.adv_window, min_periods=1).mean()
+    adv_notional = adv_shares * close
+
+    if flat_rate is not None:
+        rate_series = pd.Series(
+            float(flat_rate), index=raw_returns.index,
+            name="regime_participation_rate",
+        )
+    else:
+        regimes = detect_combined_regime(
+            close.iloc[:, 0] if is_panel else close
+        ).reindex(raw_returns.index)
+        rate_series = regime_participation_rate_series(
+            regimes, rates, index=raw_returns.index, default=None,
+        )
+
+    unscaled_dw = held_book.diff().abs()
+    max_dw = adv_notional.mul(rate_series, axis=0).div(equity, axis=0)
+    max_dw = max_dw.reindex(index=held_book.index, columns=held_book.columns)
+    scale_factor = (max_dw / unscaled_dw).clip(upper=1.0).fillna(1.0)
+    scaled_dw = unscaled_dw * scale_factor
+    scaled_book = held_book.copy()
+    first_valid = held_book.first_valid_index()
+    if first_valid is not None:
+        first_loc = held_book.index.get_loc(first_valid)
+        for i in range(first_loc + 1, len(held_book)):
+            direction = np.sign(held_book.diff().iloc[i])
+            direction = direction.fillna(0.0)
+            scaled_book.iloc[i] = (
+                scaled_book.iloc[i - 1] + direction * scaled_dw.iloc[i]
+            )
+
+    book_returns = book_return_from_held(scaled_book, close)
+    ann_factor = _annualization_factor(raw_returns.index)
+    _book_costs = book_cost_components(
+        scaled_book,
+        commission=args.commission,
+        slippage=args.slippage,
+        borrow_cost=args.borrow_cost,
+        funding_cost=args.funding_cost,
+        ann_factor=ann_factor,
+        regime_cost_multipliers=None,
+        regimes=None,
+    )
+    costs = _book_costs["total"]
+    market_impact = book_market_impact_cost(
+        held_book=scaled_book,
+        raw_returns=raw_returns,
+        close=close,
+        volume=volume,
+        impact_coefficient=args.impact_coefficient,
+        adv_window=args.adv_window,
+        initial_capital=args.initial_capital,
+        impact_aggregation="panel",
+        impact_model="linear",
+        regimes=None,
+        regime_impact_coefficients=None,
+    )
+    if market_impact is not None:
+        costs = costs + market_impact
+    returns = (book_returns - costs).fillna(0.0).iloc[1:]
+    return returns
+
+
+def test_run_backtest_book_flat_cap_binds_independent_recomputation():
+    """§22: flat max_participation_rate alone scales book returns on a panel."""
+    from run_backtest import run_backtest as _direct_run_backtest
+
+    panel = _panel_dict()
+    args = _run_backtest_direct_args(
+        panel_pricing="book", funding_cost=0.03, max_participation_rate=1e-4,
+    )
+    capped = _direct_run_backtest(
+        panel, build_strategy("cross_sectional_momentum", _book_strategy_params()), args
+    )
+    expected = _expected_run_backtest_book_capped_returns(
+        panel, None, args, flat_rate=1e-4
+    )
+    assert capped["returns"].equals(expected)
+
+    unset = _direct_run_backtest(
+        panel, build_strategy("cross_sectional_momentum", _book_strategy_params()),
+        _run_backtest_direct_args(panel_pricing="book", funding_cost=0.03),
+    )
+    assert not capped["returns"].reset_index(drop=True).equals(
+        unset["returns"].reset_index(drop=True)
+    )
+
+
+def test_run_backtest_book_uniform_cap_binds_independent_recomputation():
+    """§22: binding uniform regime mapping scales book returns on a panel
+    (dict and MultiIndex forms)."""
+    from run_backtest import run_backtest as _direct_run_backtest
+
+    panel = _panel_dict()
+    rates = {label: 1e-4 for label in _ALL_REGIME_LABELS}
+    for name, pdata in [("dict", panel), ("multiindex", wf_module._dict_to_multiindex(panel))]:
+        args = _run_backtest_direct_args(
+            panel_pricing="book", funding_cost=0.03,
+            regime_participation_rates=json.dumps(rates),
+        )
+        capped = _direct_run_backtest(
+            pdata, build_strategy("cross_sectional_momentum", _book_strategy_params()), args
+        )
+        expected = _expected_run_backtest_book_capped_returns(pdata, rates, args)
+        assert capped["returns"].equals(expected), name
+
+        unset = _direct_run_backtest(
+            pdata, build_strategy("cross_sectional_momentum", _book_strategy_params()),
+            _run_backtest_direct_args(panel_pricing="book", funding_cost=0.03),
+        )
+        assert not capped["returns"].reset_index(drop=True).equals(
+            unset["returns"].reset_index(drop=True)
+        ), name
+
+
+def test_run_backtest_book_unset_parity_and_impact_zero_gate():
+    """§22: book unset parity (omitted vs None) and impact_coefficient=0 gate."""
+    from run_backtest import run_backtest as _direct_run_backtest
+
+    panel = _panel_dict()
+    rates = {label: 1e-4 for label in _ALL_REGIME_LABELS}
+
+    def _run(**overrides):
+        s = build_strategy("cross_sectional_momentum", _book_strategy_params())
+        return _direct_run_backtest(
+            panel, s,
+            _run_backtest_direct_args(panel_pricing="book", funding_cost=0.03, **overrides),
+        )
+
+    omitted = _run()
+    explicit_none = _run(regime_participation_rates=None)
+    assert omitted["returns"].equals(explicit_none["returns"])
+    assert omitted["capacity"] == explicit_none["capacity"]
+
+    # impact_coefficient=0 gate: no book scaling even with a mapping set
+    gated = _run(impact_coefficient=0.0, regime_participation_rates=json.dumps(rates))
+    plain0 = _run(impact_coefficient=0.0)
+    assert gated["returns"].equals(plain0["returns"])
+
+
+def test_run_backtest_book_max_impact_control_binds():
+    """§22 control: max_impact-capped book returns differ from unset (the
+    probe discriminates participation scaling from max_impact scaling)."""
+    from run_backtest import run_backtest as _direct_run_backtest
+
+    panel = _panel_dict()
+    capped = _direct_run_backtest(
+        panel, build_strategy("cross_sectional_momentum", _book_strategy_params()),
+        _run_backtest_direct_args(panel_pricing="book", max_impact=1e-6),
+    )
+    unset = _direct_run_backtest(
+        panel, build_strategy("cross_sectional_momentum", _book_strategy_params()),
+        _run_backtest_direct_args(panel_pricing="book"),
+    )
+    assert not capped["returns"].reset_index(drop=True).equals(
+        unset["returns"].reset_index(drop=True)
+    )
 
 
 if __name__ == "__main__":
