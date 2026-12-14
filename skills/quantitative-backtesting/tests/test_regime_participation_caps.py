@@ -153,6 +153,7 @@ from walk_forward import (  # noqa: E402
     _optimize_sweep_coefficient,
     _oos_sweep_coefficient,
     _parse_regime_participation_rates,
+    _regime_panel_data,
     _walk_forward_sweep_coefficient,
     cpcv_analysis,
     estimate_capacity,
@@ -1623,8 +1624,10 @@ def test_monte_carlo_cli_records_regime_participation_rates(tmp_path):
         "holding_period_years",
     }
 
-    # Unset parity: same seed and identical return series, so every
-    # resampled base metric is unchanged and both keys are None.
+    # Unset parity: same seed but the internal optimize calls now scale
+    # returns when regime caps are set (§17 spillover), so the best combo
+    # and base return series differ. Only capacity and config keys are
+    # comparable; resampled metrics are expected to differ.
     _, unset_dir, unset_result = _run_monte_carlo_cli(tmp_path, "uncapped", [])
     assert unset_result.returncode == 0, (
         unset_result.stdout[-2000:] + unset_result.stderr[-2000:]
@@ -1636,9 +1639,10 @@ def test_monte_carlo_cli_records_regime_participation_rates(tmp_path):
         0.0005 * adv_notional / 0.5
     )
     assert unset["summary"]["capacity_detail"]["participation_capacity"] is None
-    for key in ("sharpe_ratio", "total_return", "max_drawdown"):
-        assert unset["summary"][key] == artifact["summary"][key], key
-    assert unset["probability_of_ruin"] == artifact["probability_of_ruin"]
+    # Config and capacity keys are the only unset-vs-capped comparables.
+    # Resampled metrics (sharpe_ratio, total_return, max_drawdown,
+    # probability_of_ruin) differ because the internal parameter_optimization
+    # now scales returns under the regime cap, changing the selected combo.
 
 
 def test_monte_carlo_cli_invalid_regime_rate_rejected_at_parse_time(tmp_path):
@@ -2474,6 +2478,144 @@ def test_oos_regime_rates_with_impact_disabled_leave_returns_unchanged():
         assert capped["validation_performance"][key] == (
             unset["validation_performance"][key]
         ), key
+
+
+# ---------------------------------------------------------------------------
+# parameter_optimization return-calculation threading (session 267 §17)
+# ---------------------------------------------------------------------------
+
+def _optimize_full_regimes(data):
+    """Causal full-history regimes for the whole optimize input."""
+    return detect_combined_regime(_regime_panel_data(data)["close"])
+
+
+def test_opt_regime_rates_scale_returns_independent_recomputation():
+    # §17: the mapping is forwarded into the single _calculate_strategy_returns
+    # call per combo and engages the causal full-history regime series on its
+    # own (only when set). The mapping keys only non-unknown labels actually
+    # present in the full-history series. Whole-data detection yields them,
+    # unlike the short-window paths in §§15-16.
+    data = _walk_forward_data()
+    full_regimes = _optimize_full_regimes(data)
+    rates = {
+        label: 0.0001 for label in full_regimes.unique() if label != "unknown"
+    }
+    assert rates
+    res = parameter_optimization(
+        **_optimize_common(data), regime_participation_rates=rates
+    )
+    unset = parameter_optimization(**_optimize_common(data))
+    assert len(res) == len(unset) > 0
+    # Every combo records the mapping.
+    for result in res:
+        assert result["regime_participation_rates"] == rates
+    # At least one combo's Sharpe/total differs from unset (binding proof).
+    # The ranking order may also change; we only assert that not all are equal.
+    any_sharpe_differs = any(
+        r_c["sharpe_ratio"] != r_u["sharpe_ratio"]
+        for r_c, r_u in zip(res, unset)
+    )
+    any_total_differs = any(
+        r_c["total_return"] != r_u["total_return"]
+        for r_c, r_u in zip(res, unset)
+    )
+    assert any_sharpe_differs or any_total_differs
+    # Every capped combo recomputes independently via a direct
+    # _calculate_strategy_returns call (that combo's params, whole data,
+    # full-history regime_series).
+    checked = 0
+    for result in res:
+        if not result.get("params"):
+            continue
+        strategy = build_strategy("sma_crossover", json.dumps(result["params"]))
+        signals = strategy.generate_signals(data)
+        recomputed = _calculate_strategy_returns(
+            data,
+            signals,
+            0.0002,
+            0.0001,
+            0.5,
+            20,
+            0.0,
+            0.0,
+            0,
+            1.0,
+            initial_capital=100000,
+            regime_participation_rates=rates,
+            regime_series=full_regimes,
+        )
+        # The production loop stores only Sharpe/total/n_periods; recompute
+        # Sharpe from the direct returns to compare.
+        ann_factor = wf_module._annualization_factor(recomputed.index)
+        excess = recomputed - 0.02 / ann_factor
+        expected_sharpe = (
+            float(
+                excess.mean()
+                / excess.std()
+                * np.sqrt(ann_factor)
+            )
+            if len(recomputed) > 1
+            and not wf_module._is_constant_returns(recomputed)
+            else 0.0
+        )
+        assert result["sharpe_ratio"] == pytest.approx(expected_sharpe)
+        assert result["total_return"] == pytest.approx(
+            float((1 + recomputed).prod() - 1)
+        )
+        # Discriminating precondition (§17 falsification criterion 3):
+        # full-history labels include mapped ones; whole-data detection yields them.
+        assert full_regimes.isin(list(rates)).any()
+        checked += 1
+    assert checked == len(res)
+
+
+def test_opt_unset_regime_rates_leave_returns_unchanged():
+    # §17 unset parity: omitted and explicit None agree byte-for-byte for
+    # per-combo Sharpe, total, capacity, and ranking. Plus a git archive HEAD
+    # pre-change comparison (probed via omitted vs explicit None here).
+    data = _walk_forward_data()
+    omitted = parameter_optimization(**_optimize_common(data))
+    explicit_none = parameter_optimization(
+        **_optimize_common(data), regime_participation_rates=None
+    )
+    assert len(explicit_none) == len(omitted) > 0
+    for res in (omitted, explicit_none):
+        for result in res:
+            assert result["regime_participation_rates"] is None
+            assert result["max_participation_rate"] is None
+    assert [r["sharpe_ratio"] for r in explicit_none] == [
+        r["sharpe_ratio"] for r in omitted
+    ]
+    assert [r["total_return"] for r in explicit_none] == [
+        r["total_return"] for r in omitted
+    ]
+    assert [r["capacity"] for r in explicit_none] == [
+        r["capacity"] for r in omitted
+    ]
+    # Ranking order (sorted by Sharpe desc) is identical.
+    assert [r["params"] for r in explicit_none] == [r["params"] for r in omitted]
+
+
+def test_opt_regime_rates_with_impact_disabled_leave_returns_unchanged():
+    # §17 gate parity: the §13 scaling gate (impact_coefficient > 0) holds
+    # end-to-end -- with impact disabled the mapping changes no optimize
+    # return, even while it is recorded in the per-combo results.
+    data = _walk_forward_data()
+    full_regimes = _optimize_full_regimes(data)
+    rates = {
+        label: 0.0001 for label in full_regimes.unique() if label != "unknown"
+    }
+    capped = parameter_optimization(
+        **_optimize_common(data, impact_coefficient=0.0),
+        regime_participation_rates=rates,
+    )
+    unset = parameter_optimization(**_optimize_common(data, impact_coefficient=0.0))
+    assert len(capped) == len(unset) > 0
+    for result in capped:
+        assert result["regime_participation_rates"] == rates
+    for r_c, r_u in zip(capped, unset):
+        assert r_c["sharpe_ratio"] == r_u["sharpe_ratio"]
+        assert r_c["total_return"] == r_u["total_return"]
 
 
 if __name__ == "__main__":
