@@ -1,81 +1,65 @@
 Chain tally: 64/64 NOT SUPPORTED (V1–V64), chain closed. No held-out evaluation run (`QUANT_ALLOW_HELDOUT` unset throughout; no SUPPORTED verdict exists).
 
-## What changed (this session, 270 — §20 run_backtest threading + §19 fixture fix)
+## What changed (this session, 272 — §21 verification + test-only fixture fix)
 
-Executed session 268's recorded next task sequence: HEAD (790211c,
-session 269) had already shipped the §19 Monte Carlo slice without a
-handoff and with one broken pin, so this session first verified/fixed
-§19, then executed §19's recorded out-of-scope item as §20.
+Executed session 270's recorded next task sequence: HEAD
+(1e3913c, session 271) had already shipped the §21 flat-cap
+`run_backtest` scaling slice without a handoff and with one broken
+pin, so this session first verified/fixed §21 (mirroring session
+270's §19-verification pattern). No production change this session.
 
-- **§19 verification/fix (test-only):** HEAD's
-  `test_run_monte_carlo_direct_call_forwards_mapping` failed with
-  `AttributeError: 'types.SimpleNamespace' object has no attribute
-  'output'` — `run_monte_carlo` reaches `_run_latency_fill_rate_sweep`
-  (`walk_forward.py:12869`, `Path(args.output)` at `:210`) before the
-  direct call, and the pin's `_args` helper never set `output`
-  (production CLI always does). Fix: `ns.output = str(tmp_path)` in
-  the pin's helper. No production change. After the fix the caps
-  file passed 72/72, verifying the shipped §19 slice.
-- **Pre-registration §20** (appended to
-  `METHODOLOGICAL_PREREGISTRATION_REGIME_PARTICIPATION_CAPS.md`
-  before implementation): probe evidence, locked scope,
-  falsification criteria 1–5, verification plan. Supersedes three
-  §10 reporting-only pins (named in the addendum).
-- **`run_backtest.py`** (57 lines):
-  - Import `regime_participation_rate_series` from `utils`.
-  - After the fail-fast mapping parse (`:449`), engage causal
-    regimes when the mapping is non-empty and `regimes is None`
-    (first-asset close, `detect_combined_regime`, reindexed to
-    `raw_returns.index` — the `:400-408` convention; reused when
-    already detected, so impact/cost legs unchanged).
-  - Participation scaling block after the `max_impact` block,
-    mirroring the calculator block (`walk_forward.py:3998-4020`)
-    verbatim incl. post-§18 `axis=0` broadcasts and panel
-    `mean(axis=1)`. Gated on: mapping series built via
-    `regime_participation_rate_series(regimes, mapping,
-    index=raw_returns.index, default=max_participation_rate)`,
-    `impact_coefficient > 0`, `volume is not None`,
-    `held_book is None` (net-exposure only). Flat-only remains
-    reporting-only on this path (recorded out-of-scope).
-  - `--regime-participation-rates` help amended (this parser only).
-    No signature/validation/detector/threshold/result-key/default
-    changes. Sweep paths inherit scaling via existing
-    `run_backtest()` calls.
-- **`tests/test_regime_participation_caps.py`**: docstring gains a
-  session-270 paragraph; three §10 pins superseded (return-parity
-  assertions → binding assertions; capacity/config/recording
-  assertions unchanged): `..._unset_regime_rates_leave_capacities_
-  unchanged`, `..._direct_records_config_and_trend`,
-  `..._sweep_propagates_regime_participation_rates`. Three new §20
-  pins: direct single-asset binding with full independent pipeline
-  recomputation (`.equals`, binding precondition asserted);
-  dict-panel + MultiIndex-panel binding (400 bars); unset
-  omitted-vs-`None`-vs-`{}` parity + impact-0 gate. Plus the §19
-  fixture fix above. Caps file: 75 tests (72 + 3 new).
+- **§21 shipped at HEAD (1e3913c, verified here, not authored here):**
+  pre-registration §21 in
+  `METHODOLOGICAL_PREREGISTRATION_REGIME_PARTICIPATION_CAPS.md`;
+  calculator-fallback block in `run_backtest.py` (`:661-666`: when no
+  mapped series was built — mapping absent or detection failed — but
+  flat `max_participation_rate` is set, build constant flat series on
+  `raw_returns.index`, activating the §20 scaling block under the
+  same gates); `--max-participation-rate` help amended (this parser
+  only); 4 new pins (`flat_cap_binds_independent_recomputation`,
+  `flat_fallback_when_mapping_detection_fails`,
+  `flat_unset_parity_and_impact_zero_gate`,
+  `flat_invalid_rate_rejected`). Caps count 75 → 79.
+- **§21 defect found + fixed (test-only, 1 line):**
+  `test_run_backtest_flat_cap_binds_independent_recomputation` failed
+  with `NameError: name '_annualization_factor' is not defined` —
+  the §21 helper `_expected_run_backtest_flat_capped_returns` called
+  the bare name (`:3236`) instead of `wf_module._annualization_factor`
+  (the convention at `:2460`/`:2601`; `walk_forward` imported as
+  `wf_module` at `:194`). Fix: qualified the call. No production
+  change, no pin weakened — the recomputation (incl. borrow/funding
+  via the corrected term) now runs to the `.equals` assertion.
 
 ## Verified (actually run this session)
 
-- **§20 probe pre-change**: uniform 1e-4 / 1e-5 / last-only 1e-4 all
-  bind capacity 10x (64980.2 vs 649802.5) with returns `.equals`
-  unset. Post-change: all three differ (uniform 1e-4 total
-  −0.0464 vs −0.0247 unset); capacity values unchanged; impact-0
-  mapped `.equals` impact-0 unset.
-- **Byte-parity vs archived HEAD** (`git archive HEAD` run_backtest,
-  loaded side-by-side): unset returns `.equals` True, capacity
-  identical (649802.4591700656); impact-0 mapped returns `.equals`
-  True (capacity None both).
-- **Tests**: caps file + `test_run_backtest.py` **207 passed**
-  (caps 75 collected). Walk-forward subsets with prior expressions:
-  `estimate_capacity or participation` **42**, `monte_carlo` **16**,
-  `optimize` **15** — identical to session-268 counts. Liquidity
-  files (AAPL + MSFT/GOOGL) + adjustment/PIT guards + both
-  run_backtest opt-in guards: **30 passed** combined.
+- **Caps file**: pre-fix 78 passed / 1 failed (the NameError above,
+  raised inside the recomputation before its rebinding assertion);
+  post-fix **79 passed**.
+- **§21 probe (separate processes, archived parent `cf643d5` vs
+  HEAD, `_walk_forward_data`, SHA256 of returns CSV):**
+  - unset: byte-identical hash `3d981e5b…`, capacity identical
+    (649802.4591700656 both);
+  - flat-only 1e-4 / 1e-5: parent returns `.equals` unset (hash
+    `3d981e5b…`, capacity binds 64980.25 / 6498.02); HEAD returns
+    differ and **equal the uniform-mapped hash `5da46ab6…`**
+    (flat ≡ uniform mapping, cross-path check); capacities
+    unchanged from parent in every case;
+  - impact-0 flat: byte-identical hash `798f594a…`, capacity None
+    both (gate holds);
+  - flat+funding (0.03): HEAD binds exactly as flat-only.
+- **Regression suites**: liquidity files (AAPL + MSFT/GOOGL) +
+  adjustment/PIT guards + both run_backtest opt-in guards +
+  `test_run_backtest.py` = **162 passed** combined (132 + 30,
+  identical split to session 270). Walk-forward subsets
+  `test_walk_forward.py -k`: `estimate_capacity or participation`
+  **42**, `monte_carlo` **16**, `optimize` **15** — identical to
+  sessions 268/270 counts.
 - `git diff --check` clean. `QUANT_ALLOW_HELDOUT` unset (verified
-  via env). Diff confined to the three files above.
+  via env). Diff confined to the one test line above (+ handoffs).
 
 ## Approaches tried / failed — do not repeat
 
-- (Sessions 242–269, carried forward) Build benchmark series on the
+- (Sessions 242–271, carried forward) Build benchmark series on the
   panel index explicitly; do not hardcode split bars; do not combine
   CPCV-heavy suites in one 120s call; probe actual artifacts before
   asserting; do not let a falsification rest on a proxy asserted only
@@ -88,65 +72,84 @@ handoff and with one broken pin, so this session first verified/fixed
   hunk headers before running tests; do not reassociate the sqrt
   max_impact formula (breaks byte-parity in the last ulp); do not
   probe sqrt vs a linear control; flat-cap gates cannot use
-  `impact_coefficient=0` in the calculator (validation raises).
-- (Session 270) **Do not ship a slice whose new pins were never run**:
-  HEAD's §19 pin failed on a missing `args.output` attribute because
-  `run_monte_carlo` touches it (latency/fill sweep) before the direct
-  call under test. When a pin drives a full CLI-entry function,
-  mirror every attribute that function touches on the way to the
-  assertion point, not just the ones the slice added — `_mc_sweep_args`
-  was built for the sweep helper, which never reads `output`.
-- (Session 270) Presence of a capacity bind is not a returns bind:
-  capacity is frame-only (`estimate_capacity` never sees positions),
-  so §10's capacity pins stayed green while returns were
-  reporting-only. Probe returns directly before asserting parity.
+  `impact_coefficient=0` in the calculator (validation raises);
+  do not ship a slice whose new pins were never run (§§19, §21);
+  presence of a capacity bind is not a returns bind.
+- (Session 272) **In-process side-by-side loading of two
+  `run_backtest` versions is unreliable**: loading archived-parent
+  and current modules in one process, then running flat-only on the
+  current module, returned parent-identical (unset-equal) returns —
+  a false "§21 does not bind" result. The same inputs in separate
+  processes bind correctly and equal the uniform-mapped hash.
+  Mechanism not pinned down (shared imported-module/data state);
+  do not diagnose from the in-process probe. Use separate-process
+  probes (or fresh module state) for cross-version parity.
+- (Session 272) System `python3` has no pandas — use the temp venv
+  (`/home/runner/work/_temp/kilo-tmp/kilo/venv`, pandas 3.1.2 /
+  numpy 2.5.5 / pytest 9.2.0; slight drift from requirements pins,
+  all counts above reproduced under it).
 
 ## What remains unresolved
 
-- **Flat-only `max_participation_rate` in `run_backtest.py` remains
-  reporting-only** (capacity-only), while the calculator scales
-  positions for the flat cap (`walk_forward.py:3991-3996` fallback
-  series). Recorded §20 out-of-scope asymmetry. Own slice (§21).
-- **Book-mode participation scaling**: neither entry point scales
-  `held_book` for participation caps (both scale it for
-  `max_impact`). Unchanged; larger design question, not a slice.
-- §8.5: the crypto funding-rate limitation (Yahoo spot lacks funding
-  rates; `PROVENANCE_CRYPTO_REAL_EXPANDED.json` documents it) remains
-  open; borrow-cost audit detail is RESOLVED & VERIFIED for the
-  short-capable TSMOM triple. Do not re-open chronology-locked
-  final-report lines.
-- Note: §20 changed opted-in `run_backtest()` numbers (returns,
-  metrics, trades, sweep rows) whenever a mapping is set, as
-  pre-registered. No published real-data number in this repo used
-  the mapping on this path (all §10 pins are synthetic), and every
-  unset number is byte-identical (verified above).
+- **Book-mode participation scaling** (recorded out-of-scope §§20,
+  §21): neither entry point scales `held_book` for participation
+  caps. Evidence corrected/extended this session: in the
+  *calculator* (`walk_forward.py`), the participation block
+  (`:3998-4020`) scales net `positions` only, and `held_book` is
+  built afterwards from unscaled `book_weights` (`:4033-4047`) —
+  and the calculator does not scale `held_book` for `max_impact`
+  either (its max-impact block `:3883-3945` is net-only). Only
+  `run_backtest.py` scales `held_book` for `max_impact`
+  (`:620-641`, per-asset weight-change reconstruction); its
+  participation block is gated `held_book is None`. So book-mode
+  caps are a two-entry-point asymmetry, not one.
+- §8.5: the crypto funding-rate limitation (Yahoo spot lacks
+  funding rates; `PROVENANCE_CRYPTO_REAL_EXPANDED.json` documents
+  it) remains open; borrow-cost audit detail is RESOLVED &
+  VERIFIED for the short-capable TSMOM triple. Do not re-open
+  chronology-locked final-report lines.
+- Note: §21 changed opted-in `run_backtest()` numbers whenever a
+  flat rate is set without a mapping, as pre-registered. No
+  published real-data number in this repo used that configuration
+  on this path (all §21 pins are synthetic), and every unset
+  number is byte-identical (verified above).
 - Do not author V65; keep `QUANT_ALLOW_HELDOUT` unset.
 
 ## One precise next task
 
-**Flat-cap run_backtest scaling slice (§21)**: pre-register addendum
-§21 in `METHODOLOGICAL_PREREGISTRATION_REGIME_PARTICIPATION_CAPS.md`
-first (probe first: flat `--max-participation-rate` alone on
-`_walk_forward_data` binds run_backtest capacity but leaves returns
-`.equals` unset, while `_calculate_strategy_returns` with the same
-flat rate scales — mirror the §20 probe). Extend the §20 block's
-series construction with the calculator fallback (`:3991-3996`): when
-no mapping is present but the flat rate is set, build the constant
-flat series on `raw_returns.index` and scale under the same gates
-(impact > 0, volume present, `held_book is None`); detection-failure
-with mapping+flat should likewise fall back to the flat series
-(calculator semantics). Amend only `run_backtest.py`'s
-`--max-participation-rate` help. Watch spillover: search
-`test_run_backtest.py` and the caps file for pins that set a flat
-rate on the run_backtest path and assert return parity (the
-opt-in guard suites passed this session but may pin capacity-only
-behaviour); pre-register every superseded pin before editing.
-Constraints: anchor edits on the §20 block; check `git diff` hunk
-headers; unset-everything byte-parity vs archived HEAD required;
-do not author V65; keep `QUANT_ALLOW_HELDOUT` unset; real data only
-for evaluations; existing counts must stay green or be explicitly
-superseded in the addendum (caps 75, walk-forward subsets 42/16/15,
-liquidity+guards 30).
+**Book-mode participation scaling in `run_backtest.py` first (§22)**:
+pre-register addendum §22 in
+`METHODOLOGICAL_PREREGISTRATION_REGIME_PARTICIPATION_CAPS.md` first
+(probe first: book-pricing panel data — e.g. cross-sectional
+momentum with `--panel-pricing book` semantics via
+`_run_backtest_direct_args(panel_pricing="book")` on dict-panel
+fixtures — with a binding flat rate and a binding uniform mapping:
+book returns `.equals` unset under both caps while
+`max_impact`-capped book returns differ; mirror the §20/§21 probes,
+separate processes for any cross-version parity). Then extend the
+§20/§21 block: when `held_book is not None`, scale held-book
+per-asset weight changes under the same series/gates (impact > 0,
+volume present), mirroring this file's own `max_impact` book block
+(`:620-641`): per-asset `max_dw = rate(t) * ADV_notional_i(t) /
+equity(t)` (`axis=0` broadcast of the rate series), scale factor
+`clip(upper=1).fillna(1)`, direction-preserving reconstruction
+seeded at the first valid held-book row, placed after the
+`max_impact` book scaling (calculator order). Amend only the
+participation help text in `run_backtest.py` if needed. Watch
+spillover: search the caps file + `test_run_backtest.py` + book-mode
+suites for pins asserting book-mode return parity under caps;
+pre-register every superseded pin before editing. Calculator
+book-mode scaling is the follow-on slice (§23), not this one —
+its blast radius (all walk-forward book consumers, held_book built
+after net scaling at `walk_forward.py:4033`) is larger.
+Constraints: anchor edits on the §20/§21 block; check `git diff`
+hunk headers; unset-everything **and** net-exposure byte-parity vs
+archived HEAD required (separate-process probe); do not author
+V65; keep `QUANT_ALLOW_HELDOUT` unset; real data only for
+evaluations; existing counts must stay green or be explicitly
+superseded in the addendum (caps 79, run_backtest 132,
+liquidity+guards 30, walk-forward subsets 42/16/15); **run the new
+pins before shipping** (the §§19/§21 lesson).
 
 ## Constraints (unchanged)
 

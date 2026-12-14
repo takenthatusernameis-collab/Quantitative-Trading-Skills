@@ -3233,7 +3233,7 @@ def _expected_run_backtest_flat_capped_returns(data, flat_rate, args):
         costs = costs + market_impact
 
     # Borrow/funding
-    ann_factor = _annualization_factor(raw_returns.index)
+    ann_factor = wf_module._annualization_factor(raw_returns.index)
     if args.borrow_cost > 0:
         period_borrow_rate = args.borrow_cost / ann_factor
         short_positions = positions.clip(upper=0).abs()
