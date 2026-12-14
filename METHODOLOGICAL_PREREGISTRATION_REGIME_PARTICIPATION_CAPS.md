@@ -1191,3 +1191,136 @@ Scope of this slice, locked before implementation:
     walk-forward capacity/monte_carlo/optimize subsets (42 / 16 / 15)
     — all must stay green at their current counts. `git diff --check`
     clean; `QUANT_ALLOW_HELDOUT` unset throughout.
+
+## 16. Addendum (session 266) — out-of-sample threading of regime-aware participation scaling into the validation/test return calculation
+
+- **Probe (session 266, synthetic `_walk_forward_data(periods=600)`,
+  uniform 0.0001 rates over the five non-`unknown` labels present in the
+  full-history series, impact 0.5, `validation_method="walk_forward"`):**
+  `out_of_sample_validation` already has the parameter, fail-fast
+  validation (`:7893-7906`), summary recording (`:8834`), the CLI flag on
+  the out-of-sample subparser (`:14258`), and `run_out_of_sample`
+  forwarding (session 256). Its **inner selection calls already forward**
+  the mapping — `walk_forward_analysis` at `:8128` and `cpcv_analysis`
+  at `:8161` — so after §§14–15 the Phase-1 selection returns already
+  scale with each inner function's own train-split full-history series.
+  The validation-window and test-window `estimate_capacity` calls
+  (`:8286`, `:8400`) also already forward it (session 256). The actual
+  §16 gap is only the two Phase-3/4 `_calculate_strategy_returns` calls
+  (validation `:8258`, test `:8376`): they forward
+  `max_participation_rate=` but not `regime_participation_rates=`, pass
+  **no** `regime_series`, and the function computes no full-history
+  series — so the regime-impact/cost dicts re-detect per window today.
+  Probed: capped vs unset `test_returns` `.equals` (n=118) and identical
+  validation aggregates (total return, Sharpe) — reporting-only for
+  Phase 3/4, as expected pre-slice; `selected_params` identical capped
+  vs unset in this probe. Both windows are discriminating: window-local
+  detection is all-`unknown` (120 bars each, under the detector's 200-bar
+  trend MA) while the causal full-history labels inside the validation
+  window (`bull_high`/`bull_low`) and test window (`bull_high`/
+  `bull_low`/`sideways_low`) are mapped.
+- **Locked scope (smallest slice, mirroring §15):**
+  1. Both Phase-3/4 `_calculate_strategy_returns` calls forward
+     `regime_participation_rates=regime_participation_rates` next to
+     `max_participation_rate=` and pass
+     `regime_series=_oos_full_regime_series`.
+  2. The causal full-history regime series is computed ONCE on the whole
+     input `data` (`detect_combined_regime` on
+     `_regime_panel_data(data)["close"]`, same convention as
+     walk-forward `:1059-1071` / CPCV `:5478-5486`; the detector uses
+     only bars up to each bar, so reindexing per window stays
+     point-in-time correct) and passed to both calls. **Engagement
+     decision (probe-checked): engaged only when
+     `regime_participation_rates` is non-empty.** With the parameter
+     unset the series stays `None`, `_calculate_strategy_returns`
+     re-detects per window exactly as today, and every number is
+     byte-identical — including runs that set
+     `regime_impact_coefficients` / `regime_cost_multipliers` without
+     participation rates (their per-window re-detection behavior is
+     unchanged, deliberately not "fixed" in this slice). When the
+     mapping IS set, the shared `regime_series` also governs the
+     impact/cost dicts in the Phase-3/4 calls of that opted-in run
+     (full-history labels instead of per-window re-detection),
+     consistent with the walk-forward/CPCV paths; recorded here rather
+     than silently implied. Detection failure falls back to `None`
+     (window-local re-detection), same as walk-forward/CPCV.
+     **Double-engagement checked:** the inner Phase-1 calls are
+     untouched — each inner function computes its series on the
+     train split it receives and scales its own returns once; §16 adds
+     exactly one scaling application in each Phase-3/4 call. No return
+     is scaled twice.
+  3. `out_of_sample_validation` docstring: behavioral sentence replaces
+     "Reporting-only" in the `regime_participation_rates` entry
+     (validation/test positions and returns scaled when opted in; no
+     return change at `impact_coefficient=0`).
+  4. Out-of-sample subparser `--regime-participation-rates` help
+     amended: the out-of-sample path also scales positions in the
+     validation/test return calculation. The other subparsers' help
+     untouched (optimize / Monte-Carlo still reporting-only).
+  5. No signature, validation, summary-key, detector, threshold, or
+     CLI-default changes; no optimize/MC/`run_backtest.py` forwarding.
+     The capacity sites (`:8286`, `:8400`, whole-sample summary) already
+     forward the mapping (session 256) and are untouched — including
+     their window-local detection behaviour in this slice.
+- **Out of scope (recorded, not silently dropped):** forwarding into
+  the `_calculate_strategy_returns` calls of
+  `parameter_optimization` (`:2113` region), the Monte-Carlo paths
+  (`:12374`, `:12909` pre-§15 numbering), `run_backtest.py`, and the
+  `_window_book_capacity` / `_window_book_diagnostic` measurement calls
+  in this function — each a following staged slice with its own
+  addendum (optimize next, per session 265's ordering). Also out of
+  scope: engaging the full-history series in this function for
+  impact/cost dicts when participation rates are unset (would change
+  published numbers; requires its own pre-registered slice if ever
+  wanted), and any capacity-site series change. No V65;
+  `QUANT_ALLOW_HELDOUT` stays unset. Real data only for evaluations —
+  this slice is pinned on synthetic data only.
+- **Falsification criteria for this slice:** falsified (must not ship
+  as-is) if any of:
+  1. With `regime_participation_rates=None`/omitted, any out-of-sample
+     return, validation aggregate, test return, selected param, or
+     capacity differs from the pre-change run on the same inputs
+     (byte-identical regression, verified against a `git archive HEAD`
+     scripts copy, not only omitted-vs-None).
+  2. A binding regime rate does not change `test_returns` or the
+     validation aggregates vs unset, or a window's recorded returns do
+     not reproduce an independent direct `_calculate_strategy_returns`
+     call for the selected params on that window with the mapping
+     forwarded and `regime_series` = causal full-history labels (test:
+     `test_returns` `.equals`; validation: recorded total return /
+     Sharpe / volatility / observation count recomputed from the
+     direct call).
+  3. The engagement does not hold: with a mapping keyed only on
+     non-`unknown` labels actually present in a window's full-history
+     labels (where window-local detection is all-`unknown`), the capped
+     run must still bind in both windows — if it does not, the slice
+     silently no-ops exactly as probed.
+  4. With `impact_coefficient=0`, setting the mapping changes returns
+     (the §13 gate must hold end-to-end).
+  5. Invalid rates stop failing fast at `out_of_sample_validation`
+     entry (pre-existing session-256 pin must stay green).
+- **Verification plan:**
+  - Tests: `tests/test_regime_participation_caps.py` (extend the module
+    docstring with a session-266 paragraph; supersede the "remain
+    reporting-only" sentence for the out-of-sample path only) —
+    synthetic data only: (a) binding non-`unknown` mapping (no flat
+    rate, no other regime dicts): capped `test_returns` differ from
+    unset AND both windows recompute independently via direct
+    `_calculate_strategy_returns` calls (selected params, that window,
+    full-history `regime_series`; validation aggregates recomputed
+    from the direct call), with the discriminating precondition
+    asserted (window-local labels all `unknown` in both windows,
+    full-history labels in each window include mapped ones); (b) unset
+    parity — omitted vs explicit `None`: `test_returns` and validation
+    aggregates byte-identical, plus a `git archive HEAD` pre-change
+    comparison; (c) `impact_coefficient=0` gate parity. Invalid-rate
+    fail-fast, capacity pins, sweep-helper, and CLI pins are
+    pre-existing session-256 pins in the same file and must stay green
+    unchanged.
+  - Run the caps file, both liquidity files (5 + 10), the three guard
+    suites (`test_anti_vacuous_collection_guard.py`,
+    `test_falsification_chain_inventory_regression.py`,
+    `test_final_report_resolution_table_regression.py`), and the
+    walk-forward capacity/monte_carlo/optimize subsets (42 / 16 / 15)
+    — all must stay green at their current counts. `git diff --check`
+    clean; `QUANT_ALLOW_HELDOUT` unset throughout.

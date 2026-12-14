@@ -7864,8 +7864,14 @@ def out_of_sample_validation(
             max_participation_rate cap is replaced period-by-period by the
             mapped rate for that bar's causal combined regime (same
             convention as `estimate_capacity`); unmapped regimes fall back
-            to max_participation_rate when set, else uncapped. Reporting-only;
-            None (default) leaves every published number unchanged.
+            to max_participation_rate when set, else uncapped. When
+            provided and impact_coefficient > 0 with volume available,
+            positions (and therefore returns) in the validation/test
+            return calculation are also scaled period-by-period at the
+            mapped rate, mirroring the flat max_participation_rate
+            scaling; with impact_coefficient = 0 the mapping changes no
+            return. None (default) leaves every published number
+            unchanged.
 
     Returns:
         Dictionary with:
@@ -8247,6 +8253,27 @@ def out_of_sample_validation(
             },
         }
 
+    # Causal full-history regime series for the validation/test return
+    # calculations (§16). A split window shorter than the detector's
+    # 200-bar trend MA yields all ``unknown`` labels, so re-detecting
+    # inside the window would silently no-op the mapping. Compute the
+    # labels ONCE on the whole input history and reindex per window;
+    # ``detect_combined_regime`` uses only bars up to each bar, so this
+    # stays point-in-time correct. Engaged ONLY when a participation
+    # mapping is supplied: with it unset the series stays None and
+    # ``_calculate_strategy_returns`` re-detects per window exactly as
+    # before, so every number (including regime-impact/cost-only runs)
+    # is byte-identical.
+    _oos_full_regime_series = None
+    if regime_participation_rates is not None and len(regime_participation_rates) > 0:
+        try:
+            _regime_frame = _regime_panel_data(data)
+            _regime_close = _regime_frame["close"]
+            if isinstance(_regime_close, pd.Series) and len(_regime_close) > 0:
+                _oos_full_regime_series = detect_combined_regime(_regime_close)
+        except Exception:
+            _oos_full_regime_series = None
+
     # Phase 3: CONFIRMATION - Evaluate selected params on validation data
     strategy = strategy_factory(selected_params)
     val_signals = strategy.generate_signals(val_data)
@@ -8267,6 +8294,8 @@ def out_of_sample_validation(
         regime_cost_multipliers=regime_cost_multipliers,
         max_impact=max_impact,
         max_participation_rate=max_participation_rate,
+        regime_participation_rates=regime_participation_rates,
+        regime_series=_oos_full_regime_series,
         book_weights=val_book_weights,
     )
 
@@ -8385,6 +8414,8 @@ def out_of_sample_validation(
                         regime_cost_multipliers=regime_cost_multipliers,
                         max_impact=max_impact,
                         max_participation_rate=max_participation_rate,
+                        regime_participation_rates=regime_participation_rates,
+                        regime_series=_oos_full_regime_series,
                         book_weights=test_book_weights,
                     )
 
@@ -14255,7 +14286,7 @@ def main():
     oos_parser.add_argument("--cpcv-test-size", type=float, default=0.1, help="Fraction of each group to use as test set in CPCV")
     oos_parser.add_argument("--cpcv-purge-size", type=float, default=0.0, help="Fraction of observations to purge from training around test")
     oos_parser.add_argument("--cpcv-embargo-size", type=float, default=0.0, help="Fraction of observations to embargo after test set")
-    oos_parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). Walk-forward, CPCV, out-of-sample, optimize, and Monte-Carlo only: when set and --impact-coefficient > 0, the reported strategy capacity (validation-window, test-window, trend, and summary) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset). Opt-in; unset leaves every published number unchanged. Recorded in the summary config as regime_participation_rates.")
+    oos_parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). Walk-forward, CPCV, out-of-sample, optimize, and Monte-Carlo only: when set and --impact-coefficient > 0, the reported strategy capacity (validation-window, test-window, trend, and summary) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset); on the out-of-sample path the mapped rate also scales positions in the validation/test return calculation itself when --impact-coefficient > 0 and volume is available. Opt-in; unset leaves every published number unchanged. Recorded in the summary config as regime_participation_rates.")
     oos_parser.set_defaults(func=run_out_of_sample_validation)
 
     args = parser.parse_args()

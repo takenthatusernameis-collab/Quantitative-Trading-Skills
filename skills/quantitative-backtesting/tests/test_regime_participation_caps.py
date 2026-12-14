@@ -89,6 +89,22 @@ the CPCV path when opted in -- superseding the "remain reporting-only"
 sentence above for this path only. Out-of-sample / optimize /
 Monte-Carlo / ``run_backtest.py`` remain reporting-only. With the
 parameter unset every number is byte-identical.
+
+Session 266 extends the pins to the out-of-sample return-calculation
+threading slice (addendum §16 of the pre-registration):
+``out_of_sample_validation`` now forwards
+``regime_participation_rates`` into both of its Phase-3/4
+``_calculate_strategy_returns`` calls (validation confirmation and
+final test reporting) and engages the causal full-history regime
+series (computed on the whole input history) for the mapping alone
+(unset leaves the series ``None`` and the pre-existing per-window
+re-detection untouched), so caps scale positions/returns on the
+validation/test windows when opted in -- superseding the
+"remain reporting-only" sentence above for this path only. The inner
+Phase-1 selection calls already forwarded the mapping (session 256;
+their own scaling landed in §§14-15) and are untouched. Optimize /
+Monte-Carlo / ``run_backtest.py`` remain reporting-only. With the
+parameter unset every number is byte-identical.
 """
 
 import json
@@ -2295,6 +2311,152 @@ def test_cpcv_regime_rates_with_impact_disabled_leave_returns_unchanged():
     assert len(capped["folds"]) == len(unset["folds"]) > 0
     for capped_fold, unset_fold in zip(capped["folds"], unset["folds"]):
         assert capped_fold["test_returns"].equals(unset_fold["test_returns"])
+
+
+# ---------------------------------------------------------------------------
+# out_of_sample_validation return-calculation threading (session 266 §16)
+# ---------------------------------------------------------------------------
+
+def test_oos_regime_rates_scale_returns_independent_recomputation():
+    # §16: the mapping is forwarded into both Phase-3/4
+    # _calculate_strategy_returns calls and engages the causal
+    # full-history regime series on its own (only when set). The mapping
+    # keys only non-unknown labels actually present in the full-history
+    # series, and both split windows detect as all-unknown locally --
+    # so binding in both windows proves the full-history engagement; a
+    # window-local re-detection would silently no-op.
+    data = _walk_forward_data(periods=600)
+    full_regimes = detect_combined_regime(data["close"])
+    rates = {
+        label: 0.0001 for label in full_regimes.unique() if label != "unknown"
+    }
+    assert rates
+    res = out_of_sample_validation(
+        **_oos_common(data), regime_participation_rates=rates
+    )
+    unset = out_of_sample_validation(**_oos_common(data))
+    assert res["summary"]["regime_participation_rates"] == rates
+    assert res["selected_params"]
+    assert not res["test_performance"]["test_returns"].equals(
+        unset["test_performance"]["test_returns"]
+    )
+    assert res["validation_performance"]["val_total_return"] != (
+        unset["validation_performance"]["val_total_return"]
+    )
+    assert res["validation_performance"]["val_sharpe"] != (
+        unset["validation_performance"]["val_sharpe"]
+    )
+
+    _, val_data, test_data = _oos_windows(data, res)
+    strategy = build_strategy(
+        "sma_crossover", json.dumps(res["selected_params"])
+    )
+    for window in (val_data, test_data):
+        # Discriminating precondition (§16 falsification criterion 3):
+        # window-local detection sees only unknown, while the causal
+        # full-history labels inside the window include mapped ones.
+        assert set(detect_combined_regime(window["close"]).unique()) == {
+            "unknown"
+        }
+        assert full_regimes.reindex(window.index).isin(list(rates)).any()
+        signals = strategy.generate_signals(window)
+        recomputed = _calculate_strategy_returns(
+            window,
+            signals,
+            0.0002,
+            0.0001,
+            0.5,
+            20,
+            0.0,
+            0.0,
+            0,
+            1.0,
+            initial_capital=100000,
+            regime_participation_rates=rates,
+            regime_series=full_regimes,
+        )
+        assert len(recomputed) > 0
+        if window is test_data:
+            assert recomputed.equals(
+                res["test_performance"]["test_returns"]
+            )
+        else:
+            # The validation window records aggregates, not the series:
+            # recompute them from the direct call the same way the
+            # production path derives them.
+            ann_factor = wf_module._annualization_factor(recomputed.index)
+            excess = recomputed - 0.02 / ann_factor
+            expected_sharpe = (
+                float(
+                    excess.mean()
+                    / excess.std()
+                    * np.sqrt(ann_factor)
+                )
+                if len(recomputed) > 1
+                and not wf_module._is_constant_returns(recomputed)
+                else 0.0
+            )
+            perf = res["validation_performance"]
+            assert perf["val_n_observations"] == len(recomputed)
+            assert perf["val_total_return"] == pytest.approx(
+                float((1 + recomputed).prod() - 1)
+            )
+            assert perf["val_sharpe"] == pytest.approx(expected_sharpe)
+            assert perf["val_volatility"] == pytest.approx(
+                float(recomputed.std() * np.sqrt(ann_factor))
+            )
+
+
+def test_oos_unset_regime_rates_leave_returns_unchanged():
+    # §16 unset parity, extending the session-256 capacity-only pin to
+    # the return path: omitted and explicit None agree byte-for-byte.
+    data = _walk_forward_data(periods=600)
+    omitted = out_of_sample_validation(**_oos_common(data))
+    explicit_none = out_of_sample_validation(
+        **_oos_common(data), regime_participation_rates=None
+    )
+    assert explicit_none["selected_params"] == omitted["selected_params"]
+    assert explicit_none["test_performance"]["test_returns"].equals(
+        omitted["test_performance"]["test_returns"]
+    )
+    for key in ("val_total_return", "val_sharpe", "val_volatility",
+                "val_n_observations"):
+        assert explicit_none["validation_performance"][key] == (
+            omitted["validation_performance"][key]
+        ), key
+    assert explicit_none["summary"]["test_capacity"] == (
+        omitted["summary"]["test_capacity"]
+    )
+    assert explicit_none["summary"]["validation_capacity"] == (
+        omitted["summary"]["validation_capacity"]
+    )
+
+
+def test_oos_regime_rates_with_impact_disabled_leave_returns_unchanged():
+    # §16 gate parity: the §13 scaling gate (impact_coefficient > 0)
+    # holds end-to-end -- with impact disabled the mapping changes no
+    # validation/test return, even while it is recorded in the summary.
+    data = _walk_forward_data(periods=600)
+    full_regimes = detect_combined_regime(data["close"])
+    rates = {
+        label: 0.0001 for label in full_regimes.unique() if label != "unknown"
+    }
+    capped = out_of_sample_validation(
+        **_oos_common(data, impact_coefficient=0.0),
+        regime_participation_rates=rates,
+    )
+    unset = out_of_sample_validation(
+        **_oos_common(data, impact_coefficient=0.0)
+    )
+    assert capped["summary"]["regime_participation_rates"] == rates
+    assert capped["test_performance"]["test_returns"].equals(
+        unset["test_performance"]["test_returns"]
+    )
+    for key in ("val_total_return", "val_sharpe", "val_volatility",
+                "val_n_observations"):
+        assert capped["validation_performance"][key] == (
+            unset["validation_performance"][key]
+        ), key
 
 
 if __name__ == "__main__":
