@@ -521,7 +521,7 @@ Improve the book-based capacity model:
   `run_backtest_impact_sweep.json` whose rows carry no capacity) —
   rewritten to the actual artifacts. Also probe-verified: the CLI
   string `"null"` is rejected by the shared parser on every path
-  (unset means omitting the flag). Pinned by 6 tests in
+  (unset means omitting the flag).   Pinned by 6 tests in
   `tests/test_regime_participation_caps.py` (now 47 total): CLI binding
   capacity recomputed independently from raw bars with the
   leverage/funding drag denominator, unset reporting-only parity
@@ -534,6 +534,36 @@ Improve the book-based capacity model:
   every capacity-reporting path in the skill consumes the flag; the
   only remaining §8.3 item is liquidity-event validation (no event
   dataset committed — do not fabricate one).
+- **Liquidity-event validation on committed real fixtures complete
+  (session 260):** pre-registered addendum §11 in
+  `METHODOLOGICAL_PREREGISTRATION_REGIME_PARTICIPATION_CAPS.md`, then
+  independently probe-verified (reproduced exactly: venv Python 3.14.4 /
+  numpy 2.5.4 / pandas 3.1.1). No event dataset is committed, so the
+  dated COVID-19 liquidity-stress window is evaluated on the committed
+  AAPL fixture (`assets/example_data/real_market_data/AAPL.csv`,
+  2020-01-02..2025-12-30, 1507 bars; stress window 2020-02-19..2020-03-23).
+  All 24 in-window bars are labeled `unknown` by the causal detector, so
+  regime caps cannot bind via bear labels there (recorded, not fixed),
+  and median daily volume more than doubled in-window
+  (286,017,400 vs 124,333,400 pre-window 2020-01-01..2020-02-18), so
+  ADV-based participation capacity is procyclical in this fixture. The
+  two-sided, pre-registered hypothesis "ADV-based capacity contracts
+  during a dated liquidity-stress window" is **falsified by the
+  committed fixture**: capacity does not contract in the window; flat-only
+  and regime-capped (bear_high 0.01 / bear_low 0.02) readings are
+  bit-identical because the impact-equivalent rate (0.001) is below every
+  cap everywhere and the window carries no bindable label. Arithmetic
+  pinned independently from raw fixture bars by
+  `tests/test_liquidity_event_capacity_validation_real_aapl.py` (4 tests,
+  all passing): fixture span/window labels, trend aggregates recomputed
+  from per-bar rolling ADV (min 8344844.14 / median 11789353.26 / max
+  25517328.37 / last 11614740.39, n_periods 1507),
+  `last_capacity == estimated_capacity ==` last-bar recomputation, and
+  per-period in-window capacity equal to the impact reading. No detector
+  or threshold changes, no CLI defaults, no V65; `QUANT_ALLOW_HELDOUT`
+  remains unset; the caps file (47), the guard suites, and the
+  walk-forward capacity/monte_carlo/optimize subsets (70 with overlap,
+  i.e. 42 / 16 / 15) are unchanged and green.
 
 ### 8.4 Regime-Conditioned Falsification (Medium Priority)
 Extend walk-forward to report falsification criteria **conditional on market regime** (bull/bear/sideways via returns-based regime detector), testing whether any class passes in specific regimes.

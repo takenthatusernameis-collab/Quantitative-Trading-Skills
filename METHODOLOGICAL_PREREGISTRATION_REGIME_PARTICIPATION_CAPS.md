@@ -673,3 +673,84 @@ probe, not assumption, settles each item):
 - After this slice every capacity-reporting path in the skill consumes
   the flag. The only remaining §8.3 item is liquidity-event validation
   (no event dataset committed — do not fabricate one).
+
+---
+
+## 11. Addendum (session 260) — liquidity-event validation slice
+
+**Parent Handoff:** `HANDOFF_SESSION_259.md` ("One precise next task").
+Scope of this slice, locked before implementation:
+
+- **Probe finding (verified, not assumed):** no event dataset is
+  committed, but the committed AAPL fixture
+  (`assets/example_data/real_market_data/AAPL.csv`, 2020-01-02..2025-12-30,
+  1507 bars) spans the dated COVID-19 liquidity-stress window
+  2020-02-19..2020-03-23. A probe with impact coefficient 0.5,
+  `max_impact` 0.0005, `adv_window` 20, default leverage/funding (zero
+  cost drag), flat `max_participation_rate` 0.10 plus regime caps
+  `bear_high` 0.01 / `bear_low` 0.02 reproduced exactly:
+  `estimate_capacity` trend aggregates = min 8344844.14, median
+  11789353.26, max 25517328.37, last 11614740.39, `n_periods` 1507; the
+  trend dict carries aggregates only (no per-period series exposed, so
+  the interior-window pin is an independent per-bar recomputation from
+  raw bars, not a series-key read); the causal detector labels all 24
+  in-window bars `unknown` (regime caps therefore cannot bind via bear
+  labels in that window — record, do not fix the detector here); median
+  daily volume more than doubled in-window (286,017,400 vs
+  124,333,400 pre-window 2020-01-01..2020-02-18), so ADV-based
+  participation capacity is procyclical in this fixture.
+- **Falsifiable hypothesis (two-sided; direction never pinned by the
+  tests):** "ADV-based capacity contracts during a dated liquidity-stress
+  window." Let the committed fixture falsify or support it; pin only the
+  arithmetic (independent recomputation from raw fixture bars), never the
+  direction. A falsified hypothesis, honestly recorded, is a successful
+  outcome of this task.
+- **Gaps to close:** single-name AAPL fixture only; window
+  2020-02-19..2020-03-23; impact coefficient 0.5, `max_impact` 0.0005,
+  `adv_window` 20, default leverage/funding (matching existing capacity
+  pins); flat-only vs regime-capped readings side by side; pins are the
+  fixture span/window labels, the trend aggregates recomputed from raw
+  bars, `last_capacity == estimated_capacity ==` last-bar recomputation,
+  and flat == regime-capped equality (caps cannot bind). Synthetic-data
+  constructions may complement (clearly labelled) but never substitute
+  for the real fixture. No per-period series key exists on
+  `estimate_capacity`, so no interior-window series promise is made.
+- **Out of scope (recorded, not silently dropped):** no detector or
+  threshold changes, no CLI default changes, no V65, `QUANT_ALLOW_HELDOUT`
+  stays unset, real data only for evaluations, no event dataset
+  fabrication, no backtest-loop participation scaling (regime caps affect
+  the reported capacity estimate only).
+- **Falsification criteria for this slice:** (a) fixture span 1507 bars
+  / 2020-01-02..2025-12-30 and stress window 2020-02-19..2020-03-23 with
+  all 24 bars `unknown`; (b) trend aggregates recompute independently
+  from per-bar rolling ADV (`volume.rolling(20, min_periods=1).mean() *
+  close`, impact `max_impact * adv / impact_coefficient`,
+  participation `rate * adv`, zero drag, `min()` of the two);
+  (c) `last_capacity == estimated_capacity ==` last-bar recomputation;
+  (d) flat and regime-capped readings identical (impact-equivalent rate
+  0.001 is below every cap everywhere, and the window carries no bindable
+  label); (e) observed direction recorded honestly, never asserted.
+  Measurement only: no return, cost, pin, fixture, or CLI default
+  changes.
+
+### §11 verification record (session 260, probe-verified decisions)
+
+- **Probe reproduced exactly** (`/home/runner/work/_temp/kilo-tmp/kilo/probe_260_liquidity.py`,
+  venv Python 3.14.4 / numpy 2.5.4 / pandas 3.1.1): fixture span,
+  in-window `unknown` labels, volume doubling, and every trend aggregate
+  match the session-259 probe numbers to full precision; flat and
+  regime-capped `estimated_capacity` are bit-identical
+  (11614740.393886566).
+- **Hypothesis outcome:** falsified by the committed fixture — capacity
+  does not contract in the stress window; median daily volume more than
+  doubled in-window, so ADV-based capacity rises there (procyclical), and
+  all 24 window bars are `unknown` so regime caps cannot bind. Recorded
+  in `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.3; not asserted in any test.
+- **Pinned by** `tests/test_liquidity_event_capacity_validation_real_aapl.py`
+  (dedicated committed-fixture file, extending no other module):
+  fixture span/window labels, trend aggregates vs independent raw-bar
+  recomputation, last-bar equality, flat == regime-capped equality.
+- No detector/threshold changes, no CLI defaults, `QUANT_ALLOW_HELDOUT`
+  unset; guard suites and the walk-forward capacity/monte_carlo/optimize
+  subsets plus the 47 caps tests must stay green; the new file adds its
+  own tests on top.
