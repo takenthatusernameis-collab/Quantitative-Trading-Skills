@@ -5174,7 +5174,12 @@ def cpcv_analysis(
             max_participation_rate cap is replaced period-by-period by the
             mapped rate for that bar's causal combined regime (same
             convention as `estimate_capacity`); unmapped regimes fall back
-            to max_participation_rate when set, else uncapped. Reporting-only;
+            to max_participation_rate when set, else uncapped. When opted
+            in, positions and returns in the fold train/test return
+            calculation are also scaled period-by-period by the mapped
+            rate (mirroring the flat cap's behavior) when
+            `impact_coefficient > 0` and volume is available; with
+            `impact_coefficient=0` setting the mapping changes no return.
             None (default) leaves every published number unchanged.
         max_borrow_cost: Optional maximum annual borrow cost drag (as decimal,
             e.g., 0.05 = 5% per year). When provided, if the annual borrow cost
@@ -5460,6 +5465,26 @@ def cpcv_analysis(
     fold_book_capacity_series: List[Any] = []
     fold_book_capacity_nw_series: List[Any] = []
 
+    # Full point-in-time regime series for the regime participation-cap
+    # mapping (addendum §15, mirroring walk-forward §14). A fold window
+    # shorter than the detector's 200-bar trend MA yields all ``unknown``
+    # labels, so re-detecting inside each fold would silently no-op the
+    # mapping. Compute the causal labels ONCE on the full history and
+    # reindex per window. Engaged ONLY when a participation mapping is
+    # supplied: with it unset the series stays None and
+    # ``_calculate_strategy_returns`` re-detects per fold exactly as
+    # before, so every number (including regime-impact/cost-only runs)
+    # is byte-identical.
+    _cpcv_full_regime_series = None
+    if regime_participation_rates is not None and len(regime_participation_rates) > 0:
+        try:
+            _regime_frame = _regime_panel_data(data)
+            _regime_close = _regime_frame["close"]
+            if isinstance(_regime_close, pd.Series) and len(_regime_close) > 0:
+                _cpcv_full_regime_series = detect_combined_regime(_regime_close)
+        except Exception:
+            _cpcv_full_regime_series = None
+
     for fold in folds:
         train_data = fold["train_data"]
         test_data = fold["test_data"]
@@ -5552,7 +5577,9 @@ def cpcv_analysis(
                         regime_cost_multipliers=regime_cost_multipliers,
                         max_impact=max_impact,
                         max_participation_rate=max_participation_rate,
+                        regime_participation_rates=regime_participation_rates,
                         book_weights=test_book_weights,
+                        regime_series=_cpcv_full_regime_series,
                     )
 
                     # Evaluate on training set
@@ -5568,11 +5595,13 @@ def cpcv_analysis(
                         regime_cost_multipliers=regime_cost_multipliers,
                         max_impact=max_impact,
                         max_participation_rate=max_participation_rate,
+                        regime_participation_rates=regime_participation_rates,
                         book_weights=(
                             strategy_target_weights(strategy, train_data)
                             if panel_pricing == "book"
                             else None
                         ),
+                        regime_series=_cpcv_full_regime_series,
                     )
 
                     if len(train_returns) > 1 and not _is_constant_returns(train_returns):
@@ -14200,7 +14229,7 @@ def main():
     cpcv_parser.add_argument("--funding-costs", type=float, nargs="+", default=None, help="Sweep over multiple annual funding costs for leveraged positions; overrides --funding-cost when given (e.g. --funding-costs 0 0.01 0.02).")
     cpcv_parser.add_argument("--max-borrow-costs", type=float, nargs="+", default=None, help="Sweep over multiple max borrow cost drag limits; overrides --max-borrow-cost when given (e.g. --max-borrow-costs 0.02 0.05 0.10).")
     cpcv_parser.add_argument("--max-funding-costs", type=float, nargs="+", default=None, help="Sweep over multiple max funding cost drag limits; overrides --max-funding-cost when given (e.g. --max-funding-costs 0.01 0.03 0.05).")
-    cpcv_parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). Walk-forward, CPCV, out-of-sample, optimize, and Monte-Carlo only: when set and --impact-coefficient > 0, the reported strategy capacity (per-fold, trend, and summary) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset). Opt-in; unset leaves every published number unchanged. Recorded in the summary config as regime_participation_rates.")
+    cpcv_parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). Walk-forward, CPCV, out-of-sample, optimize, and Monte-Carlo only: when set and --impact-coefficient > 0, the reported strategy capacity (per-fold, trend, and summary) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset); on the CPCV path the mapped rate also scales positions in the fold train/test return calculation itself when --impact-coefficient > 0 and volume is available. Opt-in; unset leaves every published number unchanged. Recorded in the summary config as regime_participation_rates.")
     cpcv_parser.set_defaults(func=run_cpcv)
 
     # Out-of-sample validation

@@ -1083,3 +1083,111 @@ Scope of this slice, locked before implementation:
     walk-forward capacity/monte_carlo/optimize subsets (42 / 16 / 15)
     — all must stay green at their current counts. `git diff --check`
     clean; `QUANT_ALLOW_HELDOUT` unset throughout.
+
+## 15. Addendum (session 265) — CPCV threading of regime-aware participation scaling into the return calculation
+
+- **Probe (session 265, synthetic `_walk_forward_data`, uniform 0.0001
+  rates over the four non-`unknown` labels present, impact 0.5):**
+  `cpcv_analysis` already has the parameter, fail-fast validation
+  (`:5213-5226`), summary recording (`:6174`), both `estimate_capacity`
+  forwardings (per-fold `:5686`, whole-sample `:5953`), the CLI flag on
+  the cpcv subparser (`:14203`), and `run_cpcv` forwarding (sessions
+  255+). The actual §15 gap matches session 264's handoff: its two
+  `_calculate_strategy_returns` calls (`:5543` test, `:5559` train)
+  forward `max_participation_rate=` but not
+  `regime_participation_rates=`, pass **no** `regime_series`, and CPCV
+  computes no `_full_regime_series` — so the regime-impact/cost dicts
+  re-detect per fold window today. Probed: summary capacity bound 10x
+  (64,980 vs 649,802) yet CPCV `oos_returns` `.equals` capped vs unset
+  (n=92) — reporting-only, as expected pre-slice. Folds 2 and 3 are
+  discriminating: window-local detection is all-`unknown` in every
+  25-bar test fold while full-history labels inside folds 2
+  (`sideways_high`) and 3 (`bull_high`) are mapped.
+- **Locked scope (smallest slice, mirroring §14):**
+  1. Both CPCV `_calculate_strategy_returns` calls forward
+     `regime_participation_rates=regime_participation_rates` next to
+     `max_participation_rate=`.
+  2. CPCV computes the causal full-history regime series ONCE
+     (`detect_combined_regime` on `_regime_panel_data(data)["close"]`,
+     same convention as walk-forward `:1059-1071`) and passes it as
+     `regime_series=` to both calls. **Engagement decision (probe-
+     checked): engaged only when `regime_participation_rates` is
+     non-empty.** With the parameter unset the series stays `None`,
+     `_calculate_strategy_returns` re-detects per fold exactly as
+     today, and every number is byte-identical — including runs that
+     set `regime_impact_coefficients` / `regime_cost_multipliers`
+     without participation rates (their per-fold re-detection behavior
+     is unchanged, deliberately not "fixed" in this slice). When the
+     mapping IS set, the shared `regime_series` also governs the
+     impact/cost dicts in that opted-in run (full-history labels
+     instead of per-fold re-detection), consistent with the
+     walk-forward path; this is recorded here rather than silently
+     implied. Detection failure falls back to `None` (window-local
+     re-detection), same as walk-forward.
+  3. `cpcv_analysis` docstring: behavioral sentence added to the
+     `regime_participation_rates` entry (positions/returns scaled when
+     opted in; "Reporting-only" wording removed for this path).
+  4. CPCV subparser `--regime-participation-rates` help amended: the
+     CPCV path also scales positions in the fold train/test return
+     calculation. The other three subparsers' help untouched
+     (out-of-sample / optimize / Monte-Carlo still reporting-only).
+  5. No signature, validation, summary-key, detector, threshold, or
+     CLI-default changes; no OOS/optimize/MC/`run_backtest.py`
+     forwarding. CPCV's per-fold capacity sites already forward the
+     mapping (session 255) and are untouched.
+- **Out of scope (recorded, not silently dropped):** forwarding into
+  the `_calculate_strategy_returns` calls of
+  `parameter_optimization` (`:2077`), `out_of_sample_validation`
+  (`:8229`, `:8347`), the Monte-Carlo paths (`:12374`, `:12909`), and
+  `run_backtest.py` — each a following staged slice with its own
+  addendum (OOS next, per session 264's ordering). Also out of scope:
+  engaging the full-history series in CPCV for impact/cost dicts when
+  participation rates are unset (would change published numbers;
+  requires its own pre-registered slice if ever wanted). No V65;
+  `QUANT_ALLOW_HELDOUT` stays unset. Real data only for evaluations —
+  this slice is pinned on synthetic data only.
+- **Falsification criteria for this slice:** falsified (must not ship
+  as-is) if any of:
+  1. With `regime_participation_rates=None`/omitted, any CPCV return,
+     fold `test_returns`, or capacity differs from the pre-change run
+     on the same inputs (byte-identical regression, verified against
+     a `git archive HEAD` scripts copy, not only omitted-vs-None).
+  2. A binding CPCV regime rate does not change `oos_returns` vs
+     unset, or a fold's recorded `test_returns` does not reproduce an
+     independent direct `_calculate_strategy_returns` call for that
+     fold's selected params on its test window with the mapping
+     forwarded and `regime_series` = causal full-history labels.
+  3. The engagement does not hold: with a mapping keyed only on
+     non-`unknown` labels actually present in a fold's full-history
+     labels (where fold-local detection is all-`unknown`), the capped
+     run must still bind — if it does not, the slice silently no-ops
+     exactly as probed.
+  4. With `impact_coefficient=0`, setting the mapping changes returns
+     (the §13 gate must hold end-to-end).
+  5. Invalid rates stop failing fast at `cpcv_analysis` entry
+     (pre-existing session-255 pin must stay green).
+- **Verification plan:**
+  - Tests: `tests/test_regime_participation_caps.py` (extend the module
+    docstring with a session-265 paragraph; supersede the "remain
+    reporting-only" sentence for the CPCV path only) — synthetic data
+    only: (a) binding non-`unknown` mapping (no flat rate, no other
+    regime dicts): capped `oos_returns` differ from unset AND every
+    fold's `test_returns` recomputes independently via a direct
+    `_calculate_strategy_returns` call (selected params, test window,
+    full-history `regime_series`), with the discriminating
+    precondition asserted (fold-local labels all `unknown`,
+    full-history labels in the fold include mapped ones for at least
+    the probed folds); (b) unset parity — omitted vs explicit `None`:
+    `oos_returns` and per-fold `test_returns` byte-identical, plus a
+    `git archive HEAD` pre-change comparison; (c)
+    `impact_coefficient=0` gate parity. Invalid-rate fail-fast,
+    capacity pins, and sweep-helper args-fallback parity are
+    pre-existing session-255 pins in the same file and must stay green
+    unchanged.
+  - Run the caps file, both liquidity files (5 + 10), the three guard
+    suites (`test_anti_vacuous_collection_guard.py`,
+    `test_falsification_chain_inventory_regression.py`,
+    `test_final_report_resolution_table_regression.py`), and the
+    walk-forward capacity/monte_carlo/optimize subsets (42 / 16 / 15)
+    — all must stay green at their current counts. `git diff --check`
+    clean; `QUANT_ALLOW_HELDOUT` unset throughout.

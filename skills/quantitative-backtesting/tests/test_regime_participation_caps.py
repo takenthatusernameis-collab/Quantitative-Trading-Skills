@@ -77,6 +77,18 @@ calculation" notes in the session-256/257/258 paragraphs above for this
 path only. CPCV / out-of-sample / optimize / Monte-Carlo /
 ``run_backtest.py`` remain reporting-only. With the parameter unset
 every number is byte-identical.
+
+Session 265 extends the pins to the CPCV return-calculation threading
+slice (addendum §15 of the pre-registration): ``cpcv_analysis`` now
+forwards ``regime_participation_rates`` into both of its
+``_calculate_strategy_returns`` calls (fold train selection and test
+reporting) and engages the causal full-history regime series for the
+mapping alone (unset leaves the series ``None`` and the pre-existing
+per-fold re-detection untouched), so caps scale positions/returns on
+the CPCV path when opted in -- superseding the "remain reporting-only"
+sentence above for this path only. Out-of-sample / optimize /
+Monte-Carlo / ``run_backtest.py`` remain reporting-only. With the
+parameter unset every number is byte-identical.
 """
 
 import json
@@ -2175,6 +2187,114 @@ def test_walk_forward_regime_rates_with_impact_disabled_leave_returns_unchanged(
     assert len(capped["periods"]) == len(unset["periods"]) > 0
     for capped_period, unset_period in zip(capped["periods"], unset["periods"]):
         assert capped_period["test_returns"].equals(unset_period["test_returns"])
+
+
+# ---------------------------------------------------------------------------
+# cpcv_analysis return-calculation threading (session 265 addendum §15)
+# ---------------------------------------------------------------------------
+
+def test_cpcv_regime_rates_scale_returns_independent_recomputation():
+    # §15: the mapping is forwarded into both _calculate_strategy_returns
+    # calls and engages the causal full-history regime series on its own
+    # (only when set). The mapping keys only non-unknown labels actually
+    # present in the full-history series, and every 25-bar test fold
+    # detects as all-unknown locally -- so binding on the probed folds
+    # proves the full-history engagement; a fold-local re-detection
+    # would silently no-op.
+    data = _walk_forward_data()
+    full_regimes = detect_combined_regime(data["close"])
+    rates = {
+        label: 0.0001 for label in full_regimes.unique() if label != "unknown"
+    }
+    assert rates
+    res = cpcv_analysis(
+        **_cpcv_common(data), regime_participation_rates=rates
+    )
+    unset = cpcv_analysis(**_cpcv_common(data))
+    assert res["summary"]["regime_participation_rates"] == rates
+    assert not res["oos_returns"].equals(unset["oos_returns"])
+    assert len(res["folds"]) > 0
+    checked = 0
+    discriminating = 0
+    for fold in res["folds"]:
+        if not fold.get("best_params"):
+            continue
+        test_data = fold["test_data"]
+        # Discriminating precondition (§15 falsification criterion 3):
+        # fold-local detection sees only unknown, while the causal
+        # full-history labels inside the fold may include mapped ones.
+        assert set(detect_combined_regime(test_data["close"]).unique()) == {
+            "unknown"
+        }
+        if full_regimes.reindex(test_data.index).isin(list(rates)).any():
+            discriminating += 1
+        strategy = build_strategy(
+            "sma_crossover", json.dumps(fold["best_params"])
+        )
+        # CPCV generates test signals on warmup history + test window and
+        # slices back; replicate that here for the recomputation.
+        warmup_data = fold.get("warmup_data")
+        if warmup_data is not None and len(warmup_data) > 0:
+            sig_input = pd.concat([warmup_data, test_data])
+            signals = strategy.generate_signals(sig_input).loc[test_data.index]
+        else:
+            signals = strategy.generate_signals(test_data)
+        recomputed = _calculate_strategy_returns(
+            test_data,
+            signals,
+            0.0002,
+            0.0001,
+            0.5,
+            20,
+            0.0,
+            0.0,
+            0,
+            1.0,
+            initial_capital=100000,
+            regime_participation_rates=rates,
+            regime_series=full_regimes,
+        )
+        assert recomputed.equals(fold["test_returns"])
+        checked += 1
+    assert checked == len(res["folds"])
+    assert discriminating > 0
+
+
+def test_cpcv_unset_regime_rates_leave_oos_returns_unchanged():
+    # §15 unset parity, extending the session-255 capacity-only pin to
+    # the return path: omitted and explicit None agree byte-for-byte.
+    data = _walk_forward_data()
+    omitted = cpcv_analysis(**_cpcv_common(data))
+    explicit_none = cpcv_analysis(
+        **_cpcv_common(data), regime_participation_rates=None
+    )
+    assert explicit_none["oos_returns"].equals(omitted["oos_returns"])
+    assert len(explicit_none["folds"]) == len(omitted["folds"]) > 0
+    for none_fold, omitted_fold in zip(
+        explicit_none["folds"], omitted["folds"]
+    ):
+        assert none_fold["test_returns"].equals(omitted_fold["test_returns"])
+
+
+def test_cpcv_regime_rates_with_impact_disabled_leave_returns_unchanged():
+    # §15 gate parity: the §13 scaling gate (impact_coefficient > 0)
+    # holds end-to-end -- with impact disabled the mapping changes no
+    # CPCV return, even while it is recorded in the summary.
+    data = _walk_forward_data()
+    full_regimes = detect_combined_regime(data["close"])
+    rates = {
+        label: 0.0001 for label in full_regimes.unique() if label != "unknown"
+    }
+    capped = cpcv_analysis(
+        **_cpcv_common(data, impact_coefficient=0.0),
+        regime_participation_rates=rates,
+    )
+    unset = cpcv_analysis(**_cpcv_common(data, impact_coefficient=0.0))
+    assert capped["summary"]["regime_participation_rates"] == rates
+    assert capped["oos_returns"].equals(unset["oos_returns"])
+    assert len(capped["folds"]) == len(unset["folds"]) > 0
+    for capped_fold, unset_fold in zip(capped["folds"], unset["folds"]):
+        assert capped_fold["test_returns"].equals(unset_fold["test_returns"])
 
 
 if __name__ == "__main__":
