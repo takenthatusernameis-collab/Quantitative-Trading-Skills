@@ -3901,9 +3901,9 @@ def _calculate_strategy_returns(
         # position changes, then apply it to the target positions.
         unscaled_changes = target_positions.diff().abs()
         if impact_model == "sqrt":
-            max_change = ((max_impact / float(impact_coefficient)) ** 2) * adv_notional / equity
+            max_change = (((max_impact / float(impact_coefficient)) ** 2) * adv_notional).div(equity, axis=0)
         else:
-            max_change = (max_impact * adv_notional) / (equity * float(impact_coefficient))
+            max_change = (max_impact * adv_notional).div(equity * float(impact_coefficient), axis=0)
         # For panels, adv_notional is a DataFrame; take the mean across assets
         # since target_positions is a scalar (net exposure) in panel mode.
         if is_panel:
@@ -4000,7 +4000,7 @@ def _calculate_strategy_returns(
         adv_shares = volume.rolling(window=adv_window, min_periods=1).mean()
         adv_notional = adv_shares * close
         unscaled_changes = positions.diff().abs()
-        max_change = (_participation_rate_series * adv_notional) / equity
+        max_change = adv_notional.mul(_participation_rate_series, axis=0).div(equity, axis=0)
         if is_panel:
             max_change = max_change.mean(axis=1)
         scale_factor = (max_change / unscaled_changes).clip(upper=1.0)

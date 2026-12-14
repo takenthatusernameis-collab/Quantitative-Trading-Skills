@@ -122,6 +122,18 @@ reporting-only. Panel inputs are not pinned as binding: §17 records a
 pre-existing Series×DataFrame alignment defect in the shared
 calculator that no-ops cap scaling on panels (separate slice). With
 the parameter unset every number is byte-identical.
+
+Session 268 extends the pins to the panel-alignment fix (addendum
+§18 of the pre-registration): the ``max_impact`` and participation
+blocks in ``_calculate_strategy_returns`` now broadcast the
+date-indexed ``equity`` / participation-rate Series along rows
+(``axis=0``) instead of aligning them against the panel's symbol
+columns, so flat, regime-mapped, and ``max_impact`` (linear and
+sqrt) caps bind on dict/MultiIndex panels under the pre-existing
+mean-across-assets ``max_change`` semantics -- superseding the
+"no-ops cap scaling on panels" sentence above. Single-asset capped
+numbers and every unset number are byte-identical to the pre-fix
+code (verified against a ``git archive HEAD`` copy).
 """
 
 import json
@@ -2616,6 +2628,188 @@ def test_opt_regime_rates_with_impact_disabled_leave_returns_unchanged():
     for r_c, r_u in zip(capped, unset):
         assert r_c["sharpe_ratio"] == r_u["sharpe_ratio"]
         assert r_c["total_return"] == r_u["total_return"]
+
+
+# ---------------------------------------------------------------------------
+# Panel-alignment fix (session 268 addendum §18)
+# ---------------------------------------------------------------------------
+
+def _panel_dict(seed=3, n=120):
+    """BBB-first dict panel (dict order preserved by the market model).
+
+    AAA trades at 0.1x BBB's volume, so mean-across-assets, row-min,
+    and first-column ``max_change`` semantics all differ numerically:
+    the independent recomputations below discriminate among them.
+    """
+    rng = np.random.RandomState(seed)
+    idx = pd.bdate_range("2023-01-02", periods=n)
+
+    def _frame(drift, vol_mult):
+        ret = rng.normal(drift, 0.01, n)
+        close = 100 * np.cumprod(1 + ret)
+        volume = rng.uniform(500_000, 1_500_000, n) * vol_mult
+        return pd.DataFrame({"close": close, "volume": volume}, index=idx)
+
+    return {"BBB": _frame(-0.001, 1.0), "AAA": _frame(0.001, 0.1)}
+
+
+def _panel_adv_equity(data, **overrides):
+    kwargs = dict(_CALC_COMMON)
+    kwargs.update(overrides)
+    market = build_market_model(data)
+    equity = kwargs["initial_capital"] * (1.0 + market["raw_returns"]).cumprod()
+    adv_shares = market["volume"].rolling(
+        window=kwargs["adv_window"], min_periods=1
+    ).mean()
+    adv_notional = adv_shares * market["close"]
+    return market, equity, adv_notional
+
+
+def _independent_scaled_returns(data, signals, max_change, **overrides):
+    """Independent per-bar scaled-returns recomputation from a
+    date-indexed ``max_change`` Series (panel §18 form of
+    ``_independent_capped_returns``): target changes are scaled to
+    ``max_change``, positions reconstructed iteratively, then priced
+    with the library cost engine."""
+    kwargs = dict(_CALC_COMMON)
+    kwargs.update(overrides)
+    market, _equity, _adv = _panel_adv_equity(data, **overrides)
+    raw_returns = market["raw_returns"]
+    target = signals.shift(1)  # default latency 0: trade at next bar
+    unscaled_changes = target.diff().abs()
+    scale_factor = (max_change / unscaled_changes).clip(upper=1.0).fillna(1.0)
+    scaled_changes = unscaled_changes * scale_factor
+    positions = target.copy()
+    first_valid = positions.first_valid_index()
+    first_loc = positions.index.get_loc(first_valid)
+    for i in range(first_loc + 1, len(positions)):
+        direction = np.sign(positions.diff().iloc[i])
+        if pd.isna(direction):
+            direction = 0.0
+        positions.iloc[i] = positions.iloc[i - 1] + direction * scaled_changes.iloc[i]
+    position_changes = positions.diff().abs()
+    position_changes.iloc[:EXECUTION_WARMUP_BARS] = float("nan")
+    impact = market_impact_cost(
+        position_changes=position_changes,
+        raw_returns=raw_returns,
+        close=market["close"],
+        volume=market["volume"],
+        is_panel=market["is_panel"],
+        impact_coefficient=kwargs["impact_coefficient"],
+        adv_window=kwargs["adv_window"],
+        initial_capital=kwargs["initial_capital"],
+        impact_aggregation=wf_module.DEFAULT_IMPACT_AGGREGATION,
+        impact_model=kwargs.get("impact_model", wf_module.DEFAULT_IMPACT_MODEL),
+    )
+    costs = position_changes * float(kwargs["commission"] + kwargs["slippage"]) + impact
+    returns = (positions * raw_returns - costs).dropna()
+    return returns, positions
+
+
+def _assert_matches_independent(func, expected, positions):
+    assert expected.index.equals(func.index)
+    assert len(expected) == len(func) > 50
+    assert np.allclose(expected.values, func.values, atol=1e-9, rtol=1e-12)
+    # Binding precondition: some scaled change is strictly inside the
+    # target change (the cap actually bites somewhere).
+    changes = positions.diff().abs()
+    assert (changes > 0).any()
+
+
+def test_panel_flat_participation_cap_binds_independent_recomputation():
+    # §18 probe shape: pre-fix this capped series .equals unset.
+    data = _panel_dict()
+    sig = _signal_block_trades(data["BBB"], period=5)
+    _market, equity, adv_notional = _panel_adv_equity(data)
+    max_change = ((1e-5 * adv_notional).div(equity, axis=0)).mean(axis=1)
+    target_changes = sig.shift(1).diff().abs()
+    assert (max_change < target_changes).any()  # discriminating precondition
+    func = _calculate_strategy_returns(
+        data, sig, max_participation_rate=1e-5, **_CALC_COMMON
+    )
+    expected, positions = _independent_scaled_returns(data, sig, max_change)
+    _assert_matches_independent(func, expected, positions)
+    uncapped = _calculate_strategy_returns(data, sig, **_CALC_COMMON)
+    assert not func.equals(uncapped)
+
+
+def test_panel_regime_participation_cap_binds_and_equals_uniform_flat():
+    # §18: an explicit causal regime_series keyed on one mapped label
+    # at the flat rate must reproduce the flat-cap panel result.
+    data = _panel_dict()
+    sig = _signal_block_trades(data["BBB"], period=5)
+    regimes = pd.Series("bear_low", index=data["BBB"].index)
+    capped = _calculate_strategy_returns(
+        data, sig, regime_participation_rates={"bear_low": 1e-5},
+        regime_series=regimes, **_CALC_COMMON,
+    )
+    flat = _calculate_strategy_returns(
+        data, sig, max_participation_rate=1e-5, **_CALC_COMMON
+    )
+    uncapped = _calculate_strategy_returns(data, sig, **_CALC_COMMON)
+    assert capped.equals(flat)
+    assert not capped.equals(uncapped)
+
+
+def test_panel_max_impact_binds_independent_recomputation_both_models():
+    data = _panel_dict()
+    sig = _signal_block_trades(data["BBB"], period=5)
+    _market, equity, adv_notional = _panel_adv_equity(data)
+    target_changes = sig.shift(1).diff().abs()
+    uncapped_lin = _calculate_strategy_returns(data, sig, **_CALC_COMMON)
+    # Linear: |change| <= max_impact * ADV / (equity * coefficient)
+    max_change_lin = (
+        (1e-6 * adv_notional).div(equity * _CALC_COMMON["impact_coefficient"], axis=0)
+    ).mean(axis=1)
+    assert (max_change_lin < target_changes).any()
+    func_lin = _calculate_strategy_returns(
+        data, sig, max_impact=1e-6, **_CALC_COMMON
+    )
+    expected_lin, positions_lin = _independent_scaled_returns(
+        data, sig, max_change_lin
+    )
+    _assert_matches_independent(func_lin, expected_lin, positions_lin)
+    assert not func_lin.equals(uncapped_lin)
+    # Sqrt: |change| <= (max_impact / coefficient)^2 * ADV / equity
+    max_change_sqrt = (
+        ((5e-4 / _CALC_COMMON["impact_coefficient"]) ** 2 * adv_notional)
+        .div(equity, axis=0)
+    ).mean(axis=1)
+    assert (max_change_sqrt < target_changes).any()
+    func_sqrt = _calculate_strategy_returns(
+        data, sig, max_impact=5e-4, impact_model="sqrt", **_CALC_COMMON
+    )
+    expected_sqrt, positions_sqrt = _independent_scaled_returns(
+        data, sig, max_change_sqrt, impact_model="sqrt"
+    )
+    _assert_matches_independent(func_sqrt, expected_sqrt, positions_sqrt)
+    uncapped_sqrt = _calculate_strategy_returns(
+        data, sig, impact_model="sqrt", **_CALC_COMMON
+    )
+    assert not func_sqrt.equals(uncapped_sqrt)
+
+
+def test_panel_unset_parity_and_impact_disabled_gate():
+    # §18 falsification 1/4 (in-repo form): omitted vs explicit None
+    # agree on panels; with impact disabled a regime mapping changes
+    # no panel return (the §13 gate). Pre-change byte-parity is
+    # verified out-of-band against a git-archive HEAD copy.
+    data = _panel_dict()
+    sig = _signal_block_trades(data["BBB"], period=5)
+    base = _calculate_strategy_returns(data, sig, **_CALC_COMMON)
+    explicit_none = _calculate_strategy_returns(
+        data, sig, regime_participation_rates=None,
+        max_participation_rate=None, max_impact=None, **_CALC_COMMON,
+    )
+    assert explicit_none.equals(base)
+    regimes = pd.Series("bear_low", index=data["BBB"].index)
+    common0 = dict(_CALC_COMMON, impact_coefficient=0.0)
+    gated = _calculate_strategy_returns(
+        data, sig, regime_participation_rates={"bear_low": 1e-5},
+        regime_series=regimes, **common0,
+    )
+    unset0 = _calculate_strategy_returns(data, sig, **common0)
+    assert gated.equals(unset0)
 
 
 if __name__ == "__main__":

@@ -1491,3 +1491,86 @@ Scope of this slice, locked before implementation:
     — all must stay green at their current counts (`monte_carlo`
     subset stays green because its pins run unset or mocked).
     `git diff --check` clean; `QUANT_ALLOW_HELDOUT` unset throughout.
+
+## 18. Panel-alignment fix in `_calculate_strategy_returns` (session 268)
+
+- **Probe (session 268, synthetic BBB-first dict panel, 120 bars,
+  alternating block signal, `_CALC_COMMON` economics):** pre-change,
+  on the panel every cap path is a silent no-op — flat
+  `max_participation_rate=1e-5` capped `.equals` unset, `max_impact=1e-6`
+  (linear) capped `.equals` unset, and `max_impact` (sqrt, compared
+  against a same-model unset control) capped `.equals` unset — while
+  the identical caps on the single-asset AAA frame all bind (not
+  `.equals`). Root cause, as recorded in §17: in the shared
+  calculator the `max_impact` block (`walk_forward.py:3904-3906`)
+  divides a symbol-columned `adv_notional` DataFrame by a date-indexed
+  `equity` Series, and the participation block (`:4003`) multiplies a
+  date-indexed `_participation_rate_series` by that DataFrame and
+  divides by `equity` again. Pandas aligns a Series operand against
+  the DataFrame's columns, so every operand is all-NaN (probed: NaN
+  fraction 1.0 for both shapes; `.div(..., axis=0)` → 0.0), the panel
+  `mean(axis=1)` is NaN, and `scale_factor.fillna(1.0)` trades
+  everything in full. `estimate_capacity` is unaffected (Series×Series
+  after `reindex`), which is why panel capacities bound while panel
+  returns did not. Same-shape audit: `utils.py:2089-2107` is
+  DataFrame/DataFrame (unaffected); `run_backtest.py:571-575,606-608`
+  already uses `.div(equity, axis=0)` (the precedent this slice
+  mirrors). Monte-Carlo direct return calls and `run_backtest.py`
+  remain reporting-only — untouched here.
+- **Locked scope (smallest slice):** fix alignment only, in exactly
+  the two blocks of `_calculate_strategy_returns`. Decision (b) from
+  session 267's handoff — broadcast along rows — over (a) averaging
+  per-asset scale factors: the pre-existing intended panel semantics,
+  stated in the code comment ("take the mean across assets since
+  `target_positions` is a scalar (net exposure) in panel mode") and
+  already shipped in `run_backtest.py`, is the mean across assets of
+  the per-asset `max_change`. Changing the aggregation would change
+  the methodology, not repair a defect. Concretely:
+  1. `max_impact` block: `adv_notional / equity` →
+     `adv_notional.div(equity, axis=0)` (both linear and sqrt forms;
+     scalar factors and operand order otherwise unchanged).
+  2. Participation block: `(_participation_rate_series * adv_notional)
+     / equity` → `adv_notional.mul(_participation_rate_series,
+     axis=0).div(equity, axis=0)`.
+  3. The panel `mean(axis=1)` reductions and `fillna(1.0)` stay as-is.
+  No signature, validation, detector, threshold, result-key, or
+  CLI-default changes. This changes opted-in panel numbers on every
+  already-threaded path (§§13–17) at once; unset runs skip both blocks
+  and are unaffected — stated here rather than discovered later.
+- **Out of scope (recorded, not silently dropped):** Monte-Carlo
+  direct return calls (`:12442`, `:12977` region); `run_backtest.py`
+  forwarding. No V65; `QUANT_ALLOW_HELDOUT` stays unset. Real data
+  only for evaluations — this slice is pinned on synthetic data only.
+- **Falsification criteria for this slice:** falsified (must not ship
+  as-is) if any of:
+  1. With no cap set (`max_impact`/`max_participation_rate`/
+     `regime_participation_rates` all unset), any panel or
+     single-asset return series differs from the pre-change run on
+     the same inputs (`git archive HEAD` scripts copy, byte-identical
+     `.equals`).
+  2. Single-asset capped runs (flat cap, regime mapping, `max_impact`
+     linear and sqrt) differ from the pre-change run on the same
+     inputs (`.equals` against the archived copy): `axis=0` on
+     Series×Series must be arithmetically identical to `/`, `*`.
+  3. A binding panel cap (flat, regime-mapped, or `max_impact`
+     linear/sqrt) does not change panel returns vs unset, or the
+     capped panel returns do not reproduce an independent per-bar
+     recomputation from raw bars using the mean-across-assets
+     `max_change` (the §13 independent-loop pattern, panel form).
+  4. With `impact_coefficient=0`, setting a panel cap changes returns
+     (the §13 gate must hold on panels too).
+- **Verification plan:**
+  - Tests: `tests/test_regime_participation_caps.py` (extend the
+    module docstring with a session-268 paragraph superseding §17's
+    panel-limitation sentence for the return calculator) — synthetic
+    data only: (a) panel flat cap binds + independent recomputation;
+    (b) panel regime-mapped cap binds (explicit causal
+    `regime_series`) and equals the uniform-flat panel result on the
+    same panel; (c) panel `max_impact` binds under both impact models
+    + independent recomputation; (d) panel unset parity (omitted vs
+    explicit `None`) and `impact_coefficient=0` gate parity.
+    Pre-existing caps pins (64), both liquidity files (5 + 10), the
+    three guard suites (10), and the walk-forward
+    capacity/monte_carlo/optimize subsets (42 / 16 / 15) must stay
+    green at their current counts. `git diff --check` clean;
+    `QUANT_ALLOW_HELDOUT` unset throughout.
