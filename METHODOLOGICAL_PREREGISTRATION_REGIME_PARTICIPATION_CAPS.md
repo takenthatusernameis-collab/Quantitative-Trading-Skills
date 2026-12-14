@@ -1670,3 +1670,115 @@ Scope of this slice, locked before implementation:
     capacity/monte_carlo/optimize subsets (42 / 16 / 15) — all must
     stay green at their current counts. `git diff --check` clean;
     `QUANT_ALLOW_HELDOUT` unset throughout.
+
+## 20. run_backtest.py direct-return threading (session 270)
+
+- **Probe (session 270, synthetic data only):** `run_backtest()`
+  (`run_backtest.py:290`) computes returns inline
+  (`positions * raw_returns - costs`, `:762`) and already scales
+  positions for opt-in `max_impact` (net-exposure `:564-586`, book
+  `:593-629`), but never for the participation caps: on
+  `_walk_forward_data` (500 bars, sma 5/20, impact 0.5) a uniform
+  all-labels rate of 1e-4 (and 1e-5, and last-regime-only 1e-4)
+  binds reported capacity 10x (64980.2 vs 649802.5 unset) while
+  `returns` are `.equals` capped vs unset — reporting-only, exactly
+  the §19 pre-slice Monte Carlo shape. Dict-panel and MultiIndex
+  panel direct calls both run (400-bar `_panel_dict`). The basket
+  capacity estimate (`:990`) is frame-only (no positions), so
+  capacity pins are unaffected by return scaling; book capacity
+  (`:1028`) reads `held_book`, untouched by a net-exposure gate.
+  Detector labels present on the probe window: `bear_high`,
+  `bull_high`, `bull_low`, `sideways_high`, `unknown`; at 1e-4,
+  `max_change = rate * ADV_notional / equity` (~0.59) is below the
+  sma flip magnitude 2.0, so the cap binds on flip bars.
+- **Locked scope (smallest slice, mirroring §§13/§19):**
+  1. In `run_backtest()`, after the fail-fast mapping parse
+     (`:449`), engage the causal regimes when the mapping is
+     non-empty and `regimes is None` (first-asset close via the
+     market-model `close`, `detect_combined_regime`, reindexed to
+     `raw_returns.index` — the `:400-408` convention, reused when
+     already detected for impact/cost legs so those paths are
+     unchanged). Unset mapping leaves `regimes` exactly as before.
+  2. Add a participation scaling block immediately after the
+     `max_impact` block (before borrow/funding costs), gated on:
+     mapping series built (below), `args.impact_coefficient > 0`,
+     `volume is not None`, and `held_book is None` (net-exposure
+     only — the calculator's book path likewise does not scale
+     `held_book` for participation caps). Series via
+     `utils.regime_participation_rate_series(regimes, mapping,
+     index=raw_returns.index, default=max_participation_rate)`
+     (unmapped regimes fall back to the flat rate, calculator
+     semantics when a mapping is present). Scaling arithmetic
+     mirrors the calculator block (`walk_forward.py:3998-4020`)
+     verbatim incl. post-§18 `axis=0` broadcasts and panel
+     `mean(axis=1)`: `equity = initial_capital * (1 +
+     raw_returns).cumprod()`, rolling ADV notional, per-bar
+     `max_change`, `scale_factor` clip/fillna, direction-preserving
+     reconstruction seeded at the first valid position. This block
+     runs after `max_impact` scaling, mirroring calculator order
+     (max_impact block, then participation block).
+  3. Amend only `run_backtest.py`'s `--regime-participation-rates`
+     help to state the direct-return scaling. No signature,
+     validation, detector, threshold, result-key, or CLI-default
+     changes. Sweep paths inherit the scaling through their
+     existing `run_backtest()` calls (raw-string propagation pinned
+     in §10 stays).
+  Stated spillover: opted-in `run_backtest()` returns (hence
+  metrics, trades, equity, tear sheet/CSV rows and sweep rows)
+  move when the mapping is set. Three §10 pins asserting
+  reporting-only parity are superseded by this addendum:
+  `test_run_backtest_unset_regime_rates_leave_capacities_unchanged`
+  (total_return/sharpe equality), `test_run_backtest_direct_records_
+  config_and_trend` (returns equality), and
+  `test_run_backtest_sweep_propagates_regime_participation_rates`
+  (CLI sweep return parity). Their capacity/config/recording
+  assertions stand unchanged. Unset runs are unaffected.
+- **Out of scope (recorded, not silently dropped):** flat-only
+  `max_participation_rate` scaling in `run_backtest.py` (remains
+  reporting-only there — a pre-existing asymmetry vs the
+  calculator, unchanged by this slice; own slice if pursued);
+  book-mode participation scaling (neither entry point scales
+  `held_book` for participation caps today). No V65;
+  `QUANT_ALLOW_HELDOUT` stays unset. Real data only for
+  evaluations — pinned on synthetic data only.
+- **Falsification criteria for this slice:** falsified (must not
+  ship as-is) if any of:
+  1. With the mapping unset, any `run_backtest()` return series
+     differs from the pre-change run on the same inputs (omitted
+     vs explicit `None` in-repo, plus a `git archive HEAD`
+     byte-parity check out-of-band).
+  2. With a binding mapping (uniform rate over every detector
+     label, binding precondition asserted by independent
+     recomputation), capped `returns` `.equals` unset, or the
+     independent recomputation of the capped pipeline (signals →
+     shifted positions → participation scaling → costs via
+     `utils.market_impact_cost`) disagrees with `run_backtest()`.
+  3. The panel forms (dict and MultiIndex, 400 bars) do not bind:
+     capped panel returns must differ from unset.
+  4. With `impact_coefficient=0`, setting the mapping changes
+     `run_backtest()` returns (the §13 gate end-to-end; gate pin
+     uses the regime mapping, flat-cap form raises at calculator
+     validation — in this file the flat cap does not raise, so
+     the gate is asserted on scaling absence only).
+  5. Invalid rates stop failing fast at the existing parse site
+     (§10 CLI pin must stay green unchanged), or reported capacity
+     moves from its §10 recomputed values (frame-only estimate).
+- **Verification plan:**
+  - Tests: `tests/test_regime_participation_caps.py` — extend the
+    module docstring with a session-270 paragraph superseding the
+    §10 reporting-only notes for `run_backtest.py`; update the
+    three superseded pins above (parity assertions become
+    binding assertions with preconditions; everything else in
+    them unchanged); add §20 pins: (a) direct single-asset
+    binding + independent pipeline recomputation; (b) dict-panel
+    and MultiIndex-panel binding; (c) unset omitted-vs-`None`
+    parity; (d) impact-0 gate parity.
+  - Run the caps file, both liquidity files (5 + 10), the three
+    guard suites (10), `test_run_backtest.py`, and the
+    walk-forward capacity/monte_carlo/optimize subsets
+    (42 / 16 / 15) — all must stay green (caps count grows by the
+    new pins only). `git diff --check` clean;
+    `QUANT_ALLOW_HELDOUT` unset throughout. Pre-existing §19
+    fixture defect found this session (`test_run_monte_carlo_
+    direct_call_forwards_mapping` missing `args.output`) is fixed
+    test-only as part of verifying HEAD; no production change.

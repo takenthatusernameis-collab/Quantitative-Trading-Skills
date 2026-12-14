@@ -146,6 +146,17 @@ calculation" note above for the Monte Carlo direct calls only (the §17
 optimize spillover already moved opted-in MC summaries; §19 makes the
 base returns themselves scale). ``run_backtest.py`` remains
 reporting-only. With the parameter unset every number is byte-identical.
+
+Session 270 extends the pins to the ``run_backtest.py`` direct-return
+threading slice (addendum §20 of the pre-registration):
+``run_backtest()`` now scales net-exposure positions in its own return
+calculation when a regime mapping is set (impact > 0, volume present,
+book pricing off), mirroring the calculator's participation block --
+superseding the §10 reporting-only parity assertions in the three
+run_backtest pins below (their capacity/config assertions stand).
+Flat-only ``max_participation_rate`` remains reporting-only on this
+path. With the parameter unset every number is byte-identical
+(verified against a ``git archive HEAD`` copy).
 """
 
 import json
@@ -1787,13 +1798,15 @@ def test_run_backtest_unset_regime_rates_leave_capacities_unchanged(tmp_path):
     assert capped_res.returncode == 0, capped_res.stderr
     omitted_artifact = json.loads((omitted_out / "tear_sheet_summary.json").read_text())
     capped_artifact = json.loads((capped_out / "tear_sheet_summary.json").read_text())
-    # Reporting-only: every return/metric identical with and without
-    # the parameter; only the reported capacity moves. (The tear sheet
-    # carries no capacity_trend dict -- dict metrics are filtered to
-    # scalars there; trend parity is pinned via the CSV row below and
-    # the function-level test.)
-    assert capped_artifact["metrics"]["total_return"] == omitted_artifact["metrics"]["total_return"]
-    assert capped_artifact["metrics"]["sharpe_ratio"] == omitted_artifact["metrics"]["sharpe_ratio"]
+    # §20: with the mapping set the cap also scales run_backtest's own
+    # return calculation, so return metrics move (binding: the mapped
+    # last regime covers flip bars at 1e-4, probed session 270); only
+    # the reported capacity assertions below are §10-unchanged. (The
+    # tear sheet carries no capacity_trend dict -- dict metrics are
+    # filtered to scalars there; trend parity is pinned via the CSV
+    # row below and the function-level test.)
+    assert capped_artifact["metrics"]["total_return"] != omitted_artifact["metrics"]["total_return"]
+    assert capped_artifact["metrics"]["sharpe_ratio"] != omitted_artifact["metrics"]["sharpe_ratio"]
     assert capped_artifact["metrics"]["capacity"] < omitted_artifact["metrics"]["capacity"]
 
     # Independent impact-only recomputation: with no cap anywhere the
@@ -1838,8 +1851,9 @@ def test_run_backtest_sweep_propagates_regime_participation_rates(tmp_path, monk
     # the pre-existing sweep-row convention (cf. session 258: do not
     # surface summary-only keys in sweep rows). So per-point binding is
     # pinned here by (i) capturing the propagated raw string at the
-    # run_backtest boundary and (ii) CLI sweep return-parity capped vs
-    # unset; the capacity binding itself is pinned by the single-run
+    # run_backtest boundary and (ii) CLI sweep return divergence capped
+    # vs unset (§20 scaling; §10 asserted parity here); the capacity
+    # binding itself is pinned by the single-run
     # tests above through the same run_backtest()->estimate_capacity call.
     import run_backtest as rb_module
 
@@ -1869,8 +1883,9 @@ def test_run_backtest_sweep_propagates_regime_participation_rates(tmp_path, monk
         )
     assert captured["raw"] == raw
 
-    # CLI sweep end-to-end (reporting-only): capped and unset sweep rows
-    # carry identical return metrics at every point.
+    # CLI sweep end-to-end (§20 supersedes §10 return parity): the cap
+    # scales run_backtest's returns at every sweep point (impact > 0),
+    # so capped and unset sweep rows differ in return metrics.
     capped_out, capped_res = _run_backtest_cli(
         tmp_path,
         data,
@@ -1888,8 +1903,8 @@ def test_run_backtest_sweep_propagates_regime_participation_rates(tmp_path, monk
     unset_rows = json.loads((unset_out / "run_backtest_impact_sweep.json").read_text())["results"]
     assert [r["impact_coefficient"] for r in capped_rows] == [0.5, 1.0]
     for capped_row, unset_row in zip(capped_rows, unset_rows):
-        assert capped_row["total_return"] == pytest.approx(unset_row["total_return"])
-        assert capped_row["sharpe_ratio"] == pytest.approx(unset_row["sharpe_ratio"])
+        assert capped_row["total_return"] != pytest.approx(unset_row["total_return"])
+        assert capped_row["sharpe_ratio"] != pytest.approx(unset_row["sharpe_ratio"])
 
 
 def test_run_backtest_cli_csv_records_regime_participation_rates(tmp_path):
@@ -1970,9 +1985,11 @@ def test_run_backtest_direct_records_config_and_trend():
     )
     assert unset["config"]["regime_participation_rates"] is None
     assert unset["capacity"] == pytest.approx(impact / (1.0 + 0.03 * (1.0 / 252)))
-    pd.testing.assert_series_equal(
-        capped["returns"].reset_index(drop=True),
-        unset["returns"].reset_index(drop=True),
+    # §20 supersedes the §10 returns-equality assertion: the mapped
+    # last-regime rate binds on flip bars (probed session 270), so the
+    # capped return series differs from unset.
+    assert not capped["returns"].reset_index(drop=True).equals(
+        unset["returns"].reset_index(drop=True)
     )
 
 
@@ -2953,6 +2970,7 @@ def test_run_monte_carlo_direct_call_forwards_mapping(monkeypatch, tmp_path):
         ns.fill_rates = None
         ns.commissions = None
         ns.slippages = None
+        ns.output = str(tmp_path)
         return ns
 
     # Opted in: parsed mapping + causal full-history series forwarded.
@@ -2972,6 +2990,129 @@ def test_run_monte_carlo_direct_call_forwards_mapping(monkeypatch, tmp_path):
         wf_module.run_monte_carlo(_args())
     assert captured["kwargs"]["regime_participation_rates"] is None
     assert captured["kwargs"]["regime_series"] is None
+
+
+# ---------------------------------------------------------------------------
+# run_backtest.py direct-return threading (session 270 addendum §20)
+# ---------------------------------------------------------------------------
+
+def _expected_run_backtest_capped_returns(data, rates, args):
+    """Independent recomputation of run_backtest's net-exposure pipeline
+    with participation scaling, from raw bars + generated signals only
+    (no run_backtest call): shifted/filled positions, per-bar
+    ``max_change = rate_series * ADV_notional / equity``, iterative
+    direction-preserving reconstruction, then commission/slippage +
+    library market-impact costs. Returns ``(returns, binds)`` where
+    ``binds`` asserts at least one flip bar was actually scaled."""
+    strategy = build_strategy("sma_crossover", '{"fast_period": 5, "slow_period": 20}')
+    signals = strategy.generate_signals(data)
+    market = build_market_model(data)
+    raw_returns, close, volume = market["raw_returns"], market["close"], market["volume"]
+    is_panel = market["is_panel"]
+    regimes = detect_combined_regime(
+        close.iloc[:, 0] if is_panel else close
+    ).reindex(raw_returns.index)
+    rate_series = regime_participation_rate_series(
+        regimes, rates, index=raw_returns.index, default=None,
+    )
+    positions = signals.shift(1).fillna(0)
+    equity = args.initial_capital * (1 + raw_returns).cumprod()
+    adv_shares = volume.rolling(window=args.adv_window, min_periods=1).mean()
+    adv_notional = adv_shares * close
+    unscaled_changes = positions.diff().abs()
+    max_change = (rate_series * adv_notional) / equity if not is_panel else (
+        adv_notional.mul(rate_series, axis=0).div(equity, axis=0).mean(axis=1)
+    )
+    scale_factor = (max_change / unscaled_changes).clip(upper=1.0).fillna(1.0)
+    binds = bool((scale_factor < 1.0).any())
+    scaled_changes = unscaled_changes * scale_factor
+    positions = positions.copy()
+    first_loc = positions.index.get_loc(positions.first_valid_index())
+    for i in range(first_loc + 1, len(positions)):
+        direction = np.sign(positions.diff().iloc[i])
+        if pd.isna(direction):
+            direction = 0.0
+        positions.iloc[i] = positions.iloc[i - 1] + direction * scaled_changes.iloc[i]
+    position_changes = positions.diff().abs()
+    costs = position_changes * (args.commission + args.slippage)
+    impact = market_impact_cost(
+        position_changes=position_changes,
+        raw_returns=raw_returns,
+        close=close,
+        volume=volume,
+        is_panel=is_panel,
+        impact_coefficient=args.impact_coefficient,
+        adv_window=args.adv_window,
+        initial_capital=args.initial_capital,
+        impact_aggregation="panel",
+        impact_model="linear",
+    )
+    if impact is not None:
+        costs = costs + impact
+    returns = (positions * raw_returns - costs).fillna(0.0).iloc[1:]
+    return returns, binds
+
+
+def test_run_backtest_regime_cap_binds_independent_recomputation():
+    from run_backtest import run_backtest as _direct_run_backtest
+
+    data = _walk_forward_data()
+    rates = {label: 1e-4 for label in _ALL_REGIME_LABELS}
+    args = _run_backtest_direct_args()
+    strategy = build_strategy("sma_crossover", '{"fast_period": 5, "slow_period": 20}')
+    capped = _direct_run_backtest(
+        data, strategy,
+        _run_backtest_direct_args(regime_participation_rates=json.dumps(rates)),
+    )
+    expected, binds = _expected_run_backtest_capped_returns(data, rates, args)
+    assert binds
+    assert capped["returns"].equals(expected)
+    strategy2 = build_strategy("sma_crossover", '{"fast_period": 5, "slow_period": 20}')
+    unset = _direct_run_backtest(data, strategy2, _run_backtest_direct_args())
+    assert not capped["returns"].reset_index(drop=True).equals(
+        unset["returns"].reset_index(drop=True)
+    )
+
+
+def test_run_backtest_panel_regime_cap_binds():
+    from run_backtest import run_backtest as _direct_run_backtest
+
+    panel = _panel_dict(n=400)
+    rates = {label: 1e-4 for label in _ALL_REGIME_LABELS}
+    for name, pdata in [("dict", panel),
+                        ("multiindex", wf_module._dict_to_multiindex(panel))]:
+        strat_c = build_strategy("sma_crossover", '{"fast_period": 5, "slow_period": 20}')
+        capped = _direct_run_backtest(
+            pdata, strat_c,
+            _run_backtest_direct_args(regime_participation_rates=json.dumps(rates)),
+        )
+        strat_u = build_strategy("sma_crossover", '{"fast_period": 5, "slow_period": 20}')
+        unset = _direct_run_backtest(pdata, strat_u, _run_backtest_direct_args())
+        assert not capped["returns"].reset_index(drop=True).equals(
+            unset["returns"].reset_index(drop=True)
+        ), name
+
+
+def test_run_backtest_unset_parity_and_impact_zero_gate():
+    from run_backtest import run_backtest as _direct_run_backtest
+
+    data = _walk_forward_data()
+    rates = {label: 1e-4 for label in _ALL_REGIME_LABELS}
+
+    def _run(**overrides):
+        strat = build_strategy("sma_crossover", '{"fast_period": 5, "slow_period": 20}')
+        return _direct_run_backtest(data, strat, _run_backtest_direct_args(**overrides))
+
+    omitted = _run()
+    explicit_none = _run(regime_participation_rates=None)
+    explicit_empty = _run(regime_participation_rates="{}")
+    assert omitted["returns"].equals(explicit_none["returns"])
+    assert omitted["returns"].equals(explicit_empty["returns"])
+    assert omitted["capacity"] == explicit_none["capacity"]
+    gated = _run(impact_coefficient=0.0,
+                 regime_participation_rates=json.dumps(rates))
+    plain0 = _run(impact_coefficient=0.0)
+    assert gated["returns"].equals(plain0["returns"])
 
 
 if __name__ == "__main__":

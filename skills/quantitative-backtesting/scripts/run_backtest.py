@@ -44,6 +44,7 @@ from utils import (
     held_book_weights,
     market_impact_cost,
     regime_cost_multiplier_series,
+    regime_participation_rate_series,
     resolve_impact_aggregation,
     resolve_panel_pricing,
     strategy_target_weights,
@@ -85,7 +86,7 @@ def parse_args():
     parser.add_argument("--max-impact", type=float, default=None, help="Maximum acceptable market impact per trade (as decimal, e.g., 0.0005 = 5 bps). When set and --impact-coefficient > 0, target positions are scaled so the estimated market impact of each trade stays below this threshold (capacity-aware position cap). Opt-in; unset means no capacity-aware scaling.")
     parser.add_argument("--max-impacts", type=float, nargs="+", default=None, help="List of max-impact thresholds to sweep (overrides --max-impact).")
     parser.add_argument("--max-participation-rate", type=float, default=None, help="Maximum participation rate per trade as a fraction of ADV (e.g. 0.10 = 10%%). When set and --impact-coefficient > 0, the reported strategy capacity is the minimum of the impact-based capacity and max_participation_rate * ADV_notional. Opt-in; unset reports the impact-based capacity only.")
-    parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). When set and --impact-coefficient > 0, the reported strategy capacity (point-in-time and trend) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset). Opt-in; unset leaves every published number unchanged. Recorded in the results config, and in the csv summary row, as regime_participation_rates.")
+    parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). When set and --impact-coefficient > 0, the reported strategy capacity (point-in-time and trend) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset); on the run_backtest path the mapped rate also scales positions in the return calculation itself when --impact-coefficient > 0 and volume is available (net-exposure pricing). Opt-in; unset leaves every published number unchanged. Recorded in the results config, and in the csv summary row, as regime_participation_rates.")
     parser.add_argument("--borrow-cost", type=float, default=0.0, help="Annual borrow cost rate for short positions (as decimal, e.g., 0.03 = 3%% per year)")
     parser.add_argument("--borrow-costs", type=float, nargs="+", default=None, help="List of annual borrow costs to sweep (overrides --borrow-cost).")
     parser.add_argument("--funding-cost", type=float, default=0.0, help="Annual funding cost rate for leveraged positions (as decimal, e.g., 0.02 = 2%% per year)")
@@ -449,6 +450,17 @@ def run_backtest(data, strategy, args, data_provenance=None, benchmark=None, sur
     regime_participation_rates = _parse_regime_participation_rates(
         getattr(args, "regime_participation_rates", None)
     )
+    # Engage the causal regimes for the participation-cap mapping (§20) when
+    # the impact/cost legs above did not already detect them: same causal
+    # first-asset detector, reindexed to raw_returns. Unset mapping leaves
+    # `regimes` exactly as the block above set it.
+    if regime_participation_rates and regimes is None:
+        regime_close = close.iloc[:, 0] if (is_panel and isinstance(close, pd.DataFrame) and close.shape[1] > 0) else close
+        if isinstance(regime_close, pd.Series) and len(regime_close) > 0:
+            try:
+                regimes = detect_combined_regime(regime_close).reindex(raw_returns.index)
+            except Exception:
+                regimes = None
 
     # Panel pricing mode. "net-exposure" (the default) prices the panel as
     # `net_exposure x mean(asset returns)` -- one scalar per period, the
@@ -627,6 +639,49 @@ def run_backtest(data, strategy, args, data_provenance=None, benchmark=None, sur
                 held_book = scaled_book
                 # Recompute book_returns from the capped held_book
                 book_returns = book_return_from_held(held_book, close)
+
+    # Participation-rate-aware position scaling (opt-in, §20): mirror of
+    # walk_forward.py's `_calculate_strategy_returns` participation block so
+    # both entry points scale the same way when a regime mapping is set.
+    # Engaged only when a mapping is supplied (flat-only remains
+    # reporting-only on this path, §20 out-of-scope), impact is enabled,
+    # volume exists, and pricing is net-exposure (held_book is None; neither
+    # entry point scales the held book for participation caps).
+    _participation_rate_series = None
+    if regime_participation_rates:
+        _participation_rate_series = regime_participation_rate_series(
+            regimes,
+            regime_participation_rates,
+            index=raw_returns.index,
+            default=max_participation_rate,
+        )
+    if (
+        _participation_rate_series is not None
+        and args.impact_coefficient > 0
+        and volume is not None
+        and held_book is None
+    ):
+        equity = args.initial_capital * (1 + raw_returns).cumprod()
+        adv_shares = volume.rolling(window=args.adv_window, min_periods=1).mean()
+        adv_notional = adv_shares * close
+        unscaled_changes = positions.diff().abs()
+        max_change = adv_notional.mul(_participation_rate_series, axis=0).div(equity, axis=0)
+        if is_panel:
+            max_change = max_change.mean(axis=1)
+        scale_factor = (max_change / unscaled_changes).clip(upper=1.0)
+        scale_factor = scale_factor.fillna(1.0)
+        scaled_changes = unscaled_changes * scale_factor
+        positions = positions.copy()
+        first_valid = positions.first_valid_index()
+        if first_valid is not None:
+            first_loc = positions.index.get_loc(first_valid)
+            for i in range(first_loc + 1, len(positions)):
+                direction = np.sign(positions.diff().iloc[i])
+                if pd.isna(direction):
+                    direction = 0.0
+                positions.iloc[i] = (
+                    positions.iloc[i - 1] + direction * scaled_changes.iloc[i]
+                )
 
     # Borrow and funding costs are annualized rates applied per period.
     # The per-period rate divides by the number of periods per year
