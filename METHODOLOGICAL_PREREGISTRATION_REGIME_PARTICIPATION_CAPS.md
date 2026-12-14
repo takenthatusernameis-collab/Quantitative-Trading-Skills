@@ -870,3 +870,102 @@ Scope of this slice, locked before any test is written:
   subsets 42 / 16 / 15. No detector/threshold, CLI, script, or fixture
   changes; `QUANT_ALLOW_HELDOUT` unset throughout. §8.3 is now
   complete on all three committed single-name fixtures.
+
+---
+
+## 13. Addendum (session 263) — function-level regime-aware participation
+scaling in `_calculate_strategy_returns`
+
+**Parent Handoff:** `HANDOFF_SESSION_262.md` ("One precise next task").
+Scope of this slice, locked before implementation:
+
+- **Probe finding (verified, not assumed):** `_calculate_strategy_returns`
+  (`scripts/walk_forward.py`, signature `:3616` has `max_participation_rate`,
+  `:3617` accepts a causal `regime_series`) applies the participation cap
+  with the scalar flat `max_participation_rate` only, at the single block
+  `:3887-3908` (`max_change = rate * adv_notional / equity`, panel branch
+  averages via `max_change.mean(axis=1)` at `:3893-3894`), gated on
+  `max_participation_rate is not None and impact_coefficient > 0 and
+  volume is not None`. The pure helper `regime_participation_rate_series`
+  already exists in `scripts/utils.py` (sessions 253+) and backs every
+  `estimate_capacity` reading. Sessions 254–258 explicitly did **not**
+  forward regime caps into any `_calculate_strategy_returns` call — the
+  backtest loop still uses only the flat `max_participation_rate`; regime
+  caps affect the reported capacity estimate only, on every path. That
+  non-forwarding is the gap this slice closes, at the function level
+  only.
+
+- **Gaps this slice closes:**
+  1. Parameter `regime_participation_rates` (default `None`) placed next
+     to `max_participation_rate` in the `_calculate_strategy_returns`
+     signature (between `max_participation_rate` and `regime_series`).
+  2. Fail-fast entry validation (finite, > 0, non-bool mapped rates;
+     non-dict rejected), mirroring the `max_participation_rate` entry
+     check, raised before any regime detection or the gate.
+  3. Regime source: the caller-supplied `regime_series` when given
+     (reindexed to `raw_returns.index`, mirroring `:3791-3797`), else
+     causal `detect_combined_regime` on the first-asset close
+     (mirroring `:3784-3801`), with the same try/except fall-back: if
+     detection fails, fall back to the flat cap for every period — or no
+     cap when no flat rate is set.
+  4. Per-period rate series via
+     `regime_participation_rate_series(regimes, regime_participation_rates,
+     index=raw_returns.index, default=max_participation_rate)`: mapped
+     regimes use the mapping, unmapped/NaN periods fall back to the flat
+     rate when set, and stay uncapped when neither applies.
+  5. Gate: scaling activates when **either** `max_participation_rate` **or**
+     `regime_participation_rates` is provided, under the existing
+     `impact_coefficient > 0 and volume is not None` gate — a
+     regime-only mapping is therefore not a silent no-op. `max_change =
+     (rate_series * adv_notional) / equity` per period (panel branch:
+     `.mean(axis=1)` as today); a NaN rate yields `scale_factor = 1.0`
+     for that period (no cap). The max_impact block (`:3816-3880`) runs
+     first exactly as today; the participation block rescales the already
+     impact-scaled positions, preserving current call order.
+  6. Docstring entry for the new parameter, in the established style.
+  7. With `regime_participation_rates=None` (and no flat rate), every
+     return, position, and cost number is byte-identical to the current
+     code — this is measurement/enforcement only when opted in.
+
+- **Out of scope (recorded, not silently dropped):** threading
+  `regime_participation_rates` through `walk_forward_analysis` / CPCV /
+  out-of-sample / optimize / Monte-Carlo / `run_backtest.py` callers
+  (the following slice, not this one), CLI flags or defaults, detector or
+  threshold changes, borrow/funding changes, `max_impact` changes,
+  liquidity-event validation. No V65; `QUANT_ALLOW_HELDOUT` stays unset.
+  Real data only for evaluations — this slice is pinned on synthetic data
+  only.
+
+- **Falsification criteria for this slice:** the slice is falsified
+  (must not ship as-is) if any of:
+  1. With `regime_participation_rates=None`, `_calculate_strategy_returns`
+     output differs from the pre-change output on the same inputs
+     (byte-identical regression; the flat-cap block is untouched).
+  2. A binding per-period regime rate does not reproduce an independent
+     per-bar loop recomputation from raw bars
+     (`max_change = rate * adv_notional / equity`, iterative position
+     reconstruction).
+  3. Invalid rates (zero/negative/non-finite/non-numeric/bool, non-dict)
+     are not rejected with `ValueError` before any scaling.
+  4. A stricter rate does not weakly lower every `|position change|`
+     (monotonicity) on the same data.
+  5. A regime-only mapping (no flat rate) does not activate scaling
+     (the gate decision above must hold).
+
+- **Verification plan:**
+  - Probe first: confirm the current block uses only the scalar flat rate
+    and that `_calculate_strategy_returns` returns a return Series
+    (positions are internal), so pins must recompute the position path
+    from raw bars rather than read it back.
+  - Tests: `tests/test_regime_participation_caps.py` (extend the module
+    docstring with a session-263 paragraph) — synthetic data only:
+    (a) binding per-period rate, scaled positions recompute independently
+    by per-bar loop from raw bars and reproduce the function's returns;
+    (b) unset parity — returns byte-identical with the parameter unset or
+    `None`; (c) invalid rates rejected fail-fast; (d) monotonicity — a
+    stricter rate weakly lowers every `|position change|`. Pinned on
+    synthetic data; no real data, no CLI, no caller threading.
+  - Run the new tests, the caps file (47), both liquidity files
+    (5 + 10), the three guard suites, and the walk-forward
+    capacity/monte_carlo/optimize subsets (42 / 16 / 5) — all must stay
+    green at their current counts.

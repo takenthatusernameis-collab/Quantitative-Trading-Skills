@@ -3614,6 +3614,7 @@ def _calculate_strategy_returns(
     regime_cost_multipliers: Optional[Dict[str, float]] = None,
     max_impact: Optional[float] = None,
     max_participation_rate: Optional[float] = None,
+    regime_participation_rates: Optional[Dict[str, float]] = None,
     regime_series: Optional[pd.Series] = None,
 ) -> pd.Series:
     """Calculate strategy returns from signals and market data.
@@ -3731,6 +3732,21 @@ def _calculate_strategy_returns(
             alternative capacity-aware position cap based on participation
             rather than impact. Opt-in; when None (default), no
             participation-rate-based scaling is applied.
+        regime_participation_rates: Optional dict mapping regime name (e.g.
+            'bull_low') to a per-period participation-cap rate as a fraction
+            of ADV (e.g. 0.02 = 2%). When provided, per-period caps from the
+            causal combined-regime detector (the caller-supplied
+            ``regime_series`` when given, else
+            ``detect_combined_regime`` on the first-asset close) replace the
+            flat cap period-by-period: mapped regimes use the mapping rate,
+            unmapped regimes fall back to ``max_participation_rate`` when set
+            and stay uncapped otherwise. A regime-only mapping (no flat rate)
+            activates scaling under the same gate
+            (``impact_coefficient > 0`` and volume available); periods with no
+            cap are traded in full. Regimes not detected (detection failure)
+            fall back to the flat cap for every period. Invalid rates raise
+            ``ValueError`` fail-fast. ``None`` (the default) leaves every
+            published number byte-identical to the flat-cap/no-cap path.
     """
     if fill_rate is None:
         fill_rate = 1.0
@@ -3752,6 +3768,23 @@ def _calculate_strategy_returns(
             raise ValueError(f"max_participation_rate must be positive, got {max_participation_rate}")
         if impact_coefficient <= 0:
             raise ValueError("max_participation_rate requires impact_coefficient > 0")
+    if regime_participation_rates is not None:
+        if not isinstance(regime_participation_rates, dict):
+            raise ValueError(
+                f"regime_participation_rates must be a dict mapping regime "
+                f"names to rates, got {type(regime_participation_rates).__name__}"
+            )
+        for _label, _rate in regime_participation_rates.items():
+            if (
+                isinstance(_rate, bool)
+                or not isinstance(_rate, (int, float, np.integer, np.floating))
+                or not np.isfinite(_rate)
+                or _rate <= 0
+            ):
+                raise ValueError(
+                    f"regime participation rate for {_label!r} must be positive "
+                    f"and finite, got {_rate}"
+                )
     panel_pricing = resolve_panel_pricing(panel_pricing)
     # Shared market model: the single definition of how a single asset, a
     # MultiIndex panel and a dict panel are priced. It is shared with
@@ -3879,17 +3912,61 @@ def _calculate_strategy_returns(
     else:
         positions = target_positions
 
-    # Participation-rate-aware position scaling: if max_participation_rate is set
-    # and impact_coefficient > 0, scale target positions so estimated participation
-    # rate per trade <= max_participation_rate.
+    # Participation-rate-aware position scaling: scale target positions so
+    # estimated participation rate per trade stays at or below the cap.
     # participation_rate = |position_change| * equity / ADV_notional
-    # max |position_change| = max_participation_rate * ADV_notional / equity
-    if max_participation_rate is not None and impact_coefficient > 0 and volume is not None:
+    # max |position_change| = cap_rate * ADV_notional / equity
+    # The cap rate is the flat ``max_participation_rate``, or a per-period
+    # regime-mapped series from ``regime_participation_rates`` (mapped regimes
+    # use the mapping rate; unmapped regimes fall back to the flat rate when
+    # set and stay uncapped otherwise). Neither set -> every number is
+    # byte-identical to the no-cap path (this block is skipped entirely).
+    _participation_rate_series = None
+    if regime_participation_rates is not None:
+        # Regimes: caller-supplied causal labels first (reindexed to this
+        # window), else causal detect_combined_regime on the first-asset
+        # close -- the estimate_capacity convention. Detection failure falls
+        # back to the flat cap for every period, or no cap at all.
+        _part_regimes = None
+        if regime_series is not None:
+            _part_regimes = regime_series.reindex(raw_returns.index)
+        else:
+            if is_panel:
+                _part_close = (
+                    close.iloc[:, 0]
+                    if isinstance(close, pd.DataFrame) and close.shape[1] > 0
+                    else close
+                )
+            else:
+                _part_close = close
+            if isinstance(_part_close, pd.Series) and len(_part_close) > 0:
+                try:
+                    _part_regimes = detect_combined_regime(_part_close).reindex(
+                        raw_returns.index
+                    )
+                except Exception:
+                    _part_regimes = None
+        _participation_rate_series = regime_participation_rate_series(
+            _part_regimes,
+            regime_participation_rates,
+            index=raw_returns.index,
+            default=max_participation_rate,
+        )
+        # Regime detection failed and the helper returned None: fall back to
+        # the flat rate below when one is set.
+    if _participation_rate_series is None and max_participation_rate is not None:
+        _participation_rate_series = pd.Series(
+            float(max_participation_rate),
+            index=raw_returns.index,
+            name="regime_participation_rate",
+        )
+
+    if _participation_rate_series is not None and impact_coefficient > 0 and volume is not None:
         equity = initial_capital * (1 + raw_returns).cumprod()
         adv_shares = volume.rolling(window=adv_window, min_periods=1).mean()
         adv_notional = adv_shares * close
         unscaled_changes = positions.diff().abs()
-        max_change = (float(max_participation_rate) * adv_notional) / equity
+        max_change = (_participation_rate_series * adv_notional) / equity
         if is_panel:
             max_change = max_change.mean(axis=1)
         scale_factor = (max_change / unscaled_changes).clip(upper=1.0)
@@ -3900,6 +3977,7 @@ def _calculate_strategy_returns(
         if first_valid is not None:
             first_loc = positions.index.get_loc(first_valid)
             for i in range(first_loc + 1, len(positions)):
+                # The direction of the change is preserved from the unscaled change
                 direction = np.sign(positions.diff().iloc[i])
                 if pd.isna(direction):
                     direction = 0.0

@@ -57,6 +57,14 @@ return-parity. After this slice every capacity-reporting path in the
 skill consumes the flag.
 
 Offline, synthetic constructions only; no live network, no held-out data.
+Session 263 extends the pins to the function-level slice in
+``_calculate_strategy_returns`` (addendum §13 of the pre-registration):
+the opt-in ``regime_participation_rates`` parameter applies per-period
+regime caps to position changes inside the return calculation itself --
+the first §8.3 slice that changes positions and returns when opted in.
+With the parameter unset every number is byte-identical to the current
+code. Pins are synthetic-data only and recompute the scaled position path
+by an independent per-bar loop from raw bars.
 """
 
 import json
@@ -74,9 +82,15 @@ sys.path.insert(0, str(SKILLS_DIR / "scripts"))
 
 from regime_detection import detect_combined_regime  # noqa: E402
 from strategy_builder import build_strategy  # noqa: E402
-from utils import regime_participation_rate_series  # noqa: E402
+from utils import (  # noqa: E402
+    EXECUTION_WARMUP_BARS,
+    build_market_model,
+    market_impact_cost,
+    regime_participation_rate_series,
+)
 import walk_forward as wf_module  # noqa: E402
 from walk_forward import (  # noqa: E402
+    _calculate_strategy_returns,
     _cpcv_sweep_coefficient,
     _monte_carlo_sweep_coefficient,
     _optimize_sweep_coefficient,
@@ -1875,6 +1889,181 @@ def test_run_backtest_direct_records_config_and_trend():
         capped["returns"].reset_index(drop=True),
         unset["returns"].reset_index(drop=True),
     )
+
+
+# ---------------------------------------------------------------------------
+# _calculate_strategy_returns function-level slice (session 263 addendum §13)
+# ---------------------------------------------------------------------------
+
+_CALC_COMMON = dict(
+    impact_coefficient=0.1,
+    adv_window=20,
+    commission=0.0,
+    slippage=0.0,
+    borrow_cost=0.0,
+    funding_cost=0.0,
+    initial_capital=100_000.0,
+)
+
+
+def _signal_block_trades(data, period=5):
+    """Deterministic signal that flips sign every ``period`` bars so a
+    binding participation cap bites on position *changes* every flip bar
+    (target change magnitude 2.0)."""
+    sig = pd.Series(1.0, index=data.index)
+    sig.iloc[period - 1 :: period] = -1.0
+    return sig
+
+
+def _all_labels(data):
+    return detect_combined_regime(data["close"]).unique().tolist()
+
+
+def _independent_capped_returns(data, signals, rate, **overrides):
+    """Independent per-bar reimplementation of the participation-cap block:
+    ``max_change = rate * ADV_notional / equity`` per bar from raw bars,
+    target changes scaled to that cap, positions reconstructed
+    iteratively, then priced with the library cost engine
+    (commission/slippage/market impact; ``max_impact`` left off so the
+    slice under test is isolated). Returns ``(returns, positions)``."""
+    kwargs = dict(_CALC_COMMON)
+    kwargs.update(overrides)
+    market = build_market_model(data)
+    raw_returns = market["raw_returns"]
+    close = market["close"]
+    volume = market["volume"]
+    is_panel = market["is_panel"]
+
+    equity = kwargs["initial_capital"] * (1.0 + raw_returns).cumprod()
+    adv_shares = volume.rolling(window=kwargs["adv_window"], min_periods=1).mean()
+    adv_notional = adv_shares * close
+    target = signals.shift(1)  # default latency 0: trade at next bar's open
+    unscaled_changes = target.diff().abs()
+    max_change = (float(rate) * adv_notional) / equity
+    scale_factor = (max_change / unscaled_changes).clip(upper=1.0).fillna(1.0)
+    scaled_changes = unscaled_changes * scale_factor
+    positions = target.copy()
+    first_valid = positions.first_valid_index()
+    first_loc = positions.index.get_loc(first_valid)
+    for i in range(first_loc + 1, len(positions)):
+        direction = np.sign(positions.diff().iloc[i])
+        if pd.isna(direction):
+            direction = 0.0
+        positions.iloc[i] = positions.iloc[i - 1] + direction * scaled_changes.iloc[i]
+    position_changes = positions.diff().abs()
+    position_changes.iloc[:EXECUTION_WARMUP_BARS] = float("nan")
+    impact = market_impact_cost(
+        position_changes=position_changes,
+        raw_returns=raw_returns,
+        close=close,
+        volume=volume,
+        is_panel=is_panel,
+        impact_coefficient=kwargs["impact_coefficient"],
+        adv_window=kwargs["adv_window"],
+        initial_capital=kwargs["initial_capital"],
+    )
+    costs = position_changes * float(kwargs["commission"] + kwargs["slippage"]) + impact
+    returns = (positions * raw_returns - costs).dropna()
+    return returns, positions
+
+
+def test_calculate_strategy_returns_unset_regime_rates_returns_byte_identical():
+    data = _mixed_regime_data()
+    sig = _signal_block_trades(data)
+    base = _calculate_strategy_returns(data, sig, **_CALC_COMMON)
+    explicit_none = _calculate_strategy_returns(
+        data, sig, regime_participation_rates=None, **_CALC_COMMON
+    )
+    assert explicit_none.equals(base)
+    # A flat cap with the regime mapping unset stays on the flat path.
+    flat = _calculate_strategy_returns(
+        data, sig, max_participation_rate=0.01, **_CALC_COMMON
+    )
+    flat_with_none = _calculate_strategy_returns(
+        data, sig, max_participation_rate=0.01,
+        regime_participation_rates=None, **_CALC_COMMON,
+    )
+    assert flat_with_none.equals(flat)
+
+
+def test_calculate_strategy_returns_regime_only_mapping_activates_scaling():
+    # §13 gate decision: a regime-only mapping (no flat rate) is not a
+    # silent no-op -- scaling activates under the impact/volume gate.
+    data = _mixed_regime_data()
+    sig = _signal_block_trades(data)
+    rates = {label: 0.0005 for label in _all_labels(data)}
+    uncapped = _calculate_strategy_returns(data, sig, **_CALC_COMMON)
+    capped = _calculate_strategy_returns(
+        data, sig, regime_participation_rates=rates, **_CALC_COMMON
+    )
+    assert not capped.equals(uncapped)
+
+
+def test_calculate_strategy_returns_regime_rate_binds_independent_loop_recomputation():
+    data = _mixed_regime_data()
+    sig = _signal_block_trades(data)
+    rates = {label: 0.0005 for label in _all_labels(data)}
+    func = _calculate_strategy_returns(data, sig, regime_participation_rates=rates, **_CALC_COMMON)
+    expected, _positions = _independent_capped_returns(data, sig, 0.0005, **_CALC_COMMON)
+    assert expected.index.equals(func.index)
+    assert len(expected) == len(func) > 100
+    assert np.allclose(expected.values, func.values, atol=1e-9, rtol=1e-12)
+    # The cap is genuinely binding: the capped series differs from uncapped.
+    uncapped = _calculate_strategy_returns(data, sig, **_CALC_COMMON)
+    assert not np.array_equal(func.values, uncapped.values)
+
+
+def test_calculate_strategy_returns_invalid_regime_rate_fails_fast():
+    data = _mixed_regime_data()
+    sig = _signal_block_trades(data)
+    for bad in (0.0, -0.1, np.inf, np.nan, "0.1", True):
+        with pytest.raises(ValueError, match="regime participation rate"):
+            _calculate_strategy_returns(
+                data, sig, regime_participation_rates={"bear_low": bad}, **_CALC_COMMON
+            )
+    with pytest.raises(ValueError, match="regime_participation_rates must be a dict"):
+        _calculate_strategy_returns(data, sig, regime_participation_rates=["bear_low"], **_CALC_COMMON)
+    # Validation precedes the impact_coefficient > 0 gate: rejected even
+    # when the scaling block would not run.
+    with pytest.raises(ValueError, match="regime participation rate"):
+        _calculate_strategy_returns(
+            data, sig, impact_coefficient=0.0,
+            regime_participation_rates={"bear_low": 0.0},
+            commission=0.0, slippage=0.0,
+        )
+
+
+def test_calculate_strategy_returns_stricter_rate_weakly_lowers_position_changes():
+    data = _mixed_regime_data()
+    sig = _signal_block_trades(data)
+    labels = _all_labels(data)
+    strict_rates = {label: 0.0005 for label in labels}
+    loose_rates = {label: 0.005 for label in labels}
+    func_strict = _calculate_strategy_returns(
+        data, sig, regime_participation_rates=strict_rates, **_CALC_COMMON
+    )
+    func_loose = _calculate_strategy_returns(
+        data, sig, regime_participation_rates=loose_rates, **_CALC_COMMON
+    )
+    # Each rate independently reproduces the function's returns, so the
+    # independently recomputed positions are the function's positions.
+    expected_strict, positions_strict = _independent_capped_returns(data, sig, 0.0005, **_CALC_COMMON)
+    expected_loose, positions_loose = _independent_capped_returns(data, sig, 0.005, **_CALC_COMMON)
+    assert expected_strict.index.equals(func_strict.index)
+    assert expected_loose.index.equals(func_loose.index)
+    assert np.allclose(expected_strict.values, func_strict.values, atol=1e-9, rtol=1e-12)
+    assert np.allclose(expected_loose.values, func_loose.values, atol=1e-9, rtol=1e-12)
+    # |position change_i| = min(|target_change_i|, rate * ADV_notional_i /
+    # equity_i) per bar, so a strictly smaller rate weakly lowers every
+    # |change| where both are defined (bar 0's equity is NaN because the
+    # first raw return is NaN; compare on the defined intersection).
+    changes_strict = positions_strict.diff().abs().dropna()
+    changes_loose = positions_loose.diff().abs().dropna()
+    common_idx = changes_strict.index.intersection(changes_loose.index)
+    assert len(common_idx) > 100
+    assert (
+        changes_strict.loc[common_idx] <= changes_loose.loc[common_idx] + 1e-9
+    ).all()
 
 
 if __name__ == "__main__":
