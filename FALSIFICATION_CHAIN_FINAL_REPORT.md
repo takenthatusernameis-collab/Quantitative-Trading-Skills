@@ -572,6 +572,32 @@ Improve the book-based capacity model:
   pre-window at probe time), so the falsification rests on pinned
   capacity arithmetic, not only on volume medians asserted positive.
   Direction remains recorded, never asserted.
+- **Liquidity-event validation extended to MSFT + GOOGL (session 262):**
+  pre-registered addendum §12 (identical locked scope to §11: same
+  window 2020-02-19..2020-03-23, impact 0.5 / `max_impact` 0.0005 /
+  `adv_window` 20 / flat 0.10 / regime caps bear_high 0.01 / bear_low
+  0.02) in `METHODOLOGICAL_PREREGISTRATION_REGIME_PARTICIPATION_CAPS.md`,
+  probe re-derived independently from raw bars before any test was
+  written (session-261 scoping numbers reproduce: both fixtures 1507
+  bars 2020-01-02..2025-12-30, all 24 stress bars `unknown` on both,
+  loop-vs-rolling capacity difference 0.0). The two-sided hypothesis
+  is **falsified on each name separately**: median recomputed capacity
+  rises in-window on MSFT (ratio ≈2.12) and on GOOGL (≈1.20), as on
+  AAPL — ADV-based capacity does not contract in the stress window on
+  any committed single-name fixture; flat and regime-capped readings
+  are bit-identical on both (impact-equivalent 0.001 below every cap;
+  last label `bull_low` unmapped). Pinned by the dedicated
+  `tests/test_liquidity_event_capacity_validation_real_msft_googl.py`
+  (5 §11-form tests parametrized over the two names = 10 tests, all
+  passing; AAPL file unchanged), including the session-261
+  loop-recomputation median pins. No detector/threshold, CLI, script,
+  or fixture changes; no V65; `QUANT_ALLOW_HELDOUT` unset; AAPL
+  liquidity (5), caps (47), guard suites + opt-in guards, and the
+  walk-forward capacity/monte_carlo/optimize subsets (42 / 16 / 15)
+  unchanged and green. §8.3 liquidity-event validation is now complete
+  on all three committed single-name fixtures; regime caps still
+  affect the reported capacity estimate only (backtest-loop
+  participation scaling remains flat-only — the recorded follow-on).
 
 ### 8.4 Regime-Conditioned Falsification (Medium Priority)
 Extend walk-forward to report falsification criteria **conditional on market regime** (bull/bear/sideways via returns-based regime detector), testing whether any class passes in specific regimes.

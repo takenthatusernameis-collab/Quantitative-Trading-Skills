@@ -769,3 +769,104 @@ the rolling helper (pre-window n=32, stress-window n=24; loop and
 rolling agree exactly at probe time, in-window median capacity above
 pre-window). Direction still recorded, never asserted as an inequality.
 No detector/threshold, CLI, or fixture changes.
+
+---
+
+## 12. Addendum (session 262) — MSFT + GOOGL liquidity-event validation extension
+
+**Parent Handoff:** `HANDOFF_SESSION_261.md` ("One precise next task").
+Scope of this slice, locked before any test is written:
+
+- **Probe finding (verified, not assumed; disclosed as probe, not a
+  result):** session 261's scoping probe was re-derived independently
+  this session from the raw committed fixtures (not hardcoded). Both
+  `assets/example_data/real_market_data/MSFT.csv` and `GOOGL.csv` span
+  1507 bars, 2020-01-02..2025-12-30; in the same window
+  2020-02-19..2020-03-23 (24 bars; pre-window 2020-01-01..2020-02-18,
+  n=32) the causal detector labels every bar `unknown` on both names;
+  median recomputed capacity rises in-window on both (MSFT stress/pre
+  ratio ≈2.1193, GOOGL ≈1.2047; loop-vs-rolling max abs difference 0.0);
+  flat and regime-capped `estimated_capacity` and full trend dicts are
+  bit-identical on both (last label `bull_low` is unmapped, so the
+  regime reading's effective rate is `None`; equality holds via impact
+  binding, 0.001 < every mapped cap). AAPL re-probed as control
+  reproduces its §11 numbers exactly. These probe ratios are scoping
+  evidence only; tests pin arithmetic, never direction or ratios.
+- **Hypothesis (two-sided, per-name verdicts, unchanged from §11):**
+  "ADV-based capacity contracts during a dated liquidity-stress
+  window." Each name falsifies or supports it independently; a name on
+  which capacity does contract is reported as such. A falsified
+  hypothesis, honestly recorded, is a successful outcome.
+- **Locked parameters (identical to §11):** window
+  2020-02-19..2020-03-23, pre-window 2020-01-01..2020-02-18; impact
+  coefficient 0.5, `max_impact` 0.0005, `adv_window` 20, default
+  leverage/funding (zero drag); flat rate 0.10; regime caps
+  `bear_high` 0.01 / `bear_low` 0.02. Fixtures MSFT.csv / GOOGL.csv
+  only; real committed data only for evaluations.
+- **File decision (explicit):** a dedicated
+  `tests/test_liquidity_event_capacity_validation_real_msft_googl.py`
+  following the AAPL file's committed-fixture pattern (`ASSETS_DIR`
+  under `assets/example_data/real_market_data`), parametrized over the
+  two symbols inside that file — **not** a parametrization of the AAPL
+  file. Rationale: the AAPL file's 5 tests and session-260/261
+  docstring history stay frozen byte-for-byte; per-name verdicts stay
+  explicit; the duplicated helpers are small and bounded, which is
+  cheaper than churning a verified file. No change to the AAPL file.
+- **Pins per name (the §11 forms, including session 261's loop form):**
+  (a) fixture span/window labels (1507 bars, all 24 stress bars
+  `unknown`, volume medians computed and asserted only positive);
+  (b) trend aggregates recomputed from raw bars, `n_periods` 1507,
+  `last_capacity == estimated_capacity ==` last-bar recomputation;
+  (c) flat == regime-capped readings (estimated, cost-adjusted, impact,
+  and trend aggregates); (d) per-period stress-window capacity equal to
+  the impact reading; (e) pre-window vs stress-window median capacity
+  and median ADV notional pinned by an explicit per-bar loop over raw
+  bars against the rolling helper (pre n=32, stress n=24), direction
+  recorded in the docstring, never asserted as an inequality.
+- **Out of scope (recorded, not silently dropped):** no detector or
+  threshold changes, no CLI default changes, no V65, `QUANT_ALLOW_HELDOUT`
+  stays unset, no panel construction, no backtest-loop participation
+  scaling (regime caps affect the reported capacity estimate only),
+  no edits to the AAPL liquidity file, the caps file, or any fixture.
+- **Falsification criteria for this slice:** (a) any §11-form pin fails
+  on either name (the slice must not ship as-is); (b) loop and rolling
+  recomputations disagree; (c) flat and regime-capped readings differ
+  (would mean a cap binds somewhere the probe says it cannot — a
+  finding to record, not to pin away). Measurement only: no return,
+  cost, pin, fixture, or CLI default changes. The 5 AAPL liquidity
+  tests, 47 caps tests, guard suites, and walk-forward
+  capacity/monte_carlo/optimize subsets (42 / 16 / 15) must stay green.
+
+### §12 verification record (session 262)
+
+- **Probe re-derived independently** (`probe_262_liquidity.py`, venv
+  Python 3.14.4 / numpy 2.5.4 / pandas 3.1.1 / pytest 9.2.0): both
+  fixtures 1507 bars 2020-01-02..2025-12-30; 24 stress bars all
+  `unknown` on both; volume medians MSFT 71,353,900 vs 27,748,950 pre,
+  GOOGL 59,446,000 vs 30,258,000 pre reproduce the session-261 scoping
+  numbers; loop-vs-rolling capacity max abs difference 0.0 on both
+  (and on AAPL as control); flat and regime-capped readings
+  bit-identical on both names (last label `bull_low` unmapped,
+  effective rate `None`, equality via impact binding).
+- **Hypothesis outcome (per name):** falsified on MSFT and on GOOGL
+  alike — median recomputed capacity rises in-window on both (ratios
+  ≈2.1193 / ≈1.2047), so ADV-based capacity does not contract during
+  the stress window on any of the three committed single-name
+  fixtures. Direction recorded in the test docstrings; never asserted
+  as an inequality in any test.
+- **Pinned by** `tests/test_liquidity_event_capacity_validation_real_msft_googl.py`
+  (dedicated file per the §12 file decision; 5 §11-form tests
+  parametrized over MSFT/GOOGL = 10 tests, all passing): span/labels,
+  trend aggregates vs raw-bar recomputation, last-bar equality,
+  flat == regime-capped, per-period impact-limited stress capacity,
+  and the session-261 loop-recomputation median pins. Trend aggregates
+  at probe time — MSFT min 3395301.45 / median 8183169.59 / max
+  15102163.85 / last 11138745.20; GOOGL min 1725249.98 / median
+  4015677.22 / max 15130693.12 / last 9739518.93 (n_periods 1507 each);
+  these are probe values, pinned only via recomputation in the tests.
+- **Unchanged:** AAPL liquidity file (5), caps file (47), three guard
+  suites + two run_backtest opt-in guards (12 combined with the
+  liquidity files: 27 passed in that combined run), walk-forward
+  subsets 42 / 16 / 15. No detector/threshold, CLI, script, or fixture
+  changes; `QUANT_ALLOW_HELDOUT` unset throughout. §8.3 is now
+  complete on all three committed single-name fixtures.
