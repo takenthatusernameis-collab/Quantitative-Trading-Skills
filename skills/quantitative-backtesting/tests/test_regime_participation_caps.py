@@ -105,6 +105,23 @@ Phase-1 selection calls already forwarded the mapping (session 256;
 their own scaling landed in §§14-15) and are untouched. Optimize /
 Monte-Carlo / ``run_backtest.py`` remain reporting-only. With the
 parameter unset every number is byte-identical.
+
+Session 267 extends the pins to the optimize return-calculation
+threading slice (addendum §17 of the pre-registration):
+``parameter_optimization`` now forwards
+``regime_participation_rates`` into its single
+``_calculate_strategy_returns`` call (whole-data call per combo) and
+engages the causal full-history regime series (computed once before
+the combo loop) for the mapping alone (unset leaves the series
+``None``), so caps scale positions/returns in each combination's
+ranking return when opted in -- superseding the "remain
+reporting-only" sentence above for this path only. Monte-Carlo's
+internal optimize calls inherit this via their existing forwarding;
+its direct base-return calls and ``run_backtest.py`` remain
+reporting-only. Panel inputs are not pinned as binding: §17 records a
+pre-existing Series×DataFrame alignment defect in the shared
+calculator that no-ops cap scaling on panels (separate slice). With
+the parameter unset every number is byte-identical.
 """
 
 import json

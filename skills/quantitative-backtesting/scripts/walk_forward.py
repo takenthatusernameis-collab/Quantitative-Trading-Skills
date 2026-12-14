@@ -1946,8 +1946,11 @@ def parameter_optimization(
             max_participation_rate cap is replaced period-by-period by the
             mapped rate for that bar's causal combined regime (same
             convention as `estimate_capacity`); unmapped regimes fall back
-            to max_participation_rate when set, else uncapped. Reporting-only;
-            None (default) leaves every published number unchanged.
+            to max_participation_rate when set, else uncapped. When opted
+            in, each combination's positions and returns are scaled by the
+            mapped rate in the return calculation itself (no return change
+            at `impact_coefficient=0`); None (default) leaves every
+            published number unchanged.
         max_borrow_cost: Optional maximum annual borrow cost drag (as decimal,
             e.g., 0.05 = 5% per year). When provided, if the annual borrow cost
             drag (``short_exposure * borrow_cost``) exceeds this limit, the
@@ -2044,6 +2047,27 @@ def parameter_optimization(
     best_returns = None
     best_sharpe = -np.inf
 
+    # Causal full-history regime series for the regime participation-cap
+    # mapping (§17, mirroring CPCV §15 / out-of-sample §16). Optimize prices
+    # every combo on the whole input ``data``, so the calculator's internal
+    # whole-history detection would already bind on single-asset input;
+    # engaging the shared series keeps the first-asset convention identical
+    # across paths. Computed ONCE here, before the combo loop -- never
+    # inside the per-combo try (a failure there would silently skip combos,
+    # and the detector would rerun per combination). Engaged ONLY when a
+    # participation mapping is supplied: with it unset the series stays
+    # None and every number (including regime-impact/cost-only runs) is
+    # byte-identical.
+    _opt_full_regime_series = None
+    if regime_participation_rates is not None and len(regime_participation_rates) > 0:
+        try:
+            _regime_frame = _regime_panel_data(data)
+            _regime_close = _regime_frame["close"]
+            if isinstance(_regime_close, pd.Series) and len(_regime_close) > 0:
+                _opt_full_regime_series = detect_combined_regime(_regime_close)
+        except Exception:
+            _opt_full_regime_series = None
+
     for combo in product(*param_values):
         params = dict(zip(param_names, combo))
 
@@ -2086,6 +2110,8 @@ def parameter_optimization(
                 regime_cost_multipliers=regime_cost_multipliers,
                 max_impact=max_impact,
                 max_participation_rate=max_participation_rate,
+                regime_participation_rates=regime_participation_rates,
+                regime_series=_opt_full_regime_series,
                 book_weights=book_weights,
             )
 
@@ -14229,7 +14255,7 @@ def main():
     opt_parser.add_argument("--funding-costs", type=float, nargs="+", default=None, help="Sweep over multiple annual funding costs for leveraged positions; overrides --funding-cost when given (e.g. --funding-costs 0 0.01 0.02).")
     opt_parser.add_argument("--max-borrow-costs", type=float, nargs="+", default=None, help="Sweep over multiple max borrow cost drag limits; overrides --max-borrow-cost when given (e.g. --max-borrow-costs 0.02 0.05 0.10).")
     opt_parser.add_argument("--max-funding-costs", type=float, nargs="+", default=None, help="Sweep over multiple max funding cost drag limits; overrides --max-funding-cost when given (e.g. --max-funding-costs 0.01 0.03 0.05).")
-    opt_parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). Walk-forward, CPCV, out-of-sample, optimize, and Monte-Carlo only: when set and --impact-coefficient > 0, each combination's reported strategy capacity (and its capacity_detail) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset). Opt-in; unset leaves every published number unchanged. Recorded per combination as regime_participation_rates.")
+    opt_parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). Walk-forward, CPCV, out-of-sample, optimize, and Monte-Carlo only: when set and --impact-coefficient > 0, each combination's reported strategy capacity (and its capacity_detail) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset); on the optimize path the mapped rate also scales positions in each combination's return calculation itself when --impact-coefficient > 0 and volume is available. Opt-in; unset leaves every published number unchanged. Recorded per combination as regime_participation_rates.")
     opt_parser.set_defaults(func=run_parameter_optimization)
 
     # Monte Carlo simulation

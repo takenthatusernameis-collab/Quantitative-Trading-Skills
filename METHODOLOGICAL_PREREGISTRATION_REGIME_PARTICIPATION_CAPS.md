@@ -1324,3 +1324,170 @@ Scope of this slice, locked before implementation:
     walk-forward capacity/monte_carlo/optimize subsets (42 / 16 / 15)
     — all must stay green at their current counts. `git diff --check`
     clean; `QUANT_ALLOW_HELDOUT` unset throughout.
+
+## 17. Addendum (session 267) — optimize threading of regime-aware participation scaling into the per-combination return calculation
+
+- **Probe (session 267, synthetic `_walk_forward_data()` periods=500,
+  uniform 0.0001 rates over the four non-`unknown` labels present in the
+  full-history series (`bear_high`, `sideways_high`, `bull_high`,
+  `bull_low`; 199 `unknown` bars), impact 0.5 via `_optimize_common`):**
+  `parameter_optimization` already has the parameter, fail-fast
+  validation (`:1992-2005`), per-combo result recording (`:2125-2129`,
+  `:2155-2159`), the CLI flag on the optimize subparser (`:14232`), and
+  its single per-combo `estimate_capacity` call (`:2110-2118`) already
+  forwards the mapping (session 257). Its single
+  `_calculate_strategy_returns` call (`:2077`, assignment-anchored:
+  `returns = _calculate_strategy_returns(data, signals, ...)`) forwards
+  `max_participation_rate=` but not `regime_participation_rates=` and
+  passes no `regime_series`. Probed pre-change: all 4 combos' Sharpe
+  and total return identical capped vs unset (e.g. fast 3 / slow 10:
+  Sharpe -0.014221388285415625, total 0.024678003612903066 in both)
+  while capacity binds 10x (64,980.245917006556 vs 649,802.4591700656)
+  — reporting-only for the ranking return, as expected pre-slice.
+  Unlike §§15–16, optimize calls the return calculation on the **whole
+  input `data`** (normalized/sorted at `:2008-2025`), not on a short
+  window sliced from a longer history.
+- **Engagement decision (probe-checked, single-asset and panel):**
+  forwarding the mapping alone already binds on whole single-asset
+  data — a direct `_calculate_strategy_returns` call (fast 3 / slow 10
+  signals, whole 500-bar data) with the mapping forwarded but no
+  `regime_series` is `.equals` to the same call with
+  `regime_series=` the causal full-history labels (n=498), and differs
+  from unset (total 0.07577247075851612 vs 0.024678003612903066),
+  because the internal detection then runs on the whole history, not a
+  <200-bar window. For a probed BBB-first dict panel (BBB down-trend,
+  AAA up-trend, 500 bars), `_regime_panel_data(panel)["close"]`,
+  `build_market_model(panel)["close"].iloc[:, 0]`, and the
+  `estimate_capacity` first-column close are all the **same** first
+  asset (BBB; labels `bear_high` 210 / `bear_low` 91 / `unknown` 199),
+  and forwarded-without-series equals forwarded-with-series there too.
+  §17 nonetheless engages the series, mirroring §§14–16 exactly:
+  consistency of the first-asset convention across paths, and an
+  explicit recomputable pin. The series is computed **once, before the
+  combo loop, never inside it** — the per-combo body (including the
+  `_window_takes_position` inert/flat precheck at `:2066-2075`) sits
+  inside a `try/except: continue` (`:2050`, `:2199-2200`), so computing
+  it per combo would repeat the detector per combination and a failure
+  there would silently skip combos. Placement is after data
+  normalization/sort, so dict panels are already MultiIndex panels.
+- **Panel limitation discovered by the probe (recorded, not in §17
+  scope):** on a MultiIndex panel, neither the forwarded regime mapping
+  nor the pre-existing flat `max_participation_rate=` /
+  `max_impact=` scaling changes `_calculate_strategy_returns` output at
+  all (manual alternating signal, BBB/AAA panel, rate 0.00001: capped
+  `.equals` unset in both cases), while the same flat cap binds on
+  single-asset data. Root cause is in the shared calculator's
+  participation block (`:3972-3979`): `_participation_rate_series *
+  adv_notional` multiplies a date-indexed `Series` by a symbol-columned
+  `DataFrame`, which pandas aligns on the symbol columns and yields
+  all-NaN (the subsequent `/ equity` has the same shape mismatch);
+  `scale_factor.fillna(1.0)` then silently trades everything in full.
+  The same alignment shape sits in the `max_impact` block
+  (`:3857-3884`). `estimate_capacity` is unaffected (Series×Series
+  after `reindex`), which is why panel capacities bind while panel
+  returns do not. §17 therefore makes **no panel binding claim**; the
+  alignment fix in `_calculate_strategy_returns` is a separate staged
+  slice (next task after §17) with its own addendum, because it changes
+  opted-in panel numbers on every already-threaded path (§§13–16) at
+  once. Unset runs are unaffected by that future fix (the block is
+  skipped), so staging it after §17 costs nothing.
+- **Short-input limitation (recorded):** whole optimize inputs shorter
+  than the detector's 200-bar trend MA detect all-`unknown` even on the
+  full series (probed: 100 bars, capped `.equals` unset on a direct
+  whole-data call). Unlike §§15–16 there is no longer history in the
+  input to draw labels from, so §17 cannot and does not rescue that
+  case — pre-existing detector limit, unchanged.
+- **Locked scope (smallest slice, mirroring §16):**
+  1. Optimize's single `_calculate_strategy_returns` call forwards
+     `regime_participation_rates=regime_participation_rates` next to
+     `max_participation_rate=` and passes
+     `regime_series=_opt_full_regime_series`.
+  2. `_opt_full_regime_series` is computed ONCE before the combo loop
+     on the whole normalized input `data` (`detect_combined_regime` on
+     `_regime_panel_data(data)["close"]`). **Engagement gate: only when
+     `regime_participation_rates` is non-empty.** Unset → series stays
+     `None`, mapping forwards as `None`, and every number is
+     byte-identical — including runs that set
+     `regime_impact_coefficients` / `regime_cost_multipliers` without
+     participation rates (their whole-data re-detection is unchanged).
+     When the mapping IS set, the shared series also governs the
+     impact/cost dicts in that combo's return call (probed equal to
+     whole-data re-detection on single-asset and the probed panel);
+     recorded here rather than silently implied. Detection failure
+     falls back to `None` (internal whole-data detection), same as
+     §§15–16.
+  3. `parameter_optimization` docstring: behavioral sentence replaces
+     "Reporting-only" in the `regime_participation_rates` entry
+     (per-combo positions and returns scaled when opted in; no return
+     change at `impact_coefficient=0`).
+  4. Optimize subparser `--regime-participation-rates` help amended:
+     the optimize path also scales positions in each combination's
+     return calculation. The other subparsers' help untouched
+     (Monte-Carlo still reporting-only for its **direct** return calls,
+     see spillover below).
+  5. No signature, validation, result-key, detector, threshold, or
+     CLI-default changes; no Monte-Carlo direct-call or
+     `run_backtest.py` forwarding; per-combo capacity call untouched
+     (already forwards the mapping, session 257). **Spillover
+     recorded:** `_monte_carlo_sweep_coefficient` (`:12442` region) and
+     `run_monte_carlo` already forward the mapping into their internal
+     `parameter_optimization` calls (session 258), so after §17 a
+     Monte-Carlo run with a grid searched will rank/scale its internal
+     optimize combos when opted in, while its two direct
+     `_calculate_strategy_returns` base-return calls (`:12442`,
+     `:12977`) remain reporting-only until their own slice — the same
+     staged pattern as OOS Phase-1 in §16.
+- **Out of scope (recorded, not silently dropped):** the
+  `_calculate_strategy_returns` panel-alignment fix above (own
+  addendum, next); Monte-Carlo direct return calls (`:12442`,
+  `:12977`); `run_backtest.py`. No V65; `QUANT_ALLOW_HELDOUT` stays
+  unset. Real data only for evaluations — this slice is pinned on
+  synthetic data only.
+- **Falsification criteria for this slice:** falsified (must not ship
+  as-is) if any of:
+  1. With `regime_participation_rates=None`/omitted, any combo Sharpe,
+     total return, capacity, or ranking order differs from the
+     pre-change run on the same inputs (byte-identical regression,
+     verified against a `git archive HEAD` scripts copy, not only
+     omitted-vs-None).
+  2. A binding regime rate does not change per-combo Sharpe/total
+     returns vs unset, or a combo's recorded Sharpe/total does not
+     reproduce an independent direct `_calculate_strategy_returns`
+     call for that combo's params on the whole data with the mapping
+     forwarded and `regime_series=` causal full-history labels
+     (Sharpes are recomputed from the direct returns with the same
+     excess-return formula the production loop uses).
+  3. The engagement does not hold on single-asset whole data: with a
+     mapping keyed only on non-`unknown` labels present in the
+     full-history series, the capped run must bind — if it does not,
+     forwarding+series silently no-ops exactly as probed pre-slice.
+     (Panel inputs are explicitly excluded from this criterion until
+     the alignment-fix slice; criteria 1/2/4/5 still apply there.)
+  4. With `impact_coefficient=0`, setting the mapping changes returns
+     (the §13 gate must hold end-to-end).
+  5. Invalid rates stop failing fast at `parameter_optimization` entry
+     (pre-existing session-257 pin must stay green).
+- **Verification plan:**
+  - Tests: `tests/test_regime_participation_caps.py` (extend the module
+    docstring with a session-267 paragraph; supersede the "remain
+    reporting-only" sentence for the optimize path only) — synthetic
+    data only: (a) binding non-`unknown` mapping (no flat rate, no
+    other regime dicts): capped per-combo Sharpe/total differ from
+    unset AND every combo recomputes independently via a direct
+    `_calculate_strategy_returns` call (that combo's params, whole
+    data, full-history `regime_series`), with the discriminating
+    precondition asserted (full-history labels include mapped ones;
+    whole-data detection yields them); (b) unset parity — omitted vs
+    explicit `None`: per-combo Sharpe/total/capacity and ranking
+    byte-identical, plus a `git archive HEAD` pre-change comparison;
+    (c) `impact_coefficient=0` gate parity. Invalid-rate fail-fast,
+    capacity pins, sweep-helper, and CLI pins are pre-existing
+    session-257 pins in the same file and must stay green unchanged.
+  - Run the caps file, both liquidity files (5 + 10), the three guard
+    suites (`test_anti_vacuous_collection_guard.py`,
+    `test_falsification_chain_inventory_regression.py`,
+    `test_final_report_resolution_table_regression.py`), and the
+    walk-forward capacity/monte_carlo/optimize subsets (42 / 16 / 15)
+    — all must stay green at their current counts (`monte_carlo`
+    subset stays green because its pins run unset or mocked).
+    `git diff --check` clean; `QUANT_ALLOW_HELDOUT` unset throughout.
