@@ -1568,3 +1568,180 @@ def test_monte_carlo_cli_invalid_regime_rate_rejected_at_parse_time(tmp_path):
     )
     assert result.returncode == 1, result.stdout[-2000:] + result.stderr[-2000:]
     assert "Regime participation rate for 'bear_low' must be positive" in result.stderr
+
+
+# ---------------------------------------------------------------------------
+# run_backtest.py threading (session 259 addendum §10)
+# ---------------------------------------------------------------------------
+
+_RUN_BACKTEST_SCRIPT = str(SKILLS_DIR / "scripts" / "run_backtest.py")
+
+
+def _run_backtest_cli(tmp_path, data, extra_args):
+    """Run run_backtest.py CLI with the given data and extra args."""
+    csv_path = tmp_path / "data.csv"
+    data.reset_index().rename(columns={"index": "date"}).to_csv(csv_path, index=False)
+    out_dir = tmp_path / "out"
+    cmd = [
+        sys.executable,
+        _RUN_BACKTEST_SCRIPT,
+        "--data", str(csv_path),
+        "--strategy", "sma_crossover",
+        "--symbol", "TEST",
+        "--impact-coefficient", "0.5",
+        "--commission", "0.0002",
+        "--slippage", "0.0001",
+        "--output", str(out_dir),
+        *extra_args,
+    ]
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+    return out_dir, result
+
+
+def _expected_run_backtest_capacity(data, rates, drag=0.0):
+    """Closed-form min(impact, rate_last * ADV) / (1 + drag * holding).
+
+    Recomputed from raw bars only (no estimate_capacity call):
+    ADV_notional = mean(volume[-20:]) * close[-1]; impact capacity at
+    the default 5 bps target / 0.5 coefficient; rate_last from
+    detect_combined_regime on this window's own close; daily bars
+    -> holding_period_years = 1/252.
+    """
+    adv_notional = float(data["volume"].iloc[-20:].mean() * data["close"].iloc[-1])
+    rate_last = rates[detect_combined_regime(data["close"]).iloc[-1]]
+    impact = 0.0005 * adv_notional / 0.5
+    participation = rate_last * adv_notional
+    expected = min(impact, participation) / (1.0 + drag * (1.0 / 252))
+    return adv_notional, impact, participation, expected
+
+
+def test_run_backtest_regime_rate_binds_summary_independent_recomputation(tmp_path):
+    data = _walk_forward_data()
+    last = _last_regime(data)
+    # Leverage/funding drag is exercised so the /drag denominator is pinned,
+    # not just the min() with the participation cap.
+    out_dir, result = _run_backtest_cli(
+        tmp_path,
+        data,
+        ["--leverage", "2.0", "--funding-cost", "0.03",
+         "--regime-participation-rates", json.dumps({last: 0.0001})],
+    )
+    assert result.returncode == 0, result.stdout[-2000:] + result.stderr[-2000:]
+    artifact = json.loads((out_dir / "tear_sheet_summary.json").read_text())
+    expected_rates = {last: 0.0001}
+    assert artifact["config"]["regime_participation_rates"] == expected_rates
+    cap = artifact["metrics"]["capacity"]
+    assert cap is not None
+
+    # Independent recomputation from raw bars (no estimate_capacity call):
+    # ADV_notional(last bar) = mean(volume[-20:]) * close[-1]; impact
+    # capacity at the default 5 bps target / 0.5 coefficient; the regime
+    # rate binds (0.0001 < 0.001 impact-equivalent participation).
+    adv_notional, impact, participation, expected = _expected_run_backtest_capacity(
+        data, expected_rates, drag=(2.0 - 1.0) * 0.03
+    )
+    assert artifact["metrics"]["capacity"]["impact_capacity"] == pytest.approx(impact)
+    assert artifact["metrics"]["capacity"]["participation_capacity"] == pytest.approx(participation)
+    assert artifact["metrics"]["capacity"]["cost_adjusted_capacity"] == pytest.approx(expected)
+    assert artifact["metrics"]["capacity"]["cost_adjusted_capacity"] < impact
+
+
+def test_run_backtest_unset_regime_rates_leave_capacities_unchanged(tmp_path):
+    data = _walk_forward_data()
+    omitted_out, omitted_res = _run_backtest_cli(tmp_path, data, [])
+    assert omitted_res.returncode == 0, omitted_res.stderr
+    explicit_out, explicit_res = _run_backtest_cli(
+        tmp_path, data, ["--regime-participation-rates", "null"]
+    )
+    # The parser may not accept "null" as a string, so we just test omission.
+    # The explicit_none path is tested at function level in estimate_capacity.
+    assert explicit_res.returncode == 0, explicit_res.stderr
+    omitted_artifact = json.loads((omitted_out / "tear_sheet_summary.json").read_text())
+    explicit_artifact = json.loads((explicit_out / "tear_sheet_summary.json").read_text())
+    assert omitted_artifact["config"]["regime_participation_rates"] is None
+    assert explicit_artifact["config"]["regime_participation_rates"] is None
+    assert explicit_artifact["metrics"]["capacity"] == omitted_artifact["metrics"]["capacity"]
+    assert explicit_artifact["metrics"]["capacity_trend"] == omitted_artifact["metrics"]["capacity_trend"]
+    assert explicit_artifact["metrics"]["total_return"] == omitted_artifact["metrics"]["total_return"]
+    assert explicit_artifact["metrics"]["sharpe_ratio"] == omitted_artifact["metrics"]["sharpe_ratio"]
+
+    # Independent impact-only recomputation: with no cap anywhere the
+    # capacity is exactly the impact capacity (zero drag here).
+    adv_notional = float(data["volume"].iloc[-20:].mean() * data["close"].iloc[-1])
+    assert omitted_artifact["metrics"]["capacity"]["participation_capacity"] is None
+    assert omitted_artifact["metrics"]["capacity"]["impact_capacity"] == pytest.approx(0.0005 * adv_notional / 0.5)
+    assert omitted_artifact["metrics"]["capacity"]["cost_adjusted_capacity"] == pytest.approx(
+        omitted_artifact["metrics"]["capacity"]["impact_capacity"]
+    )
+
+
+def test_run_backtest_invalid_regime_rate_fails_fast(tmp_path):
+    data = _walk_forward_data()
+    for bad in (0.0, -0.1, np.inf, np.nan, "0.1", True):
+        out_dir, result = _run_backtest_cli(
+            tmp_path, data,
+            ["--regime-participation-rates", json.dumps({"bear_low": bad})],
+        )
+        assert result.returncode != 0, f"Expected failure for bad rate {bad}, got {result.returncode}"
+        assert "regime participation rate" in result.stderr.lower()
+
+    out_dir, result = _run_backtest_cli(
+        tmp_path, data,
+        ["--regime-participation-rates", '["bear_low"]'],
+    )
+    assert result.returncode != 0, "Expected failure for non-dict, got success"
+    assert "regime_participation_rates must be a dict" in result.stderr
+
+
+def test_run_backtest_sweep_propagates_regime_participation_rates(tmp_path):
+    # _run_backtest_sweep_coefficient copies base.__dict__ into SweepArgs,
+    # so the raw CLI string propagates automatically. Verify by probing
+    # that a binding rate binds on every sweep point.
+    data = _walk_forward_data()
+    last = _last_regime(data)
+    rates = {last: 0.0001}
+    out_dir, result = _run_backtest_cli(
+        tmp_path,
+        data,
+        ["--impact-coefficients", "0.5", "1.0", "--leverage", "2.0", "--funding-cost", "0.03",
+         "--regime-participation-rates", json.dumps(rates)],
+    )
+    assert result.returncode == 0, result.stdout[-2000:] + result.stderr[-2000:]
+    artifact = json.loads((out_dir / "tear_sheet_summary.json").read_text())
+    # The sweep rows should have the regime_participation_rates in their config
+    assert "impact_sweep" in artifact
+    for row in artifact["impact_sweep"]:
+        assert row["config"]["regime_participation_rates"] == rates
+        # The capacity at each sweep point should bind at the regime rate
+        adv_notional = float(data["volume"].iloc[-20:].mean() * data["close"].iloc[-1])
+        drag = (2.0 - 1.0) * 0.03
+        expected_participation = 0.0001 * adv_notional
+        impact = 0.0005 * adv_notional / row["impact_coefficient"]
+        expected = min(impact, expected_participation) / (1.0 + drag * (1.0 / 252))
+        assert row["capacity"] == pytest.approx(expected)
+        assert row["capacity"] < impact
+
+
+def test_run_backtest_cli_csv_records_regime_participation_rates(tmp_path):
+    data = _walk_forward_data()
+    last = _last_regime(data)
+    rates = {last: 0.0001}
+    out_dir, result = _run_backtest_cli(
+        tmp_path,
+        data,
+        ["--output-format", "csv", "--regime-participation-rates", json.dumps(rates)],
+    )
+    assert result.returncode == 0, result.stdout[-2000:] + result.stderr[-2000:]
+    artifact = json.loads((out_dir / "tear_sheet_summary.json").read_text())
+    assert artifact["config"]["regime_participation_rates"] == rates
+    # Check CSV
+    import pandas as pd
+    csv_path = out_dir / "backtest_summary.csv"
+    assert csv_path.exists()
+    df = pd.read_csv(csv_path)
+    assert "regime_participation_rates" in df.columns
+    assert df.iloc[0]["regime_participation_rates"] == json.dumps(rates)
+
+
+if __name__ == "__main__":
+    pytest.main([__file__, "-v"])

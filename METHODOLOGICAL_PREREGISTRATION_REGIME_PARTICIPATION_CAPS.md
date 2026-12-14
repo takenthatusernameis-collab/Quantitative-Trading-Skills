@@ -540,3 +540,85 @@ Scope of this slice, locked before implementation:
   it, so the scope test becomes a presence-on-all-five assertion).
   Measurement only: no return, cost, pin, fixture, or CLI default
   changes.
+
+---
+
+## 10. Addendum (session 259) — run_backtest.py threading slice
+
+**Parent Handoff:** `HANDOFF_SESSION_258.md` ("One precise next task").
+Scope of this slice, locked before implementation:
+
+- **Probe finding (verified, not assumed):** like CPCV in §6,
+  out-of-sample in §7, parameter-optimization in §8, and Monte-Carlo
+  in §9 (and unlike walk-forward in §5), `run_backtest.py` has no
+  `regime_participation_rates` parameter at all (grep: zero hits).
+  Its single `estimate_capacity` call is at `:976`-`983` (whole-window
+  `_cap_frame`, single-asset and panel branches), forwarding today only
+  `max_participation_rate` (validated fail-fast at `:432`-`438`,
+  reporting-only — the backtest loop's own position scaling is a
+  separate path and stays untouched, as in every prior slice).
+  `results["capacity"]` / `results["capacity_trend"]` come from that
+  one call (`:984`, `:990`); there is **no** `capacity_detail` subset
+  dict in this file, so no detail-dict decision is needed.
+- **Parser decision (explicit, probe + record in §10):** the walk-forward
+  JSON parser `_parse_regime_participation_rates` lives in
+  `walk_forward.py` (`:11012`), which `run_backtest.py` already imports
+  from (`:55`-`62`: `estimate_capacity` etc.), so importing it is
+  available. But this file's local regime-dict convention parses
+  `regime_impact_coefficients` / `regime_cost_multipliers` inline at
+  `:383`-`397` with errors **silenced to `None`**, unlike the
+  fail-fast (§8.3 slices) behaviour. Decide explicitly which governs:
+  fail-fast via the imported parser (consistent with sessions
+  253–258 and with this file's own `--max-participation-rate`
+  validation at `:432`-`438`, which fails loudly precisely so a
+  misconfigured run cannot silently report no cap) is the recommended
+  default — record the decision and rationale in §10 either way; do
+  not silently inherit the silencing convention.
+- **Gaps to close:** (1) CLI `--regime-participation-rates` (JSON string)
+  next to `--max-participation-rate` (`:86`), help naming the
+  run_backtest path and the fallback-to-flat semantics, opt-in /
+  unset-unchanged wording in the established style; (2) parse once in
+  `run_backtest()` right after the `max_participation_rate` validation
+  (`:438`), forwarded to the single `estimate_capacity` call
+  (`:976`); (3) sweep propagation: `_run_backtest_sweep_coefficient`
+  (`:1120`) builds `SweepArgs` by copying `base.__dict__` (`:1147`-`1158`)
+  and calls `run_backtest` at `:1161`, so the raw CLI string propagates
+  automatically — verify by probe/test that every sweep point binds,
+  rather than adding a parameter there (no args-fallback helper is
+  needed if the copy carries it; record what the probe shows);
+  (4) recording: the parsed mapping next to **every**
+  `max_participation_rate` recording in this file — the results config
+  dict at `:892` and the CSV summary row at `:1848` (dict copy or
+  `None` when unset/empty) — and decide explicitly (record in §10)
+  whether a top-level `results["regime_participation_rates"]` key is
+  added next to `results["capacity"]`; default to adding it only if a
+  probe shows the results dict is the artifact consumers read for the
+  flat cap today (it is not recorded top-level today — verify).
+- **Pin with synthetic-data tests in**
+  `tests/test_regime_participation_caps.py` (extend the module
+  docstring with a session-259 paragraph) asserting: (a) with a binding
+  uniform rate, the reported capacity (and trend last point) recompute
+  independently from the raw bars as `min(impact_capacity, rate_last *
+  binding_ADV) / (1 + cost_drag * holding_period_years)` for the
+  fixture's leverage/funding pins (whole-window call, as sessions
+  254–258); (b) with the parameter unset, capacity/trend and every
+  return/metric are unchanged and recorded keys are `None`; (c) an
+  invalid mapping is rejected with the §10-decided behaviour (pin
+  whichever the probe shows); (d) CLI end-to-end artifact check
+  (config/CSV recording, capacity binds) following the existing
+  `_run_monte_carlo_cli` pattern, plus a sweep-point binding check if
+  item (3)'s probe shows sweeps consume it. Update
+  `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.3 with the session-259
+  bullet (and adjust the session-258 bullet's closing "remain future
+  work" line only in the new bullet's terms — do not rewrite history).
+  Do not author V65; keep `QUANT_ALLOW_HELDOUT` unset; real data only
+  for evaluations; do not weaken validation or change any CLI default;
+  reporting-only (returns/positions identical with and without the
+  parameter — assert in the unset-parity test); guard suites
+  (`test_run_backtest_capacity_optin_guard`,
+  `test_run_backtest_max_impact_optin_guard`, anti-vacuous +
+  inventory + resolution-table regressions, regime suites) and the
+  `test_walk_forward.py` capacity monte_carlo/optimize subsets must
+  continue to pass at their current counts (79 / 42 / 16 / 15).
+  After this slice, the only remaining §8.3 item is liquidity-event
+  validation (no event dataset committed — do not fabricate one).

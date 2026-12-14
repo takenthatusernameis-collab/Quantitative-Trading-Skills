@@ -56,6 +56,7 @@ from walk_forward import (
     _build_test_resolution,
     _print_deflated_alpha,
     _print_test_resolution,
+    _parse_regime_participation_rates,
     estimate_capacity,
     _split_train_val_test,
     _verify_split_separation,
@@ -84,6 +85,7 @@ def parse_args():
     parser.add_argument("--max-impact", type=float, default=None, help="Maximum acceptable market impact per trade (as decimal, e.g., 0.0005 = 5 bps). When set and --impact-coefficient > 0, target positions are scaled so the estimated market impact of each trade stays below this threshold (capacity-aware position cap). Opt-in; unset means no capacity-aware scaling.")
     parser.add_argument("--max-impacts", type=float, nargs="+", default=None, help="List of max-impact thresholds to sweep (overrides --max-impact).")
     parser.add_argument("--max-participation-rate", type=float, default=None, help="Maximum participation rate per trade as a fraction of ADV (e.g. 0.10 = 10%%). When set and --impact-coefficient > 0, the reported strategy capacity is the minimum of the impact-based capacity and max_participation_rate * ADV_notional. Opt-in; unset reports the impact-based capacity only.")
+    parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). When set and --impact-coefficient > 0, the reported strategy capacity (point-in-time and trend) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset). Opt-in; unset leaves every published number unchanged. Recorded in the summary config as regime_participation_rates.")
     parser.add_argument("--borrow-cost", type=float, default=0.0, help="Annual borrow cost rate for short positions (as decimal, e.g., 0.03 = 3%% per year)")
     parser.add_argument("--borrow-costs", type=float, nargs="+", default=None, help="List of annual borrow costs to sweep (overrides --borrow-cost).")
     parser.add_argument("--funding-cost", type=float, default=0.0, help="Annual funding cost rate for leveraged positions (as decimal, e.g., 0.02 = 2%% per year)")
@@ -436,6 +438,17 @@ def run_backtest(data, strategy, args, data_provenance=None, benchmark=None, sur
                 f"--max-participation-rate must be positive and finite, "
                 f"got {max_participation_rate}"
             )
+
+    # Optional regime-dependent participation rates (fail-fast parse,
+    # consistent with max_participation_rate validation and with the
+    # walk_forward/CPCV/OOS/optimize/Monte-Carlo slices). The imported
+    # _parse_regime_participation_rates validates every mapped rate is
+    # finite and > 0 and raises ValueError on invalid input. This
+    # differs from the inline silencing convention for
+    # regime_impact_coefficients / regime_cost_multipliers in this file.
+    regime_participation_rates = _parse_regime_participation_rates(
+        getattr(args, "regime_participation_rates", None)
+    )
 
     # Panel pricing mode. "net-exposure" (the default) prices the panel as
     # `net_exposure x mean(asset returns)` -- one scalar per period, the
@@ -890,6 +903,7 @@ def run_backtest(data, strategy, args, data_provenance=None, benchmark=None, sur
             "short_exposure": getattr(args, "short_exposure", 0.0),
             "max_impact": getattr(args, "max_impact", None),
             "max_participation_rate": getattr(args, "max_participation_rate", None),
+            "regime_participation_rates": regime_participation_rates.copy() if regime_participation_rates is not None else None,
             "strategy": args.strategy,
             "symbol": args.symbol,
             "n_trials": getattr(args, "n_trials", None),
@@ -976,6 +990,7 @@ def run_backtest(data, strategy, args, data_provenance=None, benchmark=None, sur
             _cap = estimate_capacity(
                 _cap_frame, args.impact_coefficient, adv_window=args.adv_window,
                 max_participation_rate=max_participation_rate,
+                regime_participation_rates=regime_participation_rates,
                 borrow_cost=args.borrow_cost, funding_cost=args.funding_cost,
                 leverage=getattr(args, "leverage", 1.0),
                 short_exposure=getattr(args, "short_exposure", 0.0),
@@ -1846,6 +1861,7 @@ def main():
             "leverage": getattr(args, "leverage", 1.0),
             "short_exposure": getattr(args, "short_exposure", 0.0),
             "max_participation_rate": getattr(args, "max_participation_rate", None),
+            "regime_participation_rates": json.dumps(regime_participation_rates) if regime_participation_rates is not None else None,
             "capacity_book": results.get("capacity_book"),
             "capacity_notional_weighted": results.get("capacity_notional_weighted"),
             "trend_n_periods": _trend.get("n_periods"),
