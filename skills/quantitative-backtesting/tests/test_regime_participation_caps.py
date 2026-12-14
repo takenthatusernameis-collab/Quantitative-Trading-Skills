@@ -65,6 +65,18 @@ the first §8.3 slice that changes positions and returns when opted in.
 With the parameter unset every number is byte-identical to the current
 code. Pins are synthetic-data only and recompute the scaled position path
 by an independent per-bar loop from raw bars.
+
+Session 264 extends the pins to the walk-forward return-calculation
+threading slice (addendum §14 of the pre-registration):
+``walk_forward_analysis`` now forwards ``regime_participation_rates``
+into both of its ``_calculate_strategy_returns`` calls (train selection
+and test reporting) and engages the causal full-history regime series
+for the mapping alone, so caps scale positions/returns on the
+walk-forward path when opted in -- superseding the "never to the return
+calculation" notes in the session-256/257/258 paragraphs above for this
+path only. CPCV / out-of-sample / optimize / Monte-Carlo /
+``run_backtest.py`` remain reporting-only. With the parameter unset
+every number is byte-identical.
 """
 
 import json
@@ -2064,6 +2076,105 @@ def test_calculate_strategy_returns_stricter_rate_weakly_lowers_position_changes
     assert (
         changes_strict.loc[common_idx] <= changes_loose.loc[common_idx] + 1e-9
     ).all()
+
+
+# ---------------------------------------------------------------------------
+# walk_forward_analysis return-calculation threading (session 264 addendum §14)
+# ---------------------------------------------------------------------------
+
+def test_walk_forward_regime_rates_scale_returns_independent_recomputation():
+    # §14: the mapping is forwarded into both _calculate_strategy_returns
+    # calls and engages the causal full-history regime series on its own.
+    # The mapping keys only non-unknown labels actually present in the
+    # full-history series, and every ~3-month test window detects as
+    # all-unknown locally -- so binding here proves the full-history
+    # engagement; a window-local re-detection would silently no-op.
+    data = _walk_forward_data()
+    full_regimes = detect_combined_regime(data["close"])
+    rates = {
+        label: 0.0001 for label in full_regimes.unique() if label != "unknown"
+    }
+    assert rates
+    res = walk_forward_analysis(
+        **_walk_forward_common(data), regime_participation_rates=rates
+    )
+    unset = walk_forward_analysis(**_walk_forward_common(data))
+    assert res["summary"]["regime_participation_rates"] == rates
+    assert not res["oos_returns"].equals(unset["oos_returns"])
+    assert len(res["periods"]) > 0
+    checked = 0
+    for period in res["periods"]:
+        if not period.get("best_params"):
+            continue
+        test_data = period["test_data"]
+        # Discriminating precondition (§14 falsification criterion 3):
+        # window-local detection sees only unknown, while the causal
+        # full-history labels inside the window include mapped ones.
+        assert set(detect_combined_regime(test_data["close"]).unique()) == {
+            "unknown"
+        }
+        assert full_regimes.reindex(test_data.index).isin(list(rates)).any()
+        strategy = build_strategy(
+            "sma_crossover", json.dumps(period["best_params"])
+        )
+        signals = strategy.generate_signals(test_data)
+        recomputed = _calculate_strategy_returns(
+            test_data,
+            signals,
+            0.0002,
+            0.0001,
+            0.5,
+            20,
+            0.0,
+            0.0,
+            0,
+            1.0,
+            initial_capital=100000,
+            regime_participation_rates=rates,
+            regime_series=full_regimes,
+        )
+        assert recomputed.equals(period["test_returns"])
+        checked += 1
+    assert checked == len(res["periods"])
+
+
+def test_walk_forward_unset_regime_rates_leave_oos_returns_unchanged():
+    # §14 unset parity, extending the session-254 capacity-only pin to
+    # the return path: omitted and explicit None agree byte-for-byte.
+    data = _walk_forward_data()
+    omitted = walk_forward_analysis(**_walk_forward_common(data))
+    explicit_none = walk_forward_analysis(
+        **_walk_forward_common(data), regime_participation_rates=None
+    )
+    assert explicit_none["oos_returns"].equals(omitted["oos_returns"])
+    assert len(explicit_none["periods"]) == len(omitted["periods"]) > 0
+    for none_period, omitted_period in zip(
+        explicit_none["periods"], omitted["periods"]
+    ):
+        assert none_period["test_returns"].equals(omitted_period["test_returns"])
+
+
+def test_walk_forward_regime_rates_with_impact_disabled_leave_returns_unchanged():
+    # §14 gate parity: the §13 scaling gate (impact_coefficient > 0)
+    # holds end-to-end -- with impact disabled the mapping changes no
+    # walk-forward return, even while it is recorded in the summary.
+    data = _walk_forward_data()
+    full_regimes = detect_combined_regime(data["close"])
+    rates = {
+        label: 0.0001 for label in full_regimes.unique() if label != "unknown"
+    }
+    capped = walk_forward_analysis(
+        **_walk_forward_common(data, impact_coefficient=0.0),
+        regime_participation_rates=rates,
+    )
+    unset = walk_forward_analysis(
+        **_walk_forward_common(data, impact_coefficient=0.0)
+    )
+    assert capped["summary"]["regime_participation_rates"] == rates
+    assert capped["oos_returns"].equals(unset["oos_returns"])
+    assert len(capped["periods"]) == len(unset["periods"]) > 0
+    for capped_period, unset_period in zip(capped["periods"], unset["periods"]):
+        assert capped_period["test_returns"].equals(unset_period["test_returns"])
 
 
 if __name__ == "__main__":

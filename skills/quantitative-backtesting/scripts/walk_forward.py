@@ -767,7 +767,12 @@ def walk_forward_analysis(
             convention as regime_impact_coefficients), falling back to
             max_participation_rate for unmapped regimes; when that is also
             unset, an unmapped period carries no cap. The point-in-time
-            capacity reading uses the last bar's rate. This scales a tradable
+            capacity reading uses the last bar's rate. When provided and
+            impact_coefficient > 0 with volume available, positions (and
+            therefore returns) in the train/test return calculation are
+            also scaled period-by-period at the mapped rate, mirroring
+            the flat max_participation_rate scaling; with
+            impact_coefficient = 0 the mapping changes no return. This scales a tradable
             quantity, unlike regime_impact_coefficients / regime_cost_multipliers
             which scale prices. Default None leaves the flat-cap path unchanged,
             so every published number is byte-identical. Point-in-time: the
@@ -1055,6 +1060,7 @@ def walk_forward_analysis(
     if (
         (regime_impact_coefficients is not None and len(regime_impact_coefficients) > 0)
         or (regime_cost_multipliers is not None and len(regime_cost_multipliers) > 0)
+        or (regime_participation_rates is not None and len(regime_participation_rates) > 0)
     ):
         try:
             _regime_frame = _regime_panel_data(data)
@@ -1164,6 +1170,7 @@ def walk_forward_analysis(
                         regime_cost_multipliers=regime_cost_multipliers,
                         max_impact=max_impact,
                         max_participation_rate=max_participation_rate,
+                        regime_participation_rates=regime_participation_rates,
                         book_weights=test_book_weights,
                         regime_series=_full_regime_series,
                     )
@@ -1181,6 +1188,7 @@ def walk_forward_analysis(
                         regime_cost_multipliers=regime_cost_multipliers,
                         max_impact=max_impact,
                         max_participation_rate=max_participation_rate,
+                        regime_participation_rates=regime_participation_rates,
                         book_weights=(
                             strategy_target_weights(strategy, train_data)
                             if panel_pricing == "book"
@@ -14149,7 +14157,7 @@ def main():
     wf_parser.add_argument("--family-pbo", action="store_true", help="Also compute the CSCV probability of backtest overfitting on the family returns (requires --family-returns). Opt-in: unset adds no family_pbo key to the summary.")
     wf_parser.add_argument("--family-pbo-splits", type=int, default=8, help="Even number of contiguous CSCV blocks S (>= 4) for --family-pbo. Default 8.")
     wf_parser.add_argument("--family-bootstrap", type=int, default=1000, help="Stationary-block bootstrap resamples for the family diagnostics (default 1000).")
-    wf_parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). Walk-forward, CPCV, out-of-sample, optimize, and Monte-Carlo only: when set and --impact-coefficient > 0, the reported strategy capacity (per-period, trend, and summary) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset). Opt-in; unset leaves every published number unchanged. Recorded in the summary config as regime_participation_rates.")
+    wf_parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). Walk-forward, CPCV, out-of-sample, optimize, and Monte-Carlo only: when set and --impact-coefficient > 0, the reported strategy capacity (per-period, trend, and summary) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset); on the walk-forward path the mapped rate also scales positions in the train/test return calculation itself when --impact-coefficient > 0 and volume is available. Opt-in; unset leaves every published number unchanged. Recorded in the summary config as regime_participation_rates.")
     wf_parser.set_defaults(func=run_walk_forward)
 
     # Parameter optimization

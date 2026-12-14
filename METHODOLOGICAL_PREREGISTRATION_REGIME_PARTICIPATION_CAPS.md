@@ -969,3 +969,117 @@ Scope of this slice, locked before implementation:
     (5 + 10), the three guard suites, and the walk-forward
     capacity/monte_carlo/optimize subsets (42 / 16 / 5) — all must stay
     green at their current counts.
+
+## 14. Addendum (session 264) — walk-forward threading of regime-aware participation scaling into the return calculation
+
+**Parent Handoff:** `HANDOFF_SESSION_263.md` ("One precise next task").
+
+- **Probe finding (verified this session before editing, correcting the
+  handoff's generic wording):** `walk_forward_analysis` already accepts
+  `regime_participation_rates` next to `max_participation_rate`
+  (`scripts/walk_forward.py:651`), validates it fail-fast (`:860-873`),
+  forwards it to both `estimate_capacity` calls (`:1302-1303` per-period,
+  `:1562-1563` summary), records it in `summary[...]
+  ["regime_participation_rates"]` (`:1790-1792`), and the walk-forward
+  CLI already exposes `--regime-participation-rates` on the
+  walk-forward subparser only via `_parse_regime_participation_rates`
+  (`:14152`), forwarded in `run_walk_forward` (`:11167`, `:11431`) and
+  recorded in the persisted summary config (`:11624`) — all sessions
+  254+ work. The remaining gap is exactly §13's staging remainder for
+  this path: neither `_calculate_strategy_returns` call inside
+  `walk_forward_analysis` forwards the mapping (test returns `:1155-1169`,
+  train returns `:1172-1190`; both pass only the flat
+  `max_participation_rate` plus `regime_series=_full_regime_series`).
+  Probe (session-264 synthetic `_walk_forward_data`, uniform binding
+  rates 0.0001 over all labels, `impact_coefficient=0.5`): summary
+  capacity binds 10x (64,980 vs 649,802 unset) yet `oos_returns` are
+  `.equals` capped vs unset — regime caps are reporting-only on the
+  walk-forward path today.
+- **Second probe finding (load-bearing):** `_full_regime_series` is
+  computed only when `regime_impact_coefficients` or
+  `regime_cost_multipliers` is non-empty (`:1054-1065`). Forwarding the
+  mapping alone would leave `regime_series=None` in the typical
+  regime-caps-only call, so `_calculate_strategy_returns` (§13) would
+  re-detect on each short window — a 3-month test window is far below
+  the detector's 200-bar trend MA, yields all `unknown` labels, and a
+  mapping without `unknown` would silently never bind (the exact
+  silent-no-op the `:1046-1053` audit comment records for the other
+  regime dicts).
+- **Locked scope (smallest slice, walk-forward path only):**
+  1. Forward `regime_participation_rates=regime_participation_rates`
+     into both `_calculate_strategy_returns` calls in
+     `walk_forward_analysis`, next to `max_participation_rate=` — train
+     (selection Sharpe) and test (reported OOS) symmetrically, mirroring
+     the flat cap's existing placement. §13's gate applies unchanged:
+     scaling activates under `impact_coefficient > 0 and volume is not
+     None`; with `impact_coefficient=0` returns are unchanged.
+  2. Extend the `_full_regime_series` engagement condition (`:1055-1058`)
+     with `or (regime_participation_rates is not None and
+     len(regime_participation_rates) > 0)`. Causal full-history labels,
+     reindexed per window inside `_calculate_strategy_returns` — point-
+     in-time correct, same series the capacity path already uses.
+     Engaged only when a regime dict is supplied, so the default path
+     stays byte-identical.
+  3. Docstring truthfulness: the `walk_forward_analysis` parameter entry
+     gains the behavioral sentence (positions/returns scaled when opted
+     in, mirroring the flat cap), and the walk-forward subparser's
+     `--regime-participation-rates` help text is amended to say the
+     walk-forward path also scales positions in the return calculation.
+     The other four subparsers' help text is untouched — CPCV /
+     out-of-sample / optimize / Monte-Carlo remain reporting-only after
+     this slice.
+  4. No signature, validation, summary-key, or CLI-flag changes in
+     `walk_forward_analysis` / `run_walk_forward`: all already exist
+     (probe above) and are already pinned (session 254). With the
+     parameter unset, every return/position/capacity number is
+     byte-identical.
+- **Out of scope (recorded, not silently dropped):** forwarding into
+  the `_calculate_strategy_returns` calls of `parameter_optimization`
+  (`:2069`), `cpcv_analysis` (`:5535`, `:5551`),
+  `out_of_sample_validation` (`:8221`, `:8339`), the Monte-Carlo paths
+  (`:12374`, `:12909`), and `run_backtest.py` — each is a following
+  staged slice with its own addendum. No detector/threshold changes, no
+  CLI default changes, no new CLI flags. No V65; `QUANT_ALLOW_HELDOUT`
+  stays unset. Real data only for evaluations — this slice is pinned on
+  synthetic data only.
+- **Falsification criteria for this slice:** falsified (must not ship
+  as-is) if any of:
+  1. With `regime_participation_rates=None`/omitted, any walk-forward
+     return, position-implied number, or capacity differs from the
+     pre-change run on the same inputs (byte-identical regression).
+  2. A binding walk-forward regime rate does not change `oos_returns`
+     vs unset, or a period's recorded `test_returns` does not reproduce
+     an independent direct `_calculate_strategy_returns` call for that
+     period's selected params on its test window with the mapping
+     forwarded and `regime_series` = causal full-history labels.
+  3. The `_full_regime_series` engagement does not hold: with a mapping
+     keyed only on non-`unknown` labels actually present in a test
+     window's full-history labels (where window-local detection is all
+     `unknown`), the capped run must still bind — if it does not, the
+     slice silently no-ops exactly as probed.
+  4. With `impact_coefficient=0`, setting the mapping changes returns
+     (the §13 gate must hold end-to-end).
+  5. Invalid rates stop failing fast at `walk_forward_analysis` entry
+     (pre-existing session-254 pin must stay green).
+- **Verification plan:**
+  - Tests: `tests/test_regime_participation_caps.py` (extend the module
+    docstring with a session-264 paragraph) — synthetic data only:
+    (a) binding non-`unknown` mapping (no flat rate, no other regime
+    dicts): capped `oos_returns` differ from unset AND every period's
+    `test_returns` recomputes independently via a direct
+    `_calculate_strategy_returns` call (selected params, test window,
+    full-history `regime_series`), with the discriminating precondition
+    asserted (window-local labels all `unknown`, full-history labels in
+    the window include mapped ones); (b) unset parity — omitted vs
+    explicit `None`: `oos_returns` and per-period `test_returns`
+    byte-identical (extends the session-254 capacity-only parity pin);
+    (c) `impact_coefficient=0` gate parity. Invalid-rate fail-fast and
+    sweep-helper args-fallback parity are pre-existing session-254 pins
+    in the same file and must stay green unchanged.
+  - Run the caps file, both liquidity files (5 + 10), the three guard
+    suites (`test_anti_vacuous_collection_guard.py`,
+    `test_falsification_chain_inventory_regression.py`,
+    `test_final_report_resolution_table_regression.py`), and the
+    walk-forward capacity/monte_carlo/optimize subsets (42 / 16 / 15)
+    — all must stay green at their current counts. `git diff --check`
+    clean; `QUANT_ALLOW_HELDOUT` unset throughout.
