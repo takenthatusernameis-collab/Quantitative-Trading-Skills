@@ -563,7 +563,15 @@ Improve the book-based capacity model:
   or threshold changes, no CLI defaults, no V65; `QUANT_ALLOW_HELDOUT`
   remains unset; the caps file (47), the guard suites, and the
   walk-forward capacity/monte_carlo/optimize subsets (70 with overlap,
-  i.e. 42 / 16 / 15) are unchanged and green.
+  i.e. 42 / 16 / 15) are unchanged and green. Session 261 re-verified
+  this slice independently (every §11 number reproduced from raw bars;
+  4 tests + 47 caps + 42/16/15 green) and supersedes the "(4 tests)"
+  count above in its own terms: a fifth test now pins the pre-window vs
+  in-window median capacity and median ADV notional directly by a
+  per-bar loop recomputation (in-window median capacity above
+  pre-window at probe time), so the falsification rests on pinned
+  capacity arithmetic, not only on volume medians asserted positive.
+  Direction remains recorded, never asserted.
 
 ### 8.4 Regime-Conditioned Falsification (Medium Priority)
 Extend walk-forward to report falsification criteria **conditional on market regime** (bull/bear/sideways via returns-based regime detector), testing whether any class passes in specific regimes.

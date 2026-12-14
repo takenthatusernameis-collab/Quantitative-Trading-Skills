@@ -754,3 +754,18 @@ Scope of this slice, locked before implementation:
   unset; guard suites and the walk-forward capacity/monte_carlo/optimize
   subsets plus the 47 caps tests must stay green; the new file adds its
   own tests on top.
+
+### §11 session-261 verification addendum
+
+Session 261 re-verified the orphan-landed §11 slice independently
+(probe from raw bars reproduced every §11 number exactly; the 4 landed
+tests, the 47 caps tests, and the walk-forward capacity / monte-carlo /
+optimize subsets passed at their prior counts 42 / 16 / 15) and found
+one evidence gap: no test compared in-window vs pre-window *capacity* —
+the falsification conclusion rested on volume medians asserted only
+positive. A fifth test now pins both windows' median capacity (and
+median ADV notional) by an explicit per-bar loop over raw bars against
+the rolling helper (pre-window n=32, stress-window n=24; loop and
+rolling agree exactly at probe time, in-window median capacity above
+pre-window). Direction still recorded, never asserted as an inequality.
+No detector/threshold, CLI, or fixture changes.

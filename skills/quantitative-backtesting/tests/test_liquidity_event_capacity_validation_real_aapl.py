@@ -30,6 +30,12 @@ regime caps bear_high 0.01 / bear_low 0.02.
 
 No profitability or capacity claim; capacity is an execution-side
 control. Offline, committed fixture only. No live network.
+
+Session 261 strengthening: the pre-window vs in-window median capacity
+comparison that carries the falsification conclusion is now pinned
+directly (loop recomputation over raw bars vs the rolling helper), not
+only proxied by volume medians asserted positive. The direction remains
+recorded, never asserted; it follows from the pinned medians.
 """
 
 import sys
@@ -202,3 +208,51 @@ def test_per_period_stress_window_capacity_is_impact_limited():
         df, IMPACT_COEFFICIENT, max_impact=MAX_IMPACT, adv_window=ADV_WINDOW
     )["capacity_trend"]
     assert trend["min_capacity"] <= stress.min() <= trend["max_capacity"]
+
+
+def test_pre_vs_stress_window_median_capacity_loop_recomputation():
+    """Median recomputed capacity in the pre-window and the stress window,
+    pinned by an explicit per-bar loop over raw fixture bars (independent
+    of the pandas-rolling helper used elsewhere in this file).
+
+    The capacity medians are what the falsification conclusion actually
+    rests on: at probe time the in-window median exceeded the pre-window
+    median (ADV notional medians in the same relation). That direction is
+    recorded here and follows from the pinned medians; it is not asserted
+    as an inequality, per addendum §11.
+    """
+    df = _load_aapl()
+    volume = df["volume"].to_numpy(dtype=float)
+    close = df["close"].to_numpy(dtype=float)
+    loop_adv = {}
+    loop_cap = {}
+    for i in range(len(df)):
+        lo = max(0, i - ADV_WINDOW + 1)
+        adv_i = float(volume[lo : i + 1].mean()) * float(close[i])
+        loop_adv[df.index[i]] = adv_i
+        loop_cap[df.index[i]] = min(
+            MAX_IMPACT * adv_i / IMPACT_COEFFICIENT, FLAT_RATE * adv_i
+        )
+    adv_loop = pd.Series(loop_adv)
+    cap_loop = pd.Series(loop_cap)
+
+    helper = _recomputed_per_period_capacity(df)
+    pd.testing.assert_series_equal(
+        helper.reset_index(drop=True),
+        cap_loop.reset_index(drop=True),
+        check_exact=False,
+        rtol=1e-9,
+        atol=1e-6,
+    )
+
+    adv_rolling = (
+        df["volume"].rolling(window=ADV_WINDOW, min_periods=1).mean() * df["close"]
+    )
+    for start, end, expected_n in ((PRE_START, PRE_END, 32), (STRESS_START, STRESS_END, 24)):
+        assert len(cap_loop.loc[start:end]) == expected_n
+        assert float(helper.loc[start:end].median()) == pytest.approx(
+            float(cap_loop.loc[start:end].median()), rel=1e-9
+        )
+        assert float(adv_rolling.loc[start:end].median()) == pytest.approx(
+            float(adv_loop.loc[start:end].median()), rel=1e-9
+        )
