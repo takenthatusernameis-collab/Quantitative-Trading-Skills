@@ -1782,3 +1782,89 @@ Scope of this slice, locked before implementation:
     fixture defect found this session (`test_run_monte_carlo_
     direct_call_forwards_mapping` missing `args.output`) is fixed
     test-only as part of verifying HEAD; no production change.
+
+---
+
+## 21. Flat-cap run_backtest scaling slice (session 271)
+
+**Parent Handoff:** `HANDOFF_SESSION_CURRENT.md` ("One precise next task").
+Scope of this slice, locked before implementation:
+
+- **Probe finding (verified, not assumed):** `run_backtest.py` already scales
+  net-exposure positions for a regime mapping (§20), gated on `impact_coefficient >
+  0 and volume is not None and held_book is None`. The flat
+  `max_participation_rate` (set without a regime mapping) still leaves returns
+  `.equals` unset on the run_backtest path — it only caps the reported
+  capacity (the `estimate_capacity` call). Meanwhile
+  `_calculate_strategy_returns` (the shared calculator) has, since §13, a
+  fallback that builds a constant flat series on `raw_returns.index` when the
+  mapping is absent but the flat rate is set (lines 3991-3996 in
+  `walk_forward.py`), and scales positions under the same gates. That asymmetry
+  (calculator scales flat cap, run_backtest does not) is the gap this slice
+  closes.
+- **Gaps this slice closes (extend the §20 block in `run_backtest.py`):**
+  1. After the `if regime_participation_rates:` block that builds the mapped
+     series, add the calculator's fallback: when `_participation_rate_series
+     is None and max_participation_rate is not None`, construct
+     `pd.Series(float(max_participation_rate), index=raw_returns.index,
+     name="regime_participation_rate")`. This mirrors `walk_forward.py:3991-3996`
+     exactly.
+  2. Detection-failure with mapping+flat: if `regime_participation_rates` is
+     provided but regime detection fails (so `regime_participation_rate_series`
+     returns `None`), the same fallback to the flat series applies (calculator
+     semantics: the helper returns `None` when regimes is `None`, and the
+     fallback then activates).
+  3. The existing gate (`impact_coefficient > 0 and volume is not None and
+     held_book is None`) and the scaling arithmetic (mirroring
+     `walk_forward.py:3998-4020` verbatim, incl. post-§18 `axis=0` broadcasts
+     and panel `mean(axis=1)`) stay unchanged — the flat series simply
+     activates the same block.
+  4. Amend only `run_backtest.py`'s `--max-participation-rate` help to state
+     that the flat rate also scales positions in the return calculation when
+     `--impact-coefficient > 0` and volume is available (net-exposure pricing).
+     The `--regime-participation-rates` help is untouched (§20 already covers
+     the mapped-path wording).
+- **Out of scope (recorded, not silently dropped):** book-mode participation
+  scaling (neither entry point scales `held_book` for participation caps);
+  `max_impact` scaling (already active on both paths, unchanged); any
+  CLI/default/detector/threshold changes. No V65; `QUANT_ALLOW_HELDOUT` stays
+  unset. Real data only for evaluations — this slice is pinned on synthetic
+  data only.
+- **Falsification criteria for this slice:** falsified (must not ship as-is)
+  if any of:
+  1. With `max_participation_rate` set and no regime mapping,
+     `run_backtest()` returns differ from unset (byte-identical regression
+     fails) OR a binding flat rate does not change returns vs unset OR the
+     capped returns do not reproduce an independent per-bar recomputation from
+     raw bars (signals → shifted positions → flat participation scaling →
+     costs via `utils.market_impact_cost`).
+  2. With `regime_participation_rates` set but detection failing (or a window
+     where the helper returns `None`), the flat fallback activates and the
+     capped returns reproduce the independent recomputation using the flat
+     rate.
+  4. With `impact_coefficient=0`, setting the flat rate does not change
+     returns (the §13 gate must hold end-to-end).
+  5. Invalid flat rates (zero/negative/non-finite) are rejected fail-fast at
+     the existing validation site (pre-existing pin must stay green).
+- **Verification plan:**
+  - Tests: `tests/test_regime_participation_caps.py` (extend the module
+    docstring with a session-271 paragraph superseding the §20 flat-only
+    reporting-only note for `run_backtest.py`) — synthetic data only: (a)
+    binding flat `max_participation_rate` alone (no mapping) on
+    `_walk_forward_data`: capped returns differ from unset AND independent
+    recomputation from raw bars matches the function output; (b) mapping set
+    but regimes detection fails (probed via `regimes=None` injection) — flat
+    fallback activates and capped returns match independent recomputation
+    using the flat rate; (c) unset parity (omitted vs explicit `None`) and
+    `impact_coefficient=0` gate parity; (d) invalid flat rate rejection.
+  - Search `test_run_backtest.py` and the caps file for pins that set a flat
+    rate on the run_backtest path and assert return parity (the opt-in guard
+    suites passed in §20 but may pin capacity-only behaviour); pre-register
+    every superseded pin before editing.
+  - Run the caps file (75), both liquidity files (5 + 10), the three guard
+    suites (10), `test_run_backtest.py`, and the walk-forward
+    capacity/monte_carlo/optimize subsets (42 / 16 / 15) — all must stay
+    green at their current counts (new pins add to caps only; superseded
+    pins are updated in-place). `git diff --check` clean;
+    `QUANT_ALLOW_HELDOUT` unset throughout. Pre-existing §19 fixture defect
+    is already fixed test-only; no production change.
