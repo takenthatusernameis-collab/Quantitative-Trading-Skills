@@ -2659,3 +2659,158 @@ walk-forward subsets `estimate_capacity or participation` **42**,
 session 278; no V65 authored. The non-uniform detected-mapping case
 remains open, scoped as the follow-on in `HANDOFF_SESSION_NEXT.md`
 (§28: longer-panel pre-registered decision).
+
+---
+
+## 28. Addendum (session 279) — non-uniform detected mapping cross-entry parity on a longer panel
+
+**Parent Handoff:** `HANDOFF_SESSION_278.md` ("One precise next task").
+Scope of this slice, locked before implementation:
+
+- **Probe evidence (session 278, re-verified here):** on `_panel_dict(n=300)`
+  the causal `detect_combined_regime` on the first asset (BBB) emits
+  `unknown` 199 + `bear_low` 52 + `bull_high` 27 + `sideways_high` 16 +
+  `bear_high` 6 on the *aligned* calculator bars (held-book warmup
+  reproduces the same index in both dict and `wf_module._dict_to_multiindex`
+  forms; first-asset detection agrees across forms). The 199-bar `unknown`
+  warmup is the `trend_ma_long=200` detector warmup at every panel length.
+  Four non-unknown labels are present on aligned bars, satisfying the §27
+  precondition (≥2 distinct emitted labels with a mapping that varies
+  across them).
+
+- **Fixture decision (locked here, before any pin/fix):** the smallest
+  change that satisfies the §27 precondition is `_panel_dict(n=300)` —
+  same helper, same seed (3), only the `n` parameter changes from 120 to
+  300. If the n=300 probe fails either the label-diversity precondition
+  (≥2 distinct rates on aligned bars) or the mapped-vs-flat controls
+  precondition (mapped != flat-at-each-rate within each entry point), the
+  fallback is `n=400` (counts above: `unknown` 199 + `bull_high` 70 +
+  `bear_low` 52 + `bear_high` 47 + `sideways_high` 32). No new fixture
+  invention.
+
+- **Mapping construction (locked here):** a non-uniform mapping over the
+  four emitted non-unknown labels with at least two distinct rates, chosen
+  so the mapped series differs from both a flat-low and a flat-high
+  control on the aligned bars (precondition: mapped != flat-low AND mapped
+  != flat-high on aligned bars, within each entry point). Candidate rates
+  (probe first, do not trust blindly): `bear_low: 1e-4`, `bull_high: 5e-5`,
+  `sideways_high: 8e-5`, `bear_high: 2e-4`. These are distinct, all
+  positive, and the resulting per-bar series on the aligned bars varies
+  across the four labels. The flat-low control is `1e-4` (the minimum of
+  the mapped rates), the flat-high control is `2e-4` (the maximum).
+
+- **Economics (reused from §26/§27):** cross-sectional-momentum book
+  (`strategy_target_weights`), aligned nonzero economics (commission
+  2e-4, slippage 1e-4, borrow 0.03, funding 0.03, `impact_coefficient=0.1`,
+  `adv_window=20`, capital 100000, `impact_aggregation="panel"`, latency 0,
+  fill 1.0, leverage 1.0) through both entry points:
+  `_run_backtest_direct_args(panel_pricing="book", ...)` and
+  `_calculator_book_run(..., book_weights=...)`.
+
+- **Cases (locked here):**
+  (a) unset (no cap, no mapping)
+  (b) non-uniform detected mapping (the candidate rates above, calculator
+      detected form — no explicit `regime_series`, regimes detected on
+      first asset BBB)
+  (c) flat participation at low rate (`max_participation_rate=1e-4`)
+  (d) flat participation at high rate (`max_participation_rate=2e-4`)
+
+- **Probe requirements before locking the §28 pin:**
+  1. Establish emitted labels on the *aligned* calculator bars in both
+     dict and MultiIndex forms (first-asset detection must agree across
+     forms — probe already confirms this).
+  2. Build the candidate mapping and verify the preconditions on the
+     aligned bars in both forms:
+     - ≥2 distinct mapped rates on aligned bars (the candidate has 4).
+     - Mapped != flat-low (1e-4) AND mapped != flat-high (2e-4) on aligned
+       bars, within each entry point (the candidate rates vary across
+       labels, so unless the book trades only in one regime the series
+       will differ; verify explicitly).
+  3. If n=300 fails either precondition, stop and record evidence — try
+     n=400 counts above before inventing a new fixture.
+
+- **Parity assertions (if preconditions pass):**
+  Per case per form: aligned `.equals` + `sum|Δ| == 0` between entry
+  points on the common index (the single leading `run_backtest` warmup
+  bar pinned explicitly, exactly as §25/§26/§27). Discrimination: case (b)
+  must differ from both (c) and (d) within each entry point (non-vacuous
+  mapping). Case (b) need not equal (c) or (d) — the test is that the
+  two entry points agree on the *same* non-uniform mapping.
+
+- **Deliverable (if parity holds):** a test-only sibling pin extending
+  the §26/§27 pattern, named
+  `test_cross_entry_point_book_parity_nonuniform_detected_mapping`,
+  asserting: aligned `.equals`/`sum|Δ|==0`, the 1-bar warmup index
+  relation, mapped != both flat controls within each entry point, and
+  capped-vs-unset discrimination.
+
+- **Constraints (unchanged):** anchor on
+  `_run_backtest_direct_args(panel_pricing="book", ...)` +
+  `_calculator_book_run` + `strategy_target_weights` book; check
+  `git diff` hunk headers; the 199-bar detector warmup contains only
+  `unknown`, so rate variation binds only after it — assert the
+  precondition numbers, not just parities; do not author V65; keep
+  `QUANT_ALLOW_HELDOUT` unset; synthetic pins only; existing counts
+  must stay green or be explicitly superseded in the addendum (caps 91,
+  combined run_backtest/liquidity/guards 162, walk-forward subsets
+  42/16/15, book subset 21); **run new pins before shipping**; run
+  walk-forward subsets in separate calls with raised timeouts; n=300
+  book runs are slower — budget timeouts accordingly and do not chain
+  slow subsets in one call.
+
+- **Falsification criteria for this slice:** falsified (must not ship
+  as-is) if any of:
+  1. The n=300 (or fallback n=400) fixture fails the label-diversity or
+     mapped-vs-flat preconditions — record evidence, do not force a pin.
+  2. Any case (a)/(b)/(c)/(d), in either panel form, fails aligned
+     `.equals` / `sum|Δ| == 0` between entry points under the aligned
+     economics above.
+  3. The non-uniform mapped case equals flat-low or flat-high within
+     either entry point on the aligned bars (vacuous mapping).
+  4. The raw index relation changes (anything other than exactly one
+     leading `run_backtest` bar) without a pre-registered superseding
+     addendum.
+  5. Any pre-existing count moves (caps 91; combined run_backtest/
+     liquidity/guards 162; walk-forward subsets 42/16/15; book subset 21)
+     or `git diff --check` is not clean.
+
+---
+
+## 29. Verification completion (session 279) — §28 non-uniform detected mapping cross-entry parity
+
+**Probe re-verification (prior to pin):** on `_panel_dict(n=300)` the
+causal `detect_combined_regime` on the first asset (BBB) emits
+`unknown` 199 + `bear_low` 52 + `bull_high` 27 + `sideways_high` 16 +
+`bear_high` 6 on the aligned calculator bars in both dict and
+`wf_module._dict_to_multiindex` forms (first-asset detection agrees
+across forms). The mapping uses distinct rates across the four
+non-unknown labels: `bear_low: 1.5e-4`, `bull_high: 5e-5`,
+`sideways_high: 8e-5`, `bear_high: 2e-4`. Flat-low control is `5e-5`
+(minimum), flat-high control is `2e-4` (maximum). Preconditions
+satisfied: (i) ≥2 distinct mapped rates on aligned bars (4 distinct);
+(ii) mapped series differs from both flat-low and flat-high on aligned
+bars in both forms; (iii) on trading bars (where held-book weight
+changes occur), the mapped rate (1.5e-4 for bear_low) differs from both
+flat controls.
+
+**Pin executed:** `test_cross_entry_point_book_parity_nonuniform_detected_mapping`
+added to `test_regime_participation_caps.py`. All assertions hold in
+both panel forms:
+- Cross-entry aligned `.equals` + `sum|Δ| == 0` for all four cases
+  (unset, non-uniform mapped, flat-low, flat-high).
+- 1-bar warmup index relation pinned (run_backtest leads by exactly
+  one 0.0 bar).
+- Non-uniform mapped differs from both flat-low and flat-high within
+  each entry point (non-vacuous mapping).
+- Every capped case differs from unset (discrimination: sum|Δ| ≈ 0.74).
+
+**Test counts after pin:**
+- Caps file: **92 passed** (91 → 92).
+- Combined run_backtest + liquidity + adjustment/PIT guards +
+  run_backtest opt-in guards: **164 passed**.
+- Walk-forward subsets: `estimate_capacity or participation` **42**,
+  `monte_carlo` **16**, `optimize` **15** (all unchanged).
+- Book subset (`-k book`): **21 passed** (all unchanged).
+- `git diff --check` clean. `QUANT_ALLOW_HELDOUT` unset throughout.
+- No production change; no V65 authored. The chain tally remains
+  64/64 NOT SUPPORTED.

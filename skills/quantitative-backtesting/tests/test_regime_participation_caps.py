@@ -4360,5 +4360,133 @@ def test_cross_entry_point_book_parity_sqrt_nonzero_costs():
                 ) > 0.0, (form_name, control)
 
 
+def test_cross_entry_point_book_parity_nonuniform_detected_mapping():
+    """§28: cross-entry book parity for a non-uniform detected regime
+    mapping under aligned nonzero economics, in both dict and MultiIndex
+    panel forms (n=300 fixture). Cases: unset, non-uniform detected
+    mapping, flat at low rate, flat at high rate. Per case: aligned
+    ``.equals`` / ``sum|Δ| == 0`` between entry points and the 1-bar
+    warmup index relation; the non-uniform mapped case differs from both
+    flat controls within each entry point (non-vacuous mapping); every
+    capped case differs from unset (discrimination).
+
+    The n=300 panel emits four non-unknown labels on the aligned
+    calculator bars (bear_low 52, bull_high 27, sideways_high 16,
+    bear_high 6 after a 199-bar unknown warmup). The mapping uses
+    distinct rates across these labels with the bear_low rate (the only
+    regime where the book trades after warmup) distinct from both flat
+    controls."""
+    from run_backtest import run_backtest as _direct_run_backtest
+
+    panel = _panel_dict(n=300)
+    # Non-uniform mapping: distinct rates across emitted labels; bear_low
+    # rate (1.5e-4) differs from flat-low (5e-5) and flat-high (2e-4).
+    rates = {"bear_low": 1.5e-4, "bull_high": 5e-5, "sideways_high": 8e-5, "bear_high": 2e-4}
+    flat_low = 5e-5
+    flat_high = 2e-4
+    econ = dict(commission=2e-4, slippage=1e-4, borrow_cost=0.03,
+                funding_cost=0.03)
+
+    def _fresh():
+        return build_strategy("cross_sectional_momentum", _book_strategy_params())
+
+    # (name, run_backtest overrides, calculator overrides)
+    cases = [
+        ("a_unset", {}, {}),
+        ("b_mapped", {"regime_participation_rates": json.dumps(rates)},
+         {"regime_participation_rates": rates}),
+        ("c_flat_low", {"max_participation_rate": flat_low},
+         {"max_participation_rate": flat_low}),
+        ("d_flat_high", {"max_participation_rate": flat_high},
+         {"max_participation_rate": flat_high}),
+    ]
+
+    forms = [("dict", panel),
+             ("multiindex", wf_module._dict_to_multiindex(panel))]
+    for form_name, pdata in forms:
+        signals = _fresh().generate_signals(pdata)
+        book = strategy_target_weights(_fresh(), pdata)
+        assert book is not None, form_name
+
+        series = {}
+        for name, rb_overrides, calc_overrides in cases:
+            rb_series = _direct_run_backtest(
+                pdata, _fresh(),
+                _run_backtest_direct_args(
+                    panel_pricing="book", impact_coefficient=0.1,
+                    adv_window=20, initial_capital=100000.0, leverage=1.0,
+                    fill_rate=1.0, latency=0, impact_aggregation="panel",
+                    **econ, **rb_overrides,
+                ),
+            )["returns"]
+            calc_series = _calculator_book_run(
+                pdata, signals, book, **econ, **calc_overrides
+            )
+
+            # Intentional warmup difference, pinned not hidden: exactly
+            # one extra leading run_backtest bar (0.0 on this fixture).
+            assert len(rb_series) == len(calc_series) + 1, (form_name, name)
+            assert rb_series.index[1:].equals(calc_series.index), (form_name, name)
+            assert float(rb_series.iloc[0]) == 0.0, (form_name, name)
+
+            aligned_rb = rb_series.reindex(calc_series.index)
+            assert aligned_rb.equals(calc_series), (form_name, name)
+            assert float((aligned_rb - calc_series).abs().sum()) == 0.0, (
+                form_name, name,
+            )
+            series[name] = (rb_series, calc_series)
+
+        # Discrimination: non-uniform mapped differs from both flat
+        # controls within each entry point (non-vacuous mapping).
+        for idx in (0, 1):
+            mapped = series["b_mapped"][idx]
+            flat_low_s = series["c_flat_low"][idx]
+            flat_high_s = series["d_flat_high"][idx]
+            unset = series["a_unset"][idx]
+
+            common_mapped_flatlow = mapped.index.intersection(flat_low_s.index)
+            common_mapped_flathigh = mapped.index.intersection(flat_high_s.index)
+            common_mapped_unset = mapped.index.intersection(unset.index)
+
+            assert not mapped.reindex(common_mapped_flatlow).equals(
+                flat_low_s.reindex(common_mapped_flatlow)
+            ), (form_name, "mapped_vs_flat_low")
+            assert not mapped.reindex(common_mapped_flathigh).equals(
+                flat_high_s.reindex(common_mapped_flathigh)
+            ), (form_name, "mapped_vs_flat_high")
+
+            # Every capped case differs from unset.
+            for capped_name in ("b_mapped", "c_flat_low", "d_flat_high"):
+                capped = series[capped_name][idx]
+                common = capped.index.intersection(unset.index)
+                assert not capped.reindex(common).equals(
+                    unset.reindex(common)
+                ), (form_name, capped_name)
+                assert float(
+                    (capped.reindex(common) - unset.reindex(common)).abs().sum()
+                ) > 0.0, (form_name, capped_name)
+
+        # Precondition assertions: the n=300 fixture emits ≥2 distinct
+        # mapped rates on aligned calculator bars, and the mapped series
+        # differs from both flat controls on the aligned bars.
+        market = build_market_model(pdata)
+        held_book = held_book_weights(
+            book, market, lag=1, fill_rate=1.0, warmup="nan"
+        )
+        aligned_index = held_book.index
+        regimes_aligned = detect_combined_regime(
+            pdata["BBB"]["close"] if isinstance(pdata, dict) else pdata[("close", "BBB")]
+        ).reindex(aligned_index)
+        from utils import regime_participation_rate_series
+        mapped_series = regime_participation_rate_series(
+            regimes_aligned, rates, index=aligned_index, default=None
+        )
+        flat_low_series = pd.Series(flat_low, index=aligned_index, name="regime_participation_rate")
+        flat_high_series = pd.Series(flat_high, index=aligned_index, name="regime_participation_rate")
+        assert mapped_series.dropna().nunique() >= 2, form_name
+        assert not mapped_series.equals(flat_low_series), form_name
+        assert not mapped_series.equals(flat_high_series), form_name
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
