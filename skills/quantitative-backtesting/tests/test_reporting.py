@@ -339,6 +339,42 @@ class TestTearSheet(unittest.TestCase):
             self.assertEqual(summary["symbol"], "SPY")
             self.assertEqual(summary["strategy"], "SMA")
 
+    def test_generate_tear_sheet_inf_sentinels_strict_json(self):
+        """inf Sortino/Omega/Tail/Calmar serialize as null, HTML shows inf.
+
+        calculate_metrics emits +inf sentinels for no-loss/no-drawdown
+        series. The tear-sheet JSON summary must map them to null
+        (strict JSON, no Infinity token) while the HTML table renders
+        the literal ``inf`` via fmt_num.
+        """
+        def _reject_constant(constant):
+            raise AssertionError(f"non-strict JSON constant emitted: {constant}")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            results = self._make_results()
+            metrics = {
+                "total_return": 0.1,
+                "sharpe_ratio": 1.5,
+                "sortino_ratio": float("inf"),
+                "calmar_ratio": float("inf"),
+                "omega_ratio": float("inf"),
+                "tail_ratio": float("inf"),
+            }
+            html_path = generate_tear_sheet(
+                results, metrics, tmpdir, symbol="SPY", strategy_name="SMA"
+            )
+            summary_path = os.path.join(tmpdir, "tear_sheet_summary.json")
+            with open(summary_path) as f:
+                raw = f.read()
+            self.assertNotIn("Infinity", raw)
+            summary = json.loads(raw, parse_constant=_reject_constant)
+            for key in ("sortino_ratio", "calmar_ratio", "omega_ratio", "tail_ratio"):
+                self.assertIsNone(summary["metrics"][key], key)
+            self.assertEqual(summary["metrics"]["sharpe_ratio"], 1.5)
+            with open(html_path) as f:
+                html = f.read()
+            self.assertIn(">inf<", html)
+
     def test_generate_tear_sheet_save_plots_false_omits_plots(self):
         """When save_plots=False, no plot files are created and plot_files list is empty."""
         with tempfile.TemporaryDirectory() as tmpdir:

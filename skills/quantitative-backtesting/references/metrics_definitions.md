@@ -137,6 +137,20 @@ downside_std = std(excess_returns[excess_returns < 0])
 
 Only downside deviation is penalized; upside volatility is not.
 
+When the downside set is empty (or constant) and the mean excess return
+is non-negative, the denominator is zero and `calculate_metrics` emits
+`sortino_ratio = inf` as an intentional sentinel (not `0.0`, which would
+mislabel a no-loss series as having no edge). A constant series still
+defines Sortino as `0.0` (see above). Serialization boundary: the JSON
+writers (`generate_report`'s `metrics.json`, tear-sheet
+`tear_sheet_summary.json`) map non-finite values to `null` so the files
+stay strict JSON, while HTML/text reports render the literal `inf`.
+`monte_carlo_simulation` is the one deliberate divergence: it maps
+infinite per-path Sortino/Calmar values to `0.0` before computing
+distribution summaries (means/percentiles over paths must stay finite),
+so a Monte Carlo Sortino mean of `0.0` on an all-gains base series does
+not mean the base Sortino is `0.0`.
+
 ### Calmar Ratio
 
 ```
@@ -144,6 +158,10 @@ calmar = abs(annualized_return / max_drawdown)
 ```
 
 Annualized return divided by the maximum drawdown (absolute value).
+When there is no drawdown at all (`max_drawdown == 0`), `calmar_ratio`
+is the `inf` sentinel described under Sortino Ratio (serialized as
+`null` in JSON artifacts, mapped to `0.0` in Monte Carlo distribution
+summaries); with no equity curve it is defined as `0.0`.
 
 ### Omega Ratio
 
@@ -152,6 +170,9 @@ omega = sum(r_t[r_t > 0]) / abs(sum(r_t[r_t < 0]))
 ```
 
 The ratio of gains to losses; values above 1 indicate profitability.
+With no losing periods (and nonzero variance) `omega_ratio` is the
+`inf` sentinel described under Sortino Ratio; a constant series defines
+it as `0.0`.
 
 ## Drawdown Metrics
 
@@ -227,6 +248,9 @@ tail_ratio = quantile(r_t, 0.9) / abs(quantile(r_t, 0.1))
 ```
 
 The ratio of the 90th percentile gain to the 10th percentile loss.
+When the 10th percentile is exactly zero (and variance is nonzero)
+`tail_ratio` is the `inf` sentinel described under Sortino Ratio; a
+constant series defines it as `0.0`.
 
 ## Trade-Level Metrics
 

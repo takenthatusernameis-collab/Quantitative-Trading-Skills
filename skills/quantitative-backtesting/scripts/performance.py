@@ -36,6 +36,32 @@ def _is_constant_returns(returns: pd.Series) -> bool:
     return bool(returns.nunique(dropna=False) == 1)
 
 
+def _json_safe(obj: Any) -> Any:
+    """Recursively convert metrics to strict-JSON-safe values.
+
+    Mirrors ``reporting._json_safe``: numpy scalars become Python scalars
+    and non-finite floats (the ``inf`` sentinels ``calculate_metrics``
+    emits for Sortino/Omega/Tail/Calmar, or NaN) become ``None``.
+    ``json.dump``'s default ``allow_nan=True`` would otherwise emit the
+    non-standard ``Infinity``/``NaN`` tokens, which strict JSON parsers
+    reject.
+    """
+    if isinstance(obj, dict):
+        return {k: _json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_json_safe(v) for v in obj]
+    if isinstance(obj, np.integer):
+        return int(obj)
+    if isinstance(obj, np.floating):
+        val = float(obj)
+        return val if np.isfinite(val) else None
+    if isinstance(obj, np.bool_):
+        return bool(obj)
+    if isinstance(obj, float) and not np.isfinite(obj):
+        return None
+    return obj
+
+
 def _betacf(a: float, b: float, x: float) -> float:
     """Continued-fraction expansion for the incomplete beta function (Lentz)."""
     maxit = 300
@@ -827,10 +853,12 @@ def generate_report(
             return f"{float(val):.4f}"
         return "N/A"
 
-    # Save metrics as JSON
+    # Save metrics as JSON. Sanitized first so the inf sentinels in
+    # sortino/omega/tail/calmar serialize as null (strict JSON) instead
+    # of the non-standard Infinity token.
     metrics_path = output_dir / "metrics.json"
     with open(metrics_path, "w") as f:
-        json.dump(metrics, f, indent=2, default=str)
+        json.dump(_json_safe(metrics), f, indent=2, default=str)
 
     # Generate text report
     report_path = output_dir / "report.txt"

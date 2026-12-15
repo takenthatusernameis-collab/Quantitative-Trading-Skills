@@ -1627,7 +1627,10 @@ def generate_tear_sheet(
     summary = {
         "symbol": symbol,
         "strategy": strategy_name,
-        "metrics": {k: v for k, v in metrics.items() if isinstance(v, (str, int, float, bool, type(None)))},
+        # _json_safe maps the inf sentinels in sortino/omega/tail/calmar
+        # to None so the summary is strict JSON (json.dump would
+        # otherwise emit the non-standard Infinity token).
+        "metrics": _json_safe({k: v for k, v in metrics.items() if isinstance(v, (str, int, float, bool, type(None)))}),
         "plot_files": [p.name for p in plot_files],
     }
     # The Deflated Sharpe Ratio is a dict, so it is filtered out of

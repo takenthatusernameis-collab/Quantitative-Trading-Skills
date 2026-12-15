@@ -752,6 +752,51 @@ def test_calculate_metrics_degenerate_moments_and_vol_finite():
     assert np.isfinite(four["skewness"]) and np.isfinite(four["kurtosis"])
 
 
+def test_inf_sentinels_and_generate_report_strict_json():
+    """No-loss/no-drawdown series emit inf sentinels; JSON stays strict.
+
+    A non-constant series with no losing periods and no drawdown has
+    undefined-but-unbounded Sortino/Omega/Calmar, and a zero 10th
+    percentile makes Tail unbounded: calculate_metrics emits the
+    documented ``inf`` sentinel for all four (never 0.0, which would
+    mislabel the series). The serialization boundary must still write
+    strict JSON: generate_report's metrics.json maps non-finite values
+    to null instead of emitting the non-standard Infinity token, while
+    report.txt renders the literal ``inf``.
+    """
+    import json
+    import math
+    import tempfile
+
+    dates = pd.date_range("2020-01-01", periods=30, freq="B")
+    values = [0.0] * 10 + list(np.linspace(0.001, 0.006, 20))
+    returns = pd.Series(values, index=dates)
+    equity = (1 + returns).cumprod() * 100000
+    metrics = calculate_metrics({"returns": returns, "equity_curve": equity})
+
+    assert metrics["max_drawdown"] == 0.0
+    for key in ("sortino_ratio", "omega_ratio", "tail_ratio", "calmar_ratio"):
+        assert math.isinf(metrics[key]) and metrics[key] > 0, (
+            f"{key}={metrics[key]!r}, expected +inf sentinel"
+        )
+    assert np.isfinite(metrics["sharpe_ratio"])
+
+    def _reject_constant(constant):
+        raise AssertionError(f"non-strict JSON constant emitted: {constant}")
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        generate_report(metrics, tmpdir, symbol="PROBE", strategy_name="inf-probe")
+        raw = Path(tmpdir, "metrics.json").read_text()
+        assert "Infinity" not in raw and "NaN" not in raw
+        loaded = json.loads(raw, parse_constant=_reject_constant)
+        for key in ("sortino_ratio", "omega_ratio", "tail_ratio", "calmar_ratio"):
+            assert loaded[key] is None, f"{key} serialized as {loaded[key]!r}, expected null"
+        assert loaded["sharpe_ratio"] == metrics["sharpe_ratio"]
+        report = Path(tmpdir, "report.txt").read_text()
+        assert "Sortino Ratio:         inf" in report
+        assert "Calmar Ratio:          inf" in report
+
+
 TEST_REGISTRY = [
     ("calculate_metrics_empty_returns_returns_error", test_calculate_metrics_empty_returns_returns_error),
     ("total_return_matches_compound_returns", test_total_return_matches_compound_returns),
@@ -789,6 +834,7 @@ TEST_REGISTRY = [
     ("deflated_alpha_ratio_constant_returns_degenerate", test_deflated_alpha_ratio_constant_returns_degenerate),
     ("calculate_metrics_bust_annualized_return_is_total_loss", test_calculate_metrics_bust_annualized_return_is_total_loss),
     ("calculate_metrics_degenerate_moments_and_vol_finite", test_calculate_metrics_degenerate_moments_and_vol_finite),
+    ("inf_sentinels_and_generate_report_strict_json", test_inf_sentinels_and_generate_report_strict_json),
 ]
 
 
