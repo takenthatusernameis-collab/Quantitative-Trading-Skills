@@ -2288,3 +2288,146 @@ both caps together (sequential independent recomputation, combined !=
 participation-only, combined == max_impact-only at the probed magnitudes,
 `impact_coefficient=0` + `max_impact` still raises). Caps count 87 -> 88.
 No production change in session 275.
+
+## 25. Addendum (session 276) — cross-entry-point book-pricing parity probe (§§22–24)
+
+**Parent Handoff:** `HANDOFF_SESSION_NEXT.md` (session 275, "One precise
+next task").
+
+**Status:** PRE-REGISTERED (this session) — probe run first, decision
+rule locked below before any fix; deliverable is test-only if the probe
+result holds under the pin. No production-code change is authorised by
+this addendum unless the pin falsifies parity (see falsification
+criterion 1).
+
+**Why:** §§22–24 mirror the book-mode cap scaling between
+`run_backtest.py` and the calculator (`_calculate_strategy_returns`),
+each entry point pinned against its own independent recomputation, but
+no test had run the same panel/strategy through both entry points with
+book pricing + caps and compared the return series. The mirroring claim
+was therefore asserted by construction, never probed end-to-end.
+
+**Probe finding (verified, not assumed):** one synthetic dict panel
+(`_panel_dict()`, BBB/AAA, 120 bars) with a cross-sectional-momentum
+book (`_book_strategy_params()`, lookback 60; target book from
+`strategy_target_weights`, first non-zero row 2023-03-27) run through
+both entry points with aligned economics (commission/slippage/borrow/
+funding 0, `impact_coefficient=0.1`, `adv_window=20`,
+`initial_capital=100000`, `impact_aggregation="panel"`, latency 0,
+fill_rate 1.0; calculator signals/book from fresh strategy instances)
+under (a) unset, (b) linear `max_impact=1e-6`, (c) sqrt
+`max_impact=5e-4` with `impact_model="sqrt"`, (d) flat
+`max_participation_rate=1e-4`, (e) combined linear (b)+(d):
+
+| case | rb bars | calc bars | aligned `.equals` | aligned SHA-256 (both) | capped-vs-unset sum\|Δ\| aligned |
+| --- | --- | --- | --- | --- | --- |
+| (a) unset | 119 | 118 | yes | `cd6d0772…` | — |
+| (b) linear mi | 119 | 118 | yes | `d1671b82…` | 0.377811 (both entry points) |
+| (c) sqrt mi | 119 | 118 | yes | `c60b06c0…` | 0.373389 (both) |
+| (d) flat | 119 | 118 | yes | `184b437c…` | 0.354577 (both) |
+| (e) combined | 119 | 118 | yes | `d1671b82…` (= (b)) | 0.377811 (both) |
+
+Aligned = intersection index (118 bars, 2023-01-04…2023-06-16);
+aligned `sum|Δ|` between entry points is 0.0 in every case. Raw
+`.equals` is False in every case for exactly one documented reason,
+unrelated to caps: `run_backtest.py` builds its held book with the
+default `"zero"` warmup (`utils.held_book_weights`, `warmup="zero"`
+default) and reports `fillna(0.0).iloc[1:]` (`run_backtest.py:857-859`,
+119 bars from 2023-01-03, leading bar 0.0 on this fixture), while the
+calculator uses `warmup="nan"` (`walk_forward.py:4055`) and reindexes
+book returns to `positions.dropna().index` then drops NaNs
+(`walk_forward.py:4255-4264`, 118 bars from 2023-01-04). The
+`run_backtest.py` net-path comment records this warmup difference as
+intentional (`run_backtest.py:772-776`). Discrimination is not vacuous:
+every capped case differs from its own entry point's unset series
+(table, last column), and (e) equals (b) at these magnitudes (constant
+cap ratio, session 275), on both entry points.
+
+**`_window_book_capacity` audit (same probe, audit only):** its
+signature has no `max_participation_rate` parameter at all, and its
+held book comes from `_window_held_book` (uncapped target book,
+`walk_forward.py:4831-4863`); it feeds `book_capacity_estimate` only.
+Varying its own `max_impact` threshold scales the reported estimate
+exactly as that estimator's semantics require (linear: 127415.195 at
+5e-4 vs 254.830 at 1e-6, ratio 500; sqrt: 637.076 vs 0.002548, ratio
+250000). No returns path reads this function (the sole calculator
+`book_return_from_held` site is `walk_forward.py:4255`, inside
+`_calculate_strategy_returns`, fed by the capped held book), so the
+uncapped held book there is an *estimate* input — the equity at which
+the desired trades would breach the threshold — not a returns defect.
+No change.
+
+**Chosen direction (smallest verifiable slice, test-only):** add one
+pin to `tests/test_regime_participation_caps.py` (extend the module
+docstring with a session-276 paragraph; caps count 88 -> 89) running
+cases (a)–(e) through both entry points on the aligned economics
+above, asserting per case: aligned `.equals`, aligned `sum|Δ| == 0`,
+`run_backtest` index is exactly the calculator index plus one leading
+bar, and capped-vs-unset discrimination within each entry point (for
+(c) the sqrt-vs-linear-unset difference is not used as evidence; the
+discrimination asserted is sqrt-capped vs sqrt-unset-model control via
+the aligned cross-entry equality plus each entry's capped != its
+linear-unset series). Include the `_window_book_capacity` audit
+assertions (linear threshold scaling ratio). No production code,
+signature, validation, detector, threshold, CLI-default, or
+summary-key changes. Synthetic data only; no V65;
+`QUANT_ALLOW_HELDOUT` stays unset.
+
+**Decision rule locked before any fix:** if parity holds everywhere
+(probe result above), the deliverable is this probe + the pin
+(test-only). If the pin diverged, the first diverging bar/asset and
+differing term would be documented here before changing code, only the
+smaller side fixed, the probe re-run, and unset byte-parity vs archived
+HEAD required (separate processes). That branch is not taken on the
+probe evidence.
+
+**Falsification criteria for this slice:** falsified (must not ship
+as-is) if any of:
+
+1. Any case (a)–(e) fails aligned `.equals` / `sum|Δ| == 0` between
+   entry points under the aligned economics above.
+2. Any capped case (b)–(e) equals its own entry point's unset series
+   on the aligned intersection (probe would be vacuous) — probe shows
+   `sum|Δ|` 0.355–0.378, so this must fail loudly if caps stop binding.
+3. The raw index relation changes (anything other than exactly one
+   leading `run_backtest` bar) without a pre-registered superseding
+   addendum — the intentional warmup difference is pinned, not hidden.
+4. `_window_book_capacity` audit assertions fail (linear
+   `max_impact` threshold scaling), or evidence emerges that a
+   *returns* path reads its uncapped held book (then change only via
+   a superseding addendum).
+5. Any pre-existing count moves (caps 89 after the new pin; combined
+   run_backtest/liquidity/guards 162; walk-forward subsets
+   `estimate_capacity or participation` 42, `monte_carlo` 16,
+   `optimize` 15; book subset 21) or `git diff --check` is not clean.
+
+**Verification plan:**
+- Tests: `tests/test_regime_participation_caps.py` — one new pin
+  `test_cross_entry_point_book_parity_unset_and_caps` (plus the module
+  docstring paragraph). Synthetic data only; golden SHA-256 values
+  from the probe are recorded in the §25 verification completion, not
+  asserted as literals in the pin (the pin asserts cross-entry
+  equality itself, which is stronger and hash-format independent).
+- Run the new pin before shipping (the §§19/§21 lesson), then the
+  full caps file, `test_run_backtest.py` + both liquidity files +
+  adjustment/PIT guards + both run_backtest opt-in guards (162), and
+  the walk-forward subsets (42 / 16 / 15) and book subset (21).
+  `git diff --check` clean; `QUANT_ALLOW_HELDOUT` unset throughout.
+  No cross-version comparison is needed (test-only change), so no
+  separate-process parity probe applies beyond the probe above.
+
+**Verification completion (session 276):** parity held under the pin
+exactly as probed, so the deliverable shipped test-only per the locked
+decision rule. `test_cross_entry_point_book_parity_unset_and_caps`
+passed on its first run; caps file 88 -> **89 passed**; combined
+`test_run_backtest.py` + both liquidity files + adjustment/PIT guards
++ both run_backtest opt-in guards **162 passed** (unchanged);
+walk-forward subsets `estimate_capacity or participation` **42**,
+`monte_carlo` **16**, `optimize` **15**, book subset (`-k book`)
+**21 passed** (all unchanged); `git diff --check` clean;
+`QUANT_ALLOW_HELDOUT` unset throughout. No production change in
+session 276; no V65 authored. Remaining §25 coverage limits
+(zero-cost aligned economics, flat caps only, dict panel only) are the
+scoped follow-on probe recorded in `HANDOFF_SESSION_NEXT.md` (§26),
+quick-probed by session 276 (nonzero costs + uniform detected mapping
+also parity-exact on the aligned index) but not pinned here.

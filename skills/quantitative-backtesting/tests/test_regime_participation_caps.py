@@ -193,6 +193,19 @@ unchanged. Calculator book-mode ``max_impact`` scaling remains a known
 gap (follow-on §24) and is pinned as unchanged. With all parameters unset
 every number is byte-identical (verified against a ``git archive HEAD``
 copy in separate processes).
+
+Session 276 extends the pins to the cross-entry-point book-pricing
+parity probe (addendum §25 of the pre-registration):
+``run_backtest()`` and ``_calculate_strategy_returns`` are run on the
+same synthetic panel with the same cross-sectional-momentum target
+book and aligned economics under unset, linear/sqrt ``max_impact``,
+flat participation, and combined caps; the return series must agree
+exactly on their common index (the single leading ``run_backtest``
+warmup bar is the documented intentional warmup difference, pinned
+explicitly), every capped case must differ from unset on both entry
+points, and the ``_window_book_capacity`` audit (threshold-scaled
+estimate, no participation parameter) is pinned. Test-only: no
+production number changes.
 """
 
 import json
@@ -4017,6 +4030,119 @@ def test_calculator_book_combined_max_impact_then_participation_order():
         _calculator_book_run(
             panel, sig, book, max_impact=1e-6, impact_coefficient=0.0,
         )
+
+
+# ---------------------------------------------------------------------------
+# Cross-entry-point book-pricing parity (session 276 addendum §25)
+# ---------------------------------------------------------------------------
+
+def test_cross_entry_point_book_parity_unset_and_caps():
+    """§25: the same panel/strategy/book through ``run_backtest()`` and
+    ``_calculate_strategy_returns`` agrees exactly on the common index
+    under unset and every book cap case (linear/sqrt ``max_impact``,
+    flat participation, combined); raw indexes differ by exactly the
+    one documented leading ``run_backtest`` warmup bar. Every capped
+    case must differ from unset on both entry points (non-vacuous),
+    combined equals linear-``max_impact``-only at these magnitudes
+    (constant cap ratio) and differs from flat-only, and the
+    ``_window_book_capacity`` audit holds (its ``max_impact``
+    threshold scales the estimate; it has no participation parameter
+    and feeds no returns path)."""
+    import inspect
+
+    from run_backtest import run_backtest as _direct_run_backtest
+    from walk_forward import _window_book_capacity
+
+    panel = _panel_dict()
+
+    def _fresh():
+        return build_strategy("cross_sectional_momentum", _book_strategy_params())
+
+    signals = _fresh().generate_signals(panel)
+    book = strategy_target_weights(_fresh(), panel)
+    assert book is not None
+
+    cases = [
+        ("a_unset", {}),
+        ("b_linear_mi", {"max_impact": 1e-6}),
+        ("c_sqrt_mi", {"max_impact": 5e-4, "impact_model": "sqrt"}),
+        ("d_flat", {"max_participation_rate": 1e-4}),
+        ("e_combined", {"max_impact": 1e-6, "max_participation_rate": 1e-4}),
+    ]
+    series = {}
+    for name, overrides in cases:
+        rb_series = _direct_run_backtest(
+            panel, _fresh(),
+            _run_backtest_direct_args(
+                panel_pricing="book", commission=0.0, slippage=0.0,
+                impact_coefficient=0.1, adv_window=20, borrow_cost=0.0,
+                funding_cost=0.0, initial_capital=100000.0, leverage=1.0,
+                fill_rate=1.0, latency=0, impact_aggregation="panel",
+                **overrides,
+            ),
+        )["returns"]
+        # _calculator_book_run merges _CALC_COMMON (the same aligned
+        # economics: coef 0.1, adv 20, zero costs, capital 100000).
+        calc_series = _calculator_book_run(panel, signals, book, **overrides)
+
+        # Intentional warmup difference, pinned not hidden: exactly
+        # one extra leading run_backtest bar (0.0 on this fixture,
+        # whose target book is flat through the lookback warmup).
+        assert len(rb_series) == len(calc_series) + 1, name
+        assert rb_series.index[1:].equals(calc_series.index), name
+        assert float(rb_series.iloc[0]) == 0.0, name
+
+        aligned_rb = rb_series.reindex(calc_series.index)
+        assert aligned_rb.equals(calc_series), name
+        assert float((aligned_rb - calc_series).abs().sum()) == 0.0, name
+        series[name] = (rb_series, calc_series)
+
+    # Discrimination: every capped case differs from unset on both
+    # entry points (the probe is not vacuous).
+    for name, _overrides in cases[1:]:
+        for capped, unset in (
+            (series[name][0], series["a_unset"][0]),
+            (series[name][1], series["a_unset"][1]),
+        ):
+            common = capped.index.intersection(unset.index)
+            assert not capped.reindex(common).equals(unset.reindex(common)), name
+            assert float(
+                (capped.reindex(common) - unset.reindex(common)).abs().sum()
+            ) > 0.0, name
+
+    # Combined equals linear max_impact-only and differs from
+    # flat-only on both entry points (constant cap ratio).
+    for idx in (0, 1):
+        combined = series["e_combined"][idx]
+        mi_only = series["b_linear_mi"][idx]
+        flat_only = series["d_flat"][idx]
+        common = combined.index.intersection(mi_only.index)
+        assert combined.reindex(common).equals(mi_only.reindex(common))
+        common_flat = combined.index.intersection(flat_only.index)
+        assert not combined.reindex(common_flat).equals(
+            flat_only.reindex(common_flat)
+        )
+
+    # _window_book_capacity audit: threshold-scaled estimate only.
+    assert "max_participation_rate" not in inspect.signature(
+        _window_book_capacity
+    ).parameters
+    factory = lambda p: build_strategy(  # noqa: E731
+        "cross_sectional_momentum", json.dumps(p)
+    )
+    params = json.loads(_book_strategy_params())
+    cap_hi = _window_book_capacity(
+        factory, params, panel, impact_coefficient=0.1, adv_window=20,
+        latency=0, fill_rate=1.0, max_impact=5e-4, impact_model="linear",
+    )
+    cap_lo = _window_book_capacity(
+        factory, params, panel, impact_coefficient=0.1, adv_window=20,
+        latency=0, fill_rate=1.0, max_impact=1e-6, impact_model="linear",
+    )
+    assert cap_hi is not None and cap_lo is not None
+    assert cap_lo["estimated_capacity"] == pytest.approx(
+        cap_hi["estimated_capacity"] / 500.0
+    )
 
 
 if __name__ == "__main__":
