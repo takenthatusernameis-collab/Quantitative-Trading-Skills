@@ -3798,23 +3798,112 @@ def test_calculator_book_unset_parity_and_impact_zero_gate():
         )
 
 
-def test_calculator_book_max_impact_gap_and_net_control():
-    """§23 scope pin: calculator book-mode max_impact scaling is unchanged
-    (still a no-op on the held book; follow-on §24) while net-exposure
-    max_impact binds and book participation binds -- the probe
-    discriminates the two caps. Any §24 change must supersede this pin."""
+def _expected_calculator_book_max_impact_capped_returns(data, signals, book_weights, max_impact_val, impact_model):
+    """Independent recomputation of the calculator's book-pricing pipeline
+    with max_impact scaling, from raw bars + target book only (no
+    ``_calculate_strategy_returns`` call): held book (NaN warmup) ->
+    per-asset ``max_dw = max_impact * ADV_notional_i / (equity *
+    impact_coefficient)`` (linear) or
+    ``((max_impact / impact_coefficient) ** 2) * ADV_notional_i / equity``
+    (sqrt), axis=0 broadcast -> direction-preserving reconstruction seeded
+    at the first valid held-book row -> ``book_return_from_held`` -> book
+    costs on the scaled book -> warmup reindex."""
+    kwargs = dict(_CALC_COMMON)
+    market = build_market_model(data)
+    raw_returns = market["raw_returns"]
+    close = market["close"]
+    volume = market["volume"]
+    held_book = held_book_weights(
+        book_weights, market, lag=1, fill_rate=1.0, warmup="nan"
+    )
+    assert held_book is not None
+    equity = kwargs["initial_capital"] * (1.0 + raw_returns).cumprod()
+    adv_shares = volume.rolling(window=kwargs["adv_window"], min_periods=1).mean()
+    adv_notional = adv_shares * close
+    if impact_model == "sqrt":
+        max_dw = ((max_impact_val / float(kwargs["impact_coefficient"])) ** 2) * adv_notional.div(equity, axis=0)
+    else:
+        max_dw = (max_impact_val * adv_notional).div(equity * float(kwargs["impact_coefficient"]), axis=0)
+    unscaled_dw = held_book.diff().abs()
+    max_dw = max_dw.reindex(index=held_book.index, columns=held_book.columns)
+    # Binding precondition: the cap bites on at least one flip bar.
+    assert (max_dw < unscaled_dw).any().any()
+    scale_factor = (max_dw / unscaled_dw).clip(upper=1.0).fillna(1.0)
+    scaled_dw = unscaled_dw * scale_factor
+    scaled_book = held_book.copy()
+    first_valid = held_book.first_valid_index()
+    first_loc = held_book.index.get_loc(first_valid)
+    for i in range(first_loc + 1, len(held_book)):
+        direction = np.sign(held_book.diff().iloc[i]).fillna(0.0)
+        scaled_book.iloc[i] = scaled_book.iloc[i - 1] + direction * scaled_dw.iloc[i]
+    book_returns = book_return_from_held(scaled_book, close)
+    ann_factor = _annualization_factor(raw_returns.index)
+    _book_costs = book_cost_components(
+        scaled_book,
+        commission=kwargs["commission"],
+        slippage=kwargs["slippage"],
+        borrow_cost=kwargs["borrow_cost"],
+        funding_cost=kwargs["funding_cost"],
+        ann_factor=ann_factor,
+        regime_cost_multipliers=None,
+        regimes=None,
+    )
+    costs = _book_costs["total"]
+    market_impact = book_market_impact_cost(
+        held_book=scaled_book,
+        raw_returns=raw_returns,
+        close=close,
+        volume=volume,
+        impact_coefficient=kwargs["impact_coefficient"],
+        adv_window=kwargs["adv_window"],
+        initial_capital=kwargs["initial_capital"],
+        impact_aggregation=wf_module.DEFAULT_IMPACT_AGGREGATION,
+        impact_model=impact_model,
+        regimes=None,
+        regime_impact_coefficients=None,
+    )
+    if market_impact is not None:
+        costs = costs + market_impact
+    positions_index = signals.shift(1).dropna().index  # latency 0 fixture
+    returns = (book_returns - costs).reindex(positions_index).dropna()
+    return returns
+
+
+def test_calculator_book_max_impact_binds_linear_and_sqrt_independent_recomputation():
+    """§24: calculator book-mode max_impact scales per-asset held-book weight
+    changes under both linear and sqrt impact models, each matching an
+    independent recomputation; net-exposure max_impact still binds
+    (control) and book participation still binds."""
     panel = _panel_dict()
     sig = _signal_block_trades(panel["BBB"], period=5)
     book = _rotating_book_weights(panel)
 
     unset = _calculator_book_run(panel, sig, book)
-    book_mi = _calculator_book_run(panel, sig, book, max_impact=1e-6)
-    assert book_mi.equals(unset)
 
+    # Linear model: |dw_i| <= max_impact * ADV_notional_i / (equity * coef)
+    book_mi_lin = _calculator_book_run(panel, sig, book, max_impact=1e-6)
+    expected_lin = _expected_calculator_book_max_impact_capped_returns(
+        panel, sig, book, max_impact_val=1e-6, impact_model="linear"
+    )
+    assert not book_mi_lin.equals(unset)
+    assert book_mi_lin.equals(expected_lin)
+
+    # Sqrt model: |dw_i| <= ((max_impact / coef) ** 2) * ADV_notional_i / equity
+    book_mi_sqrt = _calculator_book_run(
+        panel, sig, book, max_impact=5e-4, impact_model="sqrt"
+    )
+    expected_sqrt = _expected_calculator_book_max_impact_capped_returns(
+        panel, sig, book, max_impact_val=5e-4, impact_model="sqrt"
+    )
+    assert not book_mi_sqrt.equals(unset)
+    assert book_mi_sqrt.equals(expected_sqrt)
+
+    # Control: net-exposure max_impact still binds.
     net_unset = _calculate_strategy_returns(panel, sig, **_CALC_COMMON)
     net_mi = _calculate_strategy_returns(panel, sig, max_impact=1e-6, **_CALC_COMMON)
     assert not net_mi.equals(net_unset)
 
+    # Book participation still binds (the two caps are distinct).
     book_flat = _calculator_book_run(panel, sig, book, max_participation_rate=1e-4)
     assert not book_flat.equals(unset)
 

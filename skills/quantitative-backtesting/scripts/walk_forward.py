@@ -3757,7 +3757,11 @@ def _calculate_strategy_returns(
             impact of each trade stays below this threshold. This implements a
             capacity-aware position cap: if a trade would exceed max_impact,
             the position is proportionally reduced. Opt-in; when None (default),
-            no capacity-aware scaling is applied.
+            no capacity-aware scaling is applied. Under book pricing
+            (`panel_pricing="book"` with a target book) the same cap also
+            scales per-asset held-book weight changes (§24), mirroring
+            run_backtest.py's book max_impact block; the max_impact block runs
+            before the participation branch (calculator order).
         max_participation_rate: Optional maximum participation rate per trade as
             a fraction of ADV (e.g., 0.10 = 10%). When provided and
             impact_coefficient > 0, the target position change is scaled so
@@ -4050,6 +4054,49 @@ def _calculate_strategy_returns(
             # same bars.
             warmup="nan",
         )
+
+    # Book-mode max_impact scaling (§24): when the book path is active and a
+    # max_impact cap is set, scale per-asset held-book weight changes so the
+    # estimated market impact of each trade in each asset stays below the
+    # threshold, mirroring run_backtest.py's book max_impact block
+    # (:605-641). Placed after `held_book` is built and before the §23
+    # participation book branch (calculator order: max_impact first, then
+    # participation), so the participation branch scales the already-capped
+    # book. Linear: |dw_i| <= max_impact * ADV_notional_i / (equity *
+    # impact_coefficient); sqrt: |dw_i| <= ((max_impact / impact_coefficient)
+    # ** 2) * ADV_notional_i / equity. axis=0 div by equity, reindexed to
+    # held_book, clip(upper=1).fillna(1), direction-preserving reconstruction
+    # seeded at the first valid held-book row. The net-exposure max_impact
+    # block above is not restructured; the book branch reads the unscaled
+    # held_book built just above, so there is no double-scaling.
+    if (
+        held_book is not None
+        and max_impact is not None
+        and impact_coefficient > 0
+        and volume is not None
+    ):
+        equity = initial_capital * (1 + raw_returns).cumprod()
+        adv_shares = volume.rolling(window=adv_window, min_periods=1).mean()
+        adv_notional = adv_shares * close
+        if impact_model == "sqrt":
+            max_dw = ((max_impact / float(impact_coefficient)) ** 2) * adv_notional.div(equity, axis=0)
+        else:
+            max_dw = (max_impact * adv_notional).div(equity * float(impact_coefficient), axis=0)
+        unscaled_dw = held_book.diff().abs()
+        max_dw = max_dw.reindex(index=held_book.index, columns=held_book.columns)
+        scale_factor = (max_dw / unscaled_dw).clip(upper=1.0).fillna(1.0)
+        scaled_dw = unscaled_dw * scale_factor
+        scaled_book = held_book.copy()
+        first_valid = held_book.first_valid_index()
+        if first_valid is not None:
+            first_loc = held_book.index.get_loc(first_valid)
+            for i in range(first_loc + 1, len(held_book)):
+                direction = np.sign(held_book.diff().iloc[i])
+                direction = direction.fillna(0.0)
+                scaled_book.iloc[i] = (
+                    scaled_book.iloc[i - 1] + direction * scaled_dw.iloc[i]
+                )
+        held_book = scaled_book
 
     # Book-mode participation scaling (§23): when the book path is active,
     # scale held-book per-asset weight changes under the same
