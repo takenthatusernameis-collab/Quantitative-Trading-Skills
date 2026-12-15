@@ -3908,5 +3908,116 @@ def test_calculator_book_max_impact_binds_linear_and_sqrt_independent_recomputat
     assert not book_flat.equals(unset)
 
 
+def _expected_calculator_book_mi_then_participation_returns(data, signals, book_weights, max_impact_val, rate_series):
+    """Independent recomputation with BOTH book caps in calculator order
+    (max_impact first, then participation): held book (NaN warmup) ->
+    linear per-asset ``max_dw`` scaling -> direction-preserving
+    reconstruction -> participation ``max_dw`` scaling of the already-capped
+    book -> reconstruction -> ``book_return_from_held`` -> book costs on the
+    scaled book -> warmup reindex."""
+    kwargs = dict(_CALC_COMMON)
+    market = build_market_model(data)
+    raw_returns = market["raw_returns"]
+    close = market["close"]
+    volume = market["volume"]
+    held_book = held_book_weights(
+        book_weights, market, lag=1, fill_rate=1.0, warmup="nan"
+    )
+    assert held_book is not None
+    equity = kwargs["initial_capital"] * (1.0 + raw_returns).cumprod()
+    adv_shares = volume.rolling(window=kwargs["adv_window"], min_periods=1).mean()
+    adv_notional = adv_shares * close
+
+    def _apply(book, max_dw):
+        max_dw = max_dw.reindex(index=book.index, columns=book.columns)
+        unscaled_dw = book.diff().abs()
+        scale_factor = (max_dw / unscaled_dw).clip(upper=1.0).fillna(1.0)
+        scaled_dw = unscaled_dw * scale_factor
+        scaled_book = book.copy()
+        first_valid = book.first_valid_index()
+        first_loc = book.index.get_loc(first_valid)
+        for i in range(first_loc + 1, len(book)):
+            direction = np.sign(book.diff().iloc[i]).fillna(0.0)
+            scaled_book.iloc[i] = scaled_book.iloc[i - 1] + direction * scaled_dw.iloc[i]
+        return scaled_book
+
+    max_dw_mi = (max_impact_val * adv_notional).div(equity * float(kwargs["impact_coefficient"]), axis=0)
+    scaled_book = _apply(held_book, max_dw_mi)
+    max_dw_part = adv_notional.mul(rate_series, axis=0).div(equity, axis=0)
+    scaled_book = _apply(scaled_book, max_dw_part)
+    book_returns = book_return_from_held(scaled_book, close)
+    ann_factor = _annualization_factor(raw_returns.index)
+    _book_costs = book_cost_components(
+        scaled_book,
+        commission=kwargs["commission"],
+        slippage=kwargs["slippage"],
+        borrow_cost=kwargs["borrow_cost"],
+        funding_cost=kwargs["funding_cost"],
+        ann_factor=ann_factor,
+        regime_cost_multipliers=None,
+        regimes=None,
+    )
+    costs = _book_costs["total"]
+    market_impact = book_market_impact_cost(
+        held_book=scaled_book,
+        raw_returns=raw_returns,
+        close=close,
+        volume=volume,
+        impact_coefficient=kwargs["impact_coefficient"],
+        adv_window=kwargs["adv_window"],
+        initial_capital=kwargs["initial_capital"],
+        impact_aggregation=wf_module.DEFAULT_IMPACT_AGGREGATION,
+        impact_model=wf_module.DEFAULT_IMPACT_MODEL,
+        regimes=None,
+        regime_impact_coefficients=None,
+    )
+    if market_impact is not None:
+        costs = costs + market_impact
+    positions_index = signals.shift(1).dropna().index  # latency 0 fixture
+    returns = (book_returns - costs).reindex(positions_index).dropna()
+    return returns
+
+
+def test_calculator_book_combined_max_impact_then_participation_order():
+    """§24 criterion 3: with both caps set on the calculator book path, the
+    max_impact branch runs first and participation scales the already-capped
+    book, matching a sequential independent recomputation. For these
+    magnitudes the max_impact cap is uniformly 0.1x the participation cap
+    (ratio max_impact / (impact_coefficient * rate) is constant across
+    assets/bars), so the combined series equals the max_impact-only series
+    and must differ from the participation-only series (pre-§24 the combined
+    series equalled participation-only: max_impact was a no-op)."""
+    panel = _panel_dict()
+    sig = _signal_block_trades(panel["BBB"], period=5)
+    book = _rotating_book_weights(panel)
+
+    combined = _calculator_book_run(
+        panel, sig, book, max_impact=1e-6, max_participation_rate=1e-4,
+    )
+    market = build_market_model(panel)
+    rate_series = pd.Series(
+        1e-4, index=market["raw_returns"].index,
+        name="regime_participation_rate",
+    )
+    expected = _expected_calculator_book_mi_then_participation_returns(
+        panel, sig, book, max_impact_val=1e-6, rate_series=rate_series,
+    )
+    assert combined.equals(expected)
+
+    unset = _calculator_book_run(panel, sig, book)
+    flat_only = _calculator_book_run(panel, sig, book, max_participation_rate=1e-4)
+    mi_only = _calculator_book_run(panel, sig, book, max_impact=1e-6)
+    assert not combined.equals(unset)
+    assert not combined.equals(flat_only)
+    assert combined.equals(mi_only)
+
+    # §24 criterion 5 (gate side): max_impact with impact_coefficient=0 still
+    # raises at the existing validation site rather than silently no-oping.
+    with pytest.raises(ValueError):
+        _calculator_book_run(
+            panel, sig, book, max_impact=1e-6, impact_coefficient=0.0,
+        )
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

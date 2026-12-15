@@ -2272,3 +2272,19 @@ if any of:
 - `git diff --check` clean; separate-process probes for cross-version
   byte-parity; `QUANT_ALLOW_HELDOUT` unset throughout; **run the new pins
   before shipping** (the §§19/§21 lesson).
+
+**Verification completion (session 275 verification pass):** the §24 slice
+shipped at HEAD `efb2e0f` without a handoff (the §21 pattern), so session
+275 verified it rather than re-implementing it, mirroring session 272.
+Verified: caps file 87 passed pre-extension; separate-process parity vs
+parent `a843fc8` — book unset, book flat-participation, net unset and net
+`max_impact` byte-identical, calculator book `max_impact` binds only
+post-slice (linear parent `.equals` unset, HEAD differs); combined
+regression set 162 passed; walk-forward subsets 42/16/15 and book subset
+21 passed. One gap vs this addendum's falsification criterion 3 was found
+and closed test-only:
+`test_calculator_book_combined_max_impact_then_participation_order` pins
+both caps together (sequential independent recomputation, combined !=
+participation-only, combined == max_impact-only at the probed magnitudes,
+`impact_coefficient=0` + `max_impact` still raises). Caps count 87 -> 88.
+No production change in session 275.
