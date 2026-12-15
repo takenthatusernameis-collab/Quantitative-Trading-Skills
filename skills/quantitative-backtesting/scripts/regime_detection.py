@@ -1018,8 +1018,20 @@ def compute_regime_performance(
         # weekly/monthly regime Sharpe numbers inconsistent with the daily
         # ones computed elsewhere in the framework for the same process.
         total_return = (1 + regime_returns).prod() - 1
-        ann_return = (1 + total_return) ** (periods_per_year / len(regime_returns)) - 1
-        ann_vol = regime_returns.std() * np.sqrt(periods_per_year)
+        growth = 1 + total_return
+        if growth <= 0 or not np.isfinite(growth):
+            # Wiped-out regime equity (a bar at or below -100%): the
+            # geometric annualization is not a real number. Defined as
+            # a total loss (-1.0), mirroring calculate_metrics in
+            # performance.py and monte_carlo_simulation, instead of
+            # NaN (which would also poison the Sharpe below).
+            ann_return = -1.0
+        else:
+            ann_return = growth ** (periods_per_year / len(regime_returns)) - 1
+        if len(regime_returns) >= 2:
+            ann_vol = regime_returns.std() * np.sqrt(periods_per_year)
+        else:
+            ann_vol = 0.0
         sharpe = ann_return / ann_vol if ann_vol > 0 else 0.0
 
         # Drawdown
@@ -1031,9 +1043,17 @@ def compute_regime_performance(
         # Win rate
         win_rate = (regime_returns > 0).mean()
 
-        # Skewness / Kurtosis
+        # Skewness / Kurtosis. Degenerate buckets (constant regime
+        # returns, or fewer than 3/4 observations when
+        # min_period_length is lowered below the default) leave the
+        # moments undefined (NaN): defined as 0.0, mirroring
+        # calculate_metrics, instead of propagating NaN into results.
         skew = regime_returns.skew()
         kurt = regime_returns.kurtosis()
+        if not np.isfinite(skew):
+            skew = 0.0
+        if not np.isfinite(kurt):
+            kurt = 0.0
 
         results[regime] = {
             "n_observations": len(regime_returns),

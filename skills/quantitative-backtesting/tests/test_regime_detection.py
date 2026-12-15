@@ -344,6 +344,33 @@ class TestRegimePerformance:
             perf_w["bull"]["annualized_volatility"], wrong_vol, rtol=0.05
         ), "weekly regime vol must not be annualized with the hardcoded 252"
 
+    def test_degenerate_regime_buckets_finite(self):
+        """Constant and bust regime buckets emit finite metrics, not NaN.
+
+        A constant-return bucket leaves skewness/kurtosis undefined
+        (zero variance) and a bucket containing a bar at or below -100%
+        makes the geometric annualized return non-real; both used to
+        propagate NaN (the bust also poisoned sharpe_ratio). Mirroring
+        calculate_metrics: undefined moments are 0.0 and a wiped-out
+        bucket's annualized_return is a total loss (-1.0).
+        """
+        import warnings
+
+        dates = pd.date_range("2020-01-01", periods=50, freq="B")
+        returns = pd.Series([0.01] * 25 + [-1.5] + [0.02] * 24, index=dates)
+        regimes = pd.Series(["bear_low"] * 25 + ["bull_high"] * 25, index=dates)
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", RuntimeWarning)
+            perf = compute_regime_performance(returns, regimes)
+
+        assert perf["bear_low"]["skewness"] == 0.0
+        assert perf["bear_low"]["kurtosis"] == 0.0
+        assert perf["bull_high"]["annualized_return"] == -1.0
+        for regime_metrics in perf.values():
+            for key, value in regime_metrics.items():
+                assert np.isfinite(value), f"{key} must be finite, got {value!r}"
+
 
 class TestRegimePerformanceSummary:
     """Tests for complete regime performance summary."""
@@ -844,6 +871,7 @@ if __name__ == "__main__":
             "test_regime_too_short_excluded",
             "test_unknown_regime_excluded",
             "test_annualization_uses_frequency_aware_factor",
+            "test_degenerate_regime_buckets_finite",
         ]),
         (TestRegimePerformanceSummary, [
             "test_summary_structure", "test_summary_with_config",

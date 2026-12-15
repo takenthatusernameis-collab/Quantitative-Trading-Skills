@@ -715,6 +715,43 @@ def test_calculate_metrics_bust_annualized_return_is_total_loss():
         assert metrics["total_return"] < -1.0 or bust_bar == -1.0
 
 
+def test_calculate_metrics_degenerate_moments_and_vol_finite():
+    """Undefined moments/volatility are defined as 0.0, never NaN.
+
+    pandas reports NaN skewness for a constant series or fewer than 3
+    observations, NaN kurtosis for fewer than 4, and NaN sample std for
+    a single observation. calculate_metrics defines those degenerate
+    cases as 0.0 (mirroring the constant-series Sharpe/Sortino
+    convention), so consumers never receive NaN distribution metrics;
+    well-defined cases keep their measured values.
+    """
+    def _metrics(values):
+        dates = pd.date_range("2020-01-01", periods=len(values), freq="B")
+        return calculate_metrics({"returns": pd.Series(values, index=dates)})
+
+    constant = _metrics([0.01] * 20)
+    assert constant["skewness"] == 0.0
+    assert constant["kurtosis"] == 0.0
+    assert np.isfinite(constant["annualized_volatility"])
+
+    single = _metrics([0.05])
+    assert single["annualized_volatility"] == 0.0
+    assert single["skewness"] == 0.0
+    assert single["kurtosis"] == 0.0
+    assert single["sharpe_ratio"] == 0.0
+
+    two = _metrics([0.01, -0.02])
+    assert two["skewness"] == 0.0
+    assert two["kurtosis"] == 0.0
+
+    three = _metrics([0.01, -0.02, 0.03])
+    assert np.isfinite(three["skewness"]) and three["skewness"] != 0.0
+    assert three["kurtosis"] == 0.0
+
+    four = _metrics([0.01, -0.02, 0.03, -0.01])
+    assert np.isfinite(four["skewness"]) and np.isfinite(four["kurtosis"])
+
+
 TEST_REGISTRY = [
     ("calculate_metrics_empty_returns_returns_error", test_calculate_metrics_empty_returns_returns_error),
     ("total_return_matches_compound_returns", test_total_return_matches_compound_returns),
@@ -751,6 +788,7 @@ TEST_REGISTRY = [
     ("main_registers_every_module_level_test", test_main_registers_every_module_level_test),
     ("deflated_alpha_ratio_constant_returns_degenerate", test_deflated_alpha_ratio_constant_returns_degenerate),
     ("calculate_metrics_bust_annualized_return_is_total_loss", test_calculate_metrics_bust_annualized_return_is_total_loss),
+    ("calculate_metrics_degenerate_moments_and_vol_finite", test_calculate_metrics_degenerate_moments_and_vol_finite),
 ]
 
 

@@ -334,7 +334,13 @@ def calculate_metrics(
         annualized_return = growth ** (ann_factor / len(returns)) - 1
     metrics["total_return"] = float(total_return)
     metrics["annualized_return"] = float(annualized_return)
-    metrics["annualized_volatility"] = float(returns.std() * np.sqrt(ann_factor))
+    if len(returns) >= 2:
+        metrics["annualized_volatility"] = float(returns.std() * np.sqrt(ann_factor))
+    else:
+        # A single observation has no measurable dispersion (the sample
+        # std is undefined, not zero): defined as 0.0, mirroring the
+        # constant-series convention below, instead of NaN.
+        metrics["annualized_volatility"] = 0.0
 
     # --- Risk-Adjusted Returns ---
     excess_returns = returns - risk_free_rate / ann_factor
@@ -414,8 +420,19 @@ def calculate_metrics(
     metrics["cvar_99"] = float(cvar99_series.mean()) if len(cvar99_series) > 0 else float(var_99)
 
     # --- Return Distribution ---
-    metrics["skewness"] = float(returns.skew())
-    metrics["kurtosis"] = float(returns.kurtosis())
+    # pandas reports NaN moments when they are undefined: skewness needs
+    # >= 3 observations and nonzero variance, kurtosis >= 4 and nonzero
+    # variance. Defined as 0.0 in those degenerate cases (constant
+    # series or too few observations), mirroring the constant-series
+    # Sharpe/Sortino convention above, so downstream consumers never
+    # see NaN here.
+    _constant_returns = _is_constant_returns(returns)
+    metrics["skewness"] = (
+        float(returns.skew()) if len(returns) >= 3 and not _constant_returns else 0.0
+    )
+    metrics["kurtosis"] = (
+        float(returns.kurtosis()) if len(returns) >= 4 and not _constant_returns else 0.0
+    )
 
     # --- Trade-Level Analytics ---
     if trades:

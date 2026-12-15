@@ -211,6 +211,15 @@ kurtosis = mean((r_t - mean(r_t)) ** 4) / std(r_t) ** 4 - 3
 Excess kurtosis relative to a normal distribution. Values above 0 indicate
 fat tails.
 
+When a moment is undefined — a constant series (zero variance), or too
+few observations (skewness needs at least 3, kurtosis at least 4, sample
+volatility at least 2) — `calculate_metrics` defines it as `0.0` rather
+than NaN, mirroring the constant-series Sharpe/Sortino convention above.
+`compute_regime_performance` (`regime_detection.py`) applies the same
+convention per regime bucket, and a wiped-out regime bucket (growth at
+or below zero) defines its `annualized_return` as a total loss (`-1.0`),
+mirroring `calculate_metrics`.
+
 ## Tail Ratio
 
 ```
