@@ -1875,9 +1875,10 @@ Scope of this slice, locked before implementation:
 
 **Parent Handoff:** `HANDOFF_SESSION_CURRENT.md` ("One precise next task").
 
-**Status:** NOT YET IMPLEMENTED — this addendum is pre-registered before any
-edit, per the §20/§21/§22 staging discipline. The calculator (`walk_forward.py`)
-book path remains untouched here; it is the follow-on slice §23.
+**Status:** IMPLEMENTED AND VERIFIED — this addendum was pre-registered in
+session 272 and implemented in the same session (verified here). The calculator
+(`walk_forward.py`) book path remains untouched here; it is the follow-on
+slice §23.
 
 - **Probe finding (verified, not assumed):** the §20/§21 participation block
   in `run_backtest.py` (`:643-693`, as landed by sessions 270/271) is gated on
@@ -1976,10 +1977,40 @@ book path remains untouched here; it is the follow-on slice §23.
   - Search `test_run_backtest.py`, the caps file, and book-mode suites for
     pins asserting book-mode return parity under caps; pre-register every
     superseded pin before editing.
-  - Run the caps file (79), both liquidity files (5 + 10), the three guard
-    suites (10), `test_run_backtest.py` (132), and the walk-forward
-    capacity/monte_carlo/optimize subsets (42 / 16 / 15) — all must stay
-    green at their current counts (new pins add to caps only; superseded
-    pins updated in-place). `git diff --check` clean; separate-process
-    probes for any cross-version parity; `QUANT_ALLOW_HELDOUT` unset
-    throughout.
+   - Run the caps file (83), both liquidity files (5 + 10), the three guard
+     suites (10), `test_run_backtest.py` (132), and the walk-forward
+     capacity/monte_carlo/optimize subsets (42 / 16 / 15) — all must stay
+     green at their current counts (new pins add to caps only; superseded
+     pins updated in-place). `git diff --check` clean; separate-process
+     probes for any cross-version parity; `QUANT_ALLOW_HELDOUT` unset
+     throughout.
+
+### §22 verification record (session 273, probe-verified decisions)
+
+- **Probe reproduced exactly** (synthetic `_panel_dict` and `_walk_forward_data`,
+  venv Python 3.14.4 / numpy 2.5.4 / pandas 3.1.1 / pytest 9.2.0):
+  pre-slice book returns under a binding flat rate (1e-4) and a binding
+  uniform regime mapping (all non-`unknown` labels at 1e-4) each differ
+  from unset and match the independent recomputation
+  `_expected_run_backtest_book_capped_returns` from raw bars. The
+  `max_impact`-capped book control also differs from unset, confirming
+  the probe discriminates participation scaling from impact scaling.
+- **Pinned by** `tests/test_regime_participation_caps.py` (4 new tests):
+  `test_run_backtest_book_flat_cap_binds_independent_recomputation`,
+  `test_run_backtest_book_uniform_cap_binds_independent_recomputation`
+  (dict and MultiIndex panel forms), `test_run_backtest_book_unset_parity_and_impact_zero_gate`,
+  `test_run_backtest_book_max_impact_control_binds`.
+- **Unchanged:** pre-existing caps tests (79 → 83 with the 4 new pins),
+  both liquidity files (5 + 10), three guard suites (10),
+  `test_run_backtest.py` (132), walk-forward capacity/participation (42),
+  monte_carlo (16), optimize (15). `git diff --check` clean;
+  `QUANT_ALLOW_HELDOUT` unset throughout. No V65 authored.
+- **Implementation notes:** the participation block in `run_backtest.py`
+  (lines 700-723) now handles `held_book is not None` by scaling per-asset
+  held-book weight changes using the same `_participation_rate_series`
+  (mapped or flat fallback), `axis=0` broadcast of the rate series against
+  `adv_notional`, direction-preserving reconstruction seeded at the first
+  valid held-book row, placed after the `max_impact` book block — mirroring
+  the calculator order. Help texts for `--max-participation-rate` and
+  `--regime-participation-rates` were amended to include book pricing
+  wording.
