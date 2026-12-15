@@ -320,7 +320,18 @@ def calculate_metrics(
 
     # --- Return Metrics ---
     total_return = (1 + returns).prod() - 1
-    annualized_return = (1 + total_return) ** (ann_factor / len(returns)) - 1
+    growth = 1 + total_return
+    if growth <= 0 or not np.isfinite(growth):
+        # Wiped-out equity (a bar at or below -100%): the geometric
+        # annualization is not a real number and would emit NaN (and a
+        # RuntimeWarning). Represent the bust as a total loss (-100%
+        # annualized), mirroring the convention monte_carlo.py already
+        # applies to simulated paths, so annualized_return and the
+        # Calmar ratio derived from it stay finite. The cumulative
+        # total_return above keeps the actual (possibly below -1) loss.
+        annualized_return = -1.0
+    else:
+        annualized_return = growth ** (ann_factor / len(returns)) - 1
     metrics["total_return"] = float(total_return)
     metrics["annualized_return"] = float(annualized_return)
     metrics["annualized_volatility"] = float(returns.std() * np.sqrt(ann_factor))

@@ -764,6 +764,28 @@ def test_main_registers_every_module_level_test():
     )
 
 
+def test_standalone_constant_series_sharpe_sortino_zero():
+    """Constant resamples yield Sharpe/Sortino 0.0, never float-noise ~1e17.
+
+    Mirrors the degenerate convention in performance.calculate_metrics
+    (constant series -> Sharpe/Sortino defined as 0): every bootstrap
+    resample of a constant base series is itself constant, so the whole
+    simulated Sharpe/Sortino distribution must be exactly 0 and finite,
+    rather than the spurious ~1e17 produced by a ~1e-19 noise std.
+    """
+    from performance import calculate_metrics
+
+    dates = pd.date_range("2020-01-01", periods=20, freq="B")
+    base = pd.Series(0.01, index=dates)
+    assert calculate_metrics({"returns": base})["sharpe_ratio"] == 0.0
+
+    out = monte_carlo_simulation(base, n_simulations=5, seed=1)
+    for metric in ("sharpe_ratio", "sortino_ratio"):
+        arr = np.asarray(out["metric_distributions"][metric], dtype=float)
+        assert np.all(np.isfinite(arr)), f"{metric} not finite on constant series: {arr}"
+        assert np.all(arr == 0.0), f"{metric} must be 0.0 on constant resamples: {arr}"
+
+
 def main() -> int:
     tests = TEST_REGISTRY
     failures = 0
@@ -808,6 +830,7 @@ TEST_REGISTRY = [
     ("test_monte_carlo_regime_impact_coefficients_parsing", test_monte_carlo_regime_impact_coefficients_parsing),
     ("test_monte_carlo_walk_forward_regime_impact_passes_through", test_monte_carlo_walk_forward_regime_impact_passes_through),
     ("test_monte_carlo_parameter_optimization_forwards_regime_impact", test_monte_carlo_parameter_optimization_forwards_regime_impact),
+    ("standalone_constant_series_sharpe_sortino_zero", test_standalone_constant_series_sharpe_sortino_zero),
     ("test_main_registers_every_module_level_test", test_main_registers_every_module_level_test),
 ]
 

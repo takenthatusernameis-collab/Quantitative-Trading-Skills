@@ -690,6 +690,31 @@ def test_deflated_alpha_ratio_constant_returns_degenerate():
     assert out["expected_max_alpha"] == 0.0
 
 
+def test_calculate_metrics_bust_annualized_return_is_total_loss():
+    """A wiped-out equity curve yields annualized_return == -1.0, not NaN.
+
+    A bar at or below -100% makes geometric growth <= 0, where the
+    fractional-power annualization is not a real number. Mirrors the
+    bust convention monte_carlo_simulation already applies to
+    simulated paths: annualized_return is a total loss (-1.0), finite,
+    warning-free, while total_return keeps the actual cumulative loss.
+    """
+    import warnings
+
+    dates = pd.date_range("2020-01-01", periods=10, freq="B")
+    for bust_bar in (-1.5, -1.0):
+        returns = pd.Series([0.1] * 9 + [bust_bar], index=dates)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", RuntimeWarning)
+            metrics = calculate_metrics({"returns": returns})
+        assert metrics["annualized_return"] == -1.0, (
+            f"bust bar {bust_bar}: annualized_return={metrics['annualized_return']}, "
+            f"expected -1.0"
+        )
+        assert np.isfinite(metrics["annualized_return"])
+        assert metrics["total_return"] < -1.0 or bust_bar == -1.0
+
+
 TEST_REGISTRY = [
     ("calculate_metrics_empty_returns_returns_error", test_calculate_metrics_empty_returns_returns_error),
     ("total_return_matches_compound_returns", test_total_return_matches_compound_returns),
@@ -725,6 +750,7 @@ TEST_REGISTRY = [
     ("annualization_factor_parity_across_modules", test_annualization_factor_parity_across_modules),
     ("main_registers_every_module_level_test", test_main_registers_every_module_level_test),
     ("deflated_alpha_ratio_constant_returns_degenerate", test_deflated_alpha_ratio_constant_returns_degenerate),
+    ("calculate_metrics_bust_annualized_return_is_total_loss", test_calculate_metrics_bust_annualized_return_is_total_loss),
 ]
 
 

@@ -23,6 +23,13 @@ where `n` is the number of return observations and `periods_per_year` is
 inferred from the data frequency (252 for business daily, 365 for calendar
 daily, 52 for weekly, 12 for monthly).
 
+If geometric growth `1 + total_return` is at or below zero (a wiped-out
+equity curve, e.g. a bar at or below -100%), the fractional-power
+annualization is not a real number; `annualized_return` is then defined
+as a total loss (`-1.0`, finite) in both `calculate_metrics` and the
+Monte Carlo simulation, while `total_return` keeps the actual cumulative
+loss (which may be below -1).
+
 ### Annualized Volatility
 
 ```
@@ -113,6 +120,13 @@ correctly yields the minimum DSR. The `deflated_sharpe` key is
 still emitted (when `n_trials` is provided) with the above values,
 allowing downstream consumers to detect the degenerate case via
 `z_score is None` or `deflated_sharpe_ratio == 0.0`.
+
+The same degenerate convention applies to the Sharpe and Sortino
+ratios themselves in both metric implementations: `calculate_metrics`
+defines them as `0.0` for a constant series, and
+`monte_carlo_simulation` defines them as `0.0` for every constant
+bootstrap resample (exact `nunique() == 1` detection, not a `std() > 0`
+test, so float-noise std ~1e-19 cannot produce a spurious Sharpe).
 
 ### Sortino Ratio
 

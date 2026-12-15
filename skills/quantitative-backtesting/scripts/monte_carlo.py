@@ -398,7 +398,16 @@ def monte_carlo_simulation(
         ann_vol = sim_returns.std() * np.sqrt(ann_factor)
 
         excess = sim_returns - 0.02 / ann_factor
-        if excess.std() > 0:
+        if sim_returns.nunique(dropna=False) == 1:
+            # Constant resample (all draws of one value, certain for a
+            # constant base series): zero variance carries no evidence
+            # of skill, and the float-noise std (~1e-19) would otherwise
+            # produce a spurious Sharpe of ~1e17 in the distribution.
+            # Mirrors calculate_metrics in performance.py, which defines
+            # constant-series Sharpe/Sortino as 0.
+            sharpe = 0.0
+            sortino = 0.0
+        elif excess.std() > 0:
             sharpe = excess.mean() / excess.std() * np.sqrt(ann_factor)
             downside = excess[excess < 0]
             if downside.std() > 0:
