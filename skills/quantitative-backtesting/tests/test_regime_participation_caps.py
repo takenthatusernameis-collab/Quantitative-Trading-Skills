@@ -181,6 +181,18 @@ direction-preserving reconstruction seeded at the first valid held-book
 row, placed after the ``max_impact`` book block. The net-exposure path is
 unchanged by this slice. With all parameters unset every number is
 byte-identical (verified against a ``git archive HEAD`` copy).
+
+Session 274 extends the pins to the calculator book-mode participation
+scaling slice (addendum §23 of the pre-registration):
+``_calculate_strategy_returns`` now also scales per-asset held-book weight
+changes under book pricing when a flat ``max_participation_rate`` or a
+regime mapping is set (impact > 0, volume present), applied after
+``held_book`` is built and before the book cost basis consumes it,
+mirroring §22's ``run_backtest.py`` book branch. The net-exposure path is
+unchanged. Calculator book-mode ``max_impact`` scaling remains a known
+gap (follow-on §24) and is pinned as unchanged. With all parameters unset
+every number is byte-identical (verified against a ``git archive HEAD``
+copy in separate processes).
 """
 
 import json
@@ -3594,6 +3606,217 @@ def test_run_backtest_book_max_impact_control_binds():
     assert not capped["returns"].reset_index(drop=True).equals(
         unset["returns"].reset_index(drop=True)
     )
+
+
+# ---------------------------------------------------------------------------
+# Calculator book-mode participation scaling (session 274 addendum §23)
+# ---------------------------------------------------------------------------
+
+def _rotating_book_weights(data):
+    """Deterministic two-asset market-neutral book flipping every 5 bars
+    ([+0.5, -0.5] / [-0.5, +0.5], per-asset |dw| = 1.0 on flip bars), so a
+    binding participation cap bites on held-book weight changes."""
+    market = build_market_model(data)
+    close = market["close"]
+    columns = list(close.columns) if isinstance(close, pd.DataFrame) else ["A"]
+    idx = market["raw_returns"].index
+    book = pd.DataFrame(0.0, index=idx, columns=columns)
+    for i in range(len(idx)):
+        if (i // 5) % 2 == 0:
+            book.iloc[i] = [0.5, -0.5][: len(columns)]
+        else:
+            book.iloc[i] = [-0.5, 0.5][: len(columns)]
+    return book
+
+
+def _expected_calculator_book_capped_returns(data, signals, book_weights, rate_series, **overrides):
+    """Independent recomputation of the calculator's book-pricing pipeline
+    with participation scaling, from raw bars + target book only (no
+    ``_calculate_strategy_returns`` call): held book (NaN warmup) ->
+    per-asset ``max_dw = rate(t) * ADV_notional_i(t) / equity(t)``
+    (axis=0 broadcast) -> direction-preserving reconstruction seeded at
+    the first valid held-book row -> ``book_return_from_held`` -> book
+    costs on the scaled book -> warmup reindex. Mirrors the production
+    ordering (held_book built, participation scaling applied, then book
+    costs/returns computed on the scaled book)."""
+    kwargs = dict(_CALC_COMMON)
+    kwargs.update(overrides)
+    market = build_market_model(data)
+    raw_returns = market["raw_returns"]
+    close = market["close"]
+    volume = market["volume"]
+    held_book = held_book_weights(
+        book_weights, market, lag=1, fill_rate=1.0, warmup="nan"
+    )
+    assert held_book is not None
+    equity = kwargs["initial_capital"] * (1.0 + raw_returns).cumprod()
+    adv_shares = volume.rolling(window=kwargs["adv_window"], min_periods=1).mean()
+    adv_notional = adv_shares * close
+    unscaled_dw = held_book.diff().abs()
+    max_dw = adv_notional.mul(rate_series, axis=0).div(equity, axis=0)
+    max_dw = max_dw.reindex(index=held_book.index, columns=held_book.columns)
+    # Binding precondition: the cap bites on at least one flip bar.
+    assert (max_dw < unscaled_dw).any().any()
+    scale_factor = (max_dw / unscaled_dw).clip(upper=1.0).fillna(1.0)
+    scaled_dw = unscaled_dw * scale_factor
+    scaled_book = held_book.copy()
+    first_valid = held_book.first_valid_index()
+    first_loc = held_book.index.get_loc(first_valid)
+    for i in range(first_loc + 1, len(held_book)):
+        direction = np.sign(held_book.diff().iloc[i]).fillna(0.0)
+        scaled_book.iloc[i] = scaled_book.iloc[i - 1] + direction * scaled_dw.iloc[i]
+    book_returns = book_return_from_held(scaled_book, close)
+    ann_factor = _annualization_factor(raw_returns.index)
+    _book_costs = book_cost_components(
+        scaled_book,
+        commission=kwargs["commission"],
+        slippage=kwargs["slippage"],
+        borrow_cost=kwargs["borrow_cost"],
+        funding_cost=kwargs["funding_cost"],
+        ann_factor=ann_factor,
+        regime_cost_multipliers=None,
+        regimes=None,
+    )
+    costs = _book_costs["total"]
+    market_impact = book_market_impact_cost(
+        held_book=scaled_book,
+        raw_returns=raw_returns,
+        close=close,
+        volume=volume,
+        impact_coefficient=kwargs["impact_coefficient"],
+        adv_window=kwargs["adv_window"],
+        initial_capital=kwargs["initial_capital"],
+        impact_aggregation=wf_module.DEFAULT_IMPACT_AGGREGATION,
+        impact_model=wf_module.DEFAULT_IMPACT_MODEL,
+        regimes=None,
+        regime_impact_coefficients=None,
+    )
+    if market_impact is not None:
+        costs = costs + market_impact
+    positions_index = signals.shift(1).dropna().index  # latency 0 fixture
+    returns = (book_returns - costs).reindex(positions_index).dropna()
+    return returns
+
+
+def _calculator_book_run(data, signals, book_weights, **overrides):
+    return _calculate_strategy_returns(
+        data, signals, panel_pricing="book", book_weights=book_weights,
+        **{**_CALC_COMMON, **overrides},
+    )
+
+
+def test_calculator_book_flat_cap_binds_independent_recomputation():
+    """§23: flat max_participation_rate alone scales calculator book returns
+    (dict and MultiIndex panel forms)."""
+    panel = _panel_dict()
+    sig = _signal_block_trades(panel["BBB"], period=5)
+    for name, pdata in [("dict", panel), ("multiindex", wf_module._dict_to_multiindex(panel))]:
+        book = _rotating_book_weights(pdata)
+        capped = _calculator_book_run(pdata, sig, book, max_participation_rate=1e-4)
+        market = build_market_model(pdata)
+        rate_series = pd.Series(
+            1e-4, index=market["raw_returns"].index,
+            name="regime_participation_rate",
+        )
+        expected = _expected_calculator_book_capped_returns(pdata, sig, book, rate_series)
+        assert capped.equals(expected), name
+        unset = _calculator_book_run(pdata, sig, book)
+        assert not capped.equals(unset), name
+
+
+def test_calculator_book_uniform_cap_binds_and_equals_flat():
+    """§23: binding uniform regime mapping (explicit causal regime_series
+    and detected-regime forms) scales calculator book returns and equals
+    the flat-capped series."""
+    panel = _panel_dict()
+    sig = _signal_block_trades(panel["BBB"], period=5)
+    book = _rotating_book_weights(panel)
+    flat = _calculator_book_run(panel, sig, book, max_participation_rate=1e-4)
+    market = build_market_model(panel)
+    idx = market["raw_returns"].index
+
+    regimes = pd.Series("bear_low", index=idx)
+    mapped = _calculator_book_run(
+        panel, sig, book, regime_participation_rates={"bear_low": 1e-4},
+        regime_series=regimes,
+    )
+    rate_series = regime_participation_rate_series(
+        regimes, {"bear_low": 1e-4}, index=idx, default=None,
+    )
+    expected = _expected_calculator_book_capped_returns(panel, sig, book, rate_series)
+    assert mapped.equals(expected)
+    assert mapped.equals(flat)
+
+    # Detected-regime form: a uniform mapping over every label (including
+    # "unknown") is 1e-4 on every bar, so it must reproduce flat too.
+    rates = {label: 1e-4 for label in _ALL_REGIME_LABELS}
+    detected = _calculator_book_run(
+        panel, sig, book, regime_participation_rates=rates,
+    )
+    assert detected.equals(flat)
+    unset = _calculator_book_run(panel, sig, book)
+    assert not mapped.equals(unset)
+
+
+def test_calculator_book_unset_parity_and_impact_zero_gate():
+    """§23: book unset parity (omitted vs explicit None) and the
+    impact_coefficient=0 gate on the book branch."""
+    panel = _panel_dict()
+    sig = _signal_block_trades(panel["BBB"], period=5)
+    book = _rotating_book_weights(panel)
+
+    omitted = _calculator_book_run(panel, sig, book)
+    explicit_none = _calculator_book_run(
+        panel, sig, book, regime_participation_rates=None,
+        max_participation_rate=None, max_impact=None,
+    )
+    assert explicit_none.equals(omitted)
+
+    # Net-exposure unset parity is untouched by this slice.
+    net_omitted = _calculate_strategy_returns(panel, sig, **_CALC_COMMON)
+    net_none = _calculate_strategy_returns(
+        panel, sig, regime_participation_rates=None,
+        max_participation_rate=None, max_impact=None, **_CALC_COMMON,
+    )
+    assert net_none.equals(net_omitted)
+
+    # impact_coefficient=0 gate: a regime mapping changes no book return.
+    common0 = dict(_CALC_COMMON, impact_coefficient=0.0)
+    regimes = pd.Series("bear_low", index=panel["BBB"].index)
+    gated = _calculator_book_run(
+        panel, sig, book, regime_participation_rates={"bear_low": 1e-4},
+        regime_series=regimes, **{"impact_coefficient": 0.0},
+    )
+    plain0 = _calculator_book_run(panel, sig, book, impact_coefficient=0.0)
+    assert gated.equals(plain0)
+
+    # A flat rate at impact_coefficient=0 still raises at validation.
+    with pytest.raises(ValueError):
+        _calculator_book_run(
+            panel, sig, book, max_participation_rate=1e-4,
+            impact_coefficient=0.0,
+        )
+
+
+def test_calculator_book_max_impact_gap_and_net_control():
+    """§23 scope pin: calculator book-mode max_impact scaling is unchanged
+    (still a no-op on the held book; follow-on §24) while net-exposure
+    max_impact binds and book participation binds -- the probe
+    discriminates the two caps. Any §24 change must supersede this pin."""
+    panel = _panel_dict()
+    sig = _signal_block_trades(panel["BBB"], period=5)
+    book = _rotating_book_weights(panel)
+
+    unset = _calculator_book_run(panel, sig, book)
+    book_mi = _calculator_book_run(panel, sig, book, max_impact=1e-6)
+    assert book_mi.equals(unset)
+
+    net_unset = _calculate_strategy_returns(panel, sig, **_CALC_COMMON)
+    net_mi = _calculate_strategy_returns(panel, sig, max_impact=1e-6, **_CALC_COMMON)
+    assert not net_mi.equals(net_unset)
+
+    book_flat = _calculator_book_run(panel, sig, book, max_participation_rate=1e-4)
+    assert not book_flat.equals(unset)
 
 
 if __name__ == "__main__":

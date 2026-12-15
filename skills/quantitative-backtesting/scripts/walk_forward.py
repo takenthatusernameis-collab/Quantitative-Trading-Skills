@@ -3765,7 +3765,10 @@ def _calculate_strategy_returns(
             ADV_notional) stays below this threshold. This implements an
             alternative capacity-aware position cap based on participation
             rather than impact. Opt-in; when None (default), no
-            participation-rate-based scaling is applied.
+            participation-rate-based scaling is applied. Under book pricing
+            (`panel_pricing="book"` with a target book) the same cap also
+            scales per-asset held-book weight changes (§23), mirroring
+            run_backtest.py's §22 book branch.
         regime_participation_rates: Optional dict mapping regime name (e.g.
             'bull_low') to a per-period participation-cap rate as a fraction
             of ADV (e.g. 0.02 = 2%). When provided, per-period caps from the
@@ -3781,6 +3784,8 @@ def _calculate_strategy_returns(
             fall back to the flat cap for every period. Invalid rates raise
             ``ValueError`` fail-fast. ``None`` (the default) leaves every
             published number byte-identical to the flat-cap/no-cap path.
+            Under book pricing the mapped series scales held-book per-asset
+            weight changes (§23) under the same gates.
     """
     if fill_rate is None:
         fill_rate = 1.0
@@ -4045,6 +4050,41 @@ def _calculate_strategy_returns(
             # same bars.
             warmup="nan",
         )
+
+    # Book-mode participation scaling (§23): when the book path is active,
+    # scale held-book per-asset weight changes under the same
+    # `_participation_rate_series` and gates as the net block above,
+    # mirroring run_backtest.py's §22 book branch. Placed after
+    # `held_book` is built (the unscaled book the net blocks never touch)
+    # and before the book cost basis consumes it, so book returns and
+    # book costs both read the capped book. The net block above is not
+    # re-run here: its `positions` output supplies only the warmup index
+    # the book returns are reindexed to, so there is no double-scaling.
+    if (
+        held_book is not None
+        and _participation_rate_series is not None
+        and impact_coefficient > 0
+        and volume is not None
+    ):
+        equity = initial_capital * (1 + raw_returns).cumprod()
+        adv_shares = volume.rolling(window=adv_window, min_periods=1).mean()
+        adv_notional = adv_shares * close
+        unscaled_dw = held_book.diff().abs()
+        max_dw = adv_notional.mul(_participation_rate_series, axis=0).div(equity, axis=0)
+        max_dw = max_dw.reindex(index=held_book.index, columns=held_book.columns)
+        scale_factor = (max_dw / unscaled_dw).clip(upper=1.0).fillna(1.0)
+        scaled_dw = unscaled_dw * scale_factor
+        scaled_book = held_book.copy()
+        first_valid = held_book.first_valid_index()
+        if first_valid is not None:
+            first_loc = held_book.index.get_loc(first_valid)
+            for i in range(first_loc + 1, len(held_book)):
+                direction = np.sign(held_book.diff().iloc[i])
+                direction = direction.fillna(0.0)
+                scaled_book.iloc[i] = (
+                    scaled_book.iloc[i - 1] + direction * scaled_dw.iloc[i]
+                )
+        held_book = scaled_book
 
     if held_book is not None:
         # Book cost basis: the costs are charged on the book the strategy

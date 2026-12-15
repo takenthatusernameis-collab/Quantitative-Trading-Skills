@@ -2014,3 +2014,171 @@ slice §23.
   the calculator order. Help texts for `--max-participation-rate` and
   `--regime-participation-rates` were amended to include book pricing
   wording.
+
+## 23. Addendum (session 274) — calculator book-mode participation scaling in `walk_forward.py`
+
+**Parent Handoff:** `HANDOFF_SESSION_NEXT.md` (session 273, "One precise
+next task").
+
+**Status:** IMPLEMENTED AND VERIFIED (session 274) — pre-registered above
+in this session and implemented in the same session; see the verification
+record at the end of this document. Calculator book-mode `max_impact`
+scaling remains the follow-on slice §24.
+
+- **Probe finding (verified, not assumed):** on a synthetic dict panel
+  (`_panel_dict(n=120)`) with a deterministic rotating book
+  (`[+0.5, -0.5]` / `[-0.5, +0.5]` flipped every 5 bars, per-asset
+  `|dw| = 1.0` on flip bars; block signal flipping `±1` every 5 bars),
+  `_calculate_strategy_returns(..., panel_pricing="book",
+  book_weights=<rotating book>)` returns **`.equals` unset under a binding
+  flat rate (1e-4), under a binding uniform regime mapping (explicit
+  causal `regime_series` at 1e-4), and under `max_impact=1e-6`** — while
+  the same flat cap binds on the net-exposure path. Per-asset binding
+  precondition holds (`max_dw` median at 1e-4 ≈ 0.080 / 0.012 « flip
+  `|dw| = 1.0`). Cause, by inspection: the participation block
+  (`walk_forward.py:3998-4020`) and the `max_impact` block
+  (`:3883-3945`) scale net `positions` only, and `held_book` is built
+  afterwards (`:4033-4047`) from unscaled `book_weights`; book returns
+  and book costs are then computed from that unscaled `held_book`
+  (`:4049-4082`, `:4166-4174`). This corrects §22's "max_impact (already
+  active on both paths)" line for the calculator book path: in the
+  calculator, `max_impact` book scaling is also a no-op today (unlike
+  `run_backtest.py`, where §22's control binds).
+- **Gap this slice closes (smallest slice, calculator participation only):**
+  1. After `held_book` is built (`:4033-4047`) and before the book cost
+     basis consumes it (`:4049`), when `held_book is not None` and the
+     same gates hold (`_participation_rate_series is not None`,
+     `impact_coefficient > 0`, volume present), scale held-book
+     per-asset weight changes, mirroring §22's `run_backtest.py` book
+     branch (`run_backtest.py:700-723`):
+        - Series: the `_participation_rate_series` already built by the
+          §13 block (mapped series, or the constant flat series when no
+          mapping/flat fallback applies) — reused verbatim, no second
+          build. `NaN` periods (unmapped regime, no flat default) yield
+          `NaN max_dw`, whose scale factor fills to 1 (uncapped), exactly
+          as on the net path.
+        - Per-asset `max_dw = rate(t) * ADV_notional_i(t) / equity(t)`
+          with `axis=0` broadcast of the date-indexed rate series against
+          the panel `adv_notional` and `equity`
+          (`initial_capital * cumprod(1 + raw_returns)`, the net block's
+          equity), reindexed to `held_book` index/columns;
+          `unscaled_dw = held_book.diff().abs()`.
+        - Scale factor `(max_dw / unscaled_dw).clip(upper=1.0).fillna(1.0)`,
+          `scaled_dw = unscaled_dw * scale_factor`.
+        - Direction-preserving reconstruction seeded at the first valid
+          held-book row: `scaled_book.iloc[i] =
+          scaled_book.iloc[i-1] + sign(held_book.diff().iloc[i]) *
+          scaled_dw.iloc[i]` (NaN direction → 0), then
+          `held_book = scaled_book`. Book returns and costs downstream
+          already read `held_book`, so no other site changes.
+     The net-exposure participation block is **not** restructured: it
+     still runs before `held_book` is built (its `positions` output is
+     the warmup index book returns are reindexed to), and the new book
+     branch reads the unscaled `held_book`, so there is no double-scaling.
+  2. Amend only `_calculate_strategy_returns`' docstring (`max_participation_rate`
+     / `regime_participation_rates` entries) to state book-mode scaling.
+     No signature, validation, detector, threshold, CLI-default, or
+     summary-key changes. No help-text changes (no calculator CLI surface
+     changes; §22 already amended `run_backtest.py`'s).
+- **Out of scope (recorded, not silently dropped):** calculator
+  book-mode `max_impact` scaling (probe above: also `.equals` unset) —
+  follow-on slice §24, mirroring `run_backtest.py:605-641` (linear/sqrt
+  per-asset `max_dw`), placed before this slice's participation book
+  branch (calculator order, as in `run_backtest.py`). Until §24, when
+  both `max_impact` and a participation cap are set on the calculator
+  book path, only the participation cap binds; that asymmetry is pinned
+  explicitly so any §24 change fails loudly until superseded. Any CLI
+  default, detector, or threshold change. No V65; `QUANT_ALLOW_HELDOUT`
+  stays unset. Real data only for evaluations — this slice is pinned on
+  synthetic data only.
+- **Superseded-pin inventory (searched before editing):** no existing pin
+  asserts calculator book-mode return parity under participation caps.
+  `test_walk_forward_book_pricing_with_max_impact_cap_keeps_returns`
+  asserts only non-empty returns / non-`None` capacity under `max_impact`
+  with no participation cap set (unaffected); the real-data book capacity
+  tests pass no participation cap into the calculator. Every pinned
+  verdict/threshold is unchanged; unset-everything is byte-identical.
+- **Falsification criteria for this slice:** falsified (must not ship
+  as-is) if any of:
+  1. Probe first (rotating-book panel, `panel_pricing="book"`, binding
+     flat rate and binding uniform mapping): book returns `.equals`
+     unset under both caps while the net-exposure flat control differs —
+     confirming book mode is participation-uncapped pre-slice (verified
+     above, session 274).
+  2. Post-slice, same probe: book returns under the binding flat rate and
+     under the binding uniform mapping each **differ** from unset, the
+     two capped series **equal each other**, and each matches an
+     independent per-bar recomputation from raw bars (signals →
+     `held_book_weights(..., warmup="nan")` → per-asset
+     `max_dw = rate * ADV_notional / equity` scaling →
+     direction-preserving reconstruction → `book_return_from_held` →
+     book costs on the scaled book → warmup reindex).
+  3. Unset-everything and net-exposure byte-parity vs archived HEAD
+     (separate-process probe): no cap set → book and net-exposure
+     returns identical to the pre-change run.
+  4. With `impact_coefficient=0`, a regime mapping changes no book return
+     (the §13 gate holds on the book branch; a flat rate at coefficient 0
+     still raises at the existing validation site).
+  5. Calculator book `max_impact` behaviour is unchanged by this slice
+     (`.equals` unset, pinned as the §24 gap), and invalid flat/regime
+     rates still raise fail-fast at the existing validation sites.
+- **Verification plan:**
+  - Tests: `tests/test_regime_participation_caps.py` (extend the module
+    docstring with a session-274 paragraph) — synthetic data only:
+    (a) rotating-book dict panel, `panel_pricing="book"`, binding flat
+    `max_participation_rate` alone: capped book returns differ from unset
+    AND match independent recomputation; (b) same with a binding uniform
+    regime mapping (explicit causal `regime_series`, no flat rate):
+    capped equals the flat-capped series and matches recomputation;
+    (c) unset parity (omitted vs explicit `None`) on book and
+    net-exposure paths; (d) `impact_coefficient=0` mapping gate parity on
+    the book path; (e) book `max_impact` no-op pin (§24 gap) plus
+    net-exposure `max_impact` binds control.
+  - Run the caps file (83 pre-slice), `test_run_backtest.py` (132), both
+    liquidity files (5 + 10), the guard suites (10), and the walk-forward
+    capacity/monte_carlo/optimize subsets (42 / 16 / 15) — all must stay
+    green at their current counts (new pins add to caps only).
+    `git diff --check` clean; separate-process probes for cross-version
+    byte-parity; `QUANT_ALLOW_HELDOUT` unset throughout; **run the new
+    pins before shipping** (the §§19/§21 lesson).
+
+### §23 verification record (session 274, probe-verified decisions)
+
+- **Probe reproduced exactly** (synthetic `_panel_dict(n=120)`, rotating
+  book flipping `[+0.5, -0.5]` every 5 bars, repo venv Python 3.14.4 /
+  numpy 2.5.4 / pandas 3.1.1 / pytest 9.2.0): pre-slice book returns
+  `.equals` unset under binding flat (1e-4), binding uniform mapping
+  (1e-4), and `max_impact=1e-6`, while net-exposure flat binds. Post-slice
+  flat and mapped book returns each differ from unset (`sum |Δ| ≈ 0.819`
+  on the probe fixture), equal each other, and match the independent
+  recomputation; book `max_impact` still `.equals` unset (unchanged, §24).
+- **Pinned by** `tests/test_regime_participation_caps.py` (4 new tests,
+  run before shipping): `test_calculator_book_flat_cap_binds_independent_recomputation`
+  (dict + MultiIndex), `test_calculator_book_uniform_cap_binds_and_equals_flat`
+  (explicit `regime_series` + detected-uniform forms),
+  `test_calculator_book_unset_parity_and_impact_zero_gate`,
+  `test_calculator_book_max_impact_gap_and_net_control` (the §24 gap pin).
+- **Byte-parity vs archived HEAD (separate processes, SHA-256 of hashed
+  return series):** book unset, net unset, net flat, net `max_impact`,
+  and book `max_impact` hashes identical pre/post; only book flat differs
+  (intended bind). `git diff --check` clean.
+- **Counts actually run this session:** caps file **87 passed** (83
+  pre-slice + 4 new §23 pins); `test_run_backtest.py` + both liquidity
+  files + adjustment/PIT guards + both run_backtest opt-in guards
+  **162 passed** combined (identical combined count to sessions 270/272);
+  walk-forward subsets `estimate_capacity or participation` **42**,
+  `monte_carlo` **16**, `optimize` **15**; walk-forward book subset
+  (`-k book`, incl. `test_walk_forward_book_pricing_with_max_impact_cap_keeps_returns`)
+  **21 passed**. `QUANT_ALLOW_HELDOUT` unset throughout. No V65 authored.
+- **Implementation notes:** the new block in `_calculate_strategy_returns`
+  (`walk_forward.py`, immediately after `held_book` construction) scales
+  per-asset held-book weight changes using the existing
+  `_participation_rate_series` (mapped or flat fallback), `axis=0`
+  broadcast against panel `adv_notional`/`equity`,
+  `(max_dw / unscaled_dw).clip(upper=1).fillna(1)`, direction-preserving
+  reconstruction seeded at the first valid held-book row — mirroring
+  `run_backtest.py:700-723` (§22). Only `_calculate_strategy_returns`'s
+  docstring was amended. The pre-existing net participation block still
+  runs first (even in book mode); it changes no book number (book returns
+  are reindexed to its warmup index) and the book branch reads the
+  unscaled `held_book`, so there is no double-scaling.
