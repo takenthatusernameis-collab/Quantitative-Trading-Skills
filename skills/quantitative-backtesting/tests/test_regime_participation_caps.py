@@ -217,6 +217,16 @@ series must agree exactly on their common index (the single leading
 ``run_backtest`` warmup bar pinned explicitly), the mapped case must
 reproduce flat within each entry point, and every capped case must
 differ from unset on both entry points. Test-only.
+
+Session 278 extends the cross-entry-point parity pin to the sqrt
+``max_impact`` case under the same aligned nonzero economics, in
+both dict and MultiIndex panel forms (addendum §27 of the
+pre-registration), including a sqrt-model-only (uncapped) control so
+the discrimination isolates the cap from the cost-model change. The
+non-uniform detected-mapping sub-case is recorded in §27 as stopped:
+``detect_combined_regime`` emits only ``unknown`` on the 120-bar
+``_panel_dict()`` fixture, so no non-uniform pin is forced there.
+Test-only.
 """
 
 import json
@@ -4265,6 +4275,89 @@ def test_cross_entry_point_book_parity_nonzero_costs_mapped_caps():
             assert not combined.reindex(common_flat).equals(
                 flat_only.reindex(common_flat)
             ), form_name
+
+
+def test_cross_entry_point_book_parity_sqrt_nonzero_costs():
+    """§27: cross-entry book parity for the sqrt ``max_impact`` case
+    under aligned nonzero economics, in both dict and MultiIndex
+    panel forms. Cases: unset, sqrt-capped, sqrt-model-only
+    (uncapped control). Per case: aligned ``.equals`` / ``sum|Δ| == 0``
+    between entry points and the 1-bar warmup index relation;
+    sqrt-capped differs from both unset and sqrt-model-only within
+    each entry point (the cap, not just the cost-model change, binds).
+
+    The non-uniform detected-mapping sub-case of §27 is deliberately
+    absent: ``detect_combined_regime`` emits only ``unknown`` on this
+    120-bar fixture (see pre-registration §27), so a non-uniform pin
+    here would be vacuous."""
+    from run_backtest import run_backtest as _direct_run_backtest
+
+    panel = _panel_dict()
+    econ = dict(commission=2e-4, slippage=1e-4, borrow_cost=0.03,
+                funding_cost=0.03)
+
+    def _fresh():
+        return build_strategy("cross_sectional_momentum", _book_strategy_params())
+
+    # (name, run_backtest overrides, calculator overrides)
+    cases = [
+        ("a_unset", {}, {}),
+        ("e_sqrt_capped",
+         {"max_impact": 5e-4, "impact_model": "sqrt"},
+         {"max_impact": 5e-4, "impact_model": "sqrt"}),
+        ("f_sqrt_model_only", {"impact_model": "sqrt"},
+         {"impact_model": "sqrt"}),
+    ]
+
+    forms = [("dict", panel),
+             ("multiindex", wf_module._dict_to_multiindex(panel))]
+    for form_name, pdata in forms:
+        signals = _fresh().generate_signals(pdata)
+        book = strategy_target_weights(_fresh(), pdata)
+        assert book is not None, form_name
+
+        series = {}
+        for name, rb_overrides, calc_overrides in cases:
+            rb_series = _direct_run_backtest(
+                pdata, _fresh(),
+                _run_backtest_direct_args(
+                    panel_pricing="book", impact_coefficient=0.1,
+                    adv_window=20, initial_capital=100000.0, leverage=1.0,
+                    fill_rate=1.0, latency=0, impact_aggregation="panel",
+                    **econ, **rb_overrides,
+                ),
+            )["returns"]
+            calc_series = _calculator_book_run(
+                pdata, signals, book, **econ, **calc_overrides
+            )
+
+            # Intentional warmup difference, pinned not hidden: exactly
+            # one extra leading run_backtest bar (0.0 on this fixture).
+            assert len(rb_series) == len(calc_series) + 1, (form_name, name)
+            assert rb_series.index[1:].equals(calc_series.index), (form_name, name)
+            assert float(rb_series.iloc[0]) == 0.0, (form_name, name)
+
+            aligned_rb = rb_series.reindex(calc_series.index)
+            assert aligned_rb.equals(calc_series), (form_name, name)
+            assert float((aligned_rb - calc_series).abs().sum()) == 0.0, (
+                form_name, name,
+            )
+            series[name] = (rb_series, calc_series)
+
+        # Discrimination: sqrt-capped differs from unset and from the
+        # sqrt-model-only control on both entry points (the probe is
+        # not vacuous, and the cap binds beyond the cost-model change).
+        for control in ("a_unset", "f_sqrt_model_only"):
+            for idx in (0, 1):
+                capped = series["e_sqrt_capped"][idx]
+                ctrl = series[control][idx]
+                common = capped.index.intersection(ctrl.index)
+                assert not capped.reindex(common).equals(
+                    ctrl.reindex(common)
+                ), (form_name, control)
+                assert float(
+                    (capped.reindex(common) - ctrl.reindex(common)).abs().sum()
+                ) > 0.0, (form_name, control)
 
 
 if __name__ == "__main__":

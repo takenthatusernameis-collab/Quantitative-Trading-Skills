@@ -2534,3 +2534,128 @@ walk-forward subsets `estimate_capacity or participation` **42**,
 session 277; no V65 authored. Remaining cross-entry coverage limits
 (non-uniform detected mappings, sqrt case under nonzero costs) are
 the scoped follow-on recorded in `HANDOFF_SESSION_NEXT.md` (§27).
+
+## 27. Addendum (session 278) — non-uniform mapping precondition fails on `_panel_dict()`; sqrt `max_impact` parity under nonzero costs, dict + MultiIndex forms
+
+**Scope (executing the §26 follow-on, split on probe evidence):** the
+§27 task bundled (i) a non-uniform detected regime mapping and
+(ii) the sqrt `max_impact` case under the §26 aligned nonzero
+economics (commission 2e-4, slippage 1e-4, borrow 0.03, funding 0.03,
+`impact_coefficient=0.1`, `adv_window=20`, `initial_capital=100000`,
+`impact_aggregation="panel"`, latency 0, `fill_rate=1.0`, leverage
+1.0), same cross-sectional-momentum target book
+(`strategy_target_weights`) through `_run_backtest_direct_args(panel_pricing="book", …)`
+and `_calculator_book_run(…, book_weights=…)` on `_panel_dict()` in
+dict and `wf_module._dict_to_multiindex(panel)` forms. The two
+sub-cases split on the locked precondition below: (i) is stopped
+with recorded evidence (no vacuous pin), (ii) ships test-only.
+
+**Non-uniform precondition — FAILED on this fixture (probe evidence,
+session-278, separate script):** `detect_combined_regime` on the
+first asset (`BBB`, dict order) emits `unknown` on all 120 bars, and
+`unknown` on all 118 aligned calculator bars, in both panel forms.
+Mechanism (code-inspected, not guessed): `RegimeConfig` defaults are
+`trend_ma_long=200` / `vol_window=63`, so over 120 bars the trend
+leg never leaves `unknown`, and the combined detector only assigns
+a label when both legs are known. Any mapping that varies only
+across unemitted labels therefore produces, on every aligned bar,
+the single flat rate assigned to `unknown` — i.e. mapped == flat at
+that rate within each entry point, exactly the vacuous outcome the
+§27 precondition (≥2 distinct rates on aligned bars; mapped differs
+from both flat controls) exists to exclude. Per the locked §27
+instruction, no non-uniform pin is forced on `_panel_dict()`; a
+longer/different synthetic panel is a separate pre-registered
+decision (scoped as the next task in `HANDOFF_SESSION_NEXT.md`).
+Label-count evidence for that decision (full-history detector on
+the first asset, `_panel_dict(n=…)`): n=250 emits
+`unknown` 199 + `bear_low` 51; n=300 emits `unknown` 199 +
+`bear_low` 52 + `bull_high` 27 + `sideways_high` 16 + `bear_high` 6;
+n=400 adds further known-label bars (counts in the session-278
+handoff). The 199-bar `unknown` warmup is the MA-long detector
+warmup, present at every n.
+
+**Sqrt probe evidence (session-278 re-probe, separate script):**
+cases (a) unset, (e) sqrt `max_impact=5e-4` with
+`impact_model="sqrt"`, (f) `impact_model="sqrt"` only (no cap — the
+same-cost-model control isolating the cap effect; sqrt-vs-linear is
+never asserted, per the §25 lesson that sqrt changes the cost model
+itself). All cases parity-exact on the aligned intersection (118
+bars) in *both* forms (`sum|Δ| = 0.0`; SHA-256 identical across
+entry points and across forms: unset `e39d430341231785…` — matching
+§26, sqrt capped `d50736161078de9f…`, sqrt-model-only
+`11d43158540f3ce6…`). Raw index relation unchanged (`run_backtest`
+119 = calculator 118 + one leading 0.0 bar). Discrimination
+non-vacuous on both entry points and forms: sqrt-capped vs unset
+aligned `sum|Δ|` 0.373854; sqrt-capped vs sqrt-model-only
+`sum|Δ|` 0.378074.
+
+**Chosen direction (smallest verifiable slice, test-only):** add one
+sibling pin `test_cross_entry_point_book_parity_sqrt_nonzero_costs`
+(extending the §26 pin's pattern; caps count 90 -> 91) looping both
+panel forms × cases (a), (e), (f) under the aligned nonzero
+economics above, asserting per case aligned `.equals` /
+`sum|Δ| == 0` and the 1-bar warmup index relation, plus
+sqrt-capped != unset and != sqrt-model-only within each entry
+point. No production code, signature, validation, detector,
+threshold, CLI-default, summary-key, or fixture changes. Synthetic
+data only; no V65; `QUANT_ALLOW_HELDOUT` stays unset.
+
+**Decision rule locked before the pin:** on the probe evidence
+above, parity holds everywhere, so the deliverable is this probe +
+pin (test-only) for sub-case (ii); sub-case (i) stops at the
+recorded precondition failure. Had any sqrt case diverged, the
+first diverging bar/asset and differing term would be documented
+here before changing code, only the smaller side fixed, the probe
+re-run, and unset byte-parity vs archived HEAD required in separate
+processes. That branch is not taken.
+
+**Falsification criteria for this slice:** falsified (must not ship
+as-is) if any of:
+
+1. Any case (a)/(e)/(f), in either panel form, fails aligned
+   `.equals` / `sum|Δ| == 0` between entry points under the aligned
+   nonzero economics above.
+2. A non-uniform mapping pin is added on the 120-bar `_panel_dict()`
+   fixture (precondition failure recorded above makes it vacuous:
+   only `unknown` is emitted on aligned bars).
+3. The sqrt-capped case equals unset or equals sqrt-model-only
+   within either entry point in either form (vacuous) — probe shows
+   `sum|Δ|` 0.373854 / 0.378074 respectively.
+4. The raw index relation changes (anything other than exactly one
+   leading `run_backtest` bar) without a pre-registered superseding
+   addendum.
+5. Any pre-existing count moves (caps 91 after the new pin; combined
+   run_backtest/liquidity/guards 162; walk-forward subsets
+   `estimate_capacity or participation` 42, `monte_carlo` 16,
+   `optimize` 15; book subset 21) or `git diff --check` is not clean.
+
+**Verification plan:**
+- Tests: `tests/test_regime_participation_caps.py` — one new pin
+  `test_cross_entry_point_book_parity_sqrt_nonzero_costs` (plus the
+  module docstring paragraph). Golden SHA-256 values from the probe
+  are recorded here, not asserted as literals in the pin (the pin
+  asserts cross-entry equality itself, which is stronger and
+  hash-format independent).
+- Run the new pin before shipping (the §§19/§21 lesson), then the
+  full caps file, `test_run_backtest.py` + both liquidity files +
+  adjustment/PIT guards + both run_backtest opt-in guards (162), and
+  the walk-forward subsets (42 / 16 / 15) and book subset (21), each
+  in its own call with a raised timeout (session-277 lesson).
+  `git diff --check` clean; `QUANT_ALLOW_HELDOUT` unset throughout.
+  No production change, so no cross-version comparison applies.
+
+**Verification completion (session 278):** the sqrt pin held exactly
+as probed in both panel forms, so sub-case (ii) shipped test-only per
+the locked decision rule; sub-case (i) stopped at the recorded
+precondition failure (no non-uniform pin on the 120-bar fixture).
+`test_cross_entry_point_book_parity_sqrt_nonzero_costs` passed on its
+first run; caps file 90 -> **91 passed**; combined
+`test_run_backtest.py` + both liquidity files + adjustment/PIT guards
++ both run_backtest opt-in guards **162 passed** (unchanged);
+walk-forward subsets `estimate_capacity or participation` **42**,
+`monte_carlo` **16**, `optimize` **15**, book subset (`-k book`)
+**21 passed** (all unchanged); `git diff --check` clean;
+`QUANT_ALLOW_HELDOUT` unset throughout. No production change in
+session 278; no V65 authored. The non-uniform detected-mapping case
+remains open, scoped as the follow-on in `HANDOFF_SESSION_NEXT.md`
+(§28: longer-panel pre-registered decision).
