@@ -206,6 +206,17 @@ explicitly), every capped case must differ from unset on both entry
 points, and the ``_window_book_capacity`` audit (threshold-scaled
 estimate, no participation parameter) is pinned. Test-only: no
 production number changes.
+
+Session 277 extends the cross-entry-point parity pin to nonzero book
+costs and a uniform detected regime mapping, in both dict and
+MultiIndex panel forms (addendum §26 of the pre-registration): same
+panel/strategy/book through both entry points under unset, flat
+participation, uniform detected mapping, linear ``max_impact``, and
+combined caps with aligned commission/slippage/borrow/funding; the
+series must agree exactly on their common index (the single leading
+``run_backtest`` warmup bar pinned explicitly), the mapped case must
+reproduce flat within each entry point, and every capped case must
+differ from unset on both entry points. Test-only.
 """
 
 import json
@@ -4143,6 +4154,117 @@ def test_cross_entry_point_book_parity_unset_and_caps():
     assert cap_lo["estimated_capacity"] == pytest.approx(
         cap_hi["estimated_capacity"] / 500.0
     )
+
+
+def test_cross_entry_point_book_parity_nonzero_costs_mapped_caps():
+    """§26: cross-entry book parity under aligned nonzero economics
+    (commission/slippage/borrow/funding) and a uniform detected regime
+    mapping, in both dict and MultiIndex panel forms. Cases: unset,
+    flat participation, uniform mapped, linear ``max_impact``,
+    combined. Per case: aligned ``.equals`` / ``sum|Δ| == 0`` between
+    entry points and the 1-bar warmup index relation; mapped == flat
+    within each entry point; combined == linear-only and != flat-only;
+    every capped case differs from unset on both entry points (the
+    probe is not vacuous)."""
+    from run_backtest import run_backtest as _direct_run_backtest
+
+    panel = _panel_dict()
+    rates = {label: 1e-4 for label in _ALL_REGIME_LABELS}
+    econ = dict(commission=2e-4, slippage=1e-4, borrow_cost=0.03,
+                funding_cost=0.03)
+
+    def _fresh():
+        return build_strategy("cross_sectional_momentum", _book_strategy_params())
+
+    # (name, run_backtest overrides, calculator overrides)
+    cases = [
+        ("a_unset", {}, {}),
+        ("b_flat", {"max_participation_rate": 1e-4},
+         {"max_participation_rate": 1e-4}),
+        ("c_mapped", {"regime_participation_rates": json.dumps(rates)},
+         {"regime_participation_rates": rates}),
+        ("d_linear_mi", {"max_impact": 1e-6}, {"max_impact": 1e-6}),
+        ("e_combined",
+         {"max_impact": 1e-6, "max_participation_rate": 1e-4},
+         {"max_impact": 1e-6, "max_participation_rate": 1e-4}),
+    ]
+
+    forms = [("dict", panel),
+             ("multiindex", wf_module._dict_to_multiindex(panel))]
+    for form_name, pdata in forms:
+        signals = _fresh().generate_signals(pdata)
+        book = strategy_target_weights(_fresh(), pdata)
+        assert book is not None, form_name
+
+        series = {}
+        for name, rb_overrides, calc_overrides in cases:
+            rb_series = _direct_run_backtest(
+                pdata, _fresh(),
+                _run_backtest_direct_args(
+                    panel_pricing="book", impact_coefficient=0.1,
+                    adv_window=20, initial_capital=100000.0, leverage=1.0,
+                    fill_rate=1.0, latency=0, impact_aggregation="panel",
+                    **econ, **rb_overrides,
+                ),
+            )["returns"]
+            # _calculator_book_run merges _CALC_COMMON (coef 0.1, adv 20,
+            # capital 100000); econ overrides align the nonzero costs.
+            calc_series = _calculator_book_run(
+                pdata, signals, book, **econ, **calc_overrides
+            )
+
+            # Intentional warmup difference, pinned not hidden: exactly
+            # one extra leading run_backtest bar (0.0 on this fixture).
+            assert len(rb_series) == len(calc_series) + 1, (form_name, name)
+            assert rb_series.index[1:].equals(calc_series.index), (form_name, name)
+            assert float(rb_series.iloc[0]) == 0.0, (form_name, name)
+
+            aligned_rb = rb_series.reindex(calc_series.index)
+            assert aligned_rb.equals(calc_series), (form_name, name)
+            assert float((aligned_rb - calc_series).abs().sum()) == 0.0, (
+                form_name, name,
+            )
+            series[name] = (rb_series, calc_series)
+
+        # Mapped (uniform detected) == flat within each entry point.
+        for idx in (0, 1):
+            flat = series["b_flat"][idx]
+            mapped = series["c_mapped"][idx]
+            common = flat.index.intersection(mapped.index)
+            assert flat.reindex(common).equals(mapped.reindex(common)), form_name
+            assert float(
+                (flat.reindex(common) - mapped.reindex(common)).abs().sum()
+            ) == 0.0, form_name
+
+        # Discrimination: every capped case differs from unset on both
+        # entry points (the probe is not vacuous).
+        for name, _rb_ov, _calc_ov in cases[1:]:
+            for capped, unset in (
+                (series[name][0], series["a_unset"][0]),
+                (series[name][1], series["a_unset"][1]),
+            ):
+                common = capped.index.intersection(unset.index)
+                assert not capped.reindex(common).equals(
+                    unset.reindex(common)
+                ), (form_name, name)
+                assert float(
+                    (capped.reindex(common) - unset.reindex(common)).abs().sum()
+                ) > 0.0, (form_name, name)
+
+        # Combined equals linear max_impact-only and differs from
+        # flat-only on both entry points (constant cap ratio).
+        for idx in (0, 1):
+            combined = series["e_combined"][idx]
+            mi_only = series["d_linear_mi"][idx]
+            flat_only = series["b_flat"][idx]
+            common = combined.index.intersection(mi_only.index)
+            assert combined.reindex(common).equals(mi_only.reindex(common)), (
+                form_name,
+            )
+            common_flat = combined.index.intersection(flat_only.index)
+            assert not combined.reindex(common_flat).equals(
+                flat_only.reindex(common_flat)
+            ), form_name
 
 
 if __name__ == "__main__":

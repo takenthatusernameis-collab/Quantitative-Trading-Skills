@@ -2431,3 +2431,106 @@ session 276; no V65 authored. Remaining §25 coverage limits
 scoped follow-on probe recorded in `HANDOFF_SESSION_NEXT.md` (§26),
 quick-probed by session 276 (nonzero costs + uniform detected mapping
 also parity-exact on the aligned index) but not pinned here.
+
+## 26. Addendum (session 277) — cross-entry-point book parity under nonzero costs and a regime-mapped cap, dict + MultiIndex forms
+
+**Scope (closing the §25 coverage limits):** §25 pinned cross-entry
+parity at zero aligned costs, flat caps only, dict panel only. This
+addendum extends the same probe to (i) aligned nonzero economics
+(commission 2e-4, slippage 1e-4, borrow 0.03, funding 0.03,
+`impact_coefficient=0.1`, `adv_window=20`, `initial_capital=100000`,
+`impact_aggregation="panel"`, latency 0, `fill_rate=1.0`, leverage 1.0),
+(ii) a uniform *detected* regime mapping (`_ALL_REGIME_LABELS` at 1e-4;
+calculator detected form, no `regime_series`; `run_backtest` form is the
+JSON-dumped mapping, as in §22), and (iii) both panel forms: the
+`_panel_dict()` dict and its `wf_module._dict_to_multiindex(panel)`
+MultiIndex form. Same cross-sectional-momentum target book
+(`strategy_target_weights` from a fresh strategy instance) on both entry
+points (`_run_backtest_direct_args(panel_pricing="book", …)` and
+`_calculator_book_run(…, book_weights=…)`). Cases: (a) unset,
+(b) flat participation 1e-4, (c) uniform detected mapping,
+(d) linear `max_impact=1e-6`, (e) combined linear (d)+(b).
+
+**Probe evidence (session-277 re-probe, separate script; session-276
+quick probe not trusted blindly):** all five cases parity-exact on the
+aligned intersection in *both* forms (118 aligned bars,
+`sum|Δ| = 0.0`, identical SHA-256 per entry-point pair and in fact
+identical across forms: unset `e39d43034123…`, flat/mapped
+`38bab79ad2bd…`, linear/combined `a9a93ef8934e…`). Raw index relation
+unchanged: `run_backtest` 119 bars = calculator 118 + exactly one
+leading bar (0.0). Discrimination non-vacuous on both entry points and
+both forms: capped-vs-unset aligned `sum|Δ|` 0.354901 (flat, mapped),
+0.378264 (linear, combined); mapped == flat within each entry point;
+combined == linear-only and != flat-only (combined-vs-flat `sum|Δ|`
+0.032131).
+
+**Chosen direction (smallest verifiable slice, test-only):** add one
+sibling pin `test_cross_entry_point_book_parity_nonzero_costs_mapped_caps`
+to `tests/test_regime_participation_caps.py` (extend the module
+docstring with a session-277 paragraph; caps count 89 -> 90) looping
+both panel forms × cases (a)–(e) under the aligned nonzero economics
+above, asserting per case: aligned `.equals`, aligned `sum|Δ| == 0`,
+the 1-bar warmup index relation, mapped == flat within each entry
+point, combined == linear-only and != flat-only, and capped-vs-unset
+discrimination on both entry points. No production code, signature,
+validation, detector, threshold, CLI-default, or summary-key changes.
+Synthetic data only; no V65; `QUANT_ALLOW_HELDOUT` stays unset.
+
+**Decision rule locked before any fix:** if parity holds everywhere
+(probe result above), the deliverable is this probe + the pin
+(test-only). Had any case diverged, the first diverging bar/asset and
+differing term would be documented here before changing code, only the
+smaller side fixed, the probe re-run, and unset byte-parity vs archived
+HEAD required in separate processes. That branch is not taken on the
+probe evidence.
+
+**Falsification criteria for this slice:** falsified (must not ship
+as-is) if any of:
+
+1. Any case (a)–(e), in either panel form, fails aligned `.equals` /
+   `sum|Δ| == 0` between entry points under the aligned nonzero
+   economics above.
+2. The mapped case (c) differs from the flat case (b) within either
+   entry point, in either panel form (uniform mapping must reproduce
+   flat; otherwise the detected-mapping wiring diverges between entry
+   points).
+3. Any capped case (b)–(e) equals its own entry point's unset series
+   on the aligned intersection (probe would be vacuous) — probe shows
+   `sum|Δ|` 0.354901–0.378264 in both forms.
+4. The raw index relation changes (anything other than exactly one
+   leading `run_backtest` bar) without a pre-registered superseding
+   addendum.
+5. Any pre-existing count moves (caps 90 after the new pin; combined
+   run_backtest/liquidity/guards 162; walk-forward subsets
+   `estimate_capacity or participation` 42, `monte_carlo` 16,
+   `optimize` 15; book subset 21) or `git diff --check` is not clean.
+
+**Verification plan:**
+- Tests: `tests/test_regime_participation_caps.py` — one new pin
+  `test_cross_entry_point_book_parity_nonzero_costs_mapped_caps` (plus
+  the module docstring paragraph). Synthetic data only; golden
+  SHA-256 values from the probe are recorded here, not asserted as
+  literals in the pin (the pin asserts cross-entry equality itself,
+  which is stronger and hash-format independent).
+- Run the new pin before shipping (the §§19/§21 lesson), then the
+  full caps file, `test_run_backtest.py` + both liquidity files +
+  adjustment/PIT guards + both run_backtest opt-in guards (162), and
+  the walk-forward subsets (42 / 16 / 15) and book subset (21).
+  `git diff --check` clean; `QUANT_ALLOW_HELDOUT` unset throughout.
+  No cross-version comparison is needed (test-only change), so no
+  separate-process parity probe applies beyond the probe above.
+
+**Verification completion (session 277):** parity held under the pin
+exactly as probed in both panel forms, so the deliverable shipped
+test-only per the locked decision rule.
+`test_cross_entry_point_book_parity_nonzero_costs_mapped_caps`
+passed on its first run; caps file 89 -> **90 passed**; combined
+`test_run_backtest.py` + both liquidity files + adjustment/PIT guards
++ both run_backtest opt-in guards **162 passed** (unchanged);
+walk-forward subsets `estimate_capacity or participation` **42**,
+`monte_carlo` **16**, `optimize` **15**, book subset (`-k book`)
+**21 passed** (all unchanged); `git diff --check` clean;
+`QUANT_ALLOW_HELDOUT` unset throughout. No production change in
+session 277; no V65 authored. Remaining cross-entry coverage limits
+(non-uniform detected mappings, sqrt case under nonzero costs) are
+the scoped follow-on recorded in `HANDOFF_SESSION_NEXT.md` (§27).
