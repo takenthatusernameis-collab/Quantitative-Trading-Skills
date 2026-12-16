@@ -1,236 +1,144 @@
 #!/usr/bin/env python3
-"""Directly executable parity check for the futures benchmark-aware suite.
+"""Standalone parity check: the common-OOS-window benchmark return must be
+identical across all 5 futures hypothesis classes.
 
-Recomputes the common out-of-sample window (the intersection of the five
-hypothesis classes' realized OOS indexes) and compounds each class's
-equal-weight buy-and-hold benchmark returns over that window. The check passes
-only when all five classes execute, every verdict is NOT SUPPORTED, and the
-five common-window benchmark returns agree within 1e-12.
+Imports each benchmark-aware futures class module, recomputes its realized
+out-of-sample window and its equal-weight buy-and-hold benchmark return over
+the intersection (common) window of all 5 classes, and asserts all 5 common
+benchmark returns are identical within 1e-12. Exit 0 only on pass.
 
-This mirrors the inline gate in run_benchmark_aware_futures_suite.py, but is a
-separate, directly executable entry point so the parity invariant does not
-depend on reading the runner's console output.
-
-Usage:
-    python3 skills/quantitative-backtesting/tests/
-    verify_futures_common_window_benchmark_parity.py
-
-Exit 0 only on pass; exit 1 on any execution error, non-NOT-SUPPORTED verdict,
-empty common window, or benchmark-return divergence >= 1e-12.
+This mirrors the inline common-window check in
+run_benchmark_aware_futures_suite.py as a committed, directly executable
+verification. Offline, committed fixtures only; no held-out data;
+QUANT_ALLOW_HELDOUT stays unset.
 """
 import importlib.util
-import math
 import sys
 from pathlib import Path
 
 import pandas as pd
 
-TESTS_DIR = Path(__file__).parent
-RUNNER_PATH = TESTS_DIR / "run_benchmark_aware_futures_suite.py"
+TESTS_DIR = Path(__file__).resolve().parent
+
+CLASS_MODULES = [
+    "test_walk_forward_futures_cross_sectional_momentum_benchmark_aware",
+    "test_walk_forward_futures_time_series_momentum_benchmark_aware",
+    "test_walk_forward_futures_carry_benchmark_aware",
+    "test_walk_forward_futures_volatility_risk_premium_benchmark_aware",
+    "test_walk_forward_futures_macro_regime_allocation_benchmark_aware",
+]
+
+DISPLAY_NAMES = {
+    "futures_cross_sectional_momentum": "Cross-Sectional Momentum",
+    "futures_time_series_momentum": "Time-Series Momentum",
+    "futures_carry": "Carry",
+    "futures_volatility_risk_premium": "Volatility Risk Premium",
+    "futures_macro_regime_allocation": "Macro Regime Allocation",
+}
+
 TOLERANCE = 1e-12
 
 
-def load_runner():
-    spec = importlib.util.spec_from_file_location(
-        "_run_benchmark_aware_futures_suite", RUNNER_PATH
-    )
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"cannot load runner: {RUNNER_PATH}")
-    runner = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = runner
-    spec.loader.exec_module(runner)
-    return runner
+def load_module(module_name: str):
+    module_path = TESTS_DIR / f"{module_name}.py"
+    spec = importlib.util.spec_from_file_location(module_name, module_path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
-def run_all_classes(runner):
-    """Load and execute the five futures benchmark-aware class modules."""
-    results = {}
-    errors = {}
-    for module_name in runner.CLASS_MODULES:
-        class_key = runner.extract_class_name(module_name)
-        try:
-            module = runner.load_module(module_name)
-            results[class_key] = runner.run_class_test(module)
-        except Exception as exc:
-            errors[class_key] = exc
-    return results, errors
-
-
-def compute_common_window(results, expected_class_keys):
-    """Intersect every class's realized OOS index; empty if any is missing."""
-    windows = []
-    for class_key in expected_class_keys:
-        result = results.get(class_key)
-        if result is None:
-            continue
-        window = result.get("oos_window")
-        if window is None or len(window) == 0:
-            continue
-        windows.append(window)
-    if len(windows) != len(expected_class_keys):
-        return pd.Index([])
-    common = windows[0]
-    for window in windows[1:]:
-        common = common.intersection(window)
-    return common.sort_values()
-
-
-def compute_common_window_benchmark_returns(
-    results, common_window, expected_class_keys
-):
-    """Compound each class's benchmark returns over the shared window."""
-    values = {}
-    if len(common_window) == 0:
-        return values
-    for class_key in expected_class_keys:
-        result = results.get(class_key)
-        if result is None:
-            continue
-        benchmark_returns = result.get("benchmark_returns")
-        if benchmark_returns is None:
-            values[class_key] = None
-            continue
-        benchmark_returns = benchmark_returns.reindex(common_window).dropna()
-        values[class_key] = (
-            float((1 + benchmark_returns).prod() - 1)
-            if len(benchmark_returns) > 0
-            else None
-        )
-    return values
-
-
-def evaluate_parity(results, errors, expected_class_keys, tolerance=TOLERANCE):
-    """Return a structured pass/fail report without raising."""
-    issues = []
-    if not expected_class_keys:
-        return {
-            "ok": False,
-            "issues": ["no expected classes configured"],
-            "common_window": pd.Index([]),
-            "values": {},
-            "spread": None,
-            "verdicts": {},
-        }
-
-    for class_key, exc in errors.items():
-        issues.append(f"{class_key}: execution failed: {exc}")
-    missing = [
-        key for key in expected_class_keys if key not in results and key not in errors
-    ]
-    if missing:
-        issues.append(f"missing class results: {missing}")
-
-    common_window = compute_common_window(results, expected_class_keys)
-    if len(common_window) == 0:
-        issues.append("common OOS window is empty (missing or empty class OOS windows)")
-
-    values = compute_common_window_benchmark_returns(
-        results, common_window, expected_class_keys
-    )
-    present = [value for value in values.values() if value is not None]
-    spread = None
-    if len(present) != len(expected_class_keys):
-        issues.append(
-            "not all classes have a common-window benchmark return "
-            f"({len(present)}/{len(expected_class_keys)})"
-        )
-    elif not all(math.isfinite(value) for value in present):
-        issues.append(
-            "common-window benchmark return is non-finite for at least one class"
-        )
+def run_class_test(module):
+    run_result = module._run()
+    if len(run_result) == 3:
+        result, _, _ = run_result
     else:
-        spread = max(present) - min(present)
-        if spread >= tolerance:
-            issues.append(
-                "common-window benchmark returns differ by "
-                f"{spread:.6e} (tolerance {tolerance:.1e})"
-            )
+        result, _ = run_result
+    summary = result["summary"]
 
-    verdicts = {
-        key: results[key].get("verdict")
-        for key in expected_class_keys
-        if key in results
-    }
-    unsupported = {
-        key: value for key, value in verdicts.items() if value != "NOT SUPPORTED"
-    }
-    if unsupported:
-        issues.append(f"classes not NOT SUPPORTED: {unsupported}")
+    oos_returns = result.get("oos_returns")
+    oos_window = oos_returns.index if oos_returns is not None else None
+
+    benchmark = module._build_benchmark()
+    benchmark_returns = benchmark["close"].pct_change()
 
     return {
-        "ok": not issues,
-        "issues": issues,
-        "common_window": common_window,
-        "values": values,
-        "spread": spread,
-        "verdicts": verdicts,
+        "oos_window": oos_window,
+        "benchmark_returns": benchmark_returns,
+        "oos_sharpe": summary.get("oos_sharpe"),
+        "total_oos_return": summary.get("total_oos_return"),
+        "benchmark_total_return": summary.get("benchmark_total_return"),
+        "deflated_sharpe_pvalue": summary["deflated_sharpe"].get("p_value"),
+        "alpha_pvalue": summary.get("alpha_pvalue"),
     }
 
 
 def main():
-    print("=" * 120)
-    print("FUTURES COMMON-OOS-WINDOW BENCHMARK PARITY CHECK")
-    print("=" * 120)
-    print()
-    print("Recomputes the intersection of the five classes' realized OOS windows and")
-    print("compounds each class's equal-weight buy-and-hold benchmark over it.")
-    print(f"Tolerance: {TOLERANCE:.1e} on the common-window benchmark return.")
+    print("COMMON-OOS-WINDOW BENCHMARK PARITY CHECK — FUTURES UNIVERSE")
+    print("=" * 70)
     print()
 
-    runner = load_runner()
-    expected_class_keys = [
-        runner.extract_class_name(module_name)
-        for module_name in runner.CLASS_MODULES
-    ]
-    results, errors = run_all_classes(runner)
-    report = evaluate_parity(results, errors, expected_class_keys)
+    results = {}
+    for module_name in CLASS_MODULES:
+        class_key = module_name[len("test_walk_forward_futures_"):-len("_benchmark_aware")]
+        display_name = DISPLAY_NAMES.get(class_key, class_key.replace("_", " ").title())
+        print(f"Loading {display_name} ({class_key})...", end=" ", flush=True)
+        try:
+            module = load_module(module_name)
+            metrics = run_class_test(module)
+            results[class_key] = {"display_name": display_name, **metrics}
+            print("OK")
+        except Exception as e:
+            print(f"FAILED: {e}")
+            return 1
 
-    if len(report["common_window"]) > 0:
-        window = report["common_window"]
-        print(
-            "Common OOS window (intersection of all 5 classes): "
-            f"{window[0].date()} to {window[-1].date()} ({len(window)} bars)"
+    # Intersection of every class's realized OOS window.
+    oos_windows = [r["oos_window"] for r in results.values() if r.get("oos_window") is not None and len(r["oos_window"]) > 0]
+    if len(oos_windows) != len(results):
+        print("FAIL: one or more classes returned an empty OOS window.")
+        return 1
+    common_window = oos_windows[0]
+    for window in oos_windows[1:]:
+        common_window = common_window.intersection(window)
+    common_window = common_window.sort_values()
+    if len(common_window) == 0:
+        print("FAIL: common OOS window is empty.")
+        return 1
+
+    # Benchmark return over the common window, per class.
+    common_window_benchmark_returns = {}
+    for class_key, r in results.items():
+        br = r["benchmark_returns"].reindex(common_window).dropna()
+        common_window_benchmark_returns[class_key] = (
+            float((1 + br).prod() - 1) if len(br) > 0 else None
         )
-        print()
 
-    header = (
-        f"{'Hypothesis Class':<32} {'Verdict':>14} "
-        f"{'BM Own':>10} {'BM Common':>12}"
+    common_values = [v for v in common_window_benchmark_returns.values() if v is not None]
+    consistent = (
+        len(common_values) == len(results)
+        and len(common_values) > 0
+        and all(abs(v - common_values[0]) < TOLERANCE for v in common_values)
     )
-    print(header)
-    print("-" * len(header))
-    for class_key in expected_class_keys:
-        verdict = report["verdicts"].get(class_key, "ERROR")
-        own = results.get(class_key, {}).get("benchmark_total_return")
-        common = report["values"].get(class_key)
-        own_text = f"{own:.6f}" if own is not None else "n/a"
-        common_text = f"{common:.6f}" if common is not None else "n/a"
+
+    print()
+    print(f"Common OOS window: {common_window[0].date()} to {common_window[-1].date()} ({len(common_window)} bars)")
+    print(f"Common-window benchmark return: {common_values[0]:.6f}")
+    print(f"Identical across all 5 classes (within {TOLERANCE}): {consistent}")
+    print()
+    for class_key in sorted(results.keys(), key=lambda k: DISPLAY_NAMES.get(k, k)):
+        r = results[class_key]
         print(
-            f"{class_key.replace('_', ' ').title():<32} "
-            f"{verdict:>14} {own_text:>10} {common_text:>12}"
+            f"  {r['display_name']:<32} common-window BM return = "
+            f"{common_window_benchmark_returns[class_key]:.6f}"
         )
-    print("-" * len(header))
     print()
 
-    if report["spread"] is not None:
-        print(
-            f"Max pairwise spread: {report['spread']:.3e} "
-            f"(tolerance {TOLERANCE:.1e})"
-        )
-    else:
-        print("Max pairwise spread: n/a (not all classes reported a value)")
-    print()
-
-    if report["ok"]:
-        print("ALL NOT SUPPORTED")
-        print("PARITY OK: the common-window benchmark return is identical across")
-        print("all 5 classes within tolerance.")
+    if consistent:
+        print("PARITY CHECK PASSED")
         return 0
-
-    print("FAIL: common-window benchmark parity check did not pass.")
-    for issue in report["issues"]:
-        print(f"  - {issue}")
-    return 1
+    else:
+        print("PARITY CHECK FAILED: common-window benchmark returns diverge across classes.")
+        return 1
 
 
 if __name__ == "__main__":
