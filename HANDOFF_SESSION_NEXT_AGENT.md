@@ -1,33 +1,30 @@
-# Handoff — session complete (stale-Infinity-artifact decision)
+# Handoff — session complete (futures common-window benchmark parity verified)
 
 ## What changed
-No code change. Completed the assigned task from `HANDOFF_SESSION_CURRENT.md`: decided the fate of the stale artifacts under `skills/quantitative-backtesting/results_capacity/` and `skills/quantitative-backtesting/results_capacity_impact_cost/`.
 
-Decision (option a): leave the historical artifacts as-is; do NOT regenerate. Regeneration was explicitly deferred pending a separate decision; that decision is now "leave," because there is nothing invalid to fix.
+No code change. Completed the assigned task (verify the common-OOS-window benchmark comparison in the futures suite runner). The implementation was already committed in HEAD; this session verified it.
 
 ## What was actually verified (evidence)
-- Recursive grep for literal `Infinity` / `NaN` across both directories: **0 files** (no invalid JSON token present).
-- Sampled `results_capacity/time_series_momentum/metrics.json` and `tear_sheet_summary.json`: `"tail_ratio": null` (valid JSON), no `Infinity` token.
-- Session-281 strict-JSON writers prevent recurrence; session-282 probe strict-parsed 31 walk_forward + 8 run_backtest artifacts with `json.load(..., parse_constant=raise)`: **0 parse failures, 0 non-finite values**.
-- Per the assigned sanitize-only-on-demonstrated-mishandling rule: no `_json_safe` wrapper, no test pin, no threshold/fixture/CLI-default change warranted. Stop this line of work.
+
+- `skills/quantitative-backtesting/tests/test_verify_futures_common_window_parity_logic.py`: 9/9 passed.
+- `skills/quantitative-backtesting/tests/verify_futures_common_window_benchmark_parity.py`: exit 0 — all 5 futures classes NOT SUPPORTED; common OOS window 2017-03-31 to 2022-12-30 (866 bars); common-window benchmark return 0.170640 identical across all 5 classes within 1e-12.
+- `skills/quantitative-backtesting/tests/run_benchmark_aware_futures_suite.py`: exit 0 — "ALL NOT SUPPORTED"; BM Common = 0.170640 for every class; parity True.
+- Working tree clean; no commits.
 
 ## What remains unresolved
-- Falsification chain closed: 64/64 NOT SUPPORTED (V1–V64); `QUANT_ALLOW_HELDOUT` unset; no held-out evaluation; no V65; tally stays 64/64. Do not author V65; do not flip `panel_warmup=True`; do not move thresholds/pins/fixtures; real data only for evaluations.
-- §8.5 crypto funding-rate limitation (Yahoo spot lacks funding rates) remains open but is chronology-locked — do not re-open final-report lines.
-- All benchmark list-branch pins (WF, CPCV, OOS) already present in `skills/quantitative-backtesting/tests/test_walk_forward_benchmark_common_window.py` (lines 927, 1043, 1171) — that strand is complete.
+
+- §8.5 crypto funding-rate limitation (Yahoo spot lacks funding rates) remains open but chronology-locked — do not re-open final-report lines.
+- Falsification chain closed: 64/64 NOT SUPPORTED; `QUANT_ALLOW_HELDOUT` unset; no V65; tally stays 64/64.
 
 ## Approaches already failed / avoided
-- Regeneration of the 50 artifacts: rejected — unnecessary (no invalid tokens), risks value drift, was explicitly deferred; now resolved to "leave."
+
+- Regeneration of the 50 stale `Infinity` artifacts: rejected (no invalid tokens present; risks value drift).
 
 ## One precise next task
-Implement a common-OOS-window benchmark comparison in the futures suite runner.
 
-Root cause (methodological, not a bug): `_compute_benchmark_returns` (`skills/quantitative-backtesting/scripts/walk_forward.py:10809`) aligns benchmark returns to each strategy's own realized OOS window via an inner join, so per-class `benchmark_total_return` figures are computed over different windows and are not cross-class comparable.
+Verify the parallel crypto common-window benchmark parity strand:
 
-Task:
-1. In `skills/quantitative-backtesting/tests/run_benchmark_aware_futures_suite.py` (already captures per-class `benchmark_total_return`; runs 5 futures classes: cross_sectional_momentum, time_series_momentum, carry, volatility_risk_premium, macro_regime_allocation), compute the intersection of all strategy OOS windows as a common window.
-2. Report a common-window benchmark return alongside each class's per-strategy benchmark return.
-3. Add a test asserting the common-window benchmark return is identical across all 5 classes.
-4. Rerun `run_benchmark_aware_futures_suite.py` and confirm exit 0 / ALL NOT SUPPORTED.
+1. Run `skills/quantitative-backtesting/tests/verify_crypto_common_window_benchmark_parity.py`; confirm exit 0 / "ALL NOT SUPPORTED — common-window benchmark parity holds."
+2. Optionally run `skills/quantitative-backtesting/tests/test_verify_crypto_common_window_parity_logic.py` (9 synthetic tests).
 
-Constraints: `QUANT_ALLOW_HELDOUT` unset; no V65; offline/committed fixtures only; do not weaken multiplicity/cost criteria; verdicts remain NOT SUPPORTED; no commits unless asked.
+Constraints: `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no V65; do not weaken multiplicity/cost criteria; verdicts remain NOT SUPPORTED; §8.5 funding-rate limitation chronology-locked (this check runs committed fixtures only, no final-report lines); no commits unless asked.
