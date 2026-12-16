@@ -21,6 +21,8 @@ from pathlib import Path
 
 TESTS_DIR = Path(__file__).parent
 
+import pandas as pd
+
 CLASS_MODULES = [
     "test_walk_forward_crypto_cross_sectional_momentum_benchmark_aware",
     "test_walk_forward_crypto_time_series_momentum_benchmark_aware",
@@ -70,6 +72,19 @@ def run_class_test(module):
     deflated_sharpe_pvalue = dsr.get("p_value")
     alpha_pvalue = summary.get("alpha_pvalue")
 
+    # Realized out-of-sample window for this class (the index of the pooled
+    # OOS returns, after warmup/NaN drops). Classes with different lookbacks
+    # or warmup conventions realize different windows, which is why their
+    # paired benchmark_total_return figures are not cross-class comparable.
+    oos_returns = result.get("oos_returns")
+    oos_window = oos_returns.index if oos_returns is not None else None
+
+    # Each class's own equal-weight buy-and-hold benchmark (identical across
+    # the 5 crypto classes, but read from the class module so the common
+    # window is measured against exactly what each class used).
+    benchmark = module._build_benchmark()
+    benchmark_returns = benchmark["close"].pct_change()
+
     criteria = {
         "oos_sharpe_gt_zero": oos_sharpe > 0.0 if oos_sharpe is not None else False,
         "oos_total_return_gt_benchmark": (
@@ -98,6 +113,8 @@ def run_class_test(module):
         "n_trials": dsr.get("n_trials"),
         "n_periods": summary.get("n_periods"),
         "periods_with_position": summary.get("periods_with_position"),
+        "oos_window": oos_window,
+        "benchmark_returns": benchmark_returns,
     }
 
 
@@ -140,6 +157,45 @@ def main():
             all_passed = False
             all_not_supported = False
 
+    # Common out-of-sample window: the intersection of every class's realized
+    # OOS window. Benchmark returns compounded over this single window are
+    # comparable across classes, unlike each class's paired benchmark_total_return
+    # (measured on its own realized window via inner join in walk_forward.py).
+    oos_windows = [
+        r["oos_window"]
+        for r in results.values()
+        if "error" not in r and r.get("oos_window") is not None and len(r["oos_window"]) > 0
+    ]
+    if oos_windows:
+        common_window = oos_windows[0]
+        for window in oos_windows[1:]:
+            common_window = common_window.intersection(window)
+        common_window = common_window.sort_values()
+    else:
+        common_window = pd.Index([])
+
+    # Common-window benchmark return per class, measured against that class's
+    # own benchmark over the shared intersection window.
+    common_window_benchmark_returns = {}
+    for class_key, r in results.items():
+        if "error" in r:
+            continue
+        br = r["benchmark_returns"].reindex(common_window).dropna()
+        common_window_benchmark_returns[class_key] = (
+            float((1 + br).prod() - 1) if (len(common_window) > 0 and len(br) > 0) else None
+        )
+        r["benchmark_total_return_common_window"] = common_window_benchmark_returns[class_key]
+
+    # Test: the common-window benchmark return must be identical across all 5
+    # classes (same benchmark, same window). Any divergence indicates a
+    # measurement or window-alignment defect.
+    common_values = [v for v in common_window_benchmark_returns.values() if v is not None]
+    common_window_consistent = (
+        len(common_values) == len(oos_windows)
+        and len(common_values) > 0
+        and all(abs(v - common_values[0]) < 1e-12 for v in common_values)
+    )
+
     print()
     print("=" * 120)
     print("CRYPTO UNIVERSE OOS COMPARISON TABLE")
@@ -148,7 +204,7 @@ def main():
 
     header = (
         f"{'Hypothesis Class':<32} {'OOS Sharpe':>10} {'OOS Return':>12} {'BM Return':>12} "
-        f"{'DSR p-val':>10} {'Alpha p-val':>11} {'Verdict':>14}"
+        f"{'BM Common':>12} {'DSR p-val':>10} {'Alpha p-val':>11} {'Verdict':>14}"
     )
     print(header)
     print("-" * len(header))
@@ -156,13 +212,14 @@ def main():
     for class_key in sorted(results.keys(), key=lambda k: DISPLAY_NAMES.get(k, k)):
         r = results[class_key]
         if "error" in r:
-            print(f"{r['display_name']:<32} {'ERROR':>10} {'ERROR':>12} {'ERROR':>12} {'ERROR':>10} {'ERROR':>11} {'ERROR':>14}")
+            print(f"{r['display_name']:<32} {'ERROR':>10} {'ERROR':>12} {'ERROR':>12} {'ERROR':>12} {'ERROR':>10} {'ERROR':>11} {'ERROR':>14}")
         else:
             print(
                 f"{r['display_name']:<32} "
                 f"{r['oos_sharpe']:>10.4f} "
                 f"{r['total_oos_return']:>12.4f} "
                 f"{r['benchmark_total_return']:>12.4f} "
+                f"{r['benchmark_total_return_common_window']:>12.4f} "
                 f"{r['deflated_sharpe_pvalue']:>10.4f} "
                 f"{r['alpha_pvalue']:>11.4f} "
                 f"{r['verdict']:>14}"
@@ -171,19 +228,35 @@ def main():
     print("-" * len(header))
     print()
 
-    if all_passed and all_not_supported:
+    if len(common_window) > 0:
+        print(
+            f"Common OOS window (intersection of all 5 classes): "
+            f"{common_window[0].date()} to {common_window[-1].date()} "
+            f"({len(common_window)} bars)"
+        )
+        print(
+            f"Common-window benchmark return: {common_values[0]:.6f} "
+            f"(identical across all 5 classes: {common_window_consistent})"
+        )
+    print()
+
+    if all_passed and all_not_supported and common_window_consistent:
         print("ALL NOT SUPPORTED")
         print()
         print("Every hypothesis class ran and produced a NOT SUPPORTED verdict. No")
         print("strategy beats the equal-weight buy-and-hold crypto benchmark after")
         print("multiple-testing correction (DSR p>=0.10) and benchmark alpha")
         print("correction (alpha p>=0.05) net of 5 bps round-trip costs.")
+        print("The common-window benchmark return is identical across all 5 classes,")
+        print("so the per-class BM Return figures are comparable on a shared OOS window.")
         return 0
     else:
         if not all_passed:
             print("ERROR: One or more class tests failed to execute.")
         if not all_not_supported:
             print("WARNING: One or more classes produced a SUPPORTED verdict.")
+        if not common_window_consistent:
+            print("FAIL: Common-window benchmark return is not identical across all 5 classes.")
         print()
         return 1
 
