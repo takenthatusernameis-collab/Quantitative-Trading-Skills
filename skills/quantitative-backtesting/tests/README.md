@@ -30,6 +30,8 @@ simply take several minutes to complete and must be given an adequate timeout.
 | `test_walk_forward.py` | ~8 min (≈468 s) | 235+ tests; many CLI end-to-end tests each spawn subprocesses. Slowest single test ≈74 s. |
 | `test_walk_forward_cross_sectional_momentum_protocol_sensitivity_real_triple.py` | ~6 min (≈360 s) | 5 tests; 6 walk-forward protocols per test, no caching across functions. |
 | `verify_futures_common_window_benchmark_parity.py` | ~4.5 min | Direct-execution gate: reruns the five futures classes and exits 0 only if every verdict is NOT SUPPORTED and the common-window benchmark returns agree within 1e-12. Not a pytest test. |
+| `verify_crypto_common_window_benchmark_parity.py` | ~20 s | Direct-execution gate: reruns the five crypto classes and exits 0 only if every verdict is NOT SUPPORTED and the common-window benchmark returns agree within 1e-12 over the intersection of their realized OOS windows. Not a pytest test. |
+| `test_verify_crypto_common_window_parity_logic.py` | <1 s | Pure-logic pytest (9 cases) for the crypto parity check; never executes the backtests. |
 
 ### How to run them without being killed by a short timeout
 
@@ -39,11 +41,19 @@ simply take several minutes to complete and must be given an adequate timeout.
   python3 skills/quantitative-backtesting/tests/test_walk_forward.py
   python3 skills/quantitative-backtesting/tests/test_walk_forward_cross_sectional_momentum_protocol_sensitivity_real_triple.py
   python3 skills/quantitative-backtesting/tests/verify_futures_common_window_benchmark_parity.py
+  python3 skills/quantitative-backtesting/tests/verify_crypto_common_window_benchmark_parity.py
+  python3 -m pytest skills/quantitative-backtesting/tests/test_verify_crypto_common_window_parity_logic.py -q
   ```
 
-The parity check is intentionally standalone rather than a pytest test: it
-reruns all five futures classes end-to-end and mirrors the runner's
-`ALL NOT SUPPORTED` plus common-window consistency gate.
+The parity checks are intentionally standalone rather than pytest tests: they
+rerun all five classes end-to-end and mirror the runner's
+`ALL NOT SUPPORTED` plus common-window consistency gate. The crypto check
+uses the intersection of the realized OOS windows (196 bars in the current
+run: 2022-04-01 to 2022-12-30) because the carry/VRP classes start later
+than the cross-sectional/TSMOM/macro classes; the paired per-class
+`benchmark_total_return` is therefore not comparable across classes. The
+pure-logic pytest covers the same pass/fail contract without executing the
+backtests.
 
 - Or, if wrapping with a shell timeout, allow a generous bound:
 
