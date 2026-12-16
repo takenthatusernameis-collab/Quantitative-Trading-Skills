@@ -29,6 +29,7 @@ simply take several minutes to complete and must be given an adequate timeout.
 | --- | --- | --- |
 | `test_walk_forward.py` | ~8 min (≈468 s) | 235+ tests; many CLI end-to-end tests each spawn subprocesses. Slowest single test ≈74 s. |
 | `test_walk_forward_cross_sectional_momentum_protocol_sensitivity_real_triple.py` | ~6 min (≈360 s) | 5 tests; 6 walk-forward protocols per test, no caching across functions. |
+| `verify_futures_common_window_benchmark_parity.py` | ~4.5 min | Direct-execution gate: reruns the five futures classes and exits 0 only if every verdict is NOT SUPPORTED and the common-window benchmark returns agree within 1e-12. Not a pytest test. |
 
 ### How to run them without being killed by a short timeout
 
@@ -37,7 +38,12 @@ simply take several minutes to complete and must be given an adequate timeout.
   ```bash
   python3 skills/quantitative-backtesting/tests/test_walk_forward.py
   python3 skills/quantitative-backtesting/tests/test_walk_forward_cross_sectional_momentum_protocol_sensitivity_real_triple.py
+  python3 skills/quantitative-backtesting/tests/verify_futures_common_window_benchmark_parity.py
   ```
+
+The parity check is intentionally standalone rather than a pytest test: it
+reruns all five futures classes end-to-end and mirrors the runner's
+`ALL NOT SUPPORTED` plus common-window consistency gate.
 
 - Or, if wrapping with a shell timeout, allow a generous bound:
 
