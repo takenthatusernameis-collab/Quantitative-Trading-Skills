@@ -17,7 +17,7 @@ VERIFY_PATH = Path(__file__).parent / "verify_crypto_common_window_benchmark_par
 
 def _load_verify_module():
     spec = importlib.util.spec_from_file_location(
-        "parity_check_under_test", VERIFY_PATH
+        "crypto_parity_check_under_test", VERIFY_PATH
     )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -34,7 +34,7 @@ def _result(returns, window=None, verdict="NOT SUPPORTED"):
     if window is None:
         window = pd.date_range("2020-01-01", periods=len(returns), freq="D")
     return {
-        "oos_index": window,
+        "oos_window": window,
         "benchmark_returns": pd.Series(returns, index=window),
         "benchmark_total_return": 0.05,
         "verdict": verdict,
@@ -120,7 +120,7 @@ def test_supported_verdict_fails(parity):
         ["alpha", "beta"],
     )
     assert report["ok"] is False
-    assert any("not NOT SUPPORTED" in issue for issue in report["issues"])
+    assert any("non-NOT-SUPPORTED verdict" in issue for issue in report["issues"])
 
 
 def test_non_finite_benchmark_return_fails(parity):
