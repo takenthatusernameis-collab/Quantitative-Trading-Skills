@@ -1,0 +1,63 @@
+============================================================
+BACKTEST PERFORMANCE REPORT
+============================================================
+Symbol: SPY
+Strategy: regime_conditioned_tsmom
+
+--- Return Metrics ---
+Total Return:          49.18%
+Annualized Return:     6.92%
+Annualized Volatility: 16.74%
+
+--- Risk-Adjusted Returns ---
+Sharpe Ratio:          0.36
+Sortino Ratio:         0.47
+Calmar Ratio:          0.23
+
+--- Risk Metrics ---
+Max Drawdown:          -30.59%
+Avg Drawdown:          -13.04%
+VaR (95%):             -1.79%
+CVaR (95%):            -2.73%
+VaR (99%):             -3.19%
+CVaR (99%):            -4.30%
+Skewness:              -0.43
+Kurtosis:              7.57
+
+--- Trade-Level Analytics ---
+Total Trades:          66
+Winning Trades:        28
+Losing Trades:         38
+Win Rate:              42.42%
+Avg Win:               3.22%
+Avg Loss:              1.33%
+Profit Factor:         2.03
+Expectancy:            1.4966
+
+--- End-of-Sample Closes ---
+Trades Closed at End:      3
+% of Trades Closed at End: 4.55%
+
+--- Sharpe Significance (Probabilistic Sharpe Ratio) ---
+Probabilistic Sharpe:  0.8121
+P-Value (vs SR*):      0.1879
+Benchmark Sharpe (SR*): 0.0000
+Z-Score:               0.8855
+Observations:          1506
+
+--- Test Resolution (Minimum Detectable Effect) ---
+Test Observations:           None
+Parameter Trials:            None
+Benchmarks:                  None
+Sharpe Status:               not_applicable
+Min Detectable Sharpe:       N/A
+Observed Ann. Sharpe:        N/A
+Sharpe Beyond Plausible:     False
+Alpha Status:                not_applicable
+Min Detectable Alpha:        N/A
+Observed Ann. Alpha:         N/A
+Alpha Beyond Plausible:      False
+Realized Ann. Volatility:    N/A
+Interpretation:              No significance test was run on this record, so there is no test resolution to report.
+
+============================================================

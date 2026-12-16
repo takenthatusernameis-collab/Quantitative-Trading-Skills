@@ -1,0 +1,158 @@
+{
+  "AAPL": {
+    "source_path": "../assets/example_data/real_market_data/triple_panel.csv",
+    "load_timestamp": "2026-12-16T06:48:55.527817Z",
+    "file_format": ".csv",
+    "file_size_bytes": 434576,
+    "symbol_filter": "AAPL",
+    "start_date_filter": null,
+    "end_date_filter": null,
+    "original_shape": [
+      1507,
+      5
+    ],
+    "final_shape": [
+      1507,
+      5
+    ],
+    "columns_original": [
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume"
+    ],
+    "columns_final": [
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume"
+    ],
+    "date_range_original": null,
+    "date_range_final": [
+      "2020-01-02 00:00:00",
+      "2025-12-30 00:00:00"
+    ],
+    "validation_passed": true,
+    "validation_messages": [],
+    "transformations_applied": [],
+    "checksum": "98a93b7b3f6a1201",
+    "total_return_type": "price",
+    "name": null,
+    "adjustment_integrity": {
+      "passed": true,
+      "violations": [],
+      "warnings": [
+        "adj_close or close column missing; nothing to guard"
+      ],
+      "details": {
+        "reason": "missing columns"
+      }
+    }
+  },
+  "GOOGL": {
+    "source_path": "../assets/example_data/real_market_data/triple_panel.csv",
+    "load_timestamp": "2026-12-16T06:48:55.527817Z",
+    "file_format": ".csv",
+    "file_size_bytes": 434576,
+    "symbol_filter": "GOOGL",
+    "start_date_filter": null,
+    "end_date_filter": null,
+    "original_shape": [
+      1507,
+      5
+    ],
+    "final_shape": [
+      1507,
+      5
+    ],
+    "columns_original": [
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume"
+    ],
+    "columns_final": [
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume"
+    ],
+    "date_range_original": null,
+    "date_range_final": [
+      "2020-01-02 00:00:00",
+      "2025-12-30 00:00:00"
+    ],
+    "validation_passed": true,
+    "validation_messages": [],
+    "transformations_applied": [],
+    "checksum": "7194be8b399e2af1",
+    "total_return_type": "price",
+    "name": null,
+    "adjustment_integrity": {
+      "passed": true,
+      "violations": [],
+      "warnings": [
+        "adj_close or close column missing; nothing to guard"
+      ],
+      "details": {
+        "reason": "missing columns"
+      }
+    }
+  },
+  "MSFT": {
+    "source_path": "../assets/example_data/real_market_data/triple_panel.csv",
+    "load_timestamp": "2026-12-16T06:48:55.527817Z",
+    "file_format": ".csv",
+    "file_size_bytes": 434576,
+    "symbol_filter": "MSFT",
+    "start_date_filter": null,
+    "end_date_filter": null,
+    "original_shape": [
+      1507,
+      5
+    ],
+    "final_shape": [
+      1507,
+      5
+    ],
+    "columns_original": [
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume"
+    ],
+    "columns_final": [
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume"
+    ],
+    "date_range_original": null,
+    "date_range_final": [
+      "2020-01-02 00:00:00",
+      "2025-12-30 00:00:00"
+    ],
+    "validation_passed": true,
+    "validation_messages": [],
+    "transformations_applied": [],
+    "checksum": "774249018a10c185",
+    "total_return_type": "price",
+    "name": null,
+    "adjustment_integrity": {
+      "passed": true,
+      "violations": [],
+      "warnings": [
+        "adj_close or close column missing; nothing to guard"
+      ],
+      "details": {
+        "reason": "missing columns"
+      }
+    }
+  }
+}

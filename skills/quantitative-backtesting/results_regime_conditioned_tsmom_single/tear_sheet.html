@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Backtest Tear Sheet</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; border-bottom: 3px solid #3498db; padding-bottom: 10px; }
+        h2 { color: #2980b9; margin-top: 30px; }
+        table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+        th, td { border: 1px solid #ddd; padding: 8px 12px; text-align: left; }
+        th { background: #3498db; color: white; }
+        tr:nth-child(even) { background: #f9f9f9; }
+        .metric { font-family: monospace; }
+        .positive { color: #27ae60; }
+        .negative { color: #e74c3c; }
+        .chart { margin: 20px 0; text-align: center; }
+        .chart img { max-width: 100%; border-radius: 4px; }
+    </style>
+</head>
+<body>
+<div class="container">
+<h1>Backtest Tear Sheet</h1>
+<p><strong>Symbol:</strong> SPY</p>
+<p><strong>Strategy:</strong> regime_conditioned_tsmom</p>
+<p><strong>Periods:</strong> 1506</p>
+
+<h2>Summary Metrics</h2>
+<table><tr><th>Metric</th><th>Value</th></tr>
+<tr><td>Total Return</td><td class='metric positive'>49.18%</td></tr>
+<tr><td>Annualized Return</td><td class='metric positive'>6.92%</td></tr>
+<tr><td>Annualized Volatility</td><td class='metric '>16.74%</td></tr>
+<tr><td>Sharpe Ratio</td><td class='metric '>0.36</td></tr>
+<tr><td>Sortino Ratio</td><td class='metric '>0.47</td></tr>
+<tr><td>Calmar Ratio</td><td class='metric '>0.23</td></tr>
+<tr><td>Max Drawdown</td><td class='metric negative'>-30.59%</td></tr>
+<tr><td>Omega Ratio</td><td class='metric '>1.12</td></tr>
+<tr><td>Skewness</td><td class='metric '>-0.43</td></tr>
+<tr><td>Kurtosis</td><td class='metric '>7.57</td></tr>
+<tr><td>VaR (95%)</td><td class='metric '>-1.79%</td></tr>
+<tr><td>CVaR (95%)</td><td class='metric '>-2.73%</td></tr>
+<tr><td>Strategy Capacity (Notional, basket-based)</td><td class='metric'>14609278.39</td></tr>
+<tr><td>Strategy Capacity (Notional, book-based)</td><td class='metric'>11631147.68</td></tr>
+<tr><td>Strategy Capacity Min (Notional)</td><td class='metric'>2587874.97</td></tr>
+<tr><td>Strategy Capacity Min (Notional, book-based)</td><td class='metric'>1779489.63</td></tr>
+</table>
+<h2>Panel Book Diagnostic</h2>
+<table><tr><th>Metric</th><th>Value</th></tr>
+<tr><td>Gross Book (mean sum|w|)</td><td class='metric'>0.56</td></tr>
+<tr><td>Net Exposure (book)</td><td class='metric'>0.42</td></tr>
+<tr><td>Net Exposure (framework)</td><td class='metric'>0.42</td></tr>
+<tr><td>Gross Turnover (book)</td><td class='metric'>0.03</td></tr>
+<tr><td>Turnover Charged by Model</td><td class='metric'>0.03</td></tr>
+<tr><td>Turnover Actually Charged</td><td class='metric'>0.03</td></tr>
+<tr><td>Cost Basis</td><td class='metric'>book</td></tr>
+<tr><td>Periods With a Book</td><td class='metric'>886/1506</td></tr>
+<tr><td>Return Gap (framework - book, bps/period)</td><td class='metric'>-0.16</td></tr>
+<tr><td>Return Gap (cumulative, pre-cost)</td><td class='metric'>-3.48%</td></tr>
+<tr><td>Book Total Return (pre-cost)</td><td class='metric'>51.18%</td></tr>
+<tr><td>Reported Total Return (net of costs)</td><td class='metric'>49.18%</td></tr>
+<tr><td>Impact Charged by Model (bps/period)</td><td class='metric'>0.00</td></tr>
+<tr><td>Impact Traded Names Would Pay (bps/period)</td><td class='metric'>0.01</td></tr>
+<tr><td>Impact Notional-Weighted (bps/period)</td><td class='metric'>0.00</td></tr>
+<tr><td>Impact Understatement (bps/period)</td><td class='metric'>-0.00</td></tr>
+<tr><td>Impact Understatement (% of gross book return)</td><td class='metric'>-0.13%</td></tr>
+<tr><td>Names Trading per Period (participation)</td><td class='metric'>44.78%</td></tr>
+</table>
+<p><em>The reported P&amp;L and the costs both use the book convention: the return is sum_i w_i r_i and the costs are charged on the book (gross turnover, short legs, gross exposure). The net-exposure numbers above are shown for comparison.</em></p>
+<h2>Panel Pricing</h2>
+<table><tr><th>Metric</th><th>Value</th></tr>
+<tr><td>Panel Pricing Mode</td><td class='metric'>book</td></tr>
+</table>
+<p><em>The reported P&amp;L is the true per-asset book return sum_i w_i r_i, and the costs are charged on the book: commission and slippage on its gross turnover sum_i |dw_i|, borrow on its short legs, funding on its gross exposure, and market impact per asset against that asset's own ADV. Residual approximation: the impact is the equal-weighted mean of the per-asset impacts over the whole panel (so a period in which only some names trade is charged less than the participation actually consumed). The capacity is reported twice: the basket-based estimate (an equal-weight basket that rebalances 1/n per constituent, least liquid name binding) and, next to it, the book-based estimate computed from the strategy's own trade sizes. The impact participation measurement in the panel book diagnostic above quantifies the residual approximation of the impact model (the equal-weighted mean of the per-asset impacts over the whole panel).</em></p>
+<h2>Regime Analysis</h2>
+<h3>Regime Distribution</h3>
+<table><tr><th>Regime</th><th>Bars</th></tr>
+<tr><td>bull_low</td><td class='metric'>823</td></tr>
+<tr><td>bear_high</td><td class='metric'>249</td></tr>
+<tr><td>unknown</td><td class='metric'>199</td></tr>
+<tr><td>sideways_high</td><td class='metric'>67</td></tr>
+<tr><td>sideways_low</td><td class='metric'>65</td></tr>
+<tr><td>bull_high</td><td class='metric'>53</td></tr>
+<tr><td>bear_low</td><td class='metric'>50</td></tr>
+</table>
+<h3>Trend Regime Performance</h3>
+<table><tr><th>Regime</th><th>Obs</th><th>Ann. Return</th><th>Ann. Vol</th><th>Sharpe</th><th>Max Drawdown</th><th>Win Rate</th></tr>
+<tr><td>bull</td><td class='metric'>876</td><td class='metric'>5.40%</td><td class='metric'>15.30%</td><td class='metric'>0.35</td><td class='metric'>-16.74%</td><td class='metric'>34.02%</td></tr>
+<tr><td>sideways</td><td class='metric'>132</td><td class='metric'>40.61%</td><td class='metric'>20.60%</td><td class='metric'>1.97</td><td class='metric'>-9.64%</td><td class='metric'>38.64%</td></tr>
+<tr><td>bear</td><td class='metric'>299</td><td class='metric'>3.30%</td><td class='metric'>23.21%</td><td class='metric'>0.14</td><td class='metric'>-21.92%</td><td class='metric'>41.81%</td></tr>
+</table>
+<h3>Volatility Regime Performance</h3>
+<table><tr><th>Regime</th><th>Obs</th><th>Ann. Return</th><th>Ann. Vol</th><th>Sharpe</th><th>Max Drawdown</th><th>Win Rate</th></tr>
+<tr><td>high</td><td class='metric'>402</td><td class='metric'>11.37%</td><td class='metric'>22.35%</td><td class='metric'>0.51</td><td class='metric'>-21.82%</td><td class='metric'>39.55%</td></tr>
+<tr><td>low</td><td class='metric'>1040</td><td class='metric'>5.69%</td><td class='metric'>14.59%</td><td class='metric'>0.39</td><td class='metric'>-17.02%</td><td class='metric'>30.29%</td></tr>
+</table>
+<h3>Combined Regime Performance</h3>
+<table><tr><th>Regime</th><th>Obs</th><th>Ann. Return</th><th>Ann. Vol</th><th>Sharpe</th><th>Max Drawdown</th><th>Win Rate</th></tr>
+<tr><td>bull_low</td><td class='metric'>823</td><td class='metric'>2.76%</td><td class='metric'>15.24%</td><td class='metric'>0.18</td><td class='metric'>-16.74%</td><td class='metric'>32.20%</td></tr>
+<tr><td>sideways_high</td><td class='metric'>67</td><td class='metric'>19.04%</td><td class='metric'>25.56%</td><td class='metric'>0.74</td><td class='metric'>-10.91%</td><td class='metric'>41.79%</td></tr>
+<tr><td>bear_high</td><td class='metric'>249</td><td class='metric'>3.24%</td><td class='metric'>24.03%</td><td class='metric'>0.13</td><td class='metric'>-18.36%</td><td class='metric'>39.36%</td></tr>
+<tr><td>bear_low</td><td class='metric'>50</td><td class='metric'>3.62%</td><td class='metric'>18.77%</td><td class='metric'>0.19</td><td class='metric'>-7.59%</td><td class='metric'>54.00%</td></tr>
+<tr><td>sideways_low</td><td class='metric'>65</td><td class='metric'>66.95%</td><td class='metric'>13.88%</td><td class='metric'>4.82</td><td class='metric'>-2.43%</td><td class='metric'>35.38%</td></tr>
+<tr><td>bull_high</td><td class='metric'>53</td><td class='metric'>56.29%</td><td class='metric'>16.17%</td><td class='metric'>3.48</td><td class='metric'>-4.44%</td><td class='metric'>62.26%</td></tr>
+</table>
+<h3>Regime Periods</h3>
+<table><tr><th>Regime</th><th>Start</th><th>End</th><th>Length</th></tr>
+<tr><td>unknown</td><td>2020-01-03T00:00:00</td><td>2020-10-15T00:00:00</td><td class='metric'>199</td></tr>
+<tr><td>bull_low</td><td>2020-10-16T00:00:00</td><td>2022-05-17T00:00:00</td><td class='metric'>399</td></tr>
+<tr><td>sideways_high</td><td>2022-05-18T00:00:00</td><td>2022-06-09T00:00:00</td><td class='metric'>16</td></tr>
+<tr><td>bear_high</td><td>2022-06-10T00:00:00</td><td>2022-09-08T00:00:00</td><td class='metric'>62</td></tr>
+<tr><td>sideways_high</td><td>2022-09-09T00:00:00</td><td>2022-10-20T00:00:00</td><td class='metric'>30</td></tr>
+<tr><td>bear_high</td><td>2022-10-21T00:00:00</td><td>2023-03-02T00:00:00</td><td class='metric'>90</td></tr>
+<tr><td>bear_low</td><td>2023-03-03T00:00:00</td><td>2023-03-14T00:00:00</td><td class='metric'>8</td></tr>
+<tr><td>sideways_low</td><td>2023-03-15T00:00:00</td><td>2023-03-31T00:00:00</td><td class='metric'>13</td></tr>
+<tr><td>bull_low</td><td>2023-04-03T00:00:00</td><td>2023-11-13T00:00:00</td><td class='metric'>156</td></tr>
+<tr><td>sideways_low</td><td>2023-11-14T00:00:00</td><td>2023-11-21T00:00:00</td><td class='metric'>6</td></tr>
+<tr><td>bull_low</td><td>2023-11-22T00:00:00</td><td>2024-02-29T00:00:00</td><td class='metric'>67</td></tr>
+<tr><td>sideways_low</td><td>2024-03-01T00:00:00</td><td>2024-04-03T00:00:00</td><td class='metric'>23</td></tr>
+<tr><td>bear_low</td><td>2024-04-04T00:00:00</td><td>2024-06-03T00:00:00</td><td class='metric'>42</td></tr>
+<tr><td>sideways_low</td><td>2024-06-04T00:00:00</td><td>2024-06-20T00:00:00</td><td class='metric'>12</td></tr>
+<tr><td>bull_low</td><td>2024-06-21T00:00:00</td><td>2025-03-19T00:00:00</td><td class='metric'>186</td></tr>
+<tr><td>sideways_low</td><td>2025-03-20T00:00:00</td><td>2025-04-03T00:00:00</td><td class='metric'>11</td></tr>
+<tr><td>sideways_high</td><td>2025-04-04T00:00:00</td><td>2025-04-11T00:00:00</td><td class='metric'>6</td></tr>
+<tr><td>bear_high</td><td>2025-04-14T00:00:00</td><td>2025-09-02T00:00:00</td><td class='metric'>97</td></tr>
+<tr><td>sideways_high</td><td>2025-09-03T00:00:00</td><td>2025-09-23T00:00:00</td><td class='metric'>15</td></tr>
+<tr><td>bull_high</td><td>2025-09-24T00:00:00</td><td>2025-12-08T00:00:00</td><td class='metric'>53</td></tr>
+<tr><td>bull_low</td><td>2025-12-09T00:00:00</td><td>2025-12-30T00:00:00</td><td class='metric'>15</td></tr>
+</table>
+<h3>Regime Robustness</h3>
+<table><tr><th>Metric</th><th>Value</th></tr>
+<tr><td>Regime Robustness</td><td class='metric '>moderate</td></tr>
+<tr><td>Edge Concentrated in One Regime</td><td class='metric'>False</td></tr>
+<tr><td>Regimes Traded</td><td class='metric'>6.00</td></tr>
+<tr><td>Positive-Sharpe Regimes</td><td class='metric'>6.00</td></tr>
+<tr><td>Negative-Sharpe Regimes</td><td class='metric'>0.00</td></tr>
+<tr><td>Best Regime</td><td class='metric'>sideways_low</td></tr>
+<tr><td>Best Regime Sharpe</td><td class='metric'>4.82</td></tr>
+<tr><td>Worst Regime</td><td class='metric'>bear_high</td></tr>
+<tr><td>Worst Regime Sharpe</td><td class='metric'>0.13</td></tr>
+<tr><td>Sharpe Spread (Best - Worst)</td><td class='metric'>4.69</td></tr>
+<tr><td>Dominant Regime (Most Obs)</td><td class='metric'>bull_low</td></tr>
+<tr><td>Interpretation</td><td class='metric'>Multiple regimes produce a positive Sharpe, but the spread between the best and worst regime is wide; performance is inconsistent across regimes.</td></tr>
+</table>
+<h2>Trade Analytics</h2>
+<table><tr><th>Metric</th><th>Value</th></tr>
+<tr><td>Total Trades</td><td class='metric'>66.00</td></tr>
+<tr><td>Winning Trades</td><td class='metric'>28.00</td></tr>
+<tr><td>Losing Trades</td><td class='metric'>38.00</td></tr>
+<tr><td>Win Rate</td><td class='metric'>42.42%</td></tr>
+<tr><td>Avg Win</td><td class='metric'>3.22%</td></tr>
+<tr><td>Avg Loss</td><td class='metric'>1.33%</td></tr>
+<tr><td>Profit Factor</td><td class='metric'>2.03</td></tr>
+<tr><td>Expectancy</td><td class='metric'>1.4966</td></tr>
+<tr><td>Trades Closed at End</td><td class='metric'>3.00</td></tr>
+<tr><td>% of Trades Closed at End</td><td class='metric'>4.55%</td></tr>
+</table>
+<h2>Sharpe Significance (Probabilistic Sharpe Ratio)</h2>
+<table><tr><th>Metric</th><th>Value</th></tr>
+<tr><td>Probabilistic Sharpe Ratio</td><td class='metric'>0.8121</td></tr>
+<tr><td>P-Value (vs SR*)</td><td class='metric'>0.1879</td></tr>
+<tr><td>Benchmark Sharpe (SR*)</td><td class='metric'>0.0000</td></tr>
+<tr><td>Z-Score</td><td class='metric'>0.8855</td></tr>
+<tr><td>Observations</td><td class='metric'>1506</td></tr>
+<tr><td>Skewness</td><td class='metric'>-0.4252</td></tr>
+<tr><td>Kurtosis</td><td class='metric'>10.5732</td></tr>
+</table>
+<h2>Test Resolution (Minimum Detectable Effect)</h2>
+<table><tr><th>Metric</th><th>Value</th></tr>
+<tr><td>Test Observations</td><td class='metric'>N/A</td></tr>
+<tr><td>Parameter Trials</td><td class='metric'>N/A</td></tr>
+<tr><td>Benchmarks</td><td class='metric'>N/A</td></tr>
+<tr><td>Sharpe Status</td><td class='metric'>not_applicable</td></tr>
+<tr><td>Min Detectable Sharpe</td><td class='metric'>N/A</td></tr>
+<tr><td>Observed Ann. Sharpe</td><td class='metric'>N/A</td></tr>
+<tr><td>Sharpe Beyond Plausible Bound</td><td class='metric'>False</td></tr>
+<tr><td>Alpha Status</td><td class='metric'>not_applicable</td></tr>
+<tr><td>Min Detectable Alpha</td><td class='metric'>N/A</td></tr>
+<tr><td>Observed Ann. Alpha</td><td class='metric'>N/A</td></tr>
+<tr><td>Alpha Beyond Plausible Bound</td><td class='metric'>False</td></tr>
+<tr><td>Realized Ann. Volatility</td><td class='metric'>N/A</td></tr>
+<tr><td>Interpretation</td><td class='metric'>No significance test was run on this record, so there is no test resolution to report.</td></tr>
+</table>
+<h2>Data Provenance</h2>
+<table><tr><th>Field</th><th>Value</th></tr>
+<tr><td>AAPL / source_path</td><td class='metric'>../assets/example_data/real_market_data/triple_panel.csv</td></tr>
+<tr><td>AAPL / load_timestamp</td><td class='metric'>2026-12-16T06:48:55.527817Z</td></tr>
+<tr><td>AAPL / file_format</td><td class='metric'>.csv</td></tr>
+<tr><td>AAPL / file_size_bytes</td><td class='metric'>434576</td></tr>
+<tr><td>AAPL / symbol_filter</td><td class='metric'>AAPL</td></tr>
+<tr><td>AAPL / start_date_filter</td><td class='metric'>N/A</td></tr>
+<tr><td>AAPL / end_date_filter</td><td class='metric'>N/A</td></tr>
+<tr><td>AAPL / date_range_original</td><td class='metric'>N/A</td></tr>
+<tr><td>AAPL / date_range_final</td><td class='metric'>('2020-01-02 00:00:00', '2025-12-30 00:00:00')</td></tr>
+<tr><td>AAPL / original_shape</td><td class='metric'>(1507, 5)</td></tr>
+<tr><td>AAPL / final_shape</td><td class='metric'>(1507, 5)</td></tr>
+<tr><td>AAPL / columns_original</td><td class='metric'>["open", "high", "low", "close", "volume"]</td></tr>
+<tr><td>AAPL / columns_final</td><td class='metric'>["open", "high", "low", "close", "volume"]</td></tr>
+<tr><td>AAPL / validation_passed</td><td class='metric'>true</td></tr>
+<tr><td>AAPL / validation_messages</td><td class='metric'>[]</td></tr>
+<tr><td>AAPL / transformations_applied</td><td class='metric'>[]</td></tr>
+<tr><td>AAPL / checksum</td><td class='metric'>98a93b7b3f6a1201</td></tr>
+<tr><td>GOOGL / source_path</td><td class='metric'>../assets/example_data/real_market_data/triple_panel.csv</td></tr>
+<tr><td>GOOGL / load_timestamp</td><td class='metric'>2026-12-16T06:48:55.527817Z</td></tr>
+<tr><td>GOOGL / file_format</td><td class='metric'>.csv</td></tr>
+<tr><td>GOOGL / file_size_bytes</td><td class='metric'>434576</td></tr>
+<tr><td>GOOGL / symbol_filter</td><td class='metric'>GOOGL</td></tr>
+<tr><td>GOOGL / start_date_filter</td><td class='metric'>N/A</td></tr>
+<tr><td>GOOGL / end_date_filter</td><td class='metric'>N/A</td></tr>
+<tr><td>GOOGL / date_range_original</td><td class='metric'>N/A</td></tr>
+<tr><td>GOOGL / date_range_final</td><td class='metric'>('2020-01-02 00:00:00', '2025-12-30 00:00:00')</td></tr>
+<tr><td>GOOGL / original_shape</td><td class='metric'>(1507, 5)</td></tr>
+<tr><td>GOOGL / final_shape</td><td class='metric'>(1507, 5)</td></tr>
+<tr><td>GOOGL / columns_original</td><td class='metric'>["open", "high", "low", "close", "volume"]</td></tr>
+<tr><td>GOOGL / columns_final</td><td class='metric'>["open", "high", "low", "close", "volume"]</td></tr>
+<tr><td>GOOGL / validation_passed</td><td class='metric'>true</td></tr>
+<tr><td>GOOGL / validation_messages</td><td class='metric'>[]</td></tr>
+<tr><td>GOOGL / transformations_applied</td><td class='metric'>[]</td></tr>
+<tr><td>GOOGL / checksum</td><td class='metric'>7194be8b399e2af1</td></tr>
+<tr><td>MSFT / source_path</td><td class='metric'>../assets/example_data/real_market_data/triple_panel.csv</td></tr>
+<tr><td>MSFT / load_timestamp</td><td class='metric'>2026-12-16T06:48:55.527817Z</td></tr>
+<tr><td>MSFT / file_format</td><td class='metric'>.csv</td></tr>
+<tr><td>MSFT / file_size_bytes</td><td class='metric'>434576</td></tr>
+<tr><td>MSFT / symbol_filter</td><td class='metric'>MSFT</td></tr>
+<tr><td>MSFT / start_date_filter</td><td class='metric'>N/A</td></tr>
+<tr><td>MSFT / end_date_filter</td><td class='metric'>N/A</td></tr>
+<tr><td>MSFT / date_range_original</td><td class='metric'>N/A</td></tr>
+<tr><td>MSFT / date_range_final</td><td class='metric'>('2020-01-02 00:00:00', '2025-12-30 00:00:00')</td></tr>
+<tr><td>MSFT / original_shape</td><td class='metric'>(1507, 5)</td></tr>
+<tr><td>MSFT / final_shape</td><td class='metric'>(1507, 5)</td></tr>
+<tr><td>MSFT / columns_original</td><td class='metric'>["open", "high", "low", "close", "volume"]</td></tr>
+<tr><td>MSFT / columns_final</td><td class='metric'>["open", "high", "low", "close", "volume"]</td></tr>
+<tr><td>MSFT / validation_passed</td><td class='metric'>true</td></tr>
+<tr><td>MSFT / validation_messages</td><td class='metric'>[]</td></tr>
+<tr><td>MSFT / transformations_applied</td><td class='metric'>[]</td></tr>
+<tr><td>MSFT / checksum</td><td class='metric'>774249018a10c185</td></tr>
+<tr><td>bias_controls_engaged</td><td class='metric'>true</td></tr>
+</table>
+<h2>Survivorship Bias Detection</h2>
+<table><tr><th>Field</th><th>Value</th></tr>
+<tr><td>bias_score</td><td class='metric'>0.0</td></tr>
+<tr><td>surviving_symbols</td><td class='metric'>["AAPL", "GOOGL", "MSFT"]</td></tr>
+<tr><td>entered_symbols</td><td class='metric'>[]</td></tr>
+<tr><td>exited_symbols</td><td class='metric'>[]</td></tr>
+<tr><td>insufficient_data</td><td class='metric'>[]</td></tr>
+<tr><td>large_gaps</td><td class='metric'>[]</td></tr>
+</table>
+<div class='chart'><img src='equity_curve.png' alt='equity_curve'></div>
+<div class='chart'><img src='returns_distribution.png' alt='returns_distribution'></div>
+
+</div>
+</body>
+</html>

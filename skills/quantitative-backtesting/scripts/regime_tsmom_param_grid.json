@@ -1,0 +1,20 @@
+{
+  "lookback": [60, 120, 252],
+  "allow_short": [false],
+  "regime_params": [{
+    "bull_high": {"lookback": 60, "allow_short": false},
+    "bull_low": {"lookback": 60, "allow_short": false},
+    "bear_high": {"lookback": 60, "allow_short": true},
+    "bear_low": {"lookback": 120, "allow_short": true},
+    "sideways_high": {"lookback": 1000, "allow_short": false},
+    "sideways_low": {"lookback": 1000, "allow_short": false}
+  }],
+  "regime_config": [{
+    "trend_ma_short": 50,
+    "trend_ma_long": 200,
+    "trend_threshold": 0.02,
+    "vol_window": 63,
+    "vol_quantile_high": 0.75,
+    "vol_quantile_low": 0.25
+  }]
+}

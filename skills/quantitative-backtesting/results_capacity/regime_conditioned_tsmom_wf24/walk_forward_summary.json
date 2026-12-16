@@ -1,0 +1,267 @@
+{
+  "summary": {
+    "n_periods": 0,
+    "periods_with_position": 0,
+    "total_oos_return": null,
+    "test_resolution": {
+      "n_test_observations": null,
+      "n_parameter_trials": null,
+      "n_benchmarks": null,
+      "target_p_value": 0.1,
+      "min_detectable_sharpe": null,
+      "min_detectable_alpha": null,
+      "observed_annualized_sharpe": null,
+      "observed_annualized_alpha": null,
+      "realized_annualized_volatility": null,
+      "sharpe_status": "not_applicable",
+      "alpha_status": "not_applicable",
+      "sharpe_reason": null,
+      "alpha_reason": null,
+      "sharpe_beyond_plausible_bound": false,
+      "alpha_beyond_plausible_bound": false,
+      "plausible_max_annualized_sharpe": 2.0,
+      "plausible_max_annualized_alpha": 0.1,
+      "message": "No significance test was run on this record, so there is no test resolution to report."
+    },
+    "sharpe_ci": {
+      "lower": null,
+      "upper": null,
+      "confidence": 0.95,
+      "point_estimate": 0.0,
+      "block_size": null,
+      "n_observations": 0,
+      "n_bootstrap": 2000,
+      "method": "stationary_bootstrap",
+      "status": "degenerate",
+      "reason": "insufficient_observations"
+    },
+    "bias_controls_engaged": true,
+    "capacity": null,
+    "capacity_trend": null,
+    "oos_min_capacity": null,
+    "capacity_book": null,
+    "capacity_book_trend": null,
+    "oos_min_capacity_book": null,
+    "capacity_notional_weighted": null,
+    "capacity_notional_weighted_trend": null,
+    "oos_min_capacity_notional_weighted": null,
+    "book_diagnostic": null,
+    "panel_pricing": "net-exposure",
+    "impact_aggregation": "panel",
+    "regime_impact_coefficients": null,
+    "regime_cost_multipliers": null,
+    "max_impact": null,
+    "panel_warmup": true,
+    "inert_grid_params": [
+      "lookback"
+    ],
+    "inert_grid_message": "the parameter grid did not change the strategy's behaviour over the full sample for: lookback. The search over those parameters is a null experiment, not evidence.",
+    "no_selection_diagnosis": {
+      "cause": "no_validation_windows",
+      "message": "The walk_forward analysis produced no out-of-sample window, so no parameter could be selected.",
+      "details": {
+        "validation_method": "walk_forward",
+        "n_validation_windows": 0,
+        "n_windows_with_selected_params": 0,
+        "train_split_bars": 0,
+        "param_grid": {
+          "lookback": [
+            60,
+            120,
+            252
+          ],
+          "allow_short": [
+            false
+          ],
+          "regime_params": [
+            {
+              "bull_high": {
+                "lookback": 60,
+                "allow_short": false
+              },
+              "bull_low": {
+                "lookback": 60,
+                "allow_short": false
+              },
+              "bear_high": {
+                "lookback": 60,
+                "allow_short": true
+              },
+              "bear_low": {
+                "lookback": 120,
+                "allow_short": true
+              },
+              "sideways_high": {
+                "lookback": 1000,
+                "allow_short": false
+              },
+              "sideways_low": {
+                "lookback": 1000,
+                "allow_short": false
+              }
+            }
+          ],
+          "regime_config": [
+            {
+              "trend_ma_short": 50,
+              "trend_ma_long": 200,
+              "trend_threshold": 0.02,
+              "vol_window": 63,
+              "vol_quantile_high": 0.75,
+              "vol_quantile_low": 0.25
+            }
+          ]
+        },
+        "analysis_path": "walk_forward",
+        "train_months": 24,
+        "test_months": 6,
+        "step_months": 6,
+        "cli_flags": {
+          "train_months": "--train-months",
+          "test_months": "--test-months",
+          "step_months": "--step-months"
+        }
+      }
+    },
+    "warmup_convention": "walk_forward_drop_undefined",
+    "execution_warmup_bars": 2,
+    "regime_robustness": {
+      "regime_robustness": "insufficient_data",
+      "is_regime_concentrated": false,
+      "n_regimes_traded": 0,
+      "n_regimes_positive": 0,
+      "n_regimes_negative": 0,
+      "best_regime": null,
+      "best_sharpe": null,
+      "worst_regime": null,
+      "worst_sharpe": null,
+      "sharpe_spread": 0.0,
+      "regime_sharpes": {},
+      "regime_observations": {},
+      "dominant_regime": null,
+      "message": "Fewer than two regimes have enough observations to classify regime dependence."
+    },
+    "regime_conditioned_falsification": {
+      "verdict": "NOT SUPPORTED",
+      "criterion": "strategy Sharpe > benchmark Sharpe in >=2 evaluable regimes",
+      "n_regimes_won": 0,
+      "n_regimes_evaluated": 0,
+      "n_regimes_total": 0,
+      "min_regimes_won": 2,
+      "regimes": {},
+      "config": {
+        "min_regime_length": 21
+      }
+    },
+    "max_participation_rate": null,
+    "regime_participation_rates": null,
+    "borrow_cost": 0.0,
+    "funding_cost": 0.0,
+    "leverage": 1.0,
+    "short_exposure": 0.0
+  },
+  "diagnostics": {
+    "n_periods": 0,
+    "n_valid_periods": 0,
+    "oos_sharpe": 0.0,
+    "oos_total_return": 0.0,
+    "oos_volatility": 0.0,
+    "overfitting_risk": null,
+    "overfitting_risk_reason": "not applicable: no parameter was selected in any period, so there is no parameter stability to classify (see summary['no_selection_diagnosis'])"
+  },
+  "best_params_per_period": [],
+  "capacity_per_period": [],
+  "config": {
+    "strategy": "regime_conditioned_tsmom",
+    "symbol": "SPY",
+    "train_months": 24,
+    "test_months": 6,
+    "step_months": 6,
+    "commission": 0.001,
+    "slippage": 0.0005,
+    "impact_coefficient": 0.0,
+    "adv_window": 20,
+    "borrow_cost": 0.0,
+    "funding_cost": 0.0,
+    "latency": 0,
+    "fill_rate": 1.0,
+    "deflate": false,
+    "param_grid": {
+      "lookback": [
+        60,
+        120,
+        252
+      ],
+      "allow_short": [
+        false
+      ],
+      "regime_params": [
+        {
+          "bull_high": {
+            "lookback": 60,
+            "allow_short": false
+          },
+          "bull_low": {
+            "lookback": 60,
+            "allow_short": false
+          },
+          "bear_high": {
+            "lookback": 60,
+            "allow_short": true
+          },
+          "bear_low": {
+            "lookback": 120,
+            "allow_short": true
+          },
+          "sideways_high": {
+            "lookback": 1000,
+            "allow_short": false
+          },
+          "sideways_low": {
+            "lookback": 1000,
+            "allow_short": false
+          }
+        }
+      ],
+      "regime_config": [
+        {
+          "trend_ma_short": 50,
+          "trend_ma_long": 200,
+          "trend_threshold": 0.02,
+          "vol_window": 63,
+          "vol_quantile_high": 0.75,
+          "vol_quantile_low": 0.25
+        }
+      ]
+    },
+    "point_in_time_validation": {
+      "passed": true,
+      "violations": [],
+      "warnings": []
+    },
+    "bias_controls_engaged": true,
+    "benchmark": null,
+    "total_return_benchmark": false,
+    "benchmark_commission": 0.001,
+    "benchmark_slippage": 0.0005,
+    "benchmark_expense_ratio": 0.0,
+    "benchmark_cost_is_periodic": false,
+    "multi_symbol": false,
+    "max_participation_rate": null,
+    "regime_participation_rates": null,
+    "panel_pricing": "net-exposure",
+    "impact_aggregation": "panel",
+    "regime_impact_coefficients": null,
+    "regime_cost_multipliers": null,
+    "max_impact": null,
+    "data": "../assets/example_data/real_market_data/triple_panel.csv",
+    "warmup_convention": "walk_forward_drop_undefined",
+    "execution_warmup_bars": 2
+  },
+  "point_in_time_validation": {
+    "passed": true,
+    "violations": [],
+    "warnings": []
+  },
+  "bias_controls_engaged": true
+}

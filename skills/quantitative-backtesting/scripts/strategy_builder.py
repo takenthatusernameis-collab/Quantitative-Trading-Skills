@@ -3372,14 +3372,14 @@ def get_strategy_defaults(strategy_type: str) -> Dict[str, Any]:
         "dual_momentum": {"lookback": 252, "top_quantile": 0.2, "risk_free_rate": 0.0},
         "time_series_momentum": {"lookback": 252, "allow_short": False},
         "regime_conditioned_tsmom": {
-            "default_params": {"lookback": 252, "allow_short": False},
+            "default_params": {"lookback": 60, "allow_short": False},
             "regime_params": {
-                "bull_high_vol": {"lookback": 252, "allow_short": False},
-                "bull_low_vol": {"lookback": 252, "allow_short": False},
-                "bear_high_vol": {"lookback": 60, "allow_short": True},
-                "bear_low_vol": {"lookback": 120, "allow_short": True},
-                "sideways_high_vol": {"lookback": 60, "allow_short": False},
-                "sideways_low_vol": {"lookback": 252, "allow_short": False},
+                "bull_high": {"lookback": 60, "allow_short": False},
+                "bull_low": {"lookback": 60, "allow_short": False},
+                "bear_high": {"lookback": 60, "allow_short": True},
+                "bear_low": {"lookback": 60, "allow_short": True},
+                "sideways_high": {"lookback": 1000, "allow_short": False},
+                "sideways_low": {"lookback": 1000, "allow_short": False},
             },
             "regime_config": {
                 "trend_ma_short": 50,
