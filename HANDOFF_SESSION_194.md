@@ -88,4 +88,4 @@ answer whether any edge survives a cost that actually binds.)
 Uncommitted (per no-commit-without-request rule): modified 3 doc files
 (`results_capacity_impact_cost/{README.md,comparison.md,REGIME_AWARE_IMPACT_AUDIT.md}`)
 + regenerated 3 `*_regimeimpact/` dirs (21 files). No secrets/caches. Next agent:
-inspect `git status` before checkpointing.
+inspect `git status` before checkpointing. [STALE — TSMOM figures pre-normalization; see REGENERATION_PLAN.md]

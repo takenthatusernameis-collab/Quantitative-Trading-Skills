@@ -17,7 +17,7 @@
 |----------|----------------------------:|----------------:|---------------------------:|---------------------------:|------------------------:|------------------------:|---------------------------|
 | Cross-sectional momentum | -1.84% | -1.4631 | **-1.84%** | **-1.4631** | **-1.84%** | **-1.4631** | ❌ No (negative baseline) |
 | Dual momentum | -3.97% | -0.3519 | **-3.97%** | **-0.3519** | **-3.97%** | **-0.3519** | ❌ No (negative baseline) |
-| Time-series momentum | +77.20% | +1.0883 | **+77.20%** | **+1.0883** | **+77.20%** | **+1.0883** | ✅ Yes (but statistically insignificant) |
+| Time-series momentum | +77.20% | +1.0883 | **+77.20%** | **+1.0883** | **+77.20%** | **+1.0883** | ✅ Yes (but statistically insignificant) | [STALE — see REGENERATION_PLAN.md]
 
 **Key finding**: For all three strategies, **OOS returns and Sharpe are IDENTICAL** (to 8+ decimals) between measurement-only and real-impact-cost runs. The `--max-impact` and `--regime-impact-coefficients` flags did not reduce returns because the strategy's actual participation rates never hit the 5 bps threshold (max participation was ~98% for cross-sectional, but impact per trade was ~0.05 bps, far below 5 bps).
 
@@ -65,11 +65,11 @@
 
 | Metric | Baseline (meas., c=1.0) | Max-Impact 5bps | Regime-Impact | Delta (Max-Impact vs Baseline) |
 |--------|------------------------:|----------------:|--------------:|------------------------------:|
-| Total OOS Return | +0.771990942773 | +0.771990942773 | +0.771990942773 | 0.000000000000 |
-| OOS Sharpe | +1.088321086421 | +1.088321086421 | +1.088321086421 | 0.000000000000 |
+| Total OOS Return | +0.771990942773 | +0.771990942773 | +0.771990942773 | 0.000000000000 | [STALE — see REGENERATION_PLAN.md]
+| OOS Sharpe | +1.088321086421 | +1.088321086421 | +1.088321086421 | 0.000000000000 | [STALE — see REGENERATION_PLAN.md]
 | OOS Volatility | 0.211179612260 | 0.211179612260 | 0.211179612260 | 0.000000000000 |
 | Deflated Sharpe | 0.2617 | 0.2617 | 0.2617 | 0.0000 |
-| **Book Capacity** | **$3,182,491** | **$3,182,491** | **$3,182,491** | **$0** |
+| **Book Capacity** | **$3,182,491** | **$3,182,491** | **$3,182,491** | **$0** | [STALE — see REGENERATION_PLAN.md]
 | Worst OOS Window Capacity | $1,352,134 | $1,352,134 | $1,352,134 | $0 |
 | Participation Ratio | 74.8% | 74.8% | 74.8% | 0.0% |
 | Impact Charged (bps) | 0.00292 | 0.00292 | 0.00292 | 0.00000 |
@@ -87,7 +87,7 @@ Since returns are identical, **capacity figures are also identical** between mea
 |----------|---------------------:|-----------------:|----------------------:|----------------------:|
 | Cross-sectional momentum | $11,200,065 | $2,983,344 | N/A (null) | $11,200,065 |
 | Dual momentum | $4,989,708 | $1,761,972 | N/A (null) | $4,989,708 |
-| Time-series momentum | $3,182,491 | $1,352,134 | N/A (null) | $3,182,491 |
+| Time-series momentum | $3,182,491 | $1,352,134 | N/A (null) | $3,182,491 | [STALE — see REGENERATION_PLAN.md]
 
 **Note**: `participation_capacity` is `null` because the participation threshold (default 0.25) was never binding — the strategies never traded at >25% of ADV per symbol.
 
@@ -118,7 +118,7 @@ This flag applies different `impact_coefficient` values by regime (`bull_low:0.5
 The prior handoff expected:
 > "re-run the three strategies with `--max-impact 0.0005` (5 bps) and/or `--regime-impact-coefficients` ... then compare the *net-of-impact* OOS Sharpe/return against the measurement-only baseline above. This tells us whether any strategy's edge survives realistic impact"
 
-**Result**: The edge **does survive** for TSMOM (+77% return, +1.09 Sharpe) — but **only because the 5 bps threshold was never reached**. The "realistic impact" scenario modeled by these flags is **not realistic** for this universe/horizon: the triple panel (AAPL/GOOGL/MSFT) has high ADV (~$10-20B/day each), and the strategy's gross book exposure (max ~3.0 for TSMOM, ~0.05 for cross-sectional) simply doesn't generate meaningful market impact at any feasible AUM.
+**Result**: The edge **does survive** for TSMOM (+77% return, +1.09 Sharpe) — but **only because the 5 bps threshold was never reached**. The "realistic impact" scenario modeled by these flags is **not realistic** for this universe/horizon: the triple panel (AAPL/GOOGL/MSFT) has high ADV (~$10-20B/day each), and the strategy's gross book exposure (max ~3.0 for TSMOM, ~0.05 for cross-sectional) simply doesn't generate meaningful market impact at any feasible AUM. [STALE — see REGENERATION_PLAN.md]
 
 ---
 
@@ -153,7 +153,7 @@ Each directory contains: `walk_forward_summary.json`, `metrics.json`, `report.tx
 **For the triple panel (AAPL/GOOGL/MSFT) at this horizon (2020-2025) with these strategies:**
 - Market impact is **negligible** (<0.003 bps per trade) at any realistic AUM
 - The `--max-impact` and `--regime-impact-coefficients` flags are **not exercising** the cost model
-- TSMOM's positive edge (+77% / +1.09 Sharpe) **survives** — but this is a property of the data universe, not a validation of the impact model
+- TSMOM's positive edge (+77% / +1.09 Sharpe) **survives** — but this is a property of the data universe, not a validation of the impact model [STALE — see REGENERATION_PLAN.md]
 - Capacity bounds ($3.2M–$11.2M book) are **theoretical** — they represent the AUM where impact *would* hit the coefficient threshold, not where it *does* reduce returns
 
 **Recommendation**: To meaningfully test impact-as-real-cost, run the same strategies on a **small-cap universe** (or with `--max-impact` set to ~0.1 bps) where participation rates actually bind the capacity-aware scaler.

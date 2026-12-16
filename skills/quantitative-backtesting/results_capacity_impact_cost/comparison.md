@@ -11,7 +11,7 @@ All three panel strategies re-run under `--panel-pricing book` on the committed
 |---|---:|---:|---:|---:|---:|---:|
 | cross_sectional_momentum | -1.84% | -1.4631 | 0.0000 (p=1.0000) | 0.0005 bps | $11,200,065 | $2,983,344 |
 | dual_momentum | -3.97% | -0.3519 | 0.0006 (p=0.9994) | 0.0009 bps | $4,989,708 | $1,761,972 |
-| time_series_momentum | +77.20% | +1.0883 | 0.2617 (p=0.7383) | 0.0029 bps | $3,182,491 | $1,352,134 |
+| time_series_momentum | +77.20% | +1.0883 | 0.2617 (p=0.7383) | 0.0029 bps | $3,182,491 | $1,352,134 | [STALE — see REGENERATION_PLAN.md]
 
 ## Conclusion
 
@@ -25,9 +25,9 @@ answered as "yes, it survives a real cost" — because **no real impact cost is
 incurred at all** at this threshold. The deeper, pre-existing result stands:
 none of the three strategies shows a statistically confirmed edge (all Deflated
 Sharpe p > 0.10; all below the minimum detectable / plausibility bound). The
-only positive-return strategy (time_series_momentum, Sharpe 1.0883) remains
+only positive-return strategy (time_series_momentum, Sharpe 1.0883) remains [STALE — see REGENERATION_PLAN.md]
 unconfirmable at this sample size (min detectable Sharpe 2.3698 > observed
-1.0883).
+1.0883). [STALE — see REGENERATION_PLAN.md]
 
 Artifacts: `cross_sectional_momentum_maximpact_0005/`,
 `dual_momentum_maximpact_0005/`, `time_series_momentum_maximpact_0005/`
@@ -56,7 +56,7 @@ on the close series; unmapped regimes fall back to the base coefficient (1.0).
 |---|---:|---:|---:|---:|---:|
 | cross_sectional_momentum | -1.84% | -1.4628 | 0.0000 (p=1.0000) | $13,704,463 | $4,056,402 |
 | dual_momentum | -3.97% | -0.3518 | 0.0006 (p=0.9994) | $6,105,434 | $2,769,497 |
-| time_series_momentum | +77.21% | +1.0884 | 0.2619 (p=0.7381) | $3,894,114 | $1,352,134 |
+| time_series_momentum | +77.21% | +1.0884 | 0.2619 (p=0.7381) | $3,894,114 | $1,352,134 | [STALE — see REGENERATION_PLAN.md]
 
 **Session 194 — regenerated with a non-`_vol` dict (the fix now binds).** These
 are the *regenerated* artifacts, produced with
@@ -69,7 +69,7 @@ off the measurement-only baseline** and `total_oos_return` changes:
 |---|---:|---:|---:|---:|
 | cross_sectional_momentum | $11,200,065 | **$13,704,463** | +$2,504,398 (+22.4%) | +1.67e-05 |
 | dual_momentum | $4,989,708 | **$6,105,434** | +$1,115,727 (+22.4%) | +2.81e-05 |
-| time_series_momentum | $3,182,491 | **$3,894,114** | +$711,623 (+22.4%) | +1.15e-04 |
+| time_series_momentum | $3,182,491 | **$3,894,114** | +$711,623 (+22.4%) | +1.15e-04 | [STALE — see REGENERATION_PLAN.md]
 
 The direction is an **increase**: the realistic dict *lowers* the impact
 coefficient to 0.5 in `bull_low` periods (base 1.0 elsewhere), so the

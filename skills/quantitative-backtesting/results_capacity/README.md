@@ -31,7 +31,7 @@ figures are *reported bounds*, not a return drag.
 |----------|--------------:|-----------------:|---------------------:|--------------:|-----------:|-----------:|----------------:|
 | cross_sectional_momentum | $11,200,065 | $2,983,344 | $14,609,278 | 98.2% | -1.84% | -1.4631 | 0.0000 |
 | dual_momentum            |  $4,989,708 | $1,761,972 | $14,609,278 | 33.3% | -3.97% | -0.3519 | 0.0006 |
-| time_series_momentum     |  $3,182,491 | $1,352,134 | $14,609,278 | 74.8% | +77.20% | +1.0883 | 0.2617 |
+| time_series_momentum     |  $3,182,491 | $1,352,134 | $14,609,278 | 74.8% | +77.20% | +1.0883 | 0.2617 | [STALE — see REGENERATION_PLAN.md]
 
 - **Book capacity** = equity level at which the strategy's *own* rebalances reach
   the impact threshold (the binding, strategy-specific number).
@@ -51,7 +51,7 @@ table above is a lookup: halve the assumed coefficient → double the capacity.
 |----------|------:|------:|------:|------:|
 | cross_sectional_momentum | 22,400,130 | 11,200,065 | 5,600,032 | 2,240,013 |
 | dual_momentum            |  9,979,415 |  4,989,708 | 2,494,854 |   997,942 |
-| time_series_momentum     |  6,364,982 |  3,182,491 | 1,591,245 |   636,498 |
+| time_series_momentum     |  6,364,982 |  3,182,491 | 1,591,245 |   636,498 | [STALE — see REGENERATION_PLAN.md]
 
 ## Cross-strategy reading (capacity is not profitability)
 
