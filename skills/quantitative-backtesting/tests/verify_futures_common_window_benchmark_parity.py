@@ -15,6 +15,7 @@ Constraints: QUANT_ALLOW_HELDOUT unset; offline/committed fixtures only; no
 V65; verdicts remain NOT SUPPORTED; no commits unless asked.
 """
 import importlib.util
+import math
 import sys
 from pathlib import Path
 
@@ -110,6 +111,107 @@ def run_class_test(module):
     }
 
 
+def evaluate_parity(results, errors, expected_classes):
+    """Pure parity contract over already-computed per-class results.
+
+    results: dict class_key -> {"oos_window", "benchmark_returns",
+        "benchmark_total_return", "verdict"}
+    errors: dict class_key -> Exception raised while executing that class
+    expected_classes: list of class_key to check
+
+    Returns {"ok", "spread", "issues", "common_window",
+             "common_window_benchmark_returns"}.
+    """
+    issues = []
+    if not expected_classes:
+        return {
+            "ok": False,
+            "spread": None,
+            "issues": ["no expected classes configured"],
+            "common_window": None,
+            "common_window_benchmark_returns": {},
+        }
+
+    for class_key in expected_classes:
+        if class_key in errors:
+            issues.append(f"execution failed for {class_key}: {errors[class_key]}")
+
+    for class_key in expected_classes:
+        if class_key not in results:
+            issues.append(f"missing class results for {class_key}")
+
+    valid_results = {}
+    for class_key in expected_classes:
+        if class_key in errors or class_key not in results:
+            continue
+        r = results[class_key]
+        if r.get("verdict") != "NOT SUPPORTED":
+            issues.append(
+                f"{class_key} is not NOT SUPPORTED (verdict: {r.get('verdict')})"
+            )
+        else:
+            valid_results[class_key] = r
+
+    oos_windows = [
+        r["oos_window"]
+        for r in valid_results.values()
+        if r.get("oos_window") is not None
+    ]
+    common_window = None
+    if not oos_windows or any(len(window) == 0 for window in oos_windows):
+        return {
+            "ok": False,
+            "spread": None,
+            "issues": issues + ["common OOS window is empty"],
+            "common_window": common_window,
+            "common_window_benchmark_returns": {},
+        }
+    common_window = oos_windows[0]
+    for window in oos_windows[1:]:
+        common_window = common_window.intersection(window)
+    common_window = common_window.sort_values()
+    if len(common_window) == 0:
+        return {
+            "ok": False,
+            "spread": None,
+            "issues": issues + ["common OOS window is empty"],
+            "common_window": common_window,
+            "common_window_benchmark_returns": {},
+        }
+
+    common_window_benchmark_returns = {}
+    for class_key, r in valid_results.items():
+        br = r["benchmark_returns"].reindex(common_window).dropna()
+        if len(br) == 0:
+            continue
+        value = float((1 + br).prod() - 1)
+        if not math.isfinite(value):
+            issues.append(f"non-finite common-window benchmark return for {class_key}")
+            continue
+        common_window_benchmark_returns[class_key] = value
+
+    values = list(common_window_benchmark_returns.values())
+    spread = (max(values) - min(values)) if values else None
+    consistent = (
+        len(values) == len(oos_windows)
+        and len(values) > 0
+        and all(abs(v - values[0]) < TOLERANCE for v in values)
+    )
+    if not consistent:
+        issues.append(
+            f"common-window benchmark returns differ by {spread} "
+            f"(tolerance {TOLERANCE})"
+        )
+
+    return {
+        "ok": len(issues) == 0,
+        "spread": spread,
+        "issues": issues,
+        "common_window": common_window,
+        "common_window_benchmark_returns": common_window_benchmark_returns,
+    }
+
+
 def main():
     print("=" * 100)
     print("COMMON-OOS-WINDOW BENCHMARK PARITY CHECK — FUTURES UNIVERSE")
@@ -117,8 +219,7 @@ def main():
     print()
 
     results = {}
-    all_passed = True
-    all_not_supported = True
+    errors = {}
 
     for module_name in CLASS_MODULES:
         class_key = extract_class_name(module_name)
@@ -130,75 +231,43 @@ def main():
             metrics["display_name"] = display_name
             results[class_key] = metrics
             print(f"OK (verdict: {metrics['verdict']})")
-            if metrics["verdict"] != "NOT SUPPORTED":
-                all_not_supported = False
         except Exception as e:
             print(f"FAILED: {e}")
-            results[class_key] = {
-                "display_name": display_name,
-                "error": str(e),
-                "verdict": "ERROR",
-            }
-            all_passed = False
-            all_not_supported = False
+            errors[class_key] = e
 
-    # Common out-of-sample window: the intersection of every class's realized
-    # OOS window.
-    oos_windows = [
-        r["oos_window"]
-        for r in results.values()
-        if "error" not in r and r.get("oos_window") is not None and len(r["oos_window"]) > 0
-    ]
-    if not oos_windows:
-        print("FAIL: No realized OOS windows captured from any class.")
-        return 1
-    common_window = oos_windows[0]
-    for window in oos_windows[1:]:
-        common_window = common_window.intersection(window)
-    common_window = common_window.sort_values()
-
-    # Common-window benchmark return per class, measured against that class's
-    # own benchmark over the shared intersection window.
-    common_window_benchmark_returns = {}
-    for class_key, r in results.items():
-        if "error" in r:
-            continue
-        br = r["benchmark_returns"].reindex(common_window).dropna()
-        common_window_benchmark_returns[class_key] = (
-            float((1 + br).prod() - 1) if (len(common_window) > 0 and len(br) > 0) else None
-        )
-
-    common_values = [v for v in common_window_benchmark_returns.values() if v is not None]
-    common_window_consistent = (
-        len(common_values) == len(oos_windows)
-        and len(common_values) > 0
-        and all(abs(v - common_values[0]) < TOLERANCE for v in common_values)
-    )
+    expected_classes = [extract_class_name(module_name) for module_name in CLASS_MODULES]
+    report = evaluate_parity(results, errors, expected_classes)
 
     print()
     print("-" * 100)
-    if len(common_window) > 0:
+    common_window = report["common_window"]
+    cw_returns = report["common_window_benchmark_returns"]
+    if common_window is not None and len(common_window) > 0:
         print(
-            f"Common OOS window (intersection of all {len(oos_windows)} classes): "
+            f"Common OOS window (intersection of all {len(expected_classes)} classes): "
             f"{common_window[0].date()} to {common_window[-1].date()} "
             f"({len(common_window)} bars)"
         )
-        print(
-            f"Common-window benchmark return: {common_values[0]:.6f} "
-            f"(identical across all {len(common_values)} classes: {common_window_consistent})"
-        )
-        for class_key in sorted(results.keys(), key=lambda k: DISPLAY_NAMES.get(k, k)):
-            r = results[class_key]
-            if "error" in r:
-                continue
+        if cw_returns:
+            values = list(cw_returns.values())
+            identical = len(values) > 0 and all(
+                abs(v - values[0]) < TOLERANCE for v in values
+            )
             print(
-                f"  {r['display_name']:<32} benchmark_common_window = "
-                f"{common_window_benchmark_returns[class_key]:.6f}"
+                f"Common-window benchmark return: {values[0]:.6f} "
+                f"(identical across all {len(values)} classes: {identical})"
+            )
+        for class_key in sorted(
+            cw_returns.keys(), key=lambda k: DISPLAY_NAMES.get(k, k)
+        ):
+            print(
+                f"  {DISPLAY_NAMES.get(class_key, class_key.replace('_', ' ').title()):<32} "
+                f"benchmark_common_window = {cw_returns[class_key]:.6f}"
             )
     print("-" * 100)
     print()
 
-    if all_passed and all_not_supported and common_window_consistent:
+    if report["ok"]:
         print("ALL NOT SUPPORTED — common-window benchmark parity holds.")
         print()
         print("Every hypothesis class ran and produced a NOT SUPPORTED verdict, and")
@@ -206,12 +275,8 @@ def main():
         print(f"within tolerance {TOLERANCE}.")
         return 0
     else:
-        if not all_passed:
-            print("FAIL: One or more class tests failed to execute.")
-        if not all_not_supported:
-            print("FAIL: One or more classes produced a SUPPORTED verdict.")
-        if not common_window_consistent:
-            print("FAIL: Common-window benchmark return is not identical across all 5 classes.")
+        for issue in report["issues"]:
+            print(f"FAIL: {issue}")
         print()
         return 1
 
