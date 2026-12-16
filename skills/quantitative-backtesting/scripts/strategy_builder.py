@@ -13,6 +13,13 @@ from abc import ABC, abstractmethod
 import pandas as pd
 import numpy as np
 
+# Import regime detection for regime-conditioned strategies
+try:
+    from regime_detection import detect_combined_regime, RegimeConfig
+except ImportError:
+    detect_combined_regime = None
+    RegimeConfig = None
+
 
 @dataclass
 class StrategyConfig:
@@ -1909,6 +1916,281 @@ class TimeSeriesMomentumStrategy(StrategyBase):
         return None
 
 
+class RegimeConditionedTSMOMStrategy(StrategyBase):
+    """Regime-Conditioned Time-Series Momentum (TSMOM) Strategy.
+
+    Applies different TSMOM parameters (lookback, allow_short) based on the
+    detected market regime. Uses the combined trend+volatility regime detection
+    (bull/bear/sideways × high/low vol) to condition the signal.
+
+    Parameters:
+        regime_params: Dict mapping regime labels to parameter dicts.
+            Regime labels: 'bull_high_vol', 'bull_low_vol', 'bear_high_vol',
+            'bear_low_vol', 'sideways_high_vol', 'sideways_low_vol', 'unknown'.
+            Each parameter dict can contain 'lookback' and 'allow_short'.
+            If a regime is not specified, falls back to 'default' params.
+        default_params: Default parameters for regimes not in regime_params.
+            Contains 'lookback' and 'allow_short'.
+        regime_config: Optional RegimeConfig for the combined regime detector.
+            If None, uses RegimeConfig() defaults (ma_short=50, ma_long=200,
+            threshold=0.02, vol_window=63, vol_quantile_high=0.75, vol_quantile_low=0.25).
+
+    For multi-asset panel data, regime detection uses the equal-weighted mean
+    of all asset closes (portfolio-level regime). The same regime label is
+    applied to all assets in a given period.
+    """
+
+    def __init__(self, config: StrategyConfig):
+        super().__init__(config)
+        self.regime_params = self.parameters.get("regime_params", {})
+        self.default_params = self.parameters.get("default_params", {"lookback": 252, "allow_short": False})
+        self.regime_config = self.parameters.get("regime_config", None)
+
+    def _get_regime_params(self, regime: str) -> Dict[str, Any]:
+        """Get parameters for a specific regime, falling back to default."""
+        return self.regime_params.get(regime, self.default_params)
+
+    def _compute_portfolio_close(self, data: pd.DataFrame | dict) -> pd.Series:
+        """Compute equal-weighted portfolio close for regime detection."""
+        if isinstance(data, dict):
+            if not data:
+                return pd.Series(dtype=float)
+            common_index = None
+            for df in data.values():
+                common_index = (
+                    df.index if common_index is None else common_index.intersection(df.index)
+                )
+            if common_index is None or len(common_index) == 0:
+                return pd.Series(dtype=float)
+            common_index = common_index.sort_values()
+            closes = pd.DataFrame(0.0, index=common_index, columns=list(data.keys()), dtype=float)
+            for symbol, df in data.items():
+                df_aligned = df.reindex(common_index)
+                closes[symbol] = df_aligned["close"]
+            return closes.mean(axis=1)
+
+        if isinstance(data.columns, pd.MultiIndex):
+            if "close" not in data.columns.get_level_values(0):
+                raise ValueError("MultiIndex data must have 'close' as first level column")
+            close_data = data["close"]
+            return close_data.mean(axis=1)
+
+        # Single asset
+        return data["close"]
+
+    def _get_regimes(self, data: pd.DataFrame | dict) -> pd.Series:
+        """Detect combined regimes for the data."""
+        if detect_combined_regime is None or RegimeConfig is None:
+            # Fallback: all unknown
+            portfolio_close = self._compute_portfolio_close(data)
+            return pd.Series("unknown", index=portfolio_close.index)
+
+        portfolio_close = self._compute_portfolio_close(data)
+        config = None
+        if self.regime_config:
+            config = RegimeConfig(**self.regime_config)
+        return detect_combined_regime(portfolio_close, config)
+
+    def generate_signals(self, data: pd.DataFrame | dict) -> pd.Series:
+        """Generate regime-conditioned TSMOM signals."""
+        regimes = self._get_regimes(data)
+
+        if isinstance(data, dict):
+            return self._generate_multi_asset_signals_dict(data, regimes)
+        elif isinstance(data.columns, pd.MultiIndex):
+            return self._generate_multi_asset_signals_multiindex(data, regimes)
+        else:
+            return self._generate_single_asset_signals(data, regimes)
+
+    def _generate_single_asset_signals(
+        self,
+        data: pd.DataFrame,
+        regimes: pd.Series,
+    ) -> pd.Series:
+        """Single-asset regime-conditioned TSMOM signal."""
+        # Align regimes to data index
+        regimes_aligned = regimes.reindex(data.index).ffill().fillna("unknown")
+        signals = pd.Series(0.0, index=data.index, dtype=float)
+
+        for regime in regimes_aligned.unique():
+            if regime == "unknown":
+                continue
+            params = self._get_regime_params(regime)
+            lookback = params.get("lookback", 252)
+            allow_short = params.get("allow_short", False)
+
+            mask = regimes_aligned == regime
+            returns = data.loc[mask, "close"].pct_change(lookback)
+            if allow_short:
+                sig = np.sign(returns)
+            else:
+                sig = (returns > 0).astype(float)
+            signals.loc[mask] = sig.reindex(data.index[mask]).fillna(0)
+
+        return signals.fillna(0)
+
+    def _generate_multi_asset_signals_dict(
+        self,
+        data_dict: dict,
+        regimes: pd.Series,
+    ) -> pd.Series:
+        """Generate signals from dict of symbol -> DataFrame."""
+        if not data_dict:
+            return pd.Series(dtype=float)
+
+        # Align all symbols to common date index
+        common_index = None
+        for df in data_dict.values():
+            if common_index is None:
+                common_index = df.index
+            else:
+                common_index = common_index.intersection(df.index)
+
+        if common_index is None or len(common_index) == 0:
+            return pd.Series(dtype=float)
+
+        common_index = common_index.sort_values()
+
+        # Align regimes to common index
+        regimes_aligned = regimes.reindex(common_index).ffill().fillna("unknown")
+
+        # Compute trailing returns for each symbol
+        signals_per_asset = pd.DataFrame(0.0, index=common_index, columns=list(data_dict.keys()))
+        for symbol, df in data_dict.items():
+            df_aligned = df.reindex(common_index)
+            close = df_aligned["close"]
+
+            # Compute signals per regime
+            asset_signals = pd.Series(0.0, index=common_index, dtype=float)
+            for regime in regimes_aligned.unique():
+                if regime == "unknown":
+                    continue
+                params = self._get_regime_params(regime)
+                lookback = params.get("lookback", 252)
+                allow_short = params.get("allow_short", False)
+
+                mask = regimes_aligned == regime
+                returns = close.loc[mask].pct_change(lookback)
+                if allow_short:
+                    sig = np.sign(returns)
+                else:
+                    sig = (returns > 0).astype(float)
+                asset_signals.loc[mask] = sig.reindex(common_index[mask]).fillna(0)
+
+            signals_per_asset[symbol] = asset_signals.fillna(0)
+
+        # Portfolio signal: equal-weighted mean of per-asset signals
+        return signals_per_asset.mean(axis=1)
+
+    def _generate_multi_asset_signals_multiindex(
+        self,
+        data: pd.DataFrame,
+        regimes: pd.Series,
+    ) -> pd.Series:
+        """Generate signals from DataFrame with MultiIndex columns (field, symbol)."""
+        if "close" not in data.columns.get_level_values(0):
+            raise ValueError("MultiIndex data must have 'close' as first level column")
+
+        close_data = data["close"]
+        common_index = close_data.index
+
+        # Align regimes to common index
+        regimes_aligned = regimes.reindex(common_index).ffill().fillna("unknown")
+
+        returns = close_data.pct_change(1)  # Daily returns for per-regime calc
+        signals_per_asset = pd.DataFrame(0.0, index=common_index, columns=close_data.columns, dtype=float)
+
+        for symbol in close_data.columns:
+            asset_signals = pd.Series(0.0, index=common_index, dtype=float)
+            for regime in regimes_aligned.unique():
+                if regime == "unknown":
+                    continue
+                params = self._get_regime_params(regime)
+                lookback = params.get("lookback", 252)
+                allow_short = params.get("allow_short", False)
+
+                mask = regimes_aligned == regime
+                asset_returns = close_data.loc[mask, symbol].pct_change(lookback)
+                if allow_short:
+                    sig = np.sign(asset_returns)
+                else:
+                    sig = (asset_returns > 0).astype(float)
+                asset_signals.loc[mask] = sig.reindex(common_index[mask]).fillna(0)
+
+            signals_per_asset[symbol] = asset_signals.fillna(0)
+
+        return signals_per_asset.mean(axis=1)
+
+    def generate_target_weights(self, data) -> Optional[pd.DataFrame]:
+        """Per-asset target book implied by the regime-conditioned TSMOM signal."""
+        regimes = self._get_regimes(data)
+
+        if isinstance(data, dict):
+            if not data:
+                return None
+            common_index = None
+            for df in data.values():
+                common_index = (
+                    df.index if common_index is None else common_index.intersection(df.index)
+                )
+            if common_index is None or len(common_index) == 0:
+                return None
+            common_index = common_index.sort_values()
+
+            regimes_aligned = regimes.reindex(common_index).ffill().fillna("unknown")
+
+            weights = pd.DataFrame(0.0, index=common_index, columns=list(data.keys()), dtype=float)
+            for symbol, df in data.items():
+                df_aligned = df.reindex(common_index)
+                close = df_aligned["close"]
+                asset_weights = pd.Series(0.0, index=common_index, dtype=float)
+                for regime in regimes_aligned.unique():
+                    if regime == "unknown":
+                        continue
+                    params = self._get_regime_params(regime)
+                    lookback = params.get("lookback", 252)
+                    allow_short = params.get("allow_short", False)
+
+                    mask = regimes_aligned == regime
+                    returns = close.loc[mask].pct_change(lookback)
+                    if allow_short:
+                        sig = np.sign(returns)
+                    else:
+                        sig = (returns > 0).astype(float)
+                    asset_weights.loc[mask] = sig.reindex(common_index[mask]).fillna(0)
+                weights[symbol] = asset_weights.fillna(0)
+            return self._equal_weighted_portfolio_book(weights)
+
+        if isinstance(data.columns, pd.MultiIndex):
+            if "close" not in data.columns.get_level_values(0):
+                return None
+            close_data = data["close"]
+            common_index = close_data.index
+            regimes_aligned = regimes.reindex(common_index).ffill().fillna("unknown")
+
+            weights = pd.DataFrame(0.0, index=common_index, columns=close_data.columns, dtype=float)
+            for symbol in close_data.columns:
+                asset_weights = pd.Series(0.0, index=common_index, dtype=float)
+                for regime in regimes_aligned.unique():
+                    if regime == "unknown":
+                        continue
+                    params = self._get_regime_params(regime)
+                    lookback = params.get("lookback", 252)
+                    allow_short = params.get("allow_short", False)
+
+                    mask = regimes_aligned == regime
+                    asset_returns = close_data.loc[mask, symbol].pct_change(lookback)
+                    if allow_short:
+                        sig = np.sign(asset_returns)
+                    else:
+                        sig = (asset_returns > 0).astype(float)
+                    asset_weights.loc[mask] = sig.reindex(common_index[mask]).fillna(0)
+                weights[symbol] = asset_weights.fillna(0)
+            return self._equal_weighted_portfolio_book(weights)
+
+        return None
+
+
 class VolatilityManagedMomentumStrategy(StrategyBase):
     """Volatility-Managed Time-Series Momentum (Absolute Momentum with Vol Targeting).
 
@@ -3015,6 +3297,7 @@ STRATEGY_REGISTRY = {
     "cross_sectional_low_volatility": CrossSectionalLowVolatility,
     "dual_momentum": DualMomentumStrategy,
     "time_series_momentum": TimeSeriesMomentumStrategy,
+    "regime_conditioned_tsmom": RegimeConditionedTSMOMStrategy,
     "volatility_managed_momentum": VolatilityManagedMomentumStrategy,
     "zscore_mean_reversion": MeanReversionZScore,
     "multi_pair_zscore_mean_reversion": MultiPairZScoreMeanReversion,
@@ -3067,6 +3350,7 @@ def list_strategies() -> Dict[str, str]:
         "cross_sectional_low_volatility": "Cross-Sectional Low-Volatility / Defensive (Multi-Asset Panel Data)",
         "dual_momentum": "Dual Momentum (Absolute + Relative, Multi-Asset Panel Data)",
         "time_series_momentum": "Time-Series Momentum (TSMOM, Absolute Momentum)",
+        "regime_conditioned_tsmom": "Regime-Conditioned TSMOM (Multi-Asset Panel Data)",
         "zscore_mean_reversion": "Z-Score Mean Reversion (Pairs Style)",
         "multi_pair_zscore_mean_reversion": "Multi-Pair Z-Score Mean Reversion (N-Asset Panel)",
         "fx_carry_mean_reversion": "FX Carry with Mean-Reversion Filter (Multi-Asset Panel Data)",
@@ -3087,6 +3371,25 @@ def get_strategy_defaults(strategy_type: str) -> Dict[str, Any]:
         "cross_sectional_low_volatility": {"lookback": 252, "long_quantile": 0.2, "short_quantile": 0.35, "rebalance_freq": "M"},
         "dual_momentum": {"lookback": 252, "top_quantile": 0.2, "risk_free_rate": 0.0},
         "time_series_momentum": {"lookback": 252, "allow_short": False},
+        "regime_conditioned_tsmom": {
+            "default_params": {"lookback": 252, "allow_short": False},
+            "regime_params": {
+                "bull_high_vol": {"lookback": 252, "allow_short": False},
+                "bull_low_vol": {"lookback": 252, "allow_short": False},
+                "bear_high_vol": {"lookback": 60, "allow_short": True},
+                "bear_low_vol": {"lookback": 120, "allow_short": True},
+                "sideways_high_vol": {"lookback": 60, "allow_short": False},
+                "sideways_low_vol": {"lookback": 252, "allow_short": False},
+            },
+            "regime_config": {
+                "trend_ma_short": 50,
+                "trend_ma_long": 200,
+                "trend_threshold": 0.02,
+                "vol_window": 63,
+                "vol_quantile_high": 0.75,
+                "vol_quantile_low": 0.25,
+            }
+        },
         "volatility_managed_momentum": {"lookback": 252, "vol_lookback": 20, "target_vol": 0.15, "allow_short": False},
         "zscore_mean_reversion": {"period": 20, "entry_z": 2.0, "exit_z": 0.5, "spread_method": "log_ratio", "hedge_ratio": 1.0, "hedge_lookback": 30},
         "multi_pair_zscore_mean_reversion": {"period": 20, "entry_z": 2.0, "exit_z": 0.5, "spread_method": "log_ratio", "hedge_ratio": 1.0, "hedge_lookback": 30},
