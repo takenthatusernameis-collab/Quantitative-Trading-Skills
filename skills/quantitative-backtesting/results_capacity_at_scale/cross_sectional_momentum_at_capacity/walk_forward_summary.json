@@ -179,8 +179,8 @@
           "sharpe_ratio": 0.0,
           "max_drawdown": 0.0,
           "win_rate": 0.0,
-          "skewness": NaN,
-          "kurtosis": NaN
+          "skewness": 0.0,
+          "kurtosis": 0.0
         },
         "bear": {
           "n_observations": 250,
@@ -249,8 +249,8 @@
           "sharpe_ratio": 0.0,
           "max_drawdown": 0.0,
           "win_rate": 0.0,
-          "skewness": NaN,
-          "kurtosis": NaN
+          "skewness": 0.0,
+          "kurtosis": 0.0
         },
         "bear_high": {
           "n_observations": 209,
@@ -271,8 +271,8 @@
           "sharpe_ratio": 0.0,
           "max_drawdown": 0.0,
           "win_rate": 0.0,
-          "skewness": NaN,
-          "kurtosis": NaN
+          "skewness": 0.0,
+          "kurtosis": 0.0
         },
         "bear_low": {
           "n_observations": 41,
@@ -282,8 +282,8 @@
           "sharpe_ratio": 0.0,
           "max_drawdown": 0.0,
           "win_rate": 0.0,
-          "skewness": NaN,
-          "kurtosis": NaN
+          "skewness": 0.0,
+          "kurtosis": 0.0
         }
       },
       "regime_periods": [
@@ -341,8 +341,8 @@
             "sharpe_ratio": 0.0,
             "max_drawdown": 0.0,
             "win_rate": 0.0,
-            "skewness": NaN,
-            "kurtosis": NaN
+            "skewness": 0.0,
+            "kurtosis": 0.0
           }
         },
         {
@@ -375,8 +375,8 @@
             "sharpe_ratio": 0.0,
             "max_drawdown": 0.0,
             "win_rate": 0.0,
-            "skewness": NaN,
-            "kurtosis": NaN
+            "skewness": 0.0,
+            "kurtosis": 0.0
           }
         },
         {
@@ -409,8 +409,8 @@
             "sharpe_ratio": 0.0,
             "max_drawdown": 0.0,
             "win_rate": 0.0,
-            "skewness": NaN,
-            "kurtosis": NaN
+            "skewness": 0.0,
+            "kurtosis": 0.0
           }
         },
         {
@@ -460,8 +460,8 @@
             "sharpe_ratio": 0.0,
             "max_drawdown": 0.0,
             "win_rate": 0.0,
-            "skewness": NaN,
-            "kurtosis": NaN
+            "skewness": 0.0,
+            "kurtosis": 0.0
           }
         },
         {
@@ -477,8 +477,8 @@
             "sharpe_ratio": 0.0,
             "max_drawdown": 0.0,
             "win_rate": 0.0,
-            "skewness": NaN,
-            "kurtosis": NaN
+            "skewness": 0.0,
+            "kurtosis": 0.0
           }
         },
         {
@@ -494,8 +494,8 @@
             "sharpe_ratio": 0.0,
             "max_drawdown": 0.0,
             "win_rate": 0.0,
-            "skewness": NaN,
-            "kurtosis": NaN
+            "skewness": 0.0,
+            "kurtosis": 0.0
           }
         },
         {
@@ -528,8 +528,8 @@
             "sharpe_ratio": 0.0,
             "max_drawdown": 0.0,
             "win_rate": 0.0,
-            "skewness": NaN,
-            "kurtosis": NaN
+            "skewness": 0.0,
+            "kurtosis": 0.0
           }
         },
         {
@@ -545,8 +545,8 @@
             "sharpe_ratio": 0.0,
             "max_drawdown": 0.0,
             "win_rate": 0.0,
-            "skewness": NaN,
-            "kurtosis": NaN
+            "skewness": 0.0,
+            "kurtosis": 0.0
           }
         },
         {

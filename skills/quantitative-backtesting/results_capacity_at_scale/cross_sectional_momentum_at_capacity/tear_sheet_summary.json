@@ -18,7 +18,7 @@
     "skewness": 0.6905331526784404,
     "kurtosis": 86.59671134103513,
     "omega_ratio": 0.796219121158035,
-    "tail_ratio": Infinity,
+    "tail_ratio": null,
     "initial_capital": 11200065.0
   },
   "plot_files": [],

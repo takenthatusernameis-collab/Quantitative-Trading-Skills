@@ -15,7 +15,7 @@
   "skewness": 1.6850440923895709,
   "kurtosis": 41.306046829028666,
   "omega_ratio": 1.6908225716596181,
-  "tail_ratio": Infinity,
+  "tail_ratio": null,
   "probabilistic_sharpe": {
     "probabilistic_sharpe_ratio": 0.9174919669663868,
     "p_value": 0.0825080330336132,

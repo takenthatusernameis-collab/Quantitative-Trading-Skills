@@ -182,8 +182,8 @@
           "sharpe_ratio": 0.0,
           "max_drawdown": 0.0,
           "win_rate": 0.0,
-          "skewness": NaN,
-          "kurtosis": NaN
+          "skewness": 0.0,
+          "kurtosis": 0.0
         },
         "bear": {
           "n_observations": 94,
@@ -252,8 +252,8 @@
           "sharpe_ratio": 0.0,
           "max_drawdown": 0.0,
           "win_rate": 0.0,
-          "skewness": NaN,
-          "kurtosis": NaN
+          "skewness": 0.0,
+          "kurtosis": 0.0
         },
         "bear_high": {
           "n_observations": 94,
@@ -346,8 +346,8 @@
             "sharpe_ratio": 0.0,
             "max_drawdown": 0.0,
             "win_rate": 0.0,
-            "skewness": NaN,
-            "kurtosis": NaN
+            "skewness": 0.0,
+            "kurtosis": 0.0
           }
         },
         {
@@ -380,8 +380,8 @@
             "sharpe_ratio": 0.0,
             "max_drawdown": 0.0,
             "win_rate": 0.0,
-            "skewness": NaN,
-            "kurtosis": NaN
+            "skewness": 0.0,
+            "kurtosis": 0.0
           }
         },
         {
@@ -448,8 +448,8 @@
             "sharpe_ratio": 0.0,
             "max_drawdown": 0.0,
             "win_rate": 0.0,
-            "skewness": NaN,
-            "kurtosis": NaN
+            "skewness": 0.0,
+            "kurtosis": 0.0
           }
         },
         {
