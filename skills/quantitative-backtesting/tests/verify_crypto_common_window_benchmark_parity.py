@@ -134,7 +134,6 @@ def evaluate_parity(results, errors, expected_classes):
         results[k]["oos_window"]
         for k in expected_classes
         if results[k].get("oos_window") is not None
-        and len(results[k]["oos_window"]) > 0
     ]
     if len(oos_windows) != len(expected_classes):
         issues.append("not all classes realized an OOS window")
@@ -182,7 +181,7 @@ def evaluate_parity(results, errors, expected_classes):
     consistent = all(abs(v - values[0]) < TOLERANCE for v in values)
     if not consistent:
         issues.append(
-            f"common-window benchmark return differs across classes by {spread:.3e} "
+            f"common-window benchmark return values differ by {spread:.3e} "
             f"(tolerance {TOLERANCE})"
         )
 
