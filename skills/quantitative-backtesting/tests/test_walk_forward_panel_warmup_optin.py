@@ -41,6 +41,19 @@ PARAM_GRID = {
     "bottom_quantile": [0.2],
 }
 
+# Momentum families documented to carry large cold-start dilution (~50% of each
+# OOS window for lookback=126) in PANEL_WARMUP_DILUTION_PROBE.md and
+# WARMUP_ASYMMETRY_ANALYSIS.md. Covered here as an executable invariant; the
+# panel_warmup default stays False and no profitability claim is made.
+MOMENTUM_FAMILY_GRIDS = {
+    "time_series_momentum": {"lookback": [126]},
+    "dual_momentum": {
+        "lookback": [126],
+        "top_quantile": [0.5],
+        "risk_free_rate": [0.0],
+    },
+}
+
 TRAIN_MONTHS = 24
 TEST_MONTHS = 12
 STEP_MONTHS = 12
@@ -84,6 +97,34 @@ def _run(panel_warmup):
                 validate_pit=True,
             )
     _CACHE[panel_warmup] = result
+    return result
+
+
+def _make_factory(family):
+    def _inner(params):
+        return build_strategy(family, json.dumps(params))
+    return _inner
+
+
+def _run_family(family, grid, panel_warmup):
+    buf = io.StringIO()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        with contextlib.redirect_stdout(buf):
+            result = walk_forward_analysis(
+                data=_build_panel(),
+                strategy_factory=_make_factory(family),
+                param_grid=grid,
+                train_months=TRAIN_MONTHS,
+                test_months=TEST_MONTHS,
+                step_months=STEP_MONTHS,
+                commission=COMMISSION,
+                slippage=SLIPPAGE,
+                panel_pricing="book",
+                panel_warmup=panel_warmup,
+                apply_deflation=False,
+                validate_pit=True,
+            )
     return result
 
 
@@ -149,6 +190,42 @@ def test_default_path_is_deterministic():
     b = _run_fresh(panel_warmup=False)
     assert a["oos_returns"].equals(b["oos_returns"])
     assert a["summary"]["oos_sharpe"] == b["summary"]["oos_sharpe"]
+
+
+def test_momentum_families_cold_start_dilution_reduced_by_warmup():
+    """TSMOM and dual_momentum exhibit leading cold-start flat bars under the
+    default path, and panel_warmup=True reduces the dilution. Mirrors the
+    cross_sectional_momentum guard for the two ~50%-dilution momentum families
+    documented in PANEL_WARMUP_DILUTION_PROBE.md / WARMUP_ASYMMETRY_ANALYSIS.md.
+    Mechanics only; no profitability claim.
+    """
+    for family, grid in MOMENTUM_FAMILY_GRIDS.items():
+        default = _run_family(family, grid, panel_warmup=False)
+        warm = _run_family(family, grid, panel_warmup=True)
+        default_zeros = _total_leading_zeros(default)
+        warm_zeros = _total_leading_zeros(warm)
+        assert default_zeros > 0, (
+            f"{family}: default path must exhibit cold-start flat bars "
+            f"(default_zeros={default_zeros})"
+        )
+        assert warm_zeros < default_zeros, (
+            f"{family}: warmup must reduce cold-start dilution: "
+            f"default={default_zeros} warmup={warm_zeros}"
+        )
+
+
+def test_momentum_families_warmup_changes_oos_record():
+    """panel_warmup=True must change the OOS return record for TSMOM and
+    dual_momentum, proving the training window is actually prepended before
+    signal generation (not a no-op).
+    """
+    for family, grid in MOMENTUM_FAMILY_GRIDS.items():
+        default = _run_family(family, grid, panel_warmup=False)
+        warm = _run_family(family, grid, panel_warmup=True)
+        d = default["oos_returns"]
+        w = warm["oos_returns"]
+        assert len(d) > 0 and len(w) > 0
+        assert not d.equals(w), f"{family}: warmup must change the OOS return record"
 
 
 if __name__ == "__main__":
