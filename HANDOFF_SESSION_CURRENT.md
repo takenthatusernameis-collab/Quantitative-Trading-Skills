@@ -1,35 +1,41 @@
-Chain tally: 64/64 NOT SUPPORTED (V1–V64), chain closed. No held-out evaluation run (`QUANT_ALLOW_HELDOUT` unset; no SUPPORTED verdict exists).
+Chain tally: 64/64 NOT SUPPORTED (V1–V64), chain closed. No held-out evaluation run (`QUANT_ALLOW_HELDOUT` unset; no SUPPORTED verdict exists). No V65 authored.
 
 ## What changed (this session)
 
-No code change; no repo edits, no commits. Executed the assigned real-pipeline negative-control task for the futures common-OOS-window benchmark parity gate entirely in /tmp scratch (working tree clean before and after).
+- Added `skills/quantitative-backtesting/tests/test_walk_forward_book_diagnostic_max_impact.py` — a regression guard for `_window_book_diagnostic` (walk_forward.py:5025), covering session 291's previously-unimplemented step 2.
+- No production code changed; no commits. Working tree contains only the new untracked test file.
 
 ## What was actually verified (evidence)
 
-Environment: venv at /home/runner/work/_temp/kilo-tmp/kilo/venv (numpy 2.5.5, pandas 3.1.2, scipy 1.18.1 installed from /tmp/wheels; system python lacks numpy/pandas). Runs via `env -u QUANT_ALLOW_HELDOUT /home/runner/work/_temp/kilo-tmp/kilo/venv/bin/python` from repo root.
+Environment: venv at /home/runner/work/_temp/kilo-tmp/kilo/venv (system python lacks numpy/pandas). Runs via `env -u QUANT_ALLOW_HELDOUT /home/runner/work/_temp/kilo-tmp/kilo/venv/bin/python` from repo root.
 
-- Baseline (unperturbed) `skills/quantitative-backtesting/tests/verify_futures_common_window_benchmark_parity.py`: **EXIT=0**. Common OOS window 2017-03-31 to 2022-12-30 (866 bars); common-window benchmark return 0.170640 identical across all 5 classes (Carry, Cross Sectional Momentum, Macro Regime Allocation, Time Series Momentum, Volatility Risk Premium); prints `ALL NOT SUPPORTED — common-window benchmark parity holds.` Full output saved to /tmp/futures_parity_unperturbed_final.out.
-- Negative control `/tmp/futures_parity_negative_control.py`: imports `verify_futures_common_window_benchmark_parity`, monkeypatches `run_class_test` so exactly one class (`cross_sectional_momentum`) has `benchmark_returns` perturbed by +1e-9 per bar (other four intact); no repo file edited. **EXIT=1**. Output: `Common-window benchmark return: 0.170641 (identical across all 5 classes: False)`; Cross Sectional Momentum = 0.170641, other four = 0.170640; `FAIL: common-window benchmark returns differ by 1.0136124461990192e-06 (tolerance 1e-12)`. It does NOT print `ALL NOT SUPPORTED — common-window benchmark parity holds.` or exit 0 — the gate detects divergence.
-- Unperturbed path re-confirmed after the perturbed run (separate process, monkeypatch not persisted): **EXIT=0**, same 866-bar window, BM Common 0.170640, parity True (second baseline run above).
+- The session-291 "fix" (make `_window_book_diagnostic` apply the same book-mode `max_impact` scaling as the execution path) is ALREADY implemented and threaded through all four call sites (walk_forward.py:1385, :5985, :8584, :8694 all pass `max_impact=max_impact`; the body applies linear/sqrt cap scaling at walk_forward.py:5115-5156).
+- Empirical probe on `assets/example_data/sample_panel_ohlcv.csv` (cross_sectional_momentum, book pricing, impact_coefficient=1.0):
+  - max_impact=None  -> book_diagnostic gross_book = 0.419048
+  - max_impact=1.0   -> gross_book = 0.419048 (inert/loose cap: unchanged, byte-identical)
+  - max_impact=1e-6  -> gross_book = 0.022193 (binding cap: changed, reduced; less exposure)
+  So the committed book diagnostic now reflects the capped execution book under a binding cap and is unchanged when the cap is unset/inert. (The summary-level `capacity_book` is a structural estimate identical across caps by design — not the realized book.)
+- New test: `test_walk_forward_book_diagnostic_max_impact.py` → **3 passed** (direct + pytest).
+- Regression slice: new test + `test_walk_forward_benchmark_common_window.py` (29) + `test_panel_reference_pinned.py` (2) → **34 passed**, 0 failed. `git diff --check` clean.
 
 ## What remains unresolved
 
+- Session 291 step 4 (record the actual capped capacity book / binding threshold): not done. `capacity_book` in the summary is a structural estimate identical across caps; the capped reading lives in `book_diagnostic`. Decide whether `capacity_book` should reflect the capped book (implement + test) or document that `book_diagnostic` carries the capped reading and `capacity_book` is structural.
 - §8.5 crypto funding-rate limitation (Yahoo spot lacks funding rates) remains open but chronology-locked — do not re-open final-report lines.
 - Do not author V65; keep `QUANT_ALLOW_HELDOUT` unset; tally stays 64/64; no commits unless asked.
 
-## Approaches already failed / avoided
+## Approaches already failed / avoided (do not repeat)
 
-- Regeneration of the 50 stale `Infinity` artifacts: rejected (session 282); moot.
-- Re-opening §8.5 funding-rate lines: rejected (chronology-locked).
+- Asserting `max_impact` set + `impact_coefficient=0` leaves the diagnostic unchanged: that config returns `None` (a quirk); the true invariant is max_impact=None == loose max_impact (both 0.419048), which the new test locks.
+- Re-opening §8.5 funding-rate lines or authoring V65: rejected (chronology/chain protocol).
 
 ## One precise next task
 
-Per `HANDOFF_NEXT.md` (session 246 → 247, next unpinned §8.5 cell): add `test_cpcv_list_real_split_benchmark_common_recomputes_from_helper` to `skills/quantitative-backtesting/tests/test_walk_forward_benchmark_common_window.py`, mirroring the WF-list real-split pin (session 246) but through `cpcv_analysis`:
+Resolve session 291 step 4 for `capacity_book`:
 
-1. Build the split benchmark on `data.index` (`close = 100·1.01^k`), `splits=0` except `2.0` at the median intended position derived in-test after a first plain `_run_cpcv`/`folds` run — do not hardcode bar 234; re-derive it. Plus a plain second benchmark (same close, no `splits` column).
-2. Run `_run_cpcv(_ImmediateLong, data, [bench_split, bench_plain])` plus a single-benchmark reference run.
-3. Assert (a) `summary["benchmark_total_return_common_window_per_benchmark"]` is a 2-list with all `COMMON_KEYS` per entry; (b) entry 0 recomputes from `_common_window_benchmark_diagnostic(bench_split, intended)` (`rel=1e-12` total, exact start/end/`n` vs helper's own fields — NOT start == intended first bar, CPCV head-drop), equals single-benchmark CPCV common total, equals `2·1.01^n−1` for helper `n`; entry 1 from plain helper equals `1.01^n−1`; entries differ; both helpers share `n`; (c) `summary["benchmark_metrics"][0]["benchmark_total_return"]` recomputes via `_compute_benchmark_returns` + `_benchmark_stats_with_splits(..., benchmark_data=bench_split)` over `oos_returns`, equals single-run paired `2·1.01^250−1`, `[1]` equals plain paired `1.01^250−1`; assert `len(oos_returns) < n_helper`, paired != plain paired, paired != common.
+1. Re-run the probe (max_impact None / 1e-6) and confirm `summary["capacity_book"]` is identical across caps (structural estimate) while `summary["book_diagnostic"]["gross_book"]` differs (capped reading).
+2. Decide: (a) leave `capacity_book` as structural and document that `book_diagnostic` carries the capped book, or (b) make `capacity_book` reflect the capped book and add a regression test asserting it changes under a binding cap and is unchanged when unset/inert.
+3. If (b), implement the smallest change in walk_forward.py and add assertions to `test_walk_forward_book_diagnostic_max_impact.py`; run the 34-test regression slice to confirm green.
+4. Record the binding threshold / actual capped capacity book if (b) is justified.
 
-Scoping evidence carried forward from session 246 (re-probe independently before pinning; pin only what reproduces; if the list branch diverges from the single-benchmark path, stop and report the root cause rather than adjusting the helper): median split bar 234, intended union 260 dates positions 0–467; `per_bench[0]` = 25.31878312486221 (`n=259`, start 2019-01-02) == `2·1.01^259−1`; `per_bench[1]` = 12.159391562431106 == `1.01^259−1`; realized `oos_returns` 250 bars spanning bar 234; paired totals 23.06431153659489 (`2·1.01^250−1`, diff 0.0 vs recompute, == single-run) and 11.032155768297445 (`1.01^250−1`). Follow-on: same list-branch pin for `out_of_sample_validation` (median split bar 468; `per_bench[0]` = 4.629280234398994 `n=104` == `2·1.01^104−1`; paired 4.518361174785799 / `1.01^102−1` over 102 realized bars).
-
-Constraints: `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no V65; do not weaken validation, flip `panel_warmup`, move thresholds/pins/fixtures, or change CLI defaults; real data only for evaluations; tally stays 64/64.
+Constraints: `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no V65; do not weaken validation, flip `panel_warmup`, move thresholds/pins/fixtures, or change CLI defaults; tally stays 64/64; no commits unless explicitly asked.
