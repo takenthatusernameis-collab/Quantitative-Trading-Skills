@@ -1,41 +1,65 @@
-Chain tally: 64/64 NOT SUPPORTED (V1–V64), chain closed. No held-out evaluation run (`QUANT_ALLOW_HELDOUT` unset; no SUPPORTED verdict exists).
+# Handoff — book-diagnostic / max_impact execution mismatch fix (session complete)
+
+Chain tally: 64/64 NOT SUPPORTED (V1–V64), chain closed. No held-out evaluation run (`QUANT_ALLOW_HELDOUT` unset; no SUPPORTED verdict exists). No V65 authored. No commits this session (per constraints; working tree has 4 uncommitted insertions below).
 
 ## What changed (this session)
 
-No code change; no repo edits, no commits. Working tree clean, up to date with origin/main. The prior assigned task — add `test_cpcv_list_real_split_benchmark_common_recomputes_from_helper` to `skills/quantitative-backtesting/tests/test_walk_forward_benchmark_common_window.py` — was already committed and is verified below; no new work was required.
+Completed the book-diagnostic / execution mismatch under `max_impact` in `skills/quantitative-backtesting/scripts/walk_forward.py`:
+
+- The `_window_book_diagnostic` max_impact scaling block (holds book scaled by the same cap the execution path applies) and the `walk_forward_analysis` / `cpcv_analysis` call-site wiring were already committed in `b1e4e8c` + regression test `test_window_book_diagnostic_applies_max_impact_cap` in `ef50010` (HEAD).
+- This session forwarded `max_impact`/`impact_model` at the two remaining call sites inside `out_of_sample_validation` (validation-window diagnostic at `walk_forward.py:8596` and held-out-test-window diagnostic at `walk_forward.py:8706`) so the capped book is reported there too. Diff: 4 insertions, uncommitted:
+```
++            max_impact=max_impact,
++            impact_model=impact_model,
+```
+(×2). Uncapped/default path (`max_impact=None`) passes weights through unchanged → byte-identical.
 
 ## What was actually verified (evidence)
 
-Environment: venv at /home/runner/work/_temp/kilo-tmp/kilo/venv (numpy 2.5.5, pandas 3.1.2, pytest 9.2.0). System python lacks numpy/pandas; run via `env -u QUANT_ALLOW_HELDOUT /home/runner/work/_temp/kilo-tmp/kilo/venv/bin/python` from repo root.
+Environment: venv at /home/runner/work/_temp/kilo-tmp/kilo/venv (numpy 2.5.5, pandas 3.1.2, pytest 9.2.0). Run via `env -u QUANT_ALLOW_HELDOUT /home/runner/work/_temp/kilo-tmp/kilo/venv/bin/python` from repo root.
 
-- `skills/quantitative-backtesting/tests/test_walk_forward_benchmark_common_window.py::test_cpcv_list_real_split_benchmark_common_recomputes_from_helper`: **EXIT=0, 1 passed** (2.15s). The CPCV list-branch real-split pin: entry 0 recomputes from `_common_window_benchmark_diagnostic(bench_split, intended)` (`rel=1e-12` total, exact start/end/`n` vs helper's own fields, CPCV head-drop respected), equals single-benchmark CPCV common total `2·1.01^n0−1`; entry 1 from plain helper equals `1.01^n0−1`; entries differ; both helpers share `n0`. Paired `benchmark_metrics[0]` recomputes via `_compute_benchmark_returns` + `_benchmark_stats_with_splits(..., benchmark_data=bench_split)` over `oos_returns`, equals single-run paired `2·1.01^250−1`; `[1]` equals plain paired `1.01^250−1`; `len(oos_returns) < n0`; paired != plain paired; paired != common; parity with single-benchmark paired total holds.
-- Full file `test_walk_forward_benchmark_common_window.py`: **29 passed** in 11.02s (WF single/list, OOS single/list, CPCV single/list pins all green).
-- `test_committed_json_artifacts_strict.py`: **3/3 passed** — all committed JSON artifacts under the skill are strict (no `Infinity`/`NaN` tokens; all floats finite; `tail_ratio` null / degenerate regime moments `0.0` conventions hold). The 50 historical `Infinity` artifacts were already repaired to these conventions (token-only, no walk re-run); no regeneration needed.
+- `py_compile skills/quantitative-backtesting/scripts/walk_forward.py` → OK.
+- `test_window_book_diagnostic_applies_max_impact_cap` → **1 passed** (binding cap shrinks gross_book/gross_turnover/net_exposure vs uncapped; `max_impact=None == default` byte-identical).
+- Centerpiece regression `test_walk_forward_benchmark_common_window.py` + `test_committed_json_artifacts_strict.py` + new test → **33 passed** in 12.00s (29 + 3 + 1).
+- Book/capacity/impact subset of `test_walk_forward.py` (`-k "book or capacity or max_impact or impact or walk_forward_book"`) → **92 passed, 0 failed** (warnings are pre-existing CrossSectionalMomentum quantile notices, unrelated).
+- Git diff --check clean; only the 4 uncommitted insertions above.
 
 ## What remains unresolved
 
+- The cost-cap experiment (`COST_CAP_BINDINESS_EXPERIMENT.md`) demonstrated the defect and ran a controlled fixed-parameter sweep (lookback=120, allow_short=true) showing return effect ≤ 0.30 pp at 0.05 bps, but the per-period book diagnostics were previously uncapped/identical across caps. With the fix now in, the controlled sweep should be re-run (5 bps vs 0.05 bps) to confirm `book_diagnostic.gross_book`/`net_exposure`/`gross_turnover`/`capacity_book` now DIFFER across caps (reflecting the capped execution book), and to record the actual capped capacity book and the binding threshold (likely ≤ 0.05 bps for this combo).
 - §8.5 crypto funding-rate limitation (Yahoo spot lacks funding rates) remains open but chronology-locked — do not re-open final-report lines.
-- Do not author V65; keep `QUANT_ALLOW_HELDOUT` unset; tally stays 64/64; no commits unless asked.
+- Do not author V65; keep `QUANT_ALLOW_HELDOUT` unset; tally stays 64/64; no commits unless explicitly asked.
 
-## Approaches already failed / avoided
+## Approaches already failed / avoided (do not repeat unchanged)
 
-- Regeneration of the 50 stale `Infinity` artifacts: rejected (session 282); artifacts are already repaired to strict JSON; moot.
+- Multi-grid cap sweep (full param grid): confounded by per-period parameter selection (`max_impact` fed into train+test return calcs); 0.1 bps +25.14 pp was selection drift, not a cap effect. Use the fixed single-combo (`lookback=120, allow_short=true`) controlled sweep only.
+- Fixed `lookback=120, allow_short=false`: not representative (gross book ~0.048), cap inert by construction.
+- Citing confounded multi-grid 0.05 bps −5.77 pp as a cap cost: same selection drift.
+- Regeneration of the 50 stale `Infinity` artifacts: rejected (session 282); already strict JSON.
 - Re-opening §8.5 funding-rate lines: rejected (chronology-locked).
 
 ## One precise next task
 
-The §8.5 common-window benchmark line is complete and pinned across all six aggregate cells (WF × single/list, OOS × single/list, CPCV × single/list) plus the strict-JSON artifact guard. Confirm the centerpiece regression stays green as the definitive check, then the line is done:
+Re-run the pre-registered controlled cost-cap sweep to validate the diagnostic fix end-to-end and record the true capped capacity book / binding threshold:
 
-Run, in the pinned venv with `QUANT_ALLOW_HELDOUT` unset:
-  `/home/runner/work/_temp/kilo-tmp/kilo/venv/bin/python -m pytest skills/quantitative-backtesting/tests/test_walk_forward_benchmark_common_window.py skills/quantitative-backtesting/tests/test_committed_json_artifacts_strict.py -q`
-Expect 29 + 3 = 32 passed. If green, no further §8.5 work is needed; per the mission, select a new bounded quantitative-research task (testable hypothesis, point-in-time correctness, reproducible OOS evaluation, cost realism, or robustness control) rather than cataloguing the inherited catalog.
+From `skills/quantitative-backtesting/scripts`, with `QUANT_ALLOW_HELDOUT` unset and the pinned venv, repeat for `--max-impact 0.0005` (5 bps) and `--max-impact 0.000005` (0.05 bps) (outputs under /tmp, e.g. `/tmp/fixedtrue_5bps`, `/tmp/fixedtrue_0p05bps`):
 
-Constraints: `QUANT_ALLOW_HELDOUT` unset; no V65; do not weaken validation, flip `panel_warmup=True`, move thresholds/pins/fixtures, or change any CLI default; real data only for evaluations; tally stays 64/64.
+```
+env -u QUANT_ALLOW_HELDOUT /home/runner/work/_temp/kilo-tmp/kilo/venv/bin/python walk_forward.py walk-forward \
+  --data ../assets/example_data/real_market_data/triple_panel.csv \
+  --strategy time_series_momentum --multi-symbol --panel-pricing book \
+  --train-months 12 --test-months 6 --step-months 6 \
+  --commission 0.0002 --slippage 0.0001 \
+  --impact-coefficient 1.0 --max-impact <LEVEL> \
+  --adv-window 20 --deflate \
+  --param-grid '{"lookback":[120],"allow_short":[true]}' \
+  --end 2025-07-02 --output /tmp/fixedtrue_<LEVEL>
+```
 
-## Session 291 update (2026-12-17)
+Then compare the two runs:
+- Assert per-period `book_diagnostic.gross_book`, `net_exposure`, `gross_turnover`, `capacity_book` now DIFFER between 5 bps and 0.05 bps (previously identical — the defect).
+- Confirm summary `capacity_book` under 0.05 bps is the capped-execution value (≤ uncapped $11,200,064.75), and record it.
+- Confirm total OOS return difference stays monotonic and small (≤ ~0.30 pp at 0.05 bps), matching the experiment table.
+- Do not commit; outputs are /tmp scratch only.
 
-The assigned regression is green: 32 passed (29 + 3). A new bounded cost-realism experiment was run and documented in `COST_CAP_BINDINESS_EXPERIMENT.md`; the full handoff is `HANDOFF_SESSION_291.md`.
-
-Key results: controlled fixed-parameter cap sweep (lookback 120 / allow_short true) gave 5 bps return 0.0803614498 / Sharpe 2.9046736061; 0.1 bps 0.0798853403 / 2.9187142966; 0.05 bps 0.0773770619 / 3.1353034890. Return effect is monotonic and ≤ 0.30 pp, but the reported per-period book diagnostics and capacity book are identical across caps because `_window_book_diagnostic` (walk_forward.py:5023) recomputes the uncapped target book and ignores `max_impact`; the execution path scales the book. The multi-grid sweep is confounded by per-period selection (0.1 bps +25.14 pp was selection drift, not a cap benefit).
-
-Precise next task: fix the diagnostic/execution mismatch by applying the same max-impact scaling in `_window_book_diagnostic` (or passing the capped held_book), add a fast synthetic regression test for capped vs uncapped diagnostics, verify default/uncapped outputs are byte-identical, and rerun focused cost/book tests. Constraints unchanged; tally 64/64; no commits unless asked.
+Constraints: `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only (triple_panel.csv); no V65; do not weaken validation, flip `panel_warmup`, move thresholds/pins/fixtures, change CLI defaults, or change the cap scaling formula without a separate pre-registered experiment; tally 64/64; no commits unless explicitly asked; real data only for evaluations.

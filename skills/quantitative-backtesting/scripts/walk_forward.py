@@ -8593,6 +8593,8 @@ def out_of_sample_validation(
             adv_window=adv_window,
             initial_capital=initial_capital,
             impact_aggregation=impact_aggregation,
+            max_impact=max_impact,
+            impact_model=impact_model,
         ),
     }
 
@@ -8701,6 +8703,8 @@ def out_of_sample_validation(
                 adv_window=adv_window,
                 initial_capital=initial_capital,
                 impact_aggregation=impact_aggregation,
+                max_impact=max_impact,
+                impact_model=impact_model,
             ),
         }
 
