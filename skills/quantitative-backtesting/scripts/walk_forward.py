@@ -1353,6 +1353,8 @@ def walk_forward_analysis(
                 impact_aggregation=impact_aggregation,
                 regime_impact_coefficients=regime_impact_coefficients,
                 regime_series=_full_regime_series,
+                max_impact=max_impact,
+                impact_model=impact_model,
             )
             if _period_book_capacity is not None:
                 period["capacity_book"] = _period_book_capacity.get(
@@ -4942,7 +4944,7 @@ def _window_book_capacity(
     adv_window: int = 20,
     latency: int = 0,
     fill_rate: float = 1.0,
-    max_impact: float = 0.0005,
+    max_impact: Optional[float] = None,
     impact_aggregation=DEFAULT_IMPACT_AGGREGATION,
     impact_model=DEFAULT_IMPACT_MODEL,
     regime_impact_coefficients: Optional[Dict[str, float]] = None,
@@ -4962,6 +4964,16 @@ def _window_book_capacity(
     impact charge). The notional-weighted rule is available for the linear
     model only.
 
+    ``capacity_book`` reflects the run's ``max_impact`` threshold: capacity
+    scales linearly with the cap (linear:
+    ``max_impact * ADV_i / (|dw_i| * impact_coefficient)``; sqrt:
+    ``(max_impact / impact_coefficient)^2 * ADV_i / |dw_i|``), so a binding
+    (tight) cap reports a smaller capacity than a loose one. When
+    ``max_impact`` is unset (``None``) no capacity-aware cap is in effect, so
+    the structural reference capacity at the default 5 bps threshold is
+    reported -- unset runs keep the historical ``capacity_book`` and no
+    published number moves without a binding cap.
+
     Returns ``None`` when the window has no book, when the panel carries no
     volume, or when impact is disabled.
     """
@@ -4977,6 +4989,11 @@ def _window_book_capacity(
     volume = market.get("volume")
     if volume is None:
         return None
+    # Unset max_impact means no capacity-aware cap: report the structural
+    # reference capacity at the default threshold so default/unset runs are
+    # byte-identical to before. Only a binding (set) cap moves capacity_book.
+    if max_impact is None:
+        max_impact = 0.0005
     return book_capacity_estimate(
         held,
         market["close"],
@@ -5959,6 +5976,8 @@ def cpcv_analysis(
                 fill_rate=fill_rate,
                 impact_aggregation=impact_aggregation,
                 regime_impact_coefficients=regime_impact_coefficients,
+                max_impact=max_impact,
+                impact_model=impact_model,
             )
             if _fold_book_capacity is not None:
                 fold["capacity_book"] = _fold_book_capacity.get("estimated_capacity")
@@ -8540,6 +8559,8 @@ def out_of_sample_validation(
             fill_rate=fill_rate,
             impact_aggregation=impact_aggregation,
             regime_impact_coefficients=regime_impact_coefficients,
+            max_impact=max_impact,
+            impact_model=impact_model,
         )
         if _val_book_capacity is not None:
             val_capacity_book = _val_book_capacity.get("estimated_capacity")
@@ -8657,6 +8678,8 @@ def out_of_sample_validation(
             fill_rate=fill_rate,
             impact_aggregation=impact_aggregation,
             regime_impact_coefficients=regime_impact_coefficients,
+            max_impact=max_impact,
+            impact_model=impact_model,
         )
         if _test_book_capacity is not None:
             test_capacity_book = _test_book_capacity.get("estimated_capacity")
@@ -12812,6 +12835,8 @@ def _monte_carlo_sweep_coefficient(args, data, benchmark, total_return_benchmark
                 latency=latency,
                 fill_rate=fill_rate,
                 impact_aggregation=getattr(args, "impact_aggregation", DEFAULT_IMPACT_AGGREGATION),
+                max_impact=getattr(args, "max_impact", None),
+                impact_model=getattr(args, "impact_model", DEFAULT_IMPACT_MODEL),
             )
             if _book_cap is not None:
                 _capacity_book_point = _book_cap.get("estimated_capacity")
@@ -13472,6 +13497,8 @@ def run_monte_carlo(args) -> int:
                 latency=latency,
                 fill_rate=fill_rate,
                 impact_aggregation=args.impact_aggregation,
+                max_impact=getattr(args, "max_impact", None),
+                impact_model=getattr(args, "impact_model", DEFAULT_IMPACT_MODEL),
             )
             if _book_cap is not None:
                 mc_results["summary"]["capacity_book"] = _book_cap.get("estimated_capacity")

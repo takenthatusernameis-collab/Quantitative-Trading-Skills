@@ -95,15 +95,19 @@ def test_binding_cap_changes_and_reduces_book_diagnostic():
     assert bind["n_periods_with_book"] == none["n_periods_with_book"]
 
 
-def test_capacity_book_structural_identical_across_caps():
-    """Session 291 step 4, option (a): capacity_book is a structural estimate
-    (fixed internal cap, identical across unset / loose / binding max_impact).
-    The capped reading lives in book_diagnostic, not capacity_book, so no code
-    change to walk_forward.py is required. Locks in that capacity_book never
-    moves with the run's max_impact while book_diagnostic.gross_book does."""
-    assert _sb(_run(max_impact=None)) == _sb(_run(max_impact=1.0)) == _sb(
-        _run(max_impact=1e-6)
-    )
+def test_capacity_book_reflects_run_max_impact():
+    """Session 291 step 4, option (b): capacity_book reflects the capped
+    execution book at the run's max_impact threshold. Unset (None) keeps the
+    structural reference capacity (no published-number movement without a
+    binding cap); a binding cap shrinks capacity_book below it; the reading
+    is deterministic across repeated runs."""
+    none = _sb(_run(max_impact=None))
+    assert none is not None and none > 0
+    assert _sb(_run(max_impact=None)) == none, "capacity_book must be unchanged when the cap is unset"
+    bind = _sb(_run(max_impact=1e-6))
+    assert bind is not None and bind > 0
+    assert bind != none and bind < none, "capacity_book must shrink under a binding cap"
+    assert _sb(_run(max_impact=1e-6)) == bind, "capacity_book must be deterministic under a binding cap"
 
 
 def test_window_book_diagnostic_applies_cap_per_period():
@@ -148,6 +152,6 @@ def test_window_book_diagnostic_applies_cap_per_period():
 if __name__ == "__main__":
     test_book_diagnostic_unchanged_when_cap_unset_or_impact_disabled()
     test_binding_cap_changes_and_reduces_book_diagnostic()
-    test_capacity_book_structural_identical_across_caps()
+    test_capacity_book_reflects_run_max_impact()
     test_window_book_diagnostic_applies_cap_per_period()
     print("OK")
