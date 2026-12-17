@@ -1,34 +1,33 @@
-Chain tally: 64/64 NOT SUPPORTED (V1–V64), chain closed. No held-out evaluation run (`QUANT_ALLOW_HELDOUT` unset throughout; no SUPPORTED verdict exists).
+Chain tally: 64/64 NOT SUPPORTED (V1–V64), chain closed. No held-out evaluation run (`QUANT_ALLOW_HELDOUT` unset; no SUPPORTED verdict exists).
 
-## What changed (this session — raw-dump non-finite audit; NEGATIVE RESULT, no code change)
+## What changed (this session)
 
-Executed the session-282 assigned task: audit every `json.dump(..., default=str)` site in `skills/quantitative-backtesting/scripts/walk_forward.py` (and `run_backtest.py` where the same pattern appears) whose payload is a validation summary (walk-forward/CPCV/OOS/Monte Carlo `summary_data`, `mc_save`) for reachable non-finite (`Infinity`/`NaN`) emissions.
+No code change; no repo edits, no commits. Working tree clean, up to date with origin/main. The prior assigned task — add `test_cpcv_list_real_split_benchmark_common_recomputes_from_helper` to `skills/quantitative-backtesting/tests/test_walk_forward_benchmark_common_window.py` — was already committed and is verified below; no new work was required.
 
-Sites audited (all dump `summary_data`/`mc_save` with `default=str`):
-- `walk_forward.py:10433` (run_cpcv → `cpcv_summary.json`)
-- `walk_forward.py:11838` (run_walk_forward → `walk_forward_summary.json`)
-- `walk_forward.py:14180` (run_out_of_sample_validation → `out_of_sample_summary.json`)
-- `walk_forward.py:13483` (run_monte_carlo → `monte_carlo_results.json`)
-Plus `run_backtest.py` sweep dumps `run_backtest.py:1466/1489/1511/1533/1555/1577/1599/1621` (impact/borrow/slippage/commission/fill_rate/latency/max_impact sweeps — note these lack `default=str`) and provenance/survivorship dumps `:1886/:1928/:1934` (have `default=str`; provenance fields are strings/ints, survivorship `bias_score` is a bounded 0–1 float).
+## What was actually verified (evidence)
 
-Probe evidence (synthetic data, `QUANT_ALLOW_HELDOUT` unset, repo python 3.14.4 + numpy/pandas):
-- Datasets: normal random walk (600 bars), degenerate constant price (zero returns, flat strategy), zero-volume (ADV=0 → capacity early-returns `None`).
-- Variants: default `impact_coefficient=0` (capacity unconstrained → `None`) and `impact_coefficient=0.001 --max-impact 0.0005` (capacity path exercised).
-- 31 walk_forward artifacts strict-parsed (`json.load(..., parse_constant=raise)`), 0 parse failures, 0 non-finite values recursively scanned.
-- 8 run_backtest sweep artifacts strict-parsed, 0 parse failures, 0 non-finite; degenerate data raises a hard `ValueError` ("Strategy never takes a position") BEFORE any sweep artifact is written, so no `Infinity` token is emitted.
-- Supporting static guards confirmed: Sharpe→`0.0` on constant returns (`walk_forward.py:8417,:8538`); `estimate_capacity` early-returns on `impact_coefficient<=0` (`:4478`) and ADV<=0 (`:4759`); `deflated_sharpe_ratio`/`sharpe_confidence_interval` degrade to `None`/finite on degenerate input.
+Environment: venv at /home/runner/work/_temp/kilo-tmp/kilo/venv (numpy 2.5.5, pandas 3.1.2, pytest 9.2.0). System python lacks numpy/pandas; run via `env -u QUANT_ALLOW_HELDOUT /home/runner/work/_temp/kilo-tmp/kilo/venv/bin/python` from repo root.
 
-Decision (per assigned rule — sanitize only on demonstrated mishandling): **no boundary change needed.** None of the audited dump sites reachably emits a non-finite value under the probed conditions, so no `_json_safe` wrapper, no test pin, and no threshold/fixture/CLI-default change is warranted. Stop this line of work.
+- `skills/quantitative-backtesting/tests/test_walk_forward_benchmark_common_window.py::test_cpcv_list_real_split_benchmark_common_recomputes_from_helper`: **EXIT=0, 1 passed** (2.15s). The CPCV list-branch real-split pin: entry 0 recomputes from `_common_window_benchmark_diagnostic(bench_split, intended)` (`rel=1e-12` total, exact start/end/`n` vs helper's own fields, CPCV head-drop respected), equals single-benchmark CPCV common total `2·1.01^n0−1`; entry 1 from plain helper equals `1.01^n0−1`; entries differ; both helpers share `n0`. Paired `benchmark_metrics[0]` recomputes via `_compute_benchmark_returns` + `_benchmark_stats_with_splits(..., benchmark_data=bench_split)` over `oos_returns`, equals single-run paired `2·1.01^250−1`; `[1]` equals plain paired `1.01^250−1`; `len(oos_returns) < n0`; paired != plain paired; paired != common; parity with single-benchmark paired total holds.
+- Full file `test_walk_forward_benchmark_common_window.py`: **29 passed** in 11.02s (WF single/list, OOS single/list, CPCV single/list pins all green).
+- `test_committed_json_artifacts_strict.py`: **3/3 passed** — all committed JSON artifacts under the skill are strict (no `Infinity`/`NaN` tokens; all floats finite; `tail_ratio` null / degenerate regime moments `0.0` conventions hold). The 50 historical `Infinity` artifacts were already repaired to these conventions (token-only, no walk re-run); no regeneration needed.
 
 ## What remains unresolved
 
-- **Stale `Infinity` artifacts (not regenerated):** the 50 committed files under `results_capacity/` and `results_capacity_impact_cost/` (`metrics.json` + `tear_sheet_summary.json`, `tail_ratio: Infinity`) still carry the invalid token. They are historical pre-fix outputs. The fix (session 281) prevents recurrence; regenerating them was deliberately deferred pending a separate decision (large mechanical churn, values could drift).
-- §8.5 crypto funding-rate limitation (Yahoo spot lacks funding rates; `PROVENANCE_CRYPTO_REAL_EXPANDED.json` documents it) remains open. Do not re-open chronology-locked final-report lines. Do not author V65; keep `QUANT_ALLOW_HELDOUT` unset. Tally stays 64/64.
+- §8.5 crypto funding-rate limitation (Yahoo spot lacks funding rates) remains open but chronology-locked — do not re-open final-report lines.
+- Do not author V65; keep `QUANT_ALLOW_HELDOUT` unset; tally stays 64/64; no commits unless asked.
+
+## Approaches already failed / avoided
+
+- Regeneration of the 50 stale `Infinity` artifacts: rejected (session 282); artifacts are already repaired to strict JSON; moot.
+- Re-opening §8.5 funding-rate lines: rejected (chronology-locked).
 
 ## One precise next task
 
-**Decide the fate of the 50 stale `Infinity` artifacts under `results_capacity/` and `results_capacity_impact_cost/`, then act on that decision.** Options: (a) leave them as historical artifacts and document the decision in a handoff; (b) regenerate them with the session-281 strict-JSON writers (accepting possible value drift) after an explicit go-ahead. Do NOT regenerate without an explicit separate decision. Constraints: `QUANT_ALLOW_HELDOUT` unset; no V65; do not weaken validation, flip `panel_warmup=True`, move thresholds/pins/fixtures, or change any CLI default; real data only for evaluations; tally stays 64/64.
+The §8.5 common-window benchmark line is complete and pinned across all six aggregate cells (WF × single/list, OOS × single/list, CPCV × single/list) plus the strict-JSON artifact guard. Confirm the centerpiece regression stays green as the definitive check, then the line is done:
 
-## Constraints (unchanged)
+Run, in the pinned venv with `QUANT_ALLOW_HELDOUT` unset:
+  `/home/runner/work/_temp/kilo-tmp/kilo/venv/bin/python -m pytest skills/quantitative-backtesting/tests/test_walk_forward_benchmark_common_window.py skills/quantitative-backtesting/tests/test_committed_json_artifacts_strict.py -q`
+Expect 29 + 3 = 32 passed. If green, no further §8.5 work is needed; per the mission, select a new bounded quantitative-research task (testable hypothesis, point-in-time correctness, reproducible OOS evaluation, cost realism, or robustness control) rather than cataloguing the inherited catalog.
 
-`QUANT_ALLOW_HELDOUT` stays unset; do not author V65; do not weaken validation, flip `panel_warmup=True`, move thresholds/pins/fixtures, or change any CLI default; real data only for evaluations; tally stays 64/64.
+Constraints: `QUANT_ALLOW_HELDOUT` unset; no V65; do not weaken validation, flip `panel_warmup=True`, move thresholds/pins/fixtures, or change any CLI default; real data only for evaluations; tally stays 64/64.
