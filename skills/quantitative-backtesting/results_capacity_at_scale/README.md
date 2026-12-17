@@ -65,7 +65,7 @@ DATA=assets/example_data/real_market_data/triple_panel.csv
 COMMON="--multi-symbol --panel-pricing book --train-months 12 --test-months 6 --step-months 6 --commission 0.0002 --slippage 0.0001 --adv-window 20 --deflate --impact-coefficient 1.0 --max-impact 0.0005"
 
 python3 scripts/walk_forward.py walk-forward --data "$DATA" --strategy time_series_momentum $COMMON \
-  --initial-capital 3182491 --param-grid '{"lookback":[20,60,120],"allow_short":[true,false]}' \
+  --initial-capital 9547472.25947056 --param-grid '{"lookback":[20,60,120],"allow_short":[true,false]}' \
   --output results_capacity_at_scale/time_series_momentum_at_capacity
 
 python3 scripts/walk_forward.py walk-forward --data "$DATA" --strategy dual_momentum $COMMON \
