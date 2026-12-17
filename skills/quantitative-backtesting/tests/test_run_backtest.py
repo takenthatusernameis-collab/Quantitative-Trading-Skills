@@ -588,6 +588,7 @@ _AUDIT_PARAMS = {
     "carry": '{"carry_lookback": 21, "carry_threshold": 0.0, "allow_short": false, "position_sizing": "equal_weight"}',
     "fx_carry_mean_reversion": '{"carry_lookback": 21, "zscore_lookback": 20, "zscore_entry": 1.0, "zscore_exit": 0.5, "allow_short": true, "position_sizing": "carry_weighted"}',
     "kelly_criterion": '{"lookback": 63, "fraction": 0.5, "max_leverage": 2.0}',
+    "regime_conditioned_tsmom": '{"default_params": {"lookback": 60, "allow_short": false}, "regime_params": {"bull_high": {"lookback": 60, "allow_short": false}, "bull_low": {"lookback": 60, "allow_short": false}, "bear_high": {"lookback": 60, "allow_short": true}, "bear_low": {"lookback": 60, "allow_short": true}, "sideways_high": {"lookback": 1000, "allow_short": false}, "sideways_low": {"lookback": 1000, "allow_short": false}}, "regime_config": {"trend_ma_short": 50, "trend_ma_long": 200, "trend_threshold": 0.02, "vol_window": 63, "vol_quantile_high": 0.75, "vol_quantile_low": 0.25}}',
 }
 
 
