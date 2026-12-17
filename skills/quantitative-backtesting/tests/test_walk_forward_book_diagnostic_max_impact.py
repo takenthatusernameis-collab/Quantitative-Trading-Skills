@@ -72,6 +72,12 @@ def _bd(res):
     return bd
 
 
+def _sb(res):
+    s = res["summary"]
+    assert s.get("capacity_book") is not None, "capacity_book must be present for a panel book run"
+    return s["capacity_book"]
+
+
 def test_book_diagnostic_unchanged_when_cap_unset_or_impact_disabled():
     """(b) With the cap unset or inert (loose, non-binding), diagnostics are
     byte-identical: no published-number movement without a binding cap."""
@@ -87,6 +93,17 @@ def test_binding_cap_changes_and_reduces_book_diagnostic():
         assert bind[key] < none[key], f"{key} must drop under a binding cap (less exposure)"
     assert bind["n_periods"] == none["n_periods"]
     assert bind["n_periods_with_book"] == none["n_periods_with_book"]
+
+
+def test_capacity_book_structural_identical_across_caps():
+    """Session 291 step 4, option (a): capacity_book is a structural estimate
+    (fixed internal cap, identical across unset / loose / binding max_impact).
+    The capped reading lives in book_diagnostic, not capacity_book, so no code
+    change to walk_forward.py is required. Locks in that capacity_book never
+    moves with the run's max_impact while book_diagnostic.gross_book does."""
+    assert _sb(_run(max_impact=None)) == _sb(_run(max_impact=1.0)) == _sb(
+        _run(max_impact=1e-6)
+    )
 
 
 def test_window_book_diagnostic_applies_cap_per_period():
@@ -131,5 +148,6 @@ def test_window_book_diagnostic_applies_cap_per_period():
 if __name__ == "__main__":
     test_book_diagnostic_unchanged_when_cap_unset_or_impact_disabled()
     test_binding_cap_changes_and_reduces_book_diagnostic()
+    test_capacity_book_structural_identical_across_caps()
     test_window_book_diagnostic_applies_cap_per_period()
     print("OK")
