@@ -1394,6 +1394,8 @@ def walk_forward_analysis(
             adv_window=adv_window,
             initial_capital=initial_capital,
             impact_aggregation=impact_aggregation,
+            max_impact=max_impact,
+            impact_model=impact_model,
         )
 
     # Combine all out-of-sample returns
@@ -5033,6 +5035,8 @@ def _window_book_diagnostic(
     initial_capital: float = 100000.0,
     impact_aggregation=DEFAULT_IMPACT_AGGREGATION,
     warmup_data=None,
+    max_impact: Optional[float] = None,
+    impact_model=DEFAULT_IMPACT_MODEL,
 ) -> Optional[Dict[str, Any]]:
     """Panel book diagnostic for one validation window.
 
@@ -5045,6 +5049,43 @@ def _window_book_diagnostic(
     Measurement only: no return, cost, impact or capacity number is
     changed. Returns ``None`` when the strategy exposes no book, when the
     window produced no returns, or when the panel has no per-asset data.
+
+    When ``max_impact`` is set with ``impact_coefficient > 0`` and per-asset
+    volume is available, the held book is scaled by the same book-mode cap
+    the execution path applies (linear:
+    ``|dw_i| <= max_impact * ADV_notional_i / (equity * impact_coefficient)``;
+    sqrt:
+    ``|dw_i| <= (max_impact / impact_coefficient) ** 2 * ADV_notional_i /
+    equity``), so the reported gross book, net exposure, gross turnover and
+    impact readings reflect the capped book the strategy actually trades
+    rather than the uncapped target book. With ``max_impact=None`` (default),
+    impact disabled, or no volume, the weights pass through unchanged and the
+    default behavior is byte-identical.
+
+    Args:
+        strategy_factory: Callable returning a strategy instance given
+            ``best_params``.
+        best_params: Selected parameters for the window, or ``None``.
+        window_data: OHLCV data for the window (panel or single asset).
+        framework_returns: The framework's reported per-period returns; its
+            index defines the window the diagnostic is measured on.
+        latency: Execution latency in periods; positions are lagged by
+            ``1 + latency``.
+        fill_rate: Fraction of each targeted weight change that is filled.
+        panel_pricing: Pricing convention the run used (``"net-exposure"``
+            or ``"book"``); reported as ``cost_basis`` and selects the
+            turnover the cost model charges.
+        impact_coefficient: Market impact coefficient of the run.
+        adv_window: Rolling window (in periods) for the ADV.
+        initial_capital: Starting portfolio value used to scale notional.
+        impact_aggregation: Impact aggregation the diagnostic reports.
+        warmup_data: Optional warmup history prepended before the window for
+            indicator warmup (CPCV path).
+        max_impact: Optional maximum acceptable market impact per trade
+            (as decimal, e.g. 0.0005 = 5 bps). Opt-in; when None no
+            capacity-aware book scaling is applied.
+        impact_model: ``"linear"`` (default) or ``"sqrt"``; the impact model
+            used to solve the maximum allowed per-period weight change.
     """
     if best_params is None or window_data is None:
         return None
@@ -5066,12 +5107,57 @@ def _window_book_diagnostic(
         return None
 
     market = build_market_model(window_data)
-    # Same position convention as `_calculate_strategy_returns`: the signal
-    # is executed with a one-period delay (plus the execution latency) and
-    # scaled by the fill rate.
+    close = market.get("close")
+    volume = market.get("volume")
+    raw_returns = market.get("raw_returns")
+
+    diagnostic_weights = weights
+    if (
+        max_impact is not None
+        and impact_coefficient > 0
+        and volume is not None
+        and isinstance(close, pd.DataFrame)
+        and isinstance(raw_returns, pd.Series)
+        and close.shape[1] > 0
+    ):
+        held_full = held_book_weights(
+            weights, market, lag=1 + latency, fill_rate=fill_rate
+        )
+        if held_full is not None:
+            equity = initial_capital * (1 + raw_returns).cumprod()
+            adv_shares = volume.rolling(window=adv_window, min_periods=1).mean()
+            adv_notional = adv_shares * close
+            if impact_model == "sqrt":
+                max_dw = (
+                    (max_impact / float(impact_coefficient)) ** 2
+                ) * adv_notional.div(equity, axis=0)
+            else:
+                max_dw = (max_impact * adv_notional).div(
+                    equity * float(impact_coefficient), axis=0
+                )
+            unscaled_dw = held_full.diff().abs()
+            max_dw = max_dw.reindex(
+                index=held_full.index, columns=held_full.columns
+            )
+            scale_factor = (max_dw / unscaled_dw).clip(upper=1.0).fillna(1.0)
+            scaled_dw = unscaled_dw * scale_factor
+            held_capped = held_full.copy()
+            first_valid = held_full.first_valid_index()
+            if first_valid is not None:
+                first_loc = held_full.index.get_loc(first_valid)
+                for i in range(first_loc + 1, len(held_full)):
+                    direction = np.sign(held_full.diff().iloc[i])
+                    direction = direction.fillna(0.0)
+                    held_capped.iloc[i] = (
+                        held_capped.iloc[i - 1] + direction * scaled_dw.iloc[i]
+                    )
+            diagnostic_weights = (
+                held_capped.shift(-(1 + latency)) / fill_rate
+            ).fillna(0.0)
+
     positions = signals.shift(1 + latency) * fill_rate
     return compute_book_diagnostic(
-        weights,
+        diagnostic_weights,
         market,
         positions=positions,
         framework_returns=framework_returns,
@@ -5908,6 +5994,8 @@ def cpcv_analysis(
             adv_window=adv_window,
             initial_capital=initial_capital,
             impact_aggregation=impact_aggregation,
+            max_impact=max_impact,
+            impact_model=impact_model,
             # Same warmup history the return calculator used, so the
             # diagnostic measures the book on exactly the bars the returns
             # were computed on (otherwise the book is re-derived on the
