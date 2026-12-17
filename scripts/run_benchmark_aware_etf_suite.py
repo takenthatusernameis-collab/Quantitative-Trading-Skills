@@ -6,8 +6,9 @@ Imports and executes each hypothesis class test against the ETF panel with
 equal-weight buy-and-hold benchmark, captures each family's pinned
 oos_sharpe, total_oos_return, benchmark_total_return,
 deflated_sharpe_pvalue, alpha_pvalue, and prints one comparison table with a
-final consolidated verdict line (exit 0 only if every family is NOT SUPPORTED
-and every test passes).
+final consolidated verdict line (exit 0 only if every implemented family is
+NOT SUPPORTED and every test passes; NOT IMPLEMENTED families are reported
+separately and do not count as tested).
 """
 import importlib.util
 import sys
@@ -122,6 +123,24 @@ def run_hypothesis_test(module, param_grid_key: str):
         else:
             result, _ = run_result
         summary = result["summary"]
+
+        # Check for explicit NOT IMPLEMENTED marker
+        if summary.get("not_implemented"):
+            return {
+                "oos_sharpe": None,
+                "total_oos_return": None,
+                "benchmark_total_return": None,
+                "deflated_sharpe_pvalue": None,
+                "alpha_pvalue": None,
+                "verdict": "NOT IMPLEMENTED",
+                "criteria": {},
+                "n_trials": summary.get("deflated_sharpe", {}).get("n_trials"),
+                "n_periods": summary.get("n_periods"),
+                "periods_with_position": summary.get("periods_with_position"),
+                "error": None,
+                "not_implemented": True,
+            }
+
         dsr = summary["deflated_sharpe"]
 
         oos_sharpe = summary.get("oos_sharpe")
@@ -165,6 +184,7 @@ def run_hypothesis_test(module, param_grid_key: str):
             "n_periods": summary.get("n_periods"),
             "periods_with_position": summary.get("periods_with_position"),
             "error": None,
+            "not_implemented": False,
         }
     except Exception as e:
         return {
@@ -179,6 +199,7 @@ def run_hypothesis_test(module, param_grid_key: str):
             "n_periods": None,
             "periods_with_position": None,
             "error": str(e),
+            "not_implemented": False,
         }
 
 
@@ -197,6 +218,8 @@ def main():
     results = {}
     all_passed = True
     all_not_supported = True
+    implemented_count = 0
+    not_implemented_count = 0
 
     for display_name, module_name, strategy_key, param_grid_key in HYPOTHESIS_CLASSES:
         print(f"Running {display_name} ({strategy_key})...", end=" ", flush=True)
@@ -204,15 +227,21 @@ def main():
             module = load_module(module_name)
             metrics = run_hypothesis_test(module, param_grid_key)
             results[strategy_key] = {"display_name": display_name, **metrics}
-            print(f"OK (verdict: {metrics['verdict']})")
-            if metrics["verdict"] != "NOT SUPPORTED":
-                all_not_supported = False
+            if metrics.get("not_implemented"):
+                print(f"OK (verdict: NOT IMPLEMENTED)")
+                not_implemented_count += 1
+            else:
+                print(f"OK (verdict: {metrics['verdict']})")
+                implemented_count += 1
+                if metrics["verdict"] != "NOT SUPPORTED":
+                    all_not_supported = False
         except Exception as e:
             print(f"FAILED: {e}")
             results[strategy_key] = {
                 "display_name": display_name,
                 "error": str(e),
                 "verdict": "ERROR",
+                "not_implemented": False,
             }
             all_passed = False
             all_not_supported = False
@@ -233,11 +262,21 @@ def main():
 
     # Print each hypothesis class's results
     for display_name, _, strategy_key, _ in HYPOTHESIS_CLASSES:
-        r = results.get(strategy_key, {"display_name": display_name, "verdict": "MISSING"})
+        r = results.get(strategy_key, {"display_name": display_name, "verdict": "MISSING", "not_implemented": False})
         if "error" in r and r["error"] is not None:
             print(f"{r['display_name']:<30} {'ERROR':>10} {'ERROR':>12} {'ERROR':>12} {'ERROR':>10} {'ERROR':>11} {'ERROR':>14}")
         elif r.get("verdict") == "MISSING":
             print(f"{display_name:<30} {'MISSING':>10} {'MISSING':>12} {'MISSING':>12} {'MISSING':>10} {'MISSING':>11} {'MISSING':>14}")
+        elif r.get("not_implemented"):
+            print(
+                f"{r['display_name']:<30} "
+                f"{'N/A':>10} "
+                f"{'N/A':>12} "
+                f"{'N/A':>12} "
+                f"{'N/A':>10} "
+                f"{'N/A':>11} "
+                f"{r['verdict']:>14}"
+            )
         else:
             oos_sharpe = r["oos_sharpe"]
             total_oos = r["total_oos_return"]
@@ -260,7 +299,7 @@ def main():
     print()
 
     # Final verdict line
-    if all_passed and all_not_supported:
+    if all_passed and all_not_supported and not_implemented_count == 0:
         print("ALL NOT SUPPORTED")
         print()
         print("Every hypothesis class's benchmark-aware walk-forward test passed and produced")
@@ -268,11 +307,20 @@ def main():
         print("benchmark after multiple-testing correction (DSR p≥0.10) and")
         print("benchmark alpha correction (α p≥0.05).")
         return 0
+    elif all_passed and all_not_supported and not_implemented_count > 0:
+        print(f"ALL IMPLEMENTED CLASSES NOT SUPPORTED ({implemented_count}/{implemented_count + not_implemented_count})")
+        print()
+        print(f"Every implemented hypothesis class ({implemented_count}) passed and produced a NOT SUPPORTED verdict.")
+        print(f"{not_implemented_count} class(es) not implemented (marked NOT IMPLEMENTED, not counted as tested).")
+        print("No implemented strategy beats the equal-weight ETF buy-and-hold")
+        print("benchmark after multiple-testing correction (DSR p≥0.10) and")
+        print("benchmark alpha correction (α p≥0.05).")
+        return 0
     else:
         if not all_passed:
             print("ERROR: One or more hypothesis class tests failed to execute.")
         if not all_not_supported:
-            print("WARNING: One or more hypothesis classes produced a SUPPORTED verdict.")
+            print("WARNING: One or more implemented hypothesis classes produced a SUPPORTED verdict.")
         print()
         return 1
 

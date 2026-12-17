@@ -324,7 +324,7 @@ No evaluation may run until that pre-registration is complete.
 
 - **Equities walk-forward:** `python3 skills/quantitative-backtesting/tests/run_benchmark_aware_triple_suite.py` → EXIT=0, ALL NOT SUPPORTED (15/15)
 - **Equities held-out:** `python3 skills/quantitative-backtesting/tests/test_heldout_evaluation_top2_families.py` → EXIT=0, BOTH NOT SUPPORTED
-- **ETFs walk-forward:** `python3 skills/quantitative-backtesting/tests/run_benchmark_aware_etf_suite.py` → EXIT=0, ALL NOT SUPPORTED (5/5)
+- **ETFs walk-forward:** `python3 skills/quantitative-backtesting/tests/run_benchmark_aware_etf_suite.py` → EXIT=0, ALL IMPLEMENTED CLASSES NOT SUPPORTED (4/5, Carry not implemented)
 - **Futures walk-forward:** `python3 skills/quantitative-backtesting/tests/run_benchmark_aware_futures_suite.py` → EXIT=0, ALL NOT SUPPORTED (5/5)
 - **Crypto walk-forward:** `python3 skills/quantitative-backtesting/tests/run_benchmark_aware_crypto_suite.py` → EXIT=0, ALL NOT SUPPORTED (5/5)
 - **FX walk-forward:** `python3 skills/quantitative-backtesting/tests/run_benchmark_aware_fx_suite.py` → EXIT=0, ALL NOT SUPPORTED (5/5)

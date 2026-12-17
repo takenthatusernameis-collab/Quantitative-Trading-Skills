@@ -6,8 +6,9 @@ Imports and executes each pre-registered ETF hypothesis-class walk-forward
 benchmark-aware test (offline, committed fixtures only), captures each class's
 pinned oos_sharpe, total_oos_return, benchmark_total_return,
 deflated_sharpe_pvalue, alpha_pvalue, and prints one comparison table with a
-final ALL NOT SUPPORTED line (exit 0 only if every class runs and every class
-is NOT SUPPORTED).
+final consolidated verdict line (exit 0 only if every implemented class runs
+and every implemented class is NOT SUPPORTED; NOT IMPLEMENTED classes are
+reported separately and do not count as tested).
 
 This runner executes the pre-registered grids locked in
 NEXT_DIRECTION_PREREGISTRATION.md Appendices A-E against the committed ETF
@@ -62,6 +63,23 @@ def run_class_test(module):
     else:
         result, _ = run_result
     summary = result["summary"]
+
+    # Check for explicit NOT IMPLEMENTED marker
+    if summary.get("not_implemented"):
+        return {
+            "oos_sharpe": None,
+            "total_oos_return": None,
+            "benchmark_total_return": None,
+            "deflated_sharpe_pvalue": None,
+            "alpha_pvalue": None,
+            "verdict": "NOT IMPLEMENTED",
+            "criteria": {},
+            "n_trials": summary.get("deflated_sharpe", {}).get("n_trials"),
+            "n_periods": summary.get("n_periods"),
+            "periods_with_position": summary.get("periods_with_position"),
+            "not_implemented": True,
+        }
+
     dsr = summary["deflated_sharpe"]
 
     oos_sharpe = summary.get("oos_sharpe")
@@ -98,6 +116,7 @@ def run_class_test(module):
         "n_trials": dsr.get("n_trials"),
         "n_periods": summary.get("n_periods"),
         "periods_with_position": summary.get("periods_with_position"),
+        "not_implemented": False,
     }
 
 
@@ -117,6 +136,8 @@ def main():
     results = {}
     all_passed = True
     all_not_supported = True
+    implemented_count = 0
+    not_implemented_count = 0
 
     for module_name in CLASS_MODULES:
         class_key = extract_class_name(module_name)
@@ -127,9 +148,14 @@ def main():
             module = load_module(module_name)
             metrics = run_class_test(module)
             results[class_key] = {"display_name": display_name, **metrics}
-            print(f"OK (verdict: {metrics['verdict']})")
-            if metrics["verdict"] != "NOT SUPPORTED":
-                all_not_supported = False
+            if metrics.get("not_implemented"):
+                print(f"OK (verdict: NOT IMPLEMENTED)")
+                not_implemented_count += 1
+            else:
+                print(f"OK (verdict: {metrics['verdict']})")
+                implemented_count += 1
+                if metrics["verdict"] != "NOT SUPPORTED":
+                    all_not_supported = False
         except Exception as e:
             print(f"FAILED: {e}")
             results[class_key] = {
@@ -157,6 +183,16 @@ def main():
         r = results[class_key]
         if "error" in r:
             print(f"{r['display_name']:<32} {'ERROR':>10} {'ERROR':>12} {'ERROR':>12} {'ERROR':>10} {'ERROR':>11} {'ERROR':>14}")
+        elif r.get("not_implemented"):
+            print(
+                f"{r['display_name']:<32} "
+                f"{'N/A':>10} "
+                f"{'N/A':>12} "
+                f"{'N/A':>12} "
+                f"{'N/A':>10} "
+                f"{'N/A':>11} "
+                f"{r['verdict']:>14}"
+            )
         else:
             print(
                 f"{r['display_name']:<32} "
@@ -171,7 +207,7 @@ def main():
     print("-" * len(header))
     print()
 
-    if all_passed and all_not_supported:
+    if all_passed and all_not_supported and not_implemented_count == 0:
         print("ALL NOT SUPPORTED")
         print()
         print("Every hypothesis class ran and produced a NOT SUPPORTED verdict. No")
@@ -179,11 +215,20 @@ def main():
         print("multiple-testing correction (DSR p>=0.10) and benchmark alpha")
         print("correction (alpha p>=0.05) net of 3 bps round-trip costs.")
         return 0
+    elif all_passed and all_not_supported and not_implemented_count > 0:
+        print(f"ALL IMPLEMENTED CLASSES NOT SUPPORTED ({implemented_count}/{implemented_count + not_implemented_count})")
+        print()
+        print(f"Every implemented hypothesis class ({implemented_count}) ran and produced a NOT SUPPORTED verdict.")
+        print(f"{not_implemented_count} class(es) not implemented (marked NOT IMPLEMENTED, not counted as tested).")
+        print("No implemented strategy beats the equal-weight buy-and-hold ETF benchmark after")
+        print("multiple-testing correction (DSR p>=0.10) and benchmark alpha")
+        print("correction (alpha p>=0.05) net of 3 bps round-trip costs.")
+        return 0
     else:
         if not all_passed:
             print("ERROR: One or more class tests failed to execute.")
         if not all_not_supported:
-            print("WARNING: One or more classes produced a SUPPORTED verdict.")
+            print("WARNING: One or more implemented classes produced a SUPPORTED verdict.")
         print()
         return 1
 

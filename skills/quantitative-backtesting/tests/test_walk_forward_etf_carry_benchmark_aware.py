@@ -5,8 +5,9 @@ Carry strategy on the committed ETF universe
 buy-and-hold benchmark.
 
 NOTE: Carry strategy is NOT YET IMPLEMENTED in strategy_builder.py.
-This test is a placeholder that returns a structured NOT SUPPORTED result
-until the carry strategy is implemented.
+This test is a placeholder that returns an explicit NOT IMPLEMENTED marker
+until the carry strategy is implemented with yield/dividend data and its
+own pre-registration.
 
 Pre-registered grid from NEXT_DIRECTION_PREREGISTRATION.md Appendix C:
 PARAM_GRID = {
@@ -74,15 +75,16 @@ def _factory(params):
 
 
 def _run():
-    """Run the test - returns structured NOT SUPPORTED result for missing strategy."""
-    # Return a structured result indicating NOT IMPLEMENTED / NOT SUPPORTED
+    """Run the test - returns explicit NOT IMPLEMENTED marker for missing strategy."""
+    # Return a structured result with explicit not_implemented marker
     return {
         "summary": {
-            "oos_sharpe": -1.0,  # Negative to ensure NOT SUPPORTED
-            "total_oos_return": -0.1,
-            "benchmark_total_return": 0.0,
-            "alpha_pvalue": 1.0,
-            "deflated_sharpe": {"p_value": 1.0, "n_trials": 0},
+            "not_implemented": True,
+            "oos_sharpe": None,
+            "total_oos_return": None,
+            "benchmark_total_return": None,
+            "alpha_pvalue": None,
+            "deflated_sharpe": {"p_value": None, "n_trials": 0},
             "n_periods": 0,
             "periods_with_position": 0,
         },
@@ -96,11 +98,14 @@ if __name__ == "__main__":
     print("Carry ETF test - NOT IMPLEMENTED")
     print(f"Output: {out}")
     summary = result['summary']
-    dsr = summary['deflated_sharpe']
-    verdict = 'SUPPORTED' if summary['oos_sharpe'] > 0 and summary['total_oos_return'] > summary['benchmark_total_return'] and dsr['p_value'] < 0.10 and summary['alpha_pvalue'] < 0.05 else 'NOT SUPPORTED'
-    print(f"Verdict: {verdict}")
+    if summary.get('not_implemented'):
+        print("Verdict: NOT IMPLEMENTED")
+    else:
+        dsr = summary['deflated_sharpe']
+        verdict = 'SUPPORTED' if summary['oos_sharpe'] > 0 and summary['total_oos_return'] > summary['benchmark_total_return'] and dsr['p_value'] < 0.10 and summary['alpha_pvalue'] < 0.05 else 'NOT SUPPORTED'
+        print(f"Verdict: {verdict}")
     print(f"OOS Sharpe: {summary.get('oos_sharpe')}")
     print(f"Total OOS Return: {summary.get('total_oos_return')}")
     print(f"Benchmark Return: {summary.get('benchmark_total_return')}")
-    print(f"DSR p-value: {dsr.get('p_value')}")
+    print(f"DSR p-value: {summary.get('deflated_sharpe', {}).get('p_value')}")
     print(f"Alpha p-value: {summary.get('alpha_pvalue')}")
