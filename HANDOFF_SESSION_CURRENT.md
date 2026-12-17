@@ -1,58 +1,51 @@
-# Handoff — session complete (crypto common-OOS-window parity negative control executed)
+# Handoff — session complete (pre-registered ETF universe walk-forward falsification executed)
 
 ## What changed
 
-No repo code changes. One thing was done this session:
+No repo code changes. Working tree clean. Two things were done this session (read-only evaluation, outputs in-memory / /tmp scratch only):
 
-1. **Executed the real-pipeline negative control for the *crypto* common-OOS-window parity gate** (mirroring the futures control from the prior session), using a scratch `/tmp` wrapper that monkeypatches `run_class_test` to multiply exactly one class's `benchmark_returns` by `(1 + 1e-9)` and restores the unperturbed path. No repo files were modified.
+1. **Executed the consolidated pre-registered ETF universe benchmark-aware walk-forward suite** (`skills/quantitative-backtesting/tests/run_benchmark_aware_etf_suite.py`) against the committed ETF fixtures (SPY/QQQ/IWM/EFA/EEM/TLT/GLD/DBC, 2015-01-02 to 2024-12-31; held-out 2024-01-01 to 2024-12-31 excluded per PROVENANCE_ETF.json). Environment: `python3` (numpy 2.5.5, pandas 3.1.2, pytest 9.2.0), `env -u QUANT_ALLOW_HELDOUT` from repo root. Costs 3 bps RT (2 bps commission + 1 bps slippage), `panel_pricing="book"`, `apply_deflation=True`, `validate_pit=True`, Protocol C (train 24m / test 12m / step 12m). Grids locked in NEXT_DIRECTION_PREREGISTRATION.md Appendices A–E.
 
-The committed crypto parity gate's intact numbers remain byte-identical to session 290:
-
-| Metric | Session 290 | Verified (this session) |
-|--------|-------------|-------------------------|
-| Common OOS window | 2022-04-01 to 2022-12-30 (196 bars) | 2022-04-01 to 2022-12-30 (196 bars) |
-| Common-window benchmark return | 0.802172 | 0.802172 |
-| Max pairwise spread (intact) | 0.000e+00 | 0.000e+00 |
-| All 5 verdicts | NOT SUPPORTED | NOT SUPPORTED |
+2. **Ran regression guards**: panel_warmup_default_locked, panel_warmup_default_locked_regression, pin_criteria_consistency, panel_book_normalization_regression (30 passed) + walk_forward_benchmark_common_window, committed_json_artifacts_strict, cross_family_cpcv_reality_check_5family, walk_forward_cold_start_dilution, protocol_c_24_12_12_warmup_true (47 passed). Total 77 passed, 0 failed.
 
 ## What was actually verified (evidence)
 
-Environment: `python3` (numpy 2.5.5, pandas 3.1.2). All runs via `env -u QUANT_ALLOW_HELDOUT` from repo root.
+**ETF universe OOS comparison table:**
 
-**Unperturbed gate (reconfirmed):**
-- `python3 skills/quantitative-backtesting/tests/verify_crypto_common_window_benchmark_parity.py` → **EXIT 0**.
-- Common window 2022-04-01 to 2022-12-30 (196 bars); common-window benchmark return 0.802172 identical across all 5 classes; max pairwise spread 0.000e+00 (tolerance 1e-12); all 5 NOT SUPPORTED; prints `PARITY CHECK PASSED`.
+| Hypothesis Class | OOS Sharpe | OOS Return | BM Return | DSR p-val | Alpha p-val | Verdict |
+|---|---|---|---|---|---|---|
+| Cross Sectional Momentum | -0.0593 | 0.1231 | 0.2161 | 0.9790 | 0.4450 | NOT SUPPORTED |
+| Time Series Momentum | -0.3240 | -0.0021 | 0.1299 | 1.0000 | 0.7486 | NOT SUPPORTED |
+| Volatility Risk Premium | 0.0115 | 0.0685 | 0.4518 | 0.9998 | 0.1725 | NOT SUPPORTED |
+| Macro Regime Allocation | 0.1384 | 0.2086 | 0.2161 | 1.0000 | 0.2927 | NOT SUPPORTED |
+| Carry | N/A | N/A | N/A | N/A | N/A | NOT IMPLEMENTED |
 
-**Perturbed gate (executed this session):**
-- `/tmp/perturb_crypto_parity.py` imports the gate, wraps `run_class_test`, and multiplies only `cross_sectional_momentum`'s `benchmark_returns` by `(1 + 1e-9)` (the class key is bare — `extract_class_name` strips the `test_walk_forward_crypto_` prefix, so `crypto_cross_sectional_momentum` would not match; the key is `cross_sectional_momentum`).
-- Full re-run → **EXIT 1**, `identical across all 5 classes: False`, `FAIL: common-window benchmark returns differ by 8.664e-10 (tolerance 1e-12)`. The 6-decimal per-class table still reads 0.802172 for all classes; the divergence is only visible at full precision, which is why the `FAIL:` issue line (not the table) is the evidence.
-- This proves the committed gate is not vacuous: it fails on a ~8.7e-10-scale real-pipeline perturbation and passes on the intact pipeline.
+Runner exit 0: `ALL IMPLEMENTED CLASSES NOT SUPPORTED (4/5)`. No implemented strategy beats the equal-weight buy-and-hold ETF benchmark after DSR multiple-testing correction (p>=0.10) and benchmark alpha correction (p>=0.05) net of 3 bps RT costs. Held-out period (2024) untouched — no class achieved SUPPORTED, so per pre-registration §6 step 5 no held-out evaluation was triggered.
 
-Scratch outputs: `/tmp/perturb_crypto_parity.py` (wrapper). No repo edits, no commits.
+**Regression guards: 77 passed, 0 failed** across both batches. Existing AAPL/MSFT/GOOGL fixtures unaffected; panel_warmup default remains locked; Protocol C warmup guards pass; CPCV cross-family guard passes.
 
 ## What remains unresolved
 
-- **§8.5 crypto funding-rate limitation** (Yahoo spot lacks funding rates) remains open but **chronology-locked** — do not re-open final-report lines.
-- **Falsification chain closed**: 64/64 NOT SUPPORTED (V1–V64); `QUANT_ALLOW_HELDOUT` unset; no V65; tally stays 64/64.
-- Both common-OOS-window parity gates (futures and crypto) now have their failure-mode evidence gaps closed. No further parity negative controls are pending.
+- **Carry (Appendix C) NOT IMPLEMENTED** — pre-registered grid exists (`lookback` [63,126,252] × `carry_threshold` [0.0,0.01,0.02] × `rebalance_freq` ["M"]) but `carry` strategy is not implemented in `strategy_builder.py`. Not counted as tested; no evaluation may add it post-hoc without a new pre-registration. Implementation would require adding `carry` to strategy_builder then re-running the suite.
+- **§8.5 crypto funding-rate limitation** (Yahoo spot lacks funding rates) remains open but chronology-locked — do not re-open.
+- Falsification chain closed: 64/64 NOT SUPPORTED (V1–V64); no V65; `QUANT_ALLOW_HELDOUT` unset.
+- No commits made; none pending.
 
 ## Approaches already failed / avoided (do not repeat)
 
-- Using the prefixed class key `crypto_cross_sectional_momentum` in the wrapper: silently perturbed nothing and exited 0 (first attempt). The bare key `cross_sectional_momentum` is correct.
-- Treating the 6-decimal per-class printout as proof of divergence: it rounds to 0.802172 for all classes; the `FAIL:` issue line at full precision is the reliable signal.
-- Re-running the full unperturbed crypto parity a third time without a new perturbation: marginal value; the intact exit 0 is already recorded twice (session 290 and this session).
-- Re-opening §8.5 funding-rate lines / authoring V65: rejected (chronology/chain protocol).
-- Weakening validation, flipping `panel_warmup`, moving thresholds/pins/fixtures, changing CLI defaults: rejected.
-- Multi-grid cap sweep: confounded by per-period parameter selection (selection drift, not a cap effect); use the fixed single-combo controlled sweep only.
+- Tuning ETF parameters post-hoc to force SUPPORTED: forbidden by pre-registration (§7 honest NOT SUPPORTED).
+- Re-using AAPL/MSFT/GOOGL data or the Jan–Dec 2025 held-out period for the ETF direction: explicitly excluded.
+- Flipping `panel_warmup`, moving thresholds/pins/fixtures, changing CLI defaults: rejected.
+- Multi-grid cap sweep / selection-drift confounds: avoided; fixed single-combo only.
+- Regeneration of stale TSMOM artifacts (REGENERATION_PLAN.md): requires overwriting committed dirs + commits; blocked by "no commits unless asked" constraint — deferred.
 
 ## One precise next task
 
-**No immediate parity-gate or falsification-chain tasks remain open.** The next agent should:
+**Decide the Carry gap.** The only unimplemented pre-registered class is Carry (Appendix C). Two options, in order:
 
-1. Inspect the repository for the current state of the `NEXT_DIRECTION_PREREGISTRATION_*` files and any `HANDOFF_SESSION_NEXT*.md` to identify the next preregistered methodological direction.
-2. Check `REGENERATION_PLAN.md` and `IMPLEMENTATION_SUMMARY.md` for outstanding implementation items.
-3. If a specific next task is not evident, review the `skills/quantitative-backtesting/` test suite for any failing tests or unimplemented preregistrations (e.g., walk-forward framework extensions, capacity/cost realism improvements, or new hypothesis classes).
+1. **(Preferred, no code)** Leave Carry NOT IMPLEMENTED and close the pre-registered ETF direction as fully executed: all 4 implemented classes NOT SUPPORTED, regression guards green, held-out untouched. Document the result (consolidated verdict table above) as the ETF-direction falsification outcome. No further evaluation without a new pre-registration.
+2. **If Carry implementation is wanted:** add `carry` strategy to `skills/quantitative-backtesting/scripts/strategy_builder.py` matching Appendix C grid/notes, then re-run `run_benchmark_aware_etf_suite.py` and confirm Carry yields NOT SUPPORTED (or honestly SUPPORTED) — no post-hoc grid changes; regression guards must still pass.
 
-**Constraints:** `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no V65; do not weaken validation, thresholds, pins, or fixtures; verdicts remain NOT SUPPORTED; §8.5 chronology-locked; do not flip `panel_warmup`; no commits unless asked.
+**Constraints:** `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no V65; do not weaken validation, flip `panel_warmup`, move thresholds/pins/fixtures, change CLI defaults, or change the cap scaling formula without a separate pre-registered experiment; tally 64/64; no commits unless explicitly asked; real data only for evaluations.
 
 (End of file)
