@@ -1,30 +1,22 @@
-# Handoff — session complete (futures common-window benchmark parity verified)
-
-## What changed
-
-No code change. Completed the assigned task (verify the common-OOS-window benchmark comparison in the futures suite runner). The implementation was already committed in HEAD; this session verified it.
-
-## What was actually verified (evidence)
-
-- `skills/quantitative-backtesting/tests/test_verify_futures_common_window_parity_logic.py`: 9/9 passed.
-- `skills/quantitative-backtesting/tests/verify_futures_common_window_benchmark_parity.py`: exit 0 — all 5 futures classes NOT SUPPORTED; common OOS window 2017-03-31 to 2022-12-30 (866 bars); common-window benchmark return 0.170640 identical across all 5 classes within 1e-12.
-- `skills/quantitative-backtesting/tests/run_benchmark_aware_futures_suite.py`: exit 0 — "ALL NOT SUPPORTED"; BM Common = 0.170640 for every class; parity True.
-- Working tree clean; no commits.
-
-## What remains unresolved
-
-- §8.5 crypto funding-rate limitation (Yahoo spot lacks funding rates) remains open but chronology-locked — do not re-open final-report lines.
-- Falsification chain closed: 64/64 NOT SUPPORTED; `QUANT_ALLOW_HELDOUT` unset; no V65; tally stays 64/64.
-
-## Approaches already failed / avoided
-
-- Regeneration of the 50 stale `Infinity` artifacts: rejected (no invalid tokens present; risks value drift).
+# Handoff — next agent task: resolve session 291 step 4 (`capacity_book`)
 
 ## One precise next task
 
-Verify the parallel crypto common-window benchmark parity strand:
+Resolve session 291 step 4 for `capacity_book` in walk_forward.py:
 
-1. Run `skills/quantitative-backtesting/tests/verify_crypto_common_window_benchmark_parity.py`; confirm exit 0 / "ALL NOT SUPPORTED — common-window benchmark parity holds."
-2. Optionally run `skills/quantitative-backtesting/tests/test_verify_crypto_common_window_parity_logic.py` (9 synthetic tests).
+1. Re-run the probe (max_impact None / 1e-6) on `assets/example_data/sample_panel_ohlcv.csv` (cross_sectional_momentum, book pricing, impact_coefficient=1.0) and confirm `summary["capacity_book"]` is identical across caps (structural estimate) while `summary["book_diagnostic"]["gross_book"]` differs (capped reading).
+2. Decide: (a) leave `capacity_book` as structural and document that `book_diagnostic` carries the capped book, or (b) make `capacity_book` reflect the capped book and add a regression test asserting it changes under a binding cap and is unchanged when unset/inert.
+3. If (b), implement the smallest change in walk_forward.py and add assertions to `test_walk_forward_book_diagnostic_max_impact.py`; run the 34-test regression slice (new test + test_walk_forward_benchmark_common_window.py (29) + test_panel_reference_pinned.py (2)) to confirm green.
+4. Record the binding threshold / actual capped capacity book if (b) is justified.
 
-Constraints: `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no V65; do not weaken multiplicity/cost criteria; verdicts remain NOT SUPPORTED; §8.5 funding-rate limitation chronology-locked (this check runs committed fixtures only, no final-report lines); no commits unless asked.
+## Context / evidence from this session
+
+- Crypto parity strand just verified and closed: `verify_crypto_common_window_benchmark_parity.py` exit 0 — PARITY CHECK PASSED; common OOS window 2022-04-01 to 2022-12-30 (196 bars); benchmark return 0.802172; spread 0.000e+00; all 5 classes NOT SUPPORTED. Synthetic logic tests `test_verify_crypto_common_window_parity_logic.py`: 9 passed. Working tree clean; no commits.
+- Session 291 step 2 regression guard `test_walk_forward_book_diagnostic_max_impact.py` already added and passing (3 direct + pytest); book diagnostic already threads `max_impact` through all four call sites and applies linear/sqrt cap scaling at walk_forward.py:5115-5156. Empirical probe: max_impact=None -> gross_book 0.419048; max_impact=1.0 -> 0.419048 (inert); max_impact=1e-6 -> 0.022193 (binding).
+- `summary["capacity_book"]` is a structural estimate identical across caps by design — the capped reading lives in `book_diagnostic`, not `capacity_book`.
+
+## Constraints
+
+- `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no V65; do not weaken validation, flip `panel_warmup`, move thresholds/pins/fixtures, or change CLI defaults; falsification tally stays 64/64; no commits unless explicitly asked.
+- §8.5 crypto funding-rate limitation remains open but chronology-locked — do not re-open final-report lines.
+- Do not regenerate the 50 stale `Infinity` artifacts (rejected: no invalid tokens present; risks value drift).
