@@ -50,6 +50,7 @@ from walk_forward import (  # noqa: E402
     _benchmark_list_alpha_correction,
     _print_family_stepdown,
     _print_family_pbo,
+    _window_book_diagnostic,
     deflated_alpha_ratio,
     minimum_detectable_alpha,
     minimum_detectable_sharpe,
@@ -10903,6 +10904,77 @@ def test_walk_forward_book_pricing_with_max_impact_cap_keeps_returns():
         assert len(p["test_returns"]) > 0, p
 
 
+def test_window_book_diagnostic_applies_max_impact_cap():
+    """The book diagnostic applies the max_impact cap to the held book.
+
+    The cap changes execution and returns, so the per-period book diagnostic
+    must report the capped book the strategy actually trades, not the uncapped
+    target book. With a binding cap the reported gross book and turnover
+    shrink versus the uncapped target; with max_impact=None (the default) the
+    weights pass through unchanged and the diagnostic is byte-identical to
+    the uncapped target book.
+    """
+    dates = pd.date_range("2020-01-01", periods=60, freq="B")
+    fields = ["open", "high", "low", "close", "volume"]
+    symbols = ["A", "B"]
+    close_A = 100.0 * (1.001 ** np.arange(60))
+    close_B = 100.0 * (1.0005 ** np.arange(60))
+    arrays = {
+        "open": pd.DataFrame({"A": close_A, "B": close_B}, index=dates),
+        "high": pd.DataFrame({"A": close_A * 1.001, "B": close_B * 1.001}, index=dates),
+        "low": pd.DataFrame({"A": close_A * 0.999, "B": close_B * 0.999}, index=dates),
+        "close": pd.DataFrame({"A": close_A, "B": close_B}, index=dates),
+        "volume": pd.DataFrame({"A": 1000.0, "B": 1000.0}, index=dates),
+    }
+    tup = [(f, s) for f in fields for s in symbols]
+    cols = pd.MultiIndex.from_tuples(tup)
+    data = pd.DataFrame(index=dates, columns=cols, dtype=float)
+    for f in fields:
+        for s in symbols:
+            data[(f, s)] = arrays[f][s]
+
+    class _FlipBook:
+        """Target book that flips fully between +1 and -1 every bar."""
+
+        def generate_target_weights(self, data):
+            w = pd.DataFrame(0.0, index=data.index, columns=symbols)
+            w.iloc[::2] = 1.0
+            w.iloc[1::2] = -1.0
+            return w
+
+        def generate_signals(self, data):
+            return pd.Series(0.0, index=data.index)
+
+    framework_returns = pd.Series(0.001, index=dates)
+    factory = lambda params: _FlipBook()
+    kwargs = dict(
+        impact_coefficient=0.5, adv_window=20, initial_capital=100000.0,
+        panel_pricing="book",
+    )
+
+    uncapped = _window_book_diagnostic(
+        factory, {"lookback": 20}, data, framework_returns,
+        max_impact=None, **kwargs,
+    )
+    default = _window_book_diagnostic(
+        factory, {"lookback": 20}, data, framework_returns, **kwargs,
+    )
+    capped = _window_book_diagnostic(
+        factory, {"lookback": 20}, data, framework_returns,
+        max_impact=0.0005, **kwargs,
+    )
+
+    assert uncapped is not None and capped is not None
+    # (b) max_impact=None (default) passes through unchanged: byte-identical.
+    assert uncapped["gross_book"] == default["gross_book"]
+    assert uncapped["net_exposure"] == default["net_exposure"]
+    assert uncapped["gross_turnover"] == default["gross_turnover"]
+    # (a) the binding cap shrinks the reported book versus the uncapped target.
+    assert capped["gross_book"] < uncapped["gross_book"]
+    assert capped["gross_turnover"] < uncapped["gross_turnover"]
+    assert capped["net_exposure"] < uncapped["net_exposure"]
+
+
 def test_cpcv_reports_notional_weighted_capacity():
     """CPCV reports notional-weighted capacity in book mode."""
     data = _make_multiasset_panel(periods=900, n_assets=4, seed=11)
@@ -11067,6 +11139,10 @@ TEST_REGISTRY.append(
 TEST_REGISTRY.append(
     ("test_walk_forward_book_pricing_with_max_impact_cap_keeps_returns",
      test_walk_forward_book_pricing_with_max_impact_cap_keeps_returns)
+)
+TEST_REGISTRY.append(
+    ("test_window_book_diagnostic_applies_max_impact_cap",
+     test_window_book_diagnostic_applies_max_impact_cap)
 )
 TEST_REGISTRY.append(
     ("test_cpcv_reports_notional_weighted_capacity",
