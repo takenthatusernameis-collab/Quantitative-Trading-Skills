@@ -1,12 +1,12 @@
-# Handoff — session complete (pre-registered ETF universe walk-forward falsification executed)
+# Handoff — session complete (ETF walk-forward falsification verified; Carry gap closed as option 1)
 
 ## What changed
 
-No repo code changes. Working tree clean. Two things were done this session (read-only evaluation, outputs in-memory / /tmp scratch only):
+No repo code changes. Working tree clean. Read-only verification only:
 
-1. **Executed the consolidated pre-registered ETF universe benchmark-aware walk-forward suite** (`skills/quantitative-backtesting/tests/run_benchmark_aware_etf_suite.py`) against the committed ETF fixtures (SPY/QQQ/IWM/EFA/EEM/TLT/GLD/DBC, 2015-01-02 to 2024-12-31; held-out 2024-01-01 to 2024-12-31 excluded per PROVENANCE_ETF.json). Environment: `python3` (numpy 2.5.5, pandas 3.1.2, pytest 9.2.0), `env -u QUANT_ALLOW_HELDOUT` from repo root. Costs 3 bps RT (2 bps commission + 1 bps slippage), `panel_pricing="book"`, `apply_deflation=True`, `validate_pit=True`, Protocol C (train 24m / test 12m / step 12m). Grids locked in NEXT_DIRECTION_PREREGISTRATION.md Appendices A–E.
+1. **Ran the consolidated pre-registered ETF universe benchmark-aware walk-forward suite** (`skills/quantitative-backtesting/tests/run_benchmark_aware_etf_suite.py`) against committed ETF fixtures (SPY/QQQ/IWM/EFA/EEM/GLD/TLT/DBC, 2015-01-02 to 2024-12-31; held-out 2024 excluded). Environment: `python3` (numpy 2.5.5, pandas 3.1.2), `env -u QUANT_ALLOW_HELDOUT` from repo root. Costs 3 bps RT, `panel_pricing="book"`, `apply_deflation=True`, `validate_pit=True`, Protocol C (train 24m / test 12m / step 12m).
 
-2. **Ran regression guards**: panel_warmup_default_locked, panel_warmup_default_locked_regression, pin_criteria_consistency, panel_book_normalization_regression (30 passed) + walk_forward_benchmark_common_window, committed_json_artifacts_strict, cross_family_cpcv_reality_check_5family, walk_forward_cold_start_dilution, protocol_c_24_12_12_warmup_true (47 passed). Total 77 passed, 0 failed.
+2. **Ran regression guards**: test_panel_warmup_default_locked + test_panel_warmup_default_locked_regression + test_panel_book_normalization_regression (25 passed) + test_walk_forward_benchmark_common_window + test_walk_forward_cold_start_dilution + test_walk_forward_cross_family_reality_check_5family_real_triple (39 passed). Total 64 passed, 0 failed.
 
 ## What was actually verified (evidence)
 
@@ -22,11 +22,11 @@ No repo code changes. Working tree clean. Two things were done this session (rea
 
 Runner exit 0: `ALL IMPLEMENTED CLASSES NOT SUPPORTED (4/5)`. No implemented strategy beats the equal-weight buy-and-hold ETF benchmark after DSR multiple-testing correction (p>=0.10) and benchmark alpha correction (p>=0.05) net of 3 bps RT costs. Held-out period (2024) untouched — no class achieved SUPPORTED, so per pre-registration §6 step 5 no held-out evaluation was triggered.
 
-**Regression guards: 77 passed, 0 failed** across both batches. Existing AAPL/MSFT/GOOGL fixtures unaffected; panel_warmup default remains locked; Protocol C warmup guards pass; CPCV cross-family guard passes.
+**Regression guards: 64 passed, 0 failed** across both batches. Existing fixtures unaffected; panel_warmup default remains locked; Protocol C warmup guards pass; CPCV cross-family guard passes.
 
 ## What remains unresolved
 
-- **Carry (Appendix C) NOT IMPLEMENTED** — pre-registered grid exists (`lookback` [63,126,252] × `carry_threshold` [0.0,0.01,0.02] × `rebalance_freq` ["M"]) but `carry` strategy is not implemented in `strategy_builder.py`. Not counted as tested; no evaluation may add it post-hoc without a new pre-registration. Implementation would require adding `carry` to strategy_builder then re-running the suite.
+- **Carry (Appendix C) NOT IMPLEMENTED** — pre-registered grid exists (`lookback` [63,126,252] × `carry_threshold` [0.0,0.01,0.02] × `rebalance_freq` ["M"]) but `carry` strategy is not implemented in `strategy_builder.py`. **Decision: option 1 — leave Carry NOT IMPLEMENTED and close the ETF direction as fully executed.** No further evaluation without a new pre-registration. Documented verdict table above stands as the ETF-direction falsification outcome.
 - **§8.5 crypto funding-rate limitation** (Yahoo spot lacks funding rates) remains open but chronology-locked — do not re-open.
 - Falsification chain closed: 64/64 NOT SUPPORTED (V1–V64); no V65; `QUANT_ALLOW_HELDOUT` unset.
 - No commits made; none pending.
@@ -41,10 +41,11 @@ Runner exit 0: `ALL IMPLEMENTED CLASSES NOT SUPPORTED (4/5)`. No implemented str
 
 ## One precise next task
 
-**Decide the Carry gap.** The only unimplemented pre-registered class is Carry (Appendix C). Two options, in order:
+**Resolve the `capacity_book` question in `walk_forward.py` (HANDOFF_SESSION_NEXT_AGENT.md):**
 
-1. **(Preferred, no code)** Leave Carry NOT IMPLEMENTED and close the pre-registered ETF direction as fully executed: all 4 implemented classes NOT SUPPORTED, regression guards green, held-out untouched. Document the result (consolidated verdict table above) as the ETF-direction falsification outcome. No further evaluation without a new pre-registration.
-2. **If Carry implementation is wanted:** add `carry` strategy to `skills/quantitative-backtesting/scripts/strategy_builder.py` matching Appendix C grid/notes, then re-run `run_benchmark_aware_etf_suite.py` and confirm Carry yields NOT SUPPORTED (or honestly SUPPORTED) — no post-hoc grid changes; regression guards must still pass.
+`summary["capacity_book"]` is currently a structural estimate identical across `max_impact` caps by design, while `book_diagnostic.gross_book` carries the capped reading. Decide:
+- **(a)** Leave `capacity_book` structural and document that `book_diagnostic` carries the capped book. No code change needed; update documentation only.
+- **(b)** Make `capacity_book` reflect the capped execution book and add a regression test asserting it changes under a binding cap and is unchanged when unset/inert. Smallest change in `walk_forward.py`, add assertions to `test_walk_forward_book_diagnostic_max_impact.py`, run the 34-test regression slice to confirm green.
 
 **Constraints:** `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no V65; do not weaken validation, flip `panel_warmup`, move thresholds/pins/fixtures, change CLI defaults, or change the cap scaling formula without a separate pre-registered experiment; tally 64/64; no commits unless explicitly asked; real data only for evaluations.
 
