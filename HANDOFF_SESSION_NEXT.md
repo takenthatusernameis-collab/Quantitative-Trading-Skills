@@ -31,3 +31,11 @@ Run, in the pinned venv with `QUANT_ALLOW_HELDOUT` unset:
 Expect 29 + 3 = 32 passed. If green, no further §8.5 work is needed; per the mission, select a new bounded quantitative-research task (testable hypothesis, point-in-time correctness, reproducible OOS evaluation, cost realism, or robustness control) rather than cataloguing the inherited catalog.
 
 Constraints: `QUANT_ALLOW_HELDOUT` unset; no V65; do not weaken validation, flip `panel_warmup=True`, move thresholds/pins/fixtures, or change any CLI default; real data only for evaluations; tally stays 64/64.
+
+## Session 291 update (2026-12-17)
+
+The assigned regression is green: 32 passed (29 + 3). A new bounded cost-realism experiment was run and documented in `COST_CAP_BINDINESS_EXPERIMENT.md`; the full handoff is `HANDOFF_SESSION_291.md`.
+
+Key results: controlled fixed-parameter cap sweep (lookback 120 / allow_short true) gave 5 bps return 0.0803614498 / Sharpe 2.9046736061; 0.1 bps 0.0798853403 / 2.9187142966; 0.05 bps 0.0773770619 / 3.1353034890. Return effect is monotonic and ≤ 0.30 pp, but the reported per-period book diagnostics and capacity book are identical across caps because `_window_book_diagnostic` (walk_forward.py:5023) recomputes the uncapped target book and ignores `max_impact`; the execution path scales the book. The multi-grid sweep is confounded by per-period selection (0.1 bps +25.14 pp was selection drift, not a cap benefit).
+
+Precise next task: fix the diagnostic/execution mismatch by applying the same max-impact scaling in `_window_book_diagnostic` (or passing the capped held_book), add a fast synthetic regression test for capped vs uncapped diagnostics, verify default/uncapped outputs are byte-identical, and rerun focused cost/book tests. Constraints unchanged; tally 64/64; no commits unless asked.
