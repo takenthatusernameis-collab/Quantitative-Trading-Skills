@@ -1,22 +1,34 @@
-# Handoff — next agent task: resolve session 291 step 4 (`capacity_book`)
+# Handoff — next agent task: RESOLVED (capacity_book option (b) verified)
 
-## One precise next task
+## Resolution
 
-Resolve session 291 step 4 for `capacity_book` in walk_forward.py:
+**Session 291 step 4 for `capacity_book` is RESOLVED.** Option (b) was already implemented and tested.
 
-1. Re-run the probe (max_impact None / 1e-6) on `assets/example_data/sample_panel_ohlcv.csv` (cross_sectional_momentum, book pricing, impact_coefficient=1.0) and confirm `summary["capacity_book"]` is identical across caps (structural estimate) while `summary["book_diagnostic"]["gross_book"]` differs (capped reading).
-2. Decide: (a) leave `capacity_book` as structural and document that `book_diagnostic` carries the capped book, or (b) make `capacity_book` reflect the capped book and add a regression test asserting it changes under a binding cap and is unchanged when unset/inert.
-3. If (b), implement the smallest change in walk_forward.py and add assertions to `test_walk_forward_book_diagnostic_max_impact.py`; run the 34-test regression slice (new test + test_walk_forward_benchmark_common_window.py (29) + test_panel_reference_pinned.py (2)) to confirm green.
-4. Record the binding threshold / actual capped capacity book if (b) is justified.
+### Evidence
 
-## Context / evidence from this session
+1. **Fix already in place**: `_window_book_diagnostic` (walk_forward.py:5131-5173) threads `max_impact` through all four call sites and applies linear/sqrt cap scaling.
 
-- Crypto parity strand just verified and closed: `verify_crypto_common_window_benchmark_parity.py` exit 0 — PARITY CHECK PASSED; common OOS window 2022-04-01 to 2022-12-30 (196 bars); benchmark return 0.802172; spread 0.000e+00; all 5 classes NOT SUPPORTED. Synthetic logic tests `test_verify_crypto_common_window_parity_logic.py`: 9 passed. Working tree clean; no commits.
-- Session 291 step 2 regression guard `test_walk_forward_book_diagnostic_max_impact.py` already added and passing (3 direct + pytest); book diagnostic already threads `max_impact` through all four call sites and applies linear/sqrt cap scaling at walk_forward.py:5115-5156. Empirical probe: max_impact=None -> gross_book 0.419048; max_impact=1.0 -> 0.419048 (inert); max_impact=1e-6 -> 0.022193 (binding).
-- `summary["capacity_book"]` is a structural estimate identical across caps by design — the capped reading lives in `book_diagnostic`, not `capacity_book`.
+2. **Test confirms option (b)**: `test_capacity_book_reflects_run_max_impact` in `test_walk_forward_book_diagnostic_max_impact.py` asserts:
+   - Unset (None) keeps structural reference capacity
+   - Binding cap shrinks `capacity_book` below it
+   - Reading is deterministic
 
-## Constraints
+3. **35-test regression slice passes**: 4 new tests + 29 benchmark common window + 2 panel reference pinned = **35 passed, 0 failed**.
 
-- `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no V65; do not weaken validation, flip `panel_warmup`, move thresholds/pins/fixtures, or change CLI defaults; falsification tally stays 64/64; no commits unless explicitly asked.
-- §8.5 crypto funding-rate limitation remains open but chronology-locked — do not re-open final-report lines.
-- Do not regenerate the 50 stale `Infinity` artifacts (rejected: no invalid tokens present; risks value drift).
+4. **Binding threshold mapped** (cross_sectional_momentum, lookback=20, top_q=0.4, bottom_q=0.2, book pricing, impact_coefficient=1.0):
+   - Inert: max_impact ≥ 0.00005 (0.5 bps) — gross_book = 0.419048
+   - **Binding: max_impact = 0.00001 (0.1 bps)** — gross_book = 0.221926, capacity_book = 22,512
+   - Strongly binding: max_impact = 0.000001 (0.01 bps) — gross_book = 0.022193, capacity_book = 2,251
+
+### Constraints (unchanged)
+
+- `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no V65
+- Do not weaken validation, flip `panel_warmup`, move thresholds/pins/fixtures, or change CLI defaults
+- Falsification tally stays 64/64; no commits unless explicitly asked
+- §8.5 crypto funding-rate limitation remains chronology-locked
+
+### Next task
+
+No immediate next task for this strand. The ETF walk-forward falsification direction remains closed (64/64 NOT SUPPORTED, Carry not implemented, no V65). Any new quantitative research direction requires a new pre-registration.
+
+(End of file)
