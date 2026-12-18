@@ -1,0 +1,364 @@
+{
+  "series": "no_effect",
+  "rows": [
+    {
+      "walk_forward_periods": 31,
+      "train_window_bars_first": 130,
+      "train_window_bars_last": 1435,
+      "n_test_observations": 498,
+      "n_parameter_trials": 78,
+      "n_benchmarks": 2,
+      "min_detectable_sharpe": 2.2097914495002127,
+      "min_detectable_alpha": 0.10218544872289044,
+      "observed_annualized_sharpe": -0.9860637933056823,
+      "observed_annualized_alpha": -0.08905548450636756,
+      "expected_max_sharpe": 1.2696188250530371,
+      "expected_max_alpha": 0.0008551574818717347,
+      "sharpe_beyond_plausible_bound": true,
+      "alpha_beyond_plausible_bound": true,
+      "plausible_max_annualized_sharpe": 2.0,
+      "plausible_max_annualized_alpha": 0.1,
+      "trial_sharpe_count": 78,
+      "paths": {
+        "out_of_sample": {
+          "path": "out_of_sample",
+          "min_detectable_sharpe": 2.2097914495002127,
+          "min_detectable_alpha": 0.10218544872289044,
+          "observed_annualized_sharpe": -0.9860637933056823,
+          "observed_annualized_alpha": -0.08905548450636756,
+          "expected_max_sharpe": 1.2696188250530371,
+          "expected_max_alpha": 0.0008551574818717347,
+          "strategy_alpha": -0.08905548450636756,
+          "benchmark_alpha_std": 0.0007263038920330676,
+          "benchmark_alphas": [
+            -0.08905548450636756,
+            -0.09008263332088509
+          ],
+          "n_test_observations": 498,
+          "n_parameter_trials": 78,
+          "n_benchmarks": 2,
+          "sharpe_beyond_plausible_bound": true,
+          "alpha_beyond_plausible_bound": true,
+          "sharpe_status": "resolvable",
+          "alpha_status": "resolvable",
+          "sharpe_reason": null,
+          "alpha_reason": null,
+          "n_windows": 1,
+          "plausible_max_annualized_sharpe": 2.0,
+          "plausible_max_annualized_alpha": 0.1
+        },
+        "walk_forward": {
+          "path": "walk_forward",
+          "min_detectable_sharpe": 1.742030073338481,
+          "min_detectable_alpha": 0.046802498752010986,
+          "observed_annualized_sharpe": -0.7740170996493495,
+          "observed_annualized_alpha": -0.047788650177221406,
+          "expected_max_sharpe": 1.237562198010033,
+          "expected_max_alpha": 0.014878469916403637,
+          "strategy_alpha": -0.047788650177221406,
+          "benchmark_alpha_std": 0.012636608854931071,
+          "benchmark_alphas": [
+            -0.047788650177221406,
+            -0.02991778655217394
+          ],
+          "n_test_observations": 1706,
+          "n_parameter_trials": 142,
+          "n_benchmarks": 2,
+          "sharpe_beyond_plausible_bound": false,
+          "alpha_beyond_plausible_bound": false,
+          "sharpe_status": "resolvable",
+          "alpha_status": "resolvable",
+          "sharpe_reason": null,
+          "alpha_reason": null,
+          "n_windows": 54,
+          "plausible_max_annualized_sharpe": 2.0,
+          "plausible_max_annualized_alpha": 0.1
+        }
+      },
+      "bars": 2500,
+      "seed": 7,
+      "series": "no_effect",
+      "source": "synthetic control fixture",
+      "train_frac": 0.6,
+      "val_frac": 0.2,
+      "test_frac": 0.2,
+      "cost_regime": "shipped",
+      "costs": {
+        "label": "shipped",
+        "commission": 0.0002,
+        "slippage": 0.0001,
+        "impact_coefficient": 0.0,
+        "borrow_cost": 0.0,
+        "funding_cost": 0.0,
+        "commission_bps": 2.0,
+        "slippage_bps": 1.0,
+        "borrow_bps": 0.0,
+        "funding_bps": 0.0
+      }
+    }
+  ],
+  "sweep": {
+    "series": "no_effect",
+    "paths": [
+      "walk_forward"
+    ],
+    "regimes": [
+      "shipped"
+    ],
+    "summaries": [
+      {
+        "cost_regime": "shipped",
+        "costs": {
+          "label": "shipped",
+          "commission": 0.0002,
+          "slippage": 0.0001,
+          "impact_coefficient": 0.0,
+          "borrow_cost": 0.0,
+          "funding_cost": 0.0,
+          "commission_bps": 2.0,
+          "slippage_bps": 1.0,
+          "borrow_bps": 0.0,
+          "funding_bps": 0.0
+        },
+        "paths": {
+          "out_of_sample": {
+            "path": "out_of_sample",
+            "plausible_max_annualized_sharpe": 2.0,
+            "plausible_max_annualized_alpha": 0.1,
+            "largest_measured_size": 2500,
+            "per_size": [
+              {
+                "bars": 2500,
+                "min_min_detectable_sharpe": 2.2097914495002127,
+                "max_min_detectable_sharpe": 2.2097914495002127,
+                "max_expected_max_sharpe": 1.2696188250530371,
+                "min_expected_max_sharpe": 1.2696188250530371,
+                "draws_measured": 1,
+                "draws_resolved": 1,
+                "draws_within_bound": 0,
+                "draws_floor_unmeasured": 0,
+                "floor_unmeasured_reason": null,
+                "all_within_bound": false,
+                "any_within_bound": false
+              }
+            ],
+            "per_size_alpha": [
+              {
+                "bars": 2500,
+                "min_min_detectable_alpha": 0.10218544872289044,
+                "max_min_detectable_alpha": 0.10218544872289044,
+                "max_expected_max_alpha": 0.0008551574818717347,
+                "min_expected_max_alpha": 0.0008551574818717347,
+                "min_benchmark_alpha_std": 0.0007263038920330676,
+                "max_benchmark_alpha_std": 0.0007263038920330676,
+                "draws_measured": 1,
+                "draws_resolved": 1,
+                "draws_floor_unmeasured": 0,
+                "floor_unmeasured_reason": null,
+                "draws_within_bound": 0,
+                "all_within_bound": false,
+                "any_within_bound": false
+              }
+            ],
+            "first_size_all_within_bound": null,
+            "first_size_any_within_bound": null,
+            "first_size_all_within_alpha_bound": null,
+            "first_size_any_within_alpha_bound": null,
+            "min_min_detectable_sharpe": 2.2097914495002127,
+            "max_min_detectable_sharpe": 2.2097914495002127,
+            "min_min_detectable_alpha": 0.10218544872289044,
+            "max_min_detectable_alpha": 0.10218544872289044,
+            "max_expected_max_sharpe": 1.2696188250530371,
+            "max_expected_max_alpha": 0.0008551574818717347,
+            "floor_at_largest_size": 1.2696188250530371,
+            "sharpe_floor_measured": true,
+            "sharpe_floor_unmeasured_rungs": [],
+            "sharpe_floor_unmeasured_reason": null,
+            "alpha_floor_at_largest_size": 0.0008551574818717347,
+            "alpha_floor_at_largest_measured_size": 2500,
+            "alpha_floor_measured": true,
+            "alpha_floor_unmeasured_rungs": [],
+            "alpha_floor_unmeasured_reason": null,
+            "alpha_floor_driver": {
+              "identity": "alpha* = std(benchmark alphas, ddof=1) * sqrt(2 ln N)",
+              "n_benchmarks": 2,
+              "identity_holds_on_every_measured_draw": true,
+              "draws_measured": 1,
+              "draws_checked": 1,
+              "floor_measured": true,
+              "draws_unmeasured": 0,
+              "unmeasured_rungs": [],
+              "unmeasured_reason": null,
+              "at_largest_measured_size": {
+                "strategy_alpha": -0.08905548450636756,
+                "benchmark_alphas": [
+                  -0.08905548450636756,
+                  -0.09008263332088509
+                ],
+                "n_benchmarks": 2,
+                "benchmark_alpha_std": 0.0007263038920330676,
+                "alpha_star_from_dispersion": 0.000855157481871731,
+                "expected_max_alpha": 0.0008551574818717347,
+                "identity_holds": true,
+                "alpha_status": "resolvable",
+                "alpha_reason": null,
+                "floor_measured": true
+              },
+              "benchmark_alpha_std_range": {
+                "min": 0.0007263038920330676,
+                "max": 0.0007263038920330676
+              },
+              "strategy_alpha_range": {
+                "min": -0.08905548450636756,
+                "max": -0.08905548450636756
+              }
+            },
+            "floor_beyond_plausible_bound": false,
+            "alpha_floor_beyond_plausible_bound": false,
+            "floor_beyond_plausible_bound_at_largest_size": false,
+            "alpha_floor_beyond_plausible_bound_at_largest_size": false,
+            "all_rungs_within_bound": false,
+            "all_rungs_within_alpha_bound": false,
+            "any_rung_within_bound": false,
+            "any_rung_within_alpha_bound": false
+          },
+          "walk_forward": {
+            "path": "walk_forward",
+            "plausible_max_annualized_sharpe": 2.0,
+            "plausible_max_annualized_alpha": 0.1,
+            "largest_measured_size": 2500,
+            "per_size": [
+              {
+                "bars": 2500,
+                "min_min_detectable_sharpe": 1.742030073338481,
+                "max_min_detectable_sharpe": 1.742030073338481,
+                "max_expected_max_sharpe": 1.237562198010033,
+                "min_expected_max_sharpe": 1.237562198010033,
+                "draws_measured": 1,
+                "draws_resolved": 1,
+                "draws_within_bound": 1,
+                "draws_floor_unmeasured": 0,
+                "floor_unmeasured_reason": null,
+                "all_within_bound": true,
+                "any_within_bound": true
+              }
+            ],
+            "per_size_alpha": [
+              {
+                "bars": 2500,
+                "min_min_detectable_alpha": 0.046802498752010986,
+                "max_min_detectable_alpha": 0.046802498752010986,
+                "max_expected_max_alpha": 0.014878469916403637,
+                "min_expected_max_alpha": 0.014878469916403637,
+                "min_benchmark_alpha_std": 0.012636608854931071,
+                "max_benchmark_alpha_std": 0.012636608854931071,
+                "draws_measured": 1,
+                "draws_resolved": 1,
+                "draws_floor_unmeasured": 0,
+                "floor_unmeasured_reason": null,
+                "draws_within_bound": 1,
+                "all_within_bound": true,
+                "any_within_bound": true
+              }
+            ],
+            "first_size_all_within_bound": 2500,
+            "first_size_any_within_bound": 2500,
+            "first_size_all_within_alpha_bound": 2500,
+            "first_size_any_within_alpha_bound": 2500,
+            "min_min_detectable_sharpe": 1.742030073338481,
+            "max_min_detectable_sharpe": 1.742030073338481,
+            "min_min_detectable_alpha": 0.046802498752010986,
+            "max_min_detectable_alpha": 0.046802498752010986,
+            "max_expected_max_sharpe": 1.237562198010033,
+            "max_expected_max_alpha": 0.014878469916403637,
+            "floor_at_largest_size": 1.237562198010033,
+            "sharpe_floor_measured": true,
+            "sharpe_floor_unmeasured_rungs": [],
+            "sharpe_floor_unmeasured_reason": null,
+            "alpha_floor_at_largest_size": 0.014878469916403637,
+            "alpha_floor_at_largest_measured_size": 2500,
+            "alpha_floor_measured": true,
+            "alpha_floor_unmeasured_rungs": [],
+            "alpha_floor_unmeasured_reason": null,
+            "alpha_floor_driver": {
+              "identity": "alpha* = std(benchmark alphas, ddof=1) * sqrt(2 ln N)",
+              "n_benchmarks": 2,
+              "identity_holds_on_every_measured_draw": true,
+              "draws_measured": 1,
+              "draws_checked": 1,
+              "floor_measured": true,
+              "draws_unmeasured": 0,
+              "unmeasured_rungs": [],
+              "unmeasured_reason": null,
+              "at_largest_measured_size": {
+                "strategy_alpha": -0.047788650177221406,
+                "benchmark_alphas": [
+                  -0.047788650177221406,
+                  -0.02991778655217394
+                ],
+                "n_benchmarks": 2,
+                "benchmark_alpha_std": 0.012636608854931071,
+                "alpha_star_from_dispersion": 0.014878469916403639,
+                "expected_max_alpha": 0.014878469916403637,
+                "identity_holds": true,
+                "alpha_status": "resolvable",
+                "alpha_reason": null,
+                "floor_measured": true
+              },
+              "benchmark_alpha_std_range": {
+                "min": 0.012636608854931071,
+                "max": 0.012636608854931071
+              },
+              "strategy_alpha_range": {
+                "min": -0.047788650177221406,
+                "max": -0.047788650177221406
+              }
+            },
+            "floor_beyond_plausible_bound": false,
+            "alpha_floor_beyond_plausible_bound": false,
+            "floor_beyond_plausible_bound_at_largest_size": false,
+            "alpha_floor_beyond_plausible_bound_at_largest_size": false,
+            "all_rungs_within_bound": true,
+            "all_rungs_within_alpha_bound": true,
+            "any_rung_within_bound": true,
+            "any_rung_within_alpha_bound": true
+          }
+        },
+        "observed_by_size": {
+          "out_of_sample": {
+            "2500": {
+              "draws_measured": 1,
+              "min_observed_annualized_sharpe": -0.9860637933056823,
+              "max_observed_annualized_sharpe": -0.9860637933056823,
+              "min_observed_annualized_alpha": -0.08905548450636756,
+              "max_observed_annualized_alpha": -0.08905548450636756
+            }
+          },
+          "walk_forward": {
+            "2500": {
+              "draws_measured": 1,
+              "min_observed_annualized_sharpe": -0.7740170996493495,
+              "max_observed_annualized_sharpe": -0.7740170996493495,
+              "min_observed_annualized_alpha": -0.047788650177221406,
+              "max_observed_annualized_alpha": -0.047788650177221406
+            }
+          }
+        },
+        "crossings": {
+          "out_of_sample": {
+            "criterion_2_all_draws_within_bound": null,
+            "criterion_2_any_draw_within_bound": null,
+            "criterion_5_all_draws_within_bound": null,
+            "criterion_5_any_draw_within_bound": null
+          },
+          "walk_forward": {
+            "criterion_2_all_draws_within_bound": 2500,
+            "criterion_2_any_draw_within_bound": 2500,
+            "criterion_5_all_draws_within_bound": 2500,
+            "criterion_5_any_draw_within_bound": 2500
+          }
+        }
+      }
+    ]
+  }
+}
