@@ -1,148 +1,169 @@
-# Next Methodological Direction — Pre-Registration: Resolution Floor HEAD Recapture
-
-**Repository:** Quantitative-Trading-Skills
-**Skill:** `skills/quantitative-backtesting/`
-**Date:** 2026-12-18
-**Type:** Methodological pre-registration (NOT a falsification evaluation; no V-number)
-**Parent:** `HANDOFF_SESSION_NEXT.md` / `REGENERATION_PLAN.md` §18
-**Chronology:** Authored before any measurement; grid and criteria locked here, not tuned to any result.
-**Target HEAD commit:** `0b8f43e16ee3df07a3684256b12f8bed52fd6481`
-
+---
+name: next-direction-preregistration-resolution-floor-head-recapture
+description: This skill should be used when a methodological pre-registration is needed BEFORE re-capturing the committed results/resolution_floor/ resolution-floor measurements at current HEAD, and when executing and comparing those recaptures against the October commits. It locks the grid, commands, seeds, cost regimes, series, walk-forward windows, plausibility bounds, and pass/fail criteria so the recapture cannot be tuned to the numbers it produces.
+license: MIT
+metadata:
+  category: development
+  author: kilo
+  version: 1.0.0
 ---
 
-## 0. Why this direction is genuinely distinct
+# Methodological Pre-registration — `resolution_floor/` HEAD recapture
 
-The `results/resolution_floor/` directory contains committed captures of the resolution-floor measurement machinery (`measure_resolution_vs_sample_size.py` wrapped by `capture_resolution_floor.py`) measured at historical commits. Per `REGENERATION_PLAN.md` §18, the Oct-captured artifacts (`cost_sweep_2500_5000_10000.json` and `wf_window_sweep_real_504.json`) do not reproduce at current HEAD — 187 differing leaves were documented. This is a known, documented gap: the measurement code, fixtures, or environment have evolved since the original captures.
+## Purpose
 
-This pre-registration scopes a **HEAD recapture** — re-running the exact same measurement commands at current HEAD to produce new captures that reflect the current codebase state. The existing Oct captures remain as historical reference; the new captures go to a new directory (e.g., `results/resolution_floor_HEAD_20261218/`). This is a measurement-reproducibility task, not a falsification evaluation, and no profitability claim is made.
+Re-capture the resolution-floor measurements at current HEAD (`eaba986`) using
+`skills/quantitative-backtesting/scripts/capture_resolution_floor.py`, with the
+same parameters as the two committed October captures:
 
----
+- `results/resolution_floor/cost_sweep_2500_5000_10000.json` (measured 2026-10-23, script_commit `42e7ebda`)
+- `results/resolution_floor/wf_window_sweep_real_504.json` (measured 2026-10-22, script_commit `6415fba`)
 
-## 1. Chosen Direction
+The October captures do not reproduce at current HEAD (187 differing leaves
+reported in prior handoffs; `REGENERATION_PLAN.md` §18). This pre-registration
+locks the grid and the pass/fail criteria BEFORE any measurement is run, so the
+recapture is a reproduction check, not a search for a favorable number.
 
-**Recapture the two resolution-floor measurement sweeps at current HEAD using the exact same parameters as the committed captures.**
+This is a measurement beside the verdict: no threshold, plausibility bound,
+criterion, or verdict is changed by it. The falsification tally stays 64/64
+NOT SUPPORTED; no V65.
 
-- **In-scope measurements (two sweeps, identical parameters to committed captures):**
-  1. **Cost-regime sweep on synthetic control fixture** — matching `results/resolution_floor/cost_sweep_2500_5000_10000.json` (commit `42e7ebda6f5c78582e9cb066c85ae61d6064c2dc`, measured 2026-10-23).
-  2. **Walk-forward window sweep on real history prefix** — matching `results/resolution_floor/wf_window_sweep_real_504.json` (commit `6415fba193513fc7890ef14dede858937bd69271`, measured 2026-10-22).
+## Frame: pre-registration, not an overwrite
 
-- **Out of scope:** All other `resolution_floor/` captures (ladder sweeps, CPCV sweeps, extrapolation captures). Those are separate artifacts; if they need recapture, a separate pre-registration is required.
+- The existing October captures in `results/resolution_floor/` remain as
+  historical reference. They are NOT modified, deleted, or overwritten.
+- The new captures are written to a new, dated directory:
+  `results/resolution_floor_HEAD_20261218/` (one file per committed capture,
+  same base names).
+- This document is locked before any measurement runs. If a criterion needs
+  changing, that is a new pre-registration, not an edit to this one after the
+  fact.
 
-- **Measurement tool:** `skills/quantitative-backtesting/scripts/capture_resolution_floor.py` (the single entry point that wraps `measure_resolution_vs_sample_size.py` and writes the provenance block).
+## Environment (recorded, not controlled)
 
-- **Output location:** New directory `results/resolution_floor_HEAD_20261218/` (created by the capture script). Do NOT overwrite `results/resolution_floor/`.
+Each capture records its own environment block (numpy, pandas, python) and
+`script_commit` (current HEAD). The environment at the time of this
+pre-registration:
 
-- **Constraints:** `QUANT_ALLOW_HELDOUT` unset; offline only; no validation weakening; no threshold/pin/fixture/CLI default changes; real data only for the real-history sweep; synthetic control fixture for the cost-regime sweep.
+- python 3.14.4, numpy 2.5.5, pandas 3.1.2 (repo working tree, HEAD `eaba986`)
 
----
+The October captures were recorded under python 3.12.3, numpy 2.5.4, pandas
+3.1.0. Small floating-point/environment-driven drift in the key metrics is
+therefore expected and is NOT, by itself, evidence of a methodological change.
+The pass/fail criteria below distinguish tolerated drift from a divergence that
+warrants investigation.
 
-## 2. Pre-Registered Reproduction Criteria
+## Locked commands
 
-All criteria must be reported honestly for both sweeps. The criteria define what constitutes "successful reproduction" — they do NOT define a profitability or SUPPORTED/NOT SUPPORTED verdict. This is a reproducibility check on measurement machinery.
+Run from the repository root with `QUANT_ALLOW_HELDOUT` unset (offline,
+committed fixtures only, no live network):
 
-| # | Criterion | Threshold |
-|---|-----------|-----------|
-| 1 | **Provenance block captures the exact command** | The `provenance.command` field in the new capture must match the command executed (verbatim forward of tool args). |
-| 2 | **Script commit recorded** | `provenance.script_commit` must equal `0b8f43e16ee3df07a3684256b12f8bed52fd6481` (current HEAD). |
-| 3 | **Plausibility bounds unchanged** | `provenance.plausibility_bounds` must equal `{"plausible_max_annualized_sharpe": 2.0, "plausible_max_annualized_alpha": 0.1}`. |
-| 4 | **Fixture construction identical** | `provenance.fixture_construction` must match the committed capture (same periods, regime_bars, drift, volatility, seeds, start_date, initial_price). |
-| 5 | **Measured block structure identical** | `provenance.measured` must have the same keys: `sizes`, `seeds`, `series`, `cost_regimes` (sweep 1) or `windows`/`step`/`data_source`/`benchmark_source` (sweep 2), `path`, `paths`, `draws_per_rung` or `draws_per_configuration`, `split` (sweep 1 only). |
-| 6 | **Divergence tolerance on key metrics (per rung, per draw, per path)** | For each corresponding row (matched by size/seed/series/cost_regime for sweep 1; by window/series for sweep 2), the following fields must not diverge beyond the tolerance:<br/>- `min_detectable_sharpe`: ≤ 0.05 absolute difference<br/>- `expected_max_sharpe`: ≤ 0.05 absolute difference<br/>- `min_detectable_alpha`: ≤ 0.005 absolute difference<br/>- `expected_max_alpha`: ≤ 0.005 absolute difference<br/>- `observed_annualized_sharpe`: ≤ 0.10 absolute difference<br/>- `observed_annualized_alpha`: ≤ 0.01 absolute difference<br/>Divergence beyond tolerance is reported honestly; it does not "fail" the recapture — it documents what changed. |
-| 7 | **Structural equivalence** | The new capture must have the same top-level keys (`provenance`, `sweeps`), same sweep keys (`no_effect`/`effect` for sweep 1; `real_history_prefix` for sweep 2), and same per-row structure. Missing or extra rows is a structural divergence and is reported. |
+**Capture 1 — cost-sweep ladder (same parameters as the committed
+`cost_sweep_2500_5000_10000.json`):**
 
-**Verdict semantics:** The recapture produces two new JSON files. A comparison report (generated separately, not part of this pre-registration) will document all divergences against the committed captures. No single PASS/FAIL verdict is issued; the deliverable is the pair of new captures plus an honest divergence summary.
-
----
-
-## 3. Locked Commands (fixed before measurement)
-
-The commands below are the **exact commands** that will be executed. They are copied from the `provenance.command` fields of the committed captures, with the output path redirected to the new HEAD recapture directory. The capture script forwards everything after its own flags (`--out`, `--description`, `--note`) verbatim to `measure_resolution_vs_sample_size.py`, so the recorded provenance command is exactly what ran.
-
-### Sweep 1: Cost-regime sweep on synthetic control fixture
-
-```bash
-cd /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills
-python3 skills/quantitative-backtesting/scripts/capture_resolution_floor.py \
-  --out results/resolution_floor_HEAD_20261218/cost_sweep_2500_5000_10000.json \
-  --description "HEAD recapture of cost-regime sweep on synthetic control fixture at commit 0b8f43e" \
-  --note "Recapture per NEXT_DIRECTION_PREREGISTRATION_RESOLUTION_FLOOR_HEAD_RECAPTURE.md; original capture at 42e7ebda (2026-10-23)" \
-  --sizes 2500,5000,10000 --seeds 7,1,2024 \
-  --cost-regimes shipped,commissions_10bps:10:5,slippage_5bps:0:5,impact_0_0005:0:0:0.0005,borrow_200bps:0:0:0:200,funding_50bps:0:0:0:0:50 \
-  --series both --json
+```
+env -u QUANT_ALLOW_HELDOUT python3 skills/quantitative-backtesting/scripts/capture_resolution_floor.py \
+    --out results/resolution_floor_HEAD_20261218/cost_sweep_2500_5000_10000.json \
+    --sizes 2500,5000,10000 \
+    --seeds 7,1,2024 \
+    --cost-regimes shipped,commissions_10bps:10:5,slippage_5bps:0:5,impact_0_0005:0:0:0.0005,borrow_200bps:0:0:0:200,funding_50bps:0:0:0:0:50 \
+    --series both --json
 ```
 
-**Parameters (locked from committed capture):**
-- Sample sizes: `2500, 5000, 10000` (business-day bars)
-- Seeds: `7, 1, 2024` (three draws per size)
-- Series: `both` (measures `no_effect` and `effect` series)
-- Cost regimes (6 regimes):
-  1. `shipped` — worked example's own costs (commission=2bps, slippage=1bps)
-  2. `commissions_10bps` — commission=10bps, slippage=5bps
-  3. `slippage_5bps` — commission=0bps, slippage=5bps
-  4. `impact_0_0005` — impact_coefficient=0.0005
-  5. `borrow_200bps` — borrow_cost=200bps
-  6. `funding_50bps` — funding_cost=50bps
-- Paths measured: `out_of_sample`, `walk_forward`, `cpcv` (all three, default)
-- Split: `train_frac=0.6, val_frac=0.2, test_frac=0.2` (shipped default)
-- Fixture: synthetic control fixture (5040 periods, 126 regime_bars, drift=0.004, vol=0.01, strategy_seed=7, benchmark_seed=1007, start_date=2000-01-03, initial_price=100.0)
+**Capture 2 — walk-forward window sweep on real history (same parameters as
+the committed `wf_window_sweep_real_504.json`):**
 
-### Sweep 2: Walk-forward window sweep on real history prefix
-
-```bash
-cd /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills
-python3 skills/quantitative-backtesting/scripts/capture_resolution_floor.py \
-  --out results/resolution_floor_HEAD_20261218/wf_window_sweep_real_504.json \
-  --description "HEAD recapture of walk-forward window sweep on real history prefix at commit 0b8f43e" \
-  --note "Recapture per NEXT_DIRECTION_PREREGISTRATION_RESOLUTION_FLOOR_HEAD_RECAPTURE.md; original capture at 6415fba1 (2026-10-22)" \
-  --sizes 504 --seeds 7 \
-  --wf-windows 3:2,6:1,6:2,6:3,6:6,12:2,24:2 \
-  --data skills/quantitative-backtesting/assets/example_data/sample_ohlcv.csv --json
+```
+env -u QUANT_ALLOW_HELDOUT python3 skills/quantitative-backtesting/scripts/capture_resolution_floor.py \
+    --out results/resolution_floor_HEAD_20261218/wf_window_sweep_real_504.json \
+    --sizes 504 \
+    --seeds 7 \
+    --wf-windows 3:2,6:1,6:2,6:3,6:6,12:2,24:2 \
+    --data skills/quantitative-backtesting/assets/example_data/sample_ohlcv.csv --json
 ```
 
-**Parameters (locked from committed capture):**
-- Sample size: `504` (bars, first N of real history)
-- Seeds: `7` (single seed; real data has no seed variation)
-- Series: `real_history_prefix` (implicit from `--data` flag)
-- Walk-forward windows (7 configurations, train:test months):
-  1. `3:2` (step=2)
-  2. `6:1` (step=1)
-  3. `6:2` (step=2)
-  4. `6:3` (step=3)
-  5. `6:6` (step=6)
-  6. `12:2` (step=2)
-  7. `24:2` (step=2) — expected to have 0 periods (training window cannot be filled)
-- Step: follows test window (non-overlapping out-of-sample windows)
-- Data source: `skills/quantitative-backtesting/assets/example_data/sample_ohlcv.csv`
-- Benchmark source: `skills/quantitative-backtesting/assets/example_data/sample_benchmark.csv` (resolved from data file's directory)
-- Paths measured: `walk_forward` only (the `--wf-windows` flag restricts to this path)
-- Cost regime: `shipped` (implicit, no `--cost-regimes` flag passed)
+Locks carried by both commands:
 
----
+| Parameter | Capture 1 value | Capture 2 value |
+|-----------|-----------------|-----------------|
+| `--sizes` | 2500,5000,10000 | 504 |
+| `--seeds` | 7,1,2024 | 7 |
+| `--series` | both | real_history_prefix (via `--data`) |
+| `--cost-regimes` | shipped, commissions_10bps:10:5, slippage_5bps:0:5, impact_0_0005:0:0:0.0005, borrow_200bps:0:0:0:200, funding_50bps:0:0:0:0:50 | n/a (shipped costs only, real data) |
+| `--wf-windows` | n/a (ladder uses shipped WF config) | 3:2,6:1,6:2,6:3,6:6,12:2,24:2 |
+| `--data` | n/a (synthetic control fixture) | skills/quantitative-backtesting/assets/example_data/sample_ohlcv.csv |
+| `--paths` | default (out_of_sample, walk_forward, cpcv) | walk_forward only (the sweep measures one path) |
+| `--json` | yes | yes |
 
-## 4. Chronology Note (Honesty Disclosure)
+Measured quantities (read from each capture, per rung and per path):
 
-This pre-registration is authored before any HEAD recapture measurement, per the chain constraint that pre-registration must precede measurement. The commands, parameters, and reproduction criteria are copied from the committed captures' provenance blocks and the `REGENERATION_PLAN.md` §18 documentation — no number is tuned to any HEAD measurement. The existing Oct captures remain as historical reference in `results/resolution_floor/`; the new captures go to `results/resolution_floor_HEAD_20261218/`. The `data_provenance.json`/`benchmark_provenance.json` files (dead 2010–2019 AAPL vintage, labelled per §18) are NOT modified.
+- `min_detectable_sharpe` (criterion 2 resolution)
+- `expected_max_sharpe` (deflation benchmark SR*, the floor)
+- `min_detectable_alpha` (criterion 5 resolution)
+- `expected_max_alpha` (deflation benchmark alpha*, the floor)
+- `sharpe_beyond_plausible_bound` / `alpha_beyond_plausible_bound`
+- `sharpe_status` / `alpha_status` (measured vs placeholder)
+- plausibility bounds: `plausible_max_annualized_sharpe = 2.0`,
+  `plausible_max_annualized_alpha = 0.10` (framework's own, read from
+  `walk_forward.PLAUSIBLE_MAX_ANNUALIZED_SHARPE / ...ALPHA`)
 
----
+## Pass / fail criteria (locked before measurement)
 
-## 5. Constraints (unchanged from the chain)
+A recaptured rung "reproduces" the committed rung when ALL of the following
+hold for the corresponding series/seed/rung/path:
 
-- `QUANT_ALLOW_HELDOUT` unset; no held-out evaluation.
-- Offline, committed fixtures only; no live network.
-- No V65; falsification chain tally unchanged (64/64 NOT SUPPORTED).
-- Do not weaken validation, flip `panel_warmup=True`, move thresholds/pins/fixtures, or change CLI defaults.
-- Real data only for the real-history sweep; synthetic control fixture for the cost-regime sweep.
-- No commits unless explicitly asked; keep results directory as evidence.
-- All 22+ regression guards must remain green.
+1. **Decision-relevant agreement:** For each of `min_detectable_sharpe`,
+   `min_detectable_alpha`, `expected_max_sharpe`, `expected_max_alpha` that is
+   finite in both the committed and the recaptured value, the relative
+   difference is at most **5%**:
+   `|recaptured - committed| / max(1e-9, |committed|) <= 0.05`.
 
----
+   Rationale: the environment changed between October and now (numpy,
+   pandas, python), so small numeric drift is expected. A 5% relative
+   tolerance absorbs that drift while flagging anything that looks like a
+   real methodological change.
 
-## 6. Deliverable
+2. **Bound agreement:** Whenever the committed value of `min_detectable_sharpe`
+   (resp. `min_detectable_alpha`) is at or below the plausibility bound
+   (2.0 Sharpe / 0.10 alpha), the recaptured value must also be at or below
+   the bound; and whenever it is above the bound, the recaptured value must
+   also be above the bound. The side of the bound is the decision-relevant
+   fact (can the criterion confirm a plausible effect at this sample size?),
+   so it must not flip.
 
-Two new capture files in `results/resolution_floor_HEAD_20261218/`:
-1. `cost_sweep_2500_5000_10000.json` — HEAD recapture of the cost-regime sweep
-2. `wf_window_sweep_real_504.json` — HEAD recapture of the walk-forward window sweep
+3. **Measured-status agreement:** `sharpe_status` / `alpha_status` must agree
+   between committed and recaptured (both "resolvable" or both not), so a
+   placeholder floor is never read as a measured floor.
 
-Plus (in a subsequent session, not this pre-registration) a divergence comparison report documenting all per-row metric differences against the committed captures, with explicit notation of which divergences exceed the tolerances in §2 criterion 6. The existing `results/resolution_floor/` captures are not modified or deleted.
+**Pass:** every compared rung satisfies criteria 1–3.
 
-(End of file)
+**Fail (investigate, do not auto-reject):** any compared rung violates
+criterion 1 by more than 5% relative, or violates criterion 2 (bound flip),
+or violates criterion 3 (status change). A failure is reported honestly with
+the exact rung, metric, committed value, recaptured value, and relative
+difference; it is NOT treated as evidence the framework is broken until the
+divergence is traced to a code change rather than environment drift.
+
+**Not scored:** `script_commit` (expected to differ — that is the point of the
+recapture), `measured_at_utc` (expected to differ), absolute environment
+versions (expected to differ), and any rung whose committed value is null /
+not measured (nothing to compare).
+
+## Exclusions
+
+- No overwrite of `results/resolution_floor/*`.
+- No modification of `data_provenance.json` / `benchmark_provenance.json`
+  (dead vintage, labelled per REGENERATION_PLAN.md §18).
+- No change to thresholds, plausibility bounds, pins, fixtures, or CLI
+  defaults.
+- No held-out evaluation: `QUANT_ALLOW_HELDOUT` stays unset.
+- No V65; falsification tally stays 64/64.
+- No commits unless explicitly asked.
+
+## Evidence to preserve
+
+Both captures are written to `results/resolution_floor_HEAD_20261218/` (scratch
+until committed). The comparison (committed vs recaptured, per rung, with
+relative differences and pass/fail per criterion 1–3) is recorded in the
+session handoff so the next agent can inspect the evidence rather than
+re-running the captures.
