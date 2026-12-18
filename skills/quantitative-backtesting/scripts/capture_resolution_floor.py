@@ -132,6 +132,10 @@ def _measured_block(command: List[str]) -> Dict[str, Any]:
         )
     if data:
         block["source_file"] = data
+        # A real-data capture measures a single series (real_history_prefix);
+        # record it so draws_per_configuration is computed correctly.
+        if "series" not in block:
+            block["series"] = ["real_history_prefix"]
     if cost_regimes:
         block["cost_regimes"] = [
             r.split(":")[0] for r in cost_regimes.split(",") if r.strip()
