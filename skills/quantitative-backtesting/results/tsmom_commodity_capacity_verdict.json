@@ -1,0 +1,73 @@
+{
+  "verdict": "NOT SUPPORTED",
+  "criteria_passed": false,
+  "criteria": {
+    "capacity_final_gt_10m": false,
+    "oos_min_capacity_gt_5m": false,
+    "min_to_median_ratio_gt_0.5": false,
+    "capacity_book_final_gt_10m": false,
+    "oos_min_capacity_book_gt_5m": false
+  },
+  "measured": {
+    "capacity_final": 2431269.3060080055,
+    "capacity_book_final": 2431269.3060080055,
+    "oos_min_capacity": 79679.49134748102,
+    "oos_min_capacity_book": 55092.866981506355,
+    "min_to_median_ratio": 0.03568967005981166,
+    "median_capacity": 1543664.2280294895,
+    "min_capacity": 55092.866981506355,
+    "max_capacity": 55451565.70346832,
+    "last_capacity": 2431269.3060080055,
+    "n_periods": 9,
+    "periods_with_position": 9,
+    "oos_sharpe": -0.40296275158369477,
+    "total_oos_return": -0.21200418340822613
+  },
+  "pre_registration": "NEXT_DIRECTION_PREREGISTRATION_CAPACITY_LIQUIDITY_COMMODITY.md",
+  "measured_at_utc": "2026-12-18T17:30:59Z",
+  "symbols": [
+    "DBA",
+    "DBC",
+    "GLD",
+    "SLV",
+    "UNG",
+    "USO"
+  ],
+  "param_grid": {
+    "lookback": [
+      63,
+      126,
+      252
+    ],
+    "allow_short": [
+      true,
+      false
+    ]
+  },
+  "train_months": 12,
+  "test_months": 12,
+  "step_months": 12,
+  "costs": {
+    "commission": 0.0002,
+    "slippage": 0.0001,
+    "impact_coefficient": 0.1,
+    "adv_window": 20,
+    "impact_model": "linear",
+    "max_impact": 0.0005,
+    "borrow_cost": 0.03,
+    "funding_cost": 0.03,
+    "panel_pricing": "book"
+  },
+  "capacity_constraints": {
+    "max_participation_rate": 0.1,
+    "max_borrow_cost": 0.05,
+    "max_funding_cost": 0.03,
+    "leverage": 1.0,
+    "short_exposure": 0.5
+  },
+  "thresholds": {
+    "capacity_final": 10000000,
+    "oos_min_capacity": 5000000,
+    "min_to_median_ratio": 0.5
+  }
+}
