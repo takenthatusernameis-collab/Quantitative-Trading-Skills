@@ -113,7 +113,31 @@ If a future session wishes to continue, it must register a **third, genuinely di
 
 ---
 
-## 10. Constraints Going Forward
+## 10. Common-OOS-Window Benchmark Parity Gate
+
+A common-OOS-window benchmark parity check guards against benchmark-window
+misalignment across the four implemented ETF classes. It intersects each
+implemented class's realized OOS window, recomputes each class's equal-weight
+buy-and-hold benchmark return over the intersection, and asserts all four values
+are identical within 1e-12. The Carry stub (NOT IMPLEMENTED) is excluded from
+the intersection and must carry no fabricated metrics.
+
+- Gate: `skills/quantitative-backtesting/tests/verify_etf_common_window_benchmark_parity.py`
+- Logic tests: `skills/quantitative-backtesting/tests/test_verify_etf_common_window_parity_logic.py` (13 cases)
+- CLI regression: `skills/quantitative-backtesting/tests/test_etf_parity_gate_cli.py` (intact exit 0; in-window 1e-9 perturbation -> exit 1)
+
+Verified result:
+- Common OOS window: 2017-12-21 to 2024-01-01 (811 bars)
+- Common-window benchmark return: 0.314508 (identical across all 4 implemented classes)
+- Carry: NOT IMPLEMENTED, excluded from parity, no fabricated metrics
+- Intact gate: exit 0, "common-window benchmark parity holds."
+- Perturbed gate (one class, in-window 1e-9): exit 1, full-precision "differ by" FAIL
+
+This gate documents that cross-class benchmark returns are comparable on the ETF
+suite because the realized OOS windows coincide; it is a regression guard only
+and does not alter any verdict, threshold, or fixture.
+
+## 11. Constraints Going Forward
 
 - Do not commit unless explicitly asked.
 - Do not run held-out evaluation on the 2024 period (pre-registered: only if a family achieves SUPPORTED; none did).

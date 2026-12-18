@@ -248,6 +248,7 @@ No evaluation may run until that pre-registration is complete.
 - **Equities walk-forward:** `python3 skills/quantitative-backtesting/tests/run_benchmark_aware_triple_suite.py` → EXIT=0, ALL NOT SUPPORTED (15/15)
 - **Equities held-out:** `python3 skills/quantitative-backtesting/tests/test_heldout_evaluation_top2_families.py` → EXIT=0, BOTH NOT SUPPORTED
 - **ETFs walk-forward:** `python3 skills/quantitative-backtesting/tests/run_benchmark_aware_etf_suite.py` → EXIT=0, ALL IMPLEMENTED CLASSES NOT SUPPORTED (4/5, Carry not implemented)
+- **ETFs common-window benchmark parity:** `skills/quantitative-backtesting/tests/verify_etf_common_window_benchmark_parity.py` → exit 0, common window 2017-12-21..2024-01-01 (811 bars), common-window benchmark return 0.314508 identical across all 4 implemented classes, Carry NOT IMPLEMENTED (details in `ETF_FALSIFICATION.md` §10)
 - **Futures walk-forward:** `python3 skills/quantitative-backtesting/tests/run_benchmark_aware_futures_suite.py` → EXIT=0, ALL NOT SUPPORTED (5/5)
 - **Regression guards (re-verified):**
   - `test_panel_warmup_default_locked_regression.py` → 3/3 PASSED
