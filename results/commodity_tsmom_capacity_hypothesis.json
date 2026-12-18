@@ -1,0 +1,208 @@
+{
+  "hypothesis": "The time-series momentum strategy on the committed commodity futures panel (DBA, DBC, GLD, SLV, UNG, USO) has a market-impact-constrained capacity (with 10% max participation rate) that exceeds $10M notional on the final walk-forward window, AND the worst out-of-sample capacity across all walk-forward periods (oos_min_capacity) exceeds $5M notional, net of the full cost model (3 bps round-trip commission+slippage, 3% borrow, 3% funding, 0.1 impact coefficient, 5 bps max impact threshold).",
+  "verdict": "NOT SUPPORTED",
+  "all_pass": false,
+  "criteria": [
+    {
+      "name": "capacity_final_gt_10m",
+      "description": "Final walk-forward window capacity (impact + participation-rate constrained) > $10M",
+      "passed": false
+    },
+    {
+      "name": "oos_min_capacity_gt_5m",
+      "description": "Walk-forward summary oos_min_capacity > $5M",
+      "passed": false
+    },
+    {
+      "name": "capacity_trend_min_to_median_gt_0_5",
+      "description": "Capacity trend min_to_median_ratio > 0.5",
+      "passed": false
+    },
+    {
+      "name": "capacity_book_final_gt_10m",
+      "description": "Book-based capacity on final window > $10M",
+      "passed": false
+    },
+    {
+      "name": "oos_min_capacity_book_gt_5m",
+      "description": "Book-based oos_min_capacity_book > $5M",
+      "passed": false
+    }
+  ],
+  "data": {
+    "path": "/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/assets/example_data/real_market_data/commodity_real",
+    "symbols": [
+      "DBA.csv",
+      "DBC.csv",
+      "GLD.csv",
+      "SLV.csv",
+      "UNG.csv",
+      "USO.csv"
+    ],
+    "n_assets": 6,
+    "common_start": "2015-01-02 00:00:00",
+    "common_end": "2025-12-30 00:00:00"
+  },
+  "strategy": {
+    "name": "time_series_momentum",
+    "param_grid": {
+      "lookback": [
+        63,
+        126,
+        252
+      ],
+      "allow_short": [
+        true,
+        false
+      ]
+    },
+    "n_trials": 6,
+    "commission": 0.0002,
+    "slippage": 0.0001,
+    "impact_coefficient": 0.1,
+    "max_impact": 0.0005,
+    "borrow_cost": 0.03,
+    "funding_cost": 0.03,
+    "panel_pricing": "book"
+  },
+  "walk_forward": {
+    "train_months": 12,
+    "test_months": 12,
+    "step_months": 12,
+    "n_periods": 9,
+    "oos_observations": null,
+    "oos_sharpe": -0.4376191216615741,
+    "oos_total_return": null,
+    "pit_passed": null
+  },
+  "capacity_analysis": {
+    "final_capacity": 151401.1842176811,
+    "final_capacity_book": 2431269.3060080055,
+    "oos_min_capacity": 79684.23417434693,
+    "oos_min_capacity_book": 55092.866981506355,
+    "capacity_trend": {
+      "n_periods": 2765,
+      "min_capacity": 79684.23417434693,
+      "median_capacity": 332516.63776330947,
+      "max_capacity": 3387535.152743339,
+      "last_capacity": 151410.19619293214,
+      "min_to_median_ratio": 0.2396398409124641,
+      "last_to_median_ratio": 0.45534622631637545
+    },
+    "capacity_book_trend": {
+      "n_periods": 333,
+      "min_capacity": 55092.866981506355,
+      "median_capacity": 1543664.2280294895,
+      "max_capacity": 27725782.85173416,
+      "last_capacity": 2431269.3060080055,
+      "min_to_median_ratio": 0.03568967005981166,
+      "last_to_median_ratio": 1.5749987995197356
+    },
+    "capacity_parameters": {
+      "max_participation_rate": 0.1,
+      "max_borrow_cost": 0.05,
+      "max_funding_cost": 0.03,
+      "max_impact": 0.0005,
+      "impact_coefficient": 0.1,
+      "adv_window": 20,
+      "impact_model": "linear",
+      "leverage": 1.0,
+      "short_exposure": 0.5
+    },
+    "full_panel_capacity_detail": {
+      "impact_coefficient": 0.1,
+      "max_impact": 0.0005,
+      "adv_window": 20,
+      "impact_model": "linear",
+      "max_participation_rate": 0.1,
+      "borrow_cost": 0.03,
+      "funding_cost": 0.03,
+      "leverage": 1.0,
+      "short_exposure": 0.5,
+      "max_borrow_cost": 0.05,
+      "max_funding_cost": 0.03,
+      "regime_impact_coefficients": null,
+      "effective_impact_coefficient": 0.1,
+      "regime_participation_rates": null,
+      "effective_participation_rate": 0.1,
+      "cost_drag": 0.015,
+      "holding_period_years": 0.003968253968253968,
+      "impact_capacity": 151410.19619293214,
+      "participation_capacity": 3028203.923858643,
+      "cost_adjusted_capacity": 151401.1842176811,
+      "price": 25.56999969482422,
+      "adv_shares": 197380.0,
+      "adv_notional": 5047006.539764404,
+      "periods_per_year": 252.0,
+      "max_notional_per_trade": 151401.1842176811,
+      "estimated_capacity": 151401.1842176811,
+      "unconstrained": false,
+      "estimable": true,
+      "n_assets": 6,
+      "binding_asset": "DBA",
+      "capacity_trend": {
+        "n_periods": 2765,
+        "min_capacity": 79679.49134748102,
+        "median_capacity": 332496.846284364,
+        "max_capacity": 3387333.525747759,
+        "last_capacity": 151401.1842176811,
+        "min_to_median_ratio": 0.2396398409124641,
+        "last_to_median_ratio": 0.4553462263163754
+      }
+    }
+  },
+  "participation_sensitivity_sweep": [
+    {
+      "max_participation_rate": 0.05,
+      "max_participation_rate_pct": 5.0,
+      "estimated_capacity": 151401.1842176811,
+      "impact_capacity": 151410.19619293214,
+      "participation_capacity": 1514101.9619293215,
+      "cost_adjusted_capacity": 151401.1842176811,
+      "binding_asset": "DBA",
+      "adv_notional": 5047006.539764404,
+      "price": 25.56999969482422,
+      "n_assets": 6,
+      "estimable": true
+    },
+    {
+      "max_participation_rate": 0.1,
+      "max_participation_rate_pct": 10.0,
+      "estimated_capacity": 151401.1842176811,
+      "impact_capacity": 151410.19619293214,
+      "participation_capacity": 3028203.923858643,
+      "cost_adjusted_capacity": 151401.1842176811,
+      "binding_asset": "DBA",
+      "adv_notional": 5047006.539764404,
+      "price": 25.56999969482422,
+      "n_assets": 6,
+      "estimable": true
+    },
+    {
+      "max_participation_rate": 0.15,
+      "max_participation_rate_pct": 15.0,
+      "estimated_capacity": 151401.1842176811,
+      "impact_capacity": 151410.19619293214,
+      "participation_capacity": 4542305.885787964,
+      "cost_adjusted_capacity": 151401.1842176811,
+      "binding_asset": "DBA",
+      "adv_notional": 5047006.539764404,
+      "price": 25.56999969482422,
+      "n_assets": 6,
+      "estimable": true
+    },
+    {
+      "max_participation_rate": 0.2,
+      "max_participation_rate_pct": 20.0,
+      "estimated_capacity": 151401.1842176811,
+      "impact_capacity": 151410.19619293214,
+      "participation_capacity": 6056407.847717286,
+      "cost_adjusted_capacity": 151401.1842176811,
+      "binding_asset": "DBA",
+      "adv_notional": 5047006.539764404,
+      "price": 25.56999969482422,
+      "n_assets": 6,
+      "estimable": true
+    }
+  ]
+}
