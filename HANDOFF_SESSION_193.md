@@ -91,3 +91,4 @@ tests/test_regime_impact_inert_short_window_real_triple_aapl_msft_googl.py,
 results_capacity_impact_cost/comparison.md,
 results_capacity_impact_cost/REGIME_AWARE_IMPACT_AUDIT.md}`. No secrets/caches.
 Next agent: inspect `git status` before checkpointing. [STALE — TSMOM figures pre-normalization; see REGENERATION_PLAN.md]
+ [STALE — TSMOM figures pre-normalization; see REGENERATION_PLAN.md]

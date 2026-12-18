@@ -73,3 +73,4 @@ clean tree; commit only if the user asks.
 Uncommitted (per no-commit-without-request rule): modified
 `results_capacity_impact_cost/comparison.md`; new `README.md` and three `*_regimeimpact/`
 dirs. No secrets/caches. Next agent: inspect `git status` before checkpointing. [STALE — TSMOM figures pre-normalization; see REGENERATION_PLAN.md]
+ [STALE — TSMOM figures pre-normalization; see REGENERATION_PLAN.md]

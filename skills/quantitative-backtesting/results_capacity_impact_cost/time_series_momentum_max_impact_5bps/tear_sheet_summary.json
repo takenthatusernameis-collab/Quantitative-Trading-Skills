@@ -21,7 +21,11 @@
     "tail_ratio": null,
     "initial_capital": 100000
   },
-  "plot_files": [],
+  "plot_files": [
+    "equity_curve.png",
+    "returns_distribution.png",
+    "walk_forward_equity_curve.png"
+  ],
   "probabilistic_sharpe": {
     "probabilistic_sharpe_ratio": 0.919738795642096,
     "p_value": 0.08026120435790396,

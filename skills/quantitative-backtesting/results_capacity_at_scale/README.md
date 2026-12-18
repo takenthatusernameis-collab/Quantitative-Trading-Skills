@@ -16,36 +16,36 @@ Durable artifact executing the prior handoff: **run the three panel strategies a
 ### A. At reported book capacity (`--impact-coefficient 1.0 --max-impact 0.0005`)
 | Strategy | `--initial-capital` | OOS Return | OOS Sharpe | Deflated Sharpe (p) | Impact charged |
 |----------|--------------------:|-----------:|-----------:|--------------------:|---------------:|
-| time_series_momentum | 3,182,491 | +77.20% | 1.0883 | 0.2617 (0.7383) | 0.00 bps | [STALE — see REGENERATION_PLAN.md]
+| time_series_momentum | 3,182,491 | +77.20% | 1.0883 | 0.2617 (0.7383) | 0.00 bps | [STALE — see REGENERATION_PLAN.md] [STALE — see REGENERATION_PLAN.md]
 | dual_momentum | 4,989,708 | -3.97% | -0.3519 | 0.0006 (0.9994) | 0.00 bps |
 | cross_sectional_momentum | 11,200,065 | -1.84% | -1.4631 | 0.0000 (1.0000) | 0.00 bps |
 
 ### B. Impact charged as a real cost via higher `impact_coefficient` (worse liquidity), `$100K`, no `--max-impact` cap
 | Strategy | `--impact-coefficient` | OOS Return | OOS Sharpe | Deflated Sharpe (p) | Impact charged |
 |----------|-----------------------:|-----------:|-----------:|--------------------:|---------------:|
-| time_series_momentum | 1.0 (baseline) | +77.20% | 1.0883 | 0.2617 (0.7383) | 0.003 bps | [STALE — see REGENERATION_PLAN.md]
-| time_series_momentum | 100 | +74.02% | 1.0560 | 0.1990 (0.8010) | 0.29 bps | [STALE — see REGENERATION_PLAN.md]
-| time_series_momentum | 1000 | +7.52% | 0.1325 | 0.0000 (1.0000) | 2.07 bps | [STALE — see REGENERATION_PLAN.md]
+| time_series_momentum | 1.0 (baseline) | +77.20% | 1.0883 | 0.2617 (0.7383) | 0.003 bps | [STALE — see REGENERATION_PLAN.md] [STALE — see REGENERATION_PLAN.md]
+| time_series_momentum | 100 | +74.02% | 1.0560 | 0.1990 (0.8010) | 0.29 bps | [STALE — see REGENERATION_PLAN.md] [STALE — see REGENERATION_PLAN.md]
+| time_series_momentum | 1000 | +7.52% | 0.1325 | 0.0000 (1.0000) | 2.07 bps | [STALE — see REGENERATION_PLAN.md] [STALE — see REGENERATION_PLAN.md]
 
 ## Key findings
 
 ### 1. Running at book capacity does NOT charge impact as a real cost
 At each strategy's reported book capacity (TSMOM $3.18M, dual $4.99M, cross-sec $11.2M) with `--impact-coefficient 1.0 --max-impact 0.0005`, OOS return/Sharpe/DSR are **identical to the $100K baseline** (matched to 4+ decimals) and `impact_charged` is `0.00 bps/period` for all three.
 
-Reason: position notionals are a tiny fraction of ADV for these liquid large-caps (gross book exposure 0.47 / 0.10 / 0.035 of capital). Impact = (notional / ADV) × coefficient ≈ 0 regardless of capital. The capacity-aware scaler (`--max-impact 5 bps`) never binds because estimated impact never approaches 5 bps. [STALE — see REGENERATION_PLAN.md]
+Reason: position notionals are a tiny fraction of ADV for these liquid large-caps (gross book exposure 0.47 / 0.10 / 0.035 of capital). Impact = (notional / ADV) × coefficient ≈ 0 regardless of capital. The capacity-aware scaler (`--max-impact 5 bps`) never binds because estimated impact never approaches 5 bps. [STALE — see REGENERATION_PLAN.md] [STALE — see REGENERATION_PLAN.md]
 
 The capacity figures themselves confirm this: raising `impact_coefficient` from 1.0 to 1000 collapses reported capacity from $3.18M to ~$5K for TSMOM (capacity ∝ 1/coefficient), yet the *actual* strategy deploys notional far below even the $5K capacity at coeff=1000.
 
 ### 2. Impact must be charged via a higher `impact_coefficient`, not via capital
 TSMOM (the only positive-return strategy) sensitivity:
-- coeff=1.0: +77.20%, Sharpe 1.0883, impact 0.003 bps — edge intact [STALE — see REGENERATION_PLAN.md]
-- coeff=100 (100× worse liquidity): +74.02%, Sharpe 1.0560, impact 0.29 bps — edge barely dented [STALE — see REGENERATION_PLAN.md]
-- coeff=1000 (1000× worse liquidity): +7.52%, Sharpe 0.1325, impact 2.07 bps — edge destroyed (DSR 0.0000) [STALE — see REGENERATION_PLAN.md]
+- coeff=1.0: +77.20%, Sharpe 1.0883, impact 0.003 bps — edge intact [STALE — see REGENERATION_PLAN.md] [STALE — see REGENERATION_PLAN.md]
+- coeff=100 (100× worse liquidity): +74.02%, Sharpe 1.0560, impact 0.29 bps — edge barely dented [STALE — see REGENERATION_PLAN.md] [STALE — see REGENERATION_PLAN.md]
+- coeff=1000 (1000× worse liquidity): +7.52%, Sharpe 0.1325, impact 2.07 bps — edge destroyed (DSR 0.0000) [STALE — see REGENERATION_PLAN.md] [STALE — see REGENERATION_PLAN.md]
 
 The strategy self-deleverages as impact rises (gross book 0.47 → 0.17 at coeff=1000; turnover 0.060 → 0.038), but cost drag still overwhelms the edge at coeff=1000.
 
 ### 3. TSMOM's edge survives realistic impact but is not statistically significant
-For liquid large-caps, realistic impact is well under 1 bp/trade (coeff=100 → 0.29 bps charged). At that level TSMOM's +77% edge is essentially unchanged. However, no significance threshold is met: the best Deflated Sharpe p-value is 0.7383 (coeff=1.0), far above the 0.10 target. The sample (9 OOS periods, 3 symbols, 52 trials) cannot confirm an annualized Sharpe above ~2.37. [STALE — see REGENERATION_PLAN.md]
+For liquid large-caps, realistic impact is well under 1 bp/trade (coeff=100 → 0.29 bps charged). At that level TSMOM's +77% edge is essentially unchanged. However, no significance threshold is met: the best Deflated Sharpe p-value is 0.7383 (coeff=1.0), far above the 0.10 target. The sample (9 OOS periods, 3 symbols, 52 trials) cannot confirm an annualized Sharpe above ~2.37. [STALE — see REGENERATION_PLAN.md] [STALE — see REGENERATION_PLAN.md]
 
 ### 4. Dual and cross-sectional momentum are negative under every impact assumption
 Dual (-3.97%) and cross-sectional (-1.84%) remain loss-making at baseline and at capacity; higher impact only worsens them. No strategy's edge survives in a statistically defensible sense.
@@ -53,8 +53,8 @@ Dual (-3.97%) and cross-sectional (-1.84%) remain loss-making at baseline and at
 ## Conclusion
 
 The central question — *whether any strategy's edge survives realistic market impact* — is now answerable:
-- **At realistic impact for liquid large-caps (<1 bp/trade): TSMOM's edge survives cost-wise (+77% → +74%), but it is not statistically significant (DSR p=0.7383).** [STALE — see REGENERATION_PLAN.md]
-- **At extreme impact (1000×, ~2 bps/trade): TSMOM's edge collapses (+77% → +7.5%, Sharpe 1.09 → 0.13).** [STALE — see REGENERATION_PLAN.md]
+- **At realistic impact for liquid large-caps (<1 bp/trade): TSMOM's edge survives cost-wise (+77% → +74%), but it is not statistically significant (DSR p=0.7383).** [STALE — see REGENERATION_PLAN.md] [STALE — see REGENERATION_PLAN.md]
+- **At extreme impact (1000×, ~2 bps/trade): TSMOM's edge collapses (+77% → +7.5%, Sharpe 1.09 → 0.13).** [STALE — see REGENERATION_PLAN.md] [STALE — see REGENERATION_PLAN.md]
 - Running at reported book capacity does not meaningfully charge impact because the strategy's deployed notional is a small fraction of ADV; capital scaling alone cannot make impact a real cost here.
 
 ## Reproduction
@@ -81,13 +81,13 @@ python3 scripts/walk_forward.py walk-forward --data "$DATA" --strategy time_seri
   --multi-symbol --panel-pricing book --train-months 12 --test-months 6 --step-months 6 \
   --commission 0.0002 --slippage 0.0001 --adv-window 20 --deflate --impact-coefficient 100.0 \
   --initial-capital 100000 --param-grid '{"lookback":[20,60,120],"allow_short":[true,false]}' \
-  --output results_capacity_at_scale/tsmom_coeff100_at_100k [STALE — see REGENERATION_PLAN.md]
+  --output results_capacity_at_scale/tsmom_coeff100_at_100k [STALE — see REGENERATION_PLAN.md] [STALE — see REGENERATION_PLAN.md]
 
 python3 scripts/walk_forward.py walk-forward --data "$DATA" --strategy time_series_momentum \
   --multi-symbol --panel-pricing book --train-months 12 --test-months 6 --step-months 6 \
   --commission 0.0002 --slippage 0.0001 --adv-window 20 --deflate --impact-coefficient 1000.0 \
   --initial-capital 100000 --param-grid '{"lookback":[20,60,120],"allow_short":[true,false]}' \
-  --output results_capacity_at_scale/tsmom_coeff1000_at_100k [STALE — see REGENERATION_PLAN.md]
+  --output results_capacity_at_scale/tsmom_coeff1000_at_100k [STALE — see REGENERATION_PLAN.md] [STALE — see REGENERATION_PLAN.md]
 ```
 
 ## Constraints honored
