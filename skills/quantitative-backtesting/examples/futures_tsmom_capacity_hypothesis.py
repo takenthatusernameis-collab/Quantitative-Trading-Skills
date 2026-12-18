@@ -61,6 +61,28 @@ FUTURES_FIXTURES = [
 ]
 FUTURES_DIR = SKILLS_DIR / "assets" / "example_data" / "real_market_data" / "futures_real"
 
+# Contract multipliers for futures (notional per contract = close * multiplier)
+# Prices in the CSV are in standard quoting units (index points, $/barrel, cents/bushel, USD/foreign currency)
+FUTURES_CONTRACT_MULTIPLIERS = {
+    "ES": 50.0,         # $50 per index point
+    "NQ": 20.0,         # $20 per index point
+    "RTY": 50.0,        # $50 per index point
+    "ZB": 1000.0,       # $1000 per point
+    "ZN": 1000.0,       # $1000 per point
+    "ZF": 1000.0,       # $1000 per point
+    "CL": 1000.0,       # 1000 barrels per contract
+    "NG": 10000.0,      # 10000 MMBtu per contract
+    "GC": 100.0,        # 100 troy oz per contract
+    "SI": 5000.0,       # 5000 troy oz per contract
+    "HG": 25000.0,      # 25000 lbs per contract
+    "ZC": 50.0,         # 5000 bushels * (cents/100) = 50
+    "ZW": 50.0,         # 5000 bushels * (cents/100) = 50
+    "ZS": 50.0,         # 5000 bushels * (cents/100) = 50
+    "6E": 125000.0,     # 125000 EUR per contract
+    "6J": 12500000.0,   # 12500000 JPY per contract
+    "6B": 62500.0,      # 62500 GBP per contract
+}
+
 COMMISSION = 0.0002   # 2 bps
 SLIPPAGE = 0.0001     # 1 bps
 IMPACT_COEFFICIENT = 0.1
@@ -175,6 +197,23 @@ def _panel_to_multiindex_df(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
     return combined
 
 
+def _panel_to_multiindex_df_for_capacity(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Convert panel dict to MultiIndex DataFrame for capacity estimation,
+    applying futures contract multipliers to volume so that ADV notional is correct."""
+    dfs = []
+    for sym, df in panel.items():
+        df_copy = df.copy()
+        # Apply contract multiplier to volume so that adv_notional = adv_shares * close
+        # gives the correct notional value (volume in contracts * multiplier * close = notional)
+        multiplier = FUTURES_CONTRACT_MULTIPLIERS.get(sym, 1.0)
+        df_copy["volume"] = df_copy["volume"] * multiplier
+        df_copy.columns = pd.MultiIndex.from_product([df_copy.columns, [sym]])
+        dfs.append(df_copy)
+    combined = pd.concat(dfs, axis=1)
+    combined = combined.sort_index(axis=1)
+    return combined
+
+
 def _run_tsmom_walkforward(panel: dict[str, pd.DataFrame]) -> dict:
     """Run walk-forward TSMOM on panel with full cost model."""
     factory = _make_strategy_factory("time_series_momentum")
@@ -202,7 +241,7 @@ def _run_tsmom_walkforward(panel: dict[str, pd.DataFrame]) -> dict:
 
 def _estimate_capacity_for_period(period_data: dict[str, pd.DataFrame], participation_rate: float = None) -> dict:
     """Estimate capacity for a single period's data."""
-    multiindex_df = _panel_to_multiindex_df(period_data)
+    multiindex_df = _panel_to_multiindex_df_for_capacity(period_data)
     pr = participation_rate if participation_rate is not None else MAX_PARTICIPATION_RATE
     return estimate_capacity(
         data=multiindex_df,
@@ -287,7 +326,25 @@ def run_hypothesis_test() -> dict:
     full_panel_cap = _estimate_capacity_for_period(panel)
     final_capacity = full_panel_cap.get("estimated_capacity")
 
-    # Book-based capacity from walk-forward summary
+    # Compute capacity trend and oos_min_capacity from our per-period estimates (with contract multipliers)
+    period_capacities_arr = np.array([c for c in period_capacities if c is not None and np.isfinite(c)])
+    if len(period_capacities_arr) > 0:
+        oos_min_capacity = float(period_capacities_arr.min())
+        capacity_median = float(np.median(period_capacities_arr))
+        capacity_min = float(period_capacities_arr.min())
+        capacity_max = float(period_capacities_arr.max())
+        min_to_median_ratio = capacity_min / capacity_median if capacity_median > 0 else 0.0
+        capacity_trend = {
+            "min_capacity": capacity_min,
+            "median_capacity": capacity_median,
+            "max_capacity": capacity_max,
+            "min_to_median_ratio": min_to_median_ratio,
+        }
+    else:
+        oos_min_capacity = None
+        capacity_trend = {"min_capacity": None, "median_capacity": None, "max_capacity": None, "min_to_median_ratio": None}
+
+    # Book-based capacity from walk-forward summary (these don't have contract multipliers applied)
     wf_capacity = summary.get("capacity")
     wf_capacity_book = summary.get("capacity_book")
     wf_oos_min_capacity = summary.get("oos_min_capacity")
@@ -302,11 +359,11 @@ def run_hypothesis_test() -> dict:
     # Evaluate falsification criteria
     checks = {
         "capacity_final_gt_50m": final_capacity is not None and np.isfinite(final_capacity) and final_capacity > 50_000_000,
-        "oos_min_capacity_gt_25m": wf_oos_min_capacity is not None and np.isfinite(wf_oos_min_capacity) and wf_oos_min_capacity > 25_000_000,
+        "oos_min_capacity_gt_25m": oos_min_capacity is not None and np.isfinite(oos_min_capacity) and oos_min_capacity > 25_000_000,
         "capacity_trend_min_to_median_gt_0_5": (
-            wf_capacity_trend.get("min_to_median_ratio") is not None
-            and np.isfinite(wf_capacity_trend.get("min_to_median_ratio"))
-            and wf_capacity_trend.get("min_to_median_ratio") > 0.5
+            capacity_trend.get("min_to_median_ratio") is not None
+            and np.isfinite(capacity_trend.get("min_to_median_ratio"))
+            and capacity_trend.get("min_to_median_ratio") > 0.5
         ),
         "capacity_book_final_gt_50m": wf_capacity_book is not None and np.isfinite(wf_capacity_book) and wf_capacity_book > 50_000_000,
         "oos_min_capacity_book_gt_25m": wf_oos_min_capacity_book is not None and np.isfinite(wf_oos_min_capacity_book) and wf_oos_min_capacity_book > 25_000_000,
@@ -357,9 +414,9 @@ def run_hypothesis_test() -> dict:
         "capacity_analysis": {
             "final_capacity": final_capacity,
             "final_capacity_book": wf_capacity_book,
-            "oos_min_capacity": wf_oos_min_capacity,
+            "oos_min_capacity": oos_min_capacity,
             "oos_min_capacity_book": wf_oos_min_capacity_book,
-            "capacity_trend": wf_capacity_trend,
+            "capacity_trend": capacity_trend,
             "capacity_book_trend": wf_capacity_book_trend,
             "capacity_parameters": {
                 "max_participation_rate": MAX_PARTICIPATION_RATE,
