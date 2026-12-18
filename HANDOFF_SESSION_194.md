@@ -90,3 +90,4 @@ Uncommitted (per no-commit-without-request rule): modified 3 doc files
 + regenerated 3 `*_regimeimpact/` dirs (21 files). No secrets/caches. Next agent:
 inspect `git status` before checkpointing. [STALE — TSMOM figures pre-normalization; see REGENERATION_PLAN.md]
  [STALE — TSMOM figures pre-normalization; see REGENERATION_PLAN.md]
+ [STALE — TSMOM figures pre-normalization; see REGENERATION_PLAN.md]

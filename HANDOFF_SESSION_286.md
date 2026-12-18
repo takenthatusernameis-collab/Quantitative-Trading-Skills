@@ -102,3 +102,4 @@ Recommendation recorded for that following session (not this task): regenerate-i
 `QUANT_ALLOW_HELDOUT` stays unset; do not author V65; do not weaken validation, flip `panel_warmup=True`, move thresholds/pins/fixtures, or change any CLI default; real data only for evaluations; tally stays 64/64.
  [STALE — TSMOM figures pre-normalization; see REGENERATION_PLAN.md]
  [STALE — TSMOM figures pre-normalization; see REGENERATION_PLAN.md]
+ [STALE — TSMOM figures pre-normalization; see REGENERATION_PLAN.md]
