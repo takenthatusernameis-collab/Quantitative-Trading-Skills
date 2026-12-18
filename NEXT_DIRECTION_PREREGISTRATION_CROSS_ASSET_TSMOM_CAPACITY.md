@@ -18,7 +18,7 @@ This pre-registration tests **capacity across multiple remaining asset classes**
 
 - **FX:** `fx_real/` (10 major pairs, ADV ~$100M–$1B+ notional per pair)
 - **Sector ETFs:** `sector_etf/` (9 sector SPDRs, ADV ~$100M–$500M+)
-- **Index ETFs:** `index_etf_real/` (7 broad/index ETFs, ADV ~$500M–$10B+)
+- **Index ETFs:** `index_etf_real/` (6 broad/index ETFs, ADV ~$500M–$10B+)
 - **Large-cap single names:** `largecap_single_name_real/` (10 mega-cap stocks, ADV ~$1B–$20B+)
 
 No profitability claim is made. The test is a falsification exercise against pre-registered capacity criteria per asset class.
@@ -36,7 +36,7 @@ No profitability claim is made. The test is a falsification exercise against pre
 | Asset Class | Panel | Final Capacity > | oos_min_capacity > | Capacity Trend min/median > | Book Final > | Book oos_min > |
 |-------------|-------|------------------|--------------------|----------------------------|--------------|----------------|
 | Sector ETFs | sector_etf (9 ETFs) | $50M | $25M | 0.5 | $50M | $25M |
-| Index ETFs | index_etf_real (7 ETFs) | $100M | $50M | 0.5 | $100M | $50M |
+| Index ETFs | index_etf_real (6 ETFs) | $100M | $50M | 0.5 | $100M | $50M |
 | Large-cap | largecap_single_name_real (10 stocks) | $100M | $50M | 0.5 | $100M | $50M |
 
 **Overall verdict:** The cross-asset hypothesis is SUPPORTED only if **all three asset classes** individually pass all five criteria.
@@ -96,11 +96,11 @@ Sector ETFs (9 ETFs):
 XLB.csv, XLE.csv, XLF.csv, XLI.csv, XLK.csv, XLP.csv, XLU.csv, XLV.csv, XLY.csv
 ```
 
-Index ETFs (7 ETFs):
+Index ETFs (6 ETFs):
 ```
 EEM.csv, EFA.csv, IWM.csv, QQQ.csv, SPY.csv, VNQ.csv
 ```
-(Note: 6 ETFs listed; checking actual fixture count)
+(Confirmed: 6 CSV fixtures in `index_etf_real/`; the committed cross-asset measurement reports `n_assets: 6` for this panel.)
 
 Large-cap single names (10 stocks):
 ```
@@ -113,7 +113,17 @@ AMZN.csv, HD.csv, JNJ.csv, JPM.csv, META.csv, NVDA.csv, PG.csv, TSLA.csv, UNH.cs
 
 ## 3. Chronology Note (Honesty Disclosure)
 
-This pre-registration is authored before any capacity measurement on the sector ETF, index ETF, and large-cap single name panels. The strategy, walk-forward window, cost model, and capacity parameters are adopted from the futures/commodity capacity pre-registrations (which have already been executed and falsified). The three asset class panels are **new** and have never been measured for TSMOM capacity. The capacity thresholds are set based on the framework's capacity estimation logic and typical ADV levels for each asset class, not tuned to any prior measurement.
+This pre-registration's grid, walk-forward window, cost model, and capacity parameters were locked before any measurement (adopted from the futures/commodity capacity pre-registrations, which have already been executed and falsified). The three asset class panels are new and had never been measured for TSMOM capacity prior to this pre-registration.
+
+**Measurement status: EXECUTED.** The locked grid was run against all three panels using `skills/quantitative-backtesting/examples/cross_asset_tsmom_capacity_hypothesis.py` (TSMOM, train 12 / test 12 / step 12 months, `panel_pricing="book"`, full cost model: 2 bps commission + 1 bps slippage, 0.1 impact coefficient, 5 bps max impact, 3% borrow, 3% funding, 10% max participation rate). The committed result artifact is `results/cross_asset_tsmom_capacity_hypothesis.json`.
+
+**Verdict: NOT SUPPORTED overall** (not all three asset classes passed all five pre-registered criteria):
+- Sector ETFs: NOT SUPPORTED — final capacity $18.9M (< $50M threshold); book oos_min $4.5M (< $25M).
+- Index ETFs: NOT SUPPORTED — final capacity $9.8M (< $100M); oos_min $9.3M (< $50M); book final $30.3M (< $100M).
+- Large-cap: NOT SUPPORTED — final capacity $79.5M (< $100M); oos_min $28.6M (< $50M); book final $56.3M (< $100M).
+All three classes passed the capacity-trend min/median > 0.5 criterion (0.79 / 0.69 / 0.60) but failed the absolute capacity thresholds. No profitability claim is made; the result is a falsification outcome on committed fixtures only.
+
+The capacity thresholds are set based on the framework's capacity estimation logic and typical ADV levels for each asset class, not tuned to any prior measurement.
 
 **NOTE:** The FX panel was initially considered but excluded upon discovering its volume data is uniformly zero in the committed fixtures, making capacity estimation impossible.
 
@@ -140,7 +150,7 @@ A falsifiable hypothesis test script following the established pattern that:
 5. Runs capacity sensitivity sweep across participation-rate levels (5%, 10%, 15%, 20%) per asset class as regression guard
 6. Outputs structured JSON result with per-asset-class verdicts and an overall verdict (SUPPORTED / NOT SUPPORTED)
 
-This pre-registration is the execution boundary: measurement happens only in a subsequent session, against this locked grid and criteria.
+**Measurement executed.** Result artifact: `results/cross_asset_tsmom_capacity_hypothesis.json` — overall verdict NOT SUPPORTED (Sector ETFs, Index ETFs, and Large-cap each NOT SUPPORTED). See Section 3 for the per-class verdicts and capacity figures.
 
 ---
 
@@ -157,4 +167,4 @@ No new data acquisition is required.
 
 ---
 
-**End of pre-registration.** Grid, seeds, windows, cost model, capacity parameters, criteria, and thresholds locked as of 2026-12-18. No capacity measurements have been run for this hypothesis.
+**End of pre-registration.** Grid, seeds, windows, cost model, capacity parameters, criteria, and thresholds locked as of 2026-12-18. Measurement executed against the locked grid; result artifact `results/cross_asset_tsmom_capacity_hypothesis.json` records overall verdict NOT SUPPORTED (see Section 3).
