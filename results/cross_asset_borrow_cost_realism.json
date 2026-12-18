@@ -1,0 +1,1948 @@
+{
+  "audit": "cross_asset_borrow_cost_realism",
+  "pre_registration": {
+    "path": "NEXT_DIRECTION_PREREGISTRATION_METHODOLOGICAL_COST_REALISM.md",
+    "sha256": "80500a88fc16eb1e5922c46e8a53cb3e9a659bb8b76a61ae10593699e1702922"
+  },
+  "locked_grid": {
+    "strategy": "time_series_momentum",
+    "allow_short": true,
+    "lookback": [
+      63,
+      126,
+      252
+    ],
+    "train_months": 24,
+    "test_months": 12,
+    "step_months": 12,
+    "panel_pricing": "book",
+    "commission": 0.0002,
+    "slippage": 0.0001,
+    "borrow_cost_levels": [
+      0.0,
+      0.01,
+      0.03,
+      0.05
+    ],
+    "funding_cost_levels": [
+      0.0,
+      0.01,
+      0.03,
+      0.05
+    ],
+    "apply_deflation": true,
+    "validate_pit": true,
+    "panel_warmup": false,
+    "held_out_start": null
+  },
+  "fixtures": {
+    "futures": {
+      "dir": "futures_real",
+      "n_symbols": 17,
+      "files": {
+        "6B.csv": "4886dda93ceac7d897ecbc46851faeba2abc4fac42706137db3184a589736455",
+        "6E.csv": "e63dd70cfe6128cb131d52cd1c91a47b3a2f5db70724433cad981e776f8ed349",
+        "6J.csv": "255b6d2e3bf07a3c54883d07d5dd5eff4cc58d5c213a6a8d84f0e221f3c4eac0",
+        "CL.csv": "7db16fcdc31576884f5db0f0cdc2100914412f4f3538fae8b91ecc411454a4c6",
+        "ES.csv": "dc336788916176fde9d5c5a6430d683c638fddbebb9ecb963134e16c5deaf036",
+        "GC.csv": "a7c98f6c0694c529b77e61c8699d413f70f59b2827c529c24f397566d0bf2d52",
+        "HG.csv": "1e0984306cce7bd69dbeb26d47351b7d1bac550ce2873e21f58b59ddd3d8ebd2",
+        "NG.csv": "b608c8211c5a579ab84b9ed498a1adc54a3f70f2f9bdad923a1df5fc62624243",
+        "NQ.csv": "c8b1ac90d6b00545791a0047af9b56cfd6eebade4446b3505c88e7de7ce0b5e2",
+        "RTY.csv": "3c62d09d6e7185546b1a234f58e543f260deb558b162839be18b63e29948b515",
+        "SI.csv": "438883eb28ac83235465bf8281d922812bf78beb49c530f84cfaa6fb402e8b83",
+        "ZB.csv": "2290931207d9c99321e1ef1cf3d94cbfe1b84b189579537abe0fe8dc6896e000",
+        "ZC.csv": "56a53b2e1a10d8bca139ca171eea04414469d7c28a975613d76c9ba5c0521589",
+        "ZF.csv": "3d591cb29678770c3e43ec39720ce073c990e57009fc7001848d9f05ba1ed9f6",
+        "ZN.csv": "d5a0709d65d84dbdaad1c471079b32cf874ff58a02fd05bd35e2c3c85af50733",
+        "ZS.csv": "272e39243d43744ab4c481320a89a2600604fe5e14115f57c3e76523673c42c9",
+        "ZW.csv": "dfb07f67af7333bdcee70bd831becaad331f6b4991ed874ce26280eca116ecce"
+      }
+    },
+    "fx": {
+      "dir": "fx_real",
+      "n_symbols": 10,
+      "files": {
+        "AUDJPY.csv": "77ddd4ec7786db413de3db6f5ffa23beecd168d397bcee393987ba5a1d102030",
+        "AUDUSD.csv": "92ce3c275126046c8ba4343f37c679588272ea0f78333bc026cc5d48d84671e2",
+        "EURGBP.csv": "70c2a7334fe08a489893d038304379bb2004c18ae1f16a94f984cc39ed04f03b",
+        "EURJPY.csv": "eade6293788d8dbbe8d66bda2fdb1118a59e583caf17b132d12b007e218ac7bc",
+        "EURUSD.csv": "260bef85ce2a9ddeb9ec5c4aa5e3f949efb89ddfec37e365d606aa2513d37659",
+        "GBPUSD.csv": "553c23111ddd2b64ca24b73523bb965992c968b2d013a817db8648fa5f120d83",
+        "NZDUSD.csv": "96061f8bc781996c59f200d392056ec04a9c13c74fd151dc4024a2609b06b76a",
+        "USDCAD.csv": "24dfa0334232cdacf0174d70deeec39c8e9a50557325eb3d4ce2297d04ba4256",
+        "USDCHF.csv": "526b8e01eb87015473346d84d55063c4fafa0b0d703e8fd589060ce0116dd8c1",
+        "USDJPY.csv": "108bbc348312ccd4f254cb06a3b306d08c6d5306658c407aeca7698ad603c1e7"
+      }
+    },
+    "commodity": {
+      "dir": "commodity_real",
+      "n_symbols": 6,
+      "files": {
+        "DBA.csv": "e94659f3cd546f57b1545a9eb703fa9e05aa3939974088be62dada27e9481cd5",
+        "DBC.csv": "9faae83c4196e5ef7f666a8dca04f255e2ec333b20eb45f30bf8ff62f0c92902",
+        "GLD.csv": "9f35ee0e249bd60f30b6d9af0849346d578aaecb6a5f3739b810918a4e72ea14",
+        "SLV.csv": "7a9fd85847e52e0c89c3050e3259cacca1b1b11d90484d68ae3e855fe940cc78",
+        "UNG.csv": "b10f2c37044150b45d22eed5730a1c5e642ce34d54cec3242e667e1d86e3bf57",
+        "USO.csv": "5311c4dd05d973b1e1915a011c72e663c46dd9c04b57b6f5ca1b69233d807f76"
+      }
+    },
+    "sector_etf": {
+      "dir": "sector_etf",
+      "n_symbols": 9,
+      "files": {
+        "XLB.csv": "0c86eb15a8fe8d6827c3c21ea7e6ac7b7b37f44328ab2e5c24070ece9886f75f",
+        "XLE.csv": "cf5a3a1431c06d812c6383e101567a2c3e74f8ef8dba768bbfe14782cab63db7",
+        "XLF.csv": "9ce90c314b40cb41473bf1b0b1f672a4bb927d7cf230eaa741727becf164ec66",
+        "XLI.csv": "bc05d14db7cbd13f5e8ff59307fa16841b423147c92270042d480ac0cd50256b",
+        "XLK.csv": "ad8ea75b324d54997283df4c0fe1f12504bcadb65c9f9bf06409459871aefc8d",
+        "XLP.csv": "c54a798bc586ff0ec515435cd5a16342dc0ec0d632e65650f7146020229f987d",
+        "XLU.csv": "6846fa78aef348f8c22f049b523751852f1aeba71873f4a9101380d6939fe4af",
+        "XLV.csv": "db757b4a21e0899aad54e42ed1ce6357f1273fe4a06851264e7a7c607c61d4aa",
+        "XLY.csv": "8db56afb68316729d003264712678a3b39ee6976366c44557e065a96f8dd3b3c"
+      }
+    },
+    "index_etf": {
+      "dir": "index_etf_real",
+      "n_symbols": 6,
+      "files": {
+        "EEM.csv": "b3a485c83dd8e531af6c5ebbb8bcde2a1dbf56ac3f75db624b0c4e300fc0808b",
+        "EFA.csv": "581d27300e48fa0d7c9e31b4f891cccba8bbad3af71b99432210d53bdbaec7ac",
+        "IWM.csv": "d4db778614a9244aa60e9495f44c5568bf2439cee01a12e34b37d5d7661a9652",
+        "QQQ.csv": "0035efaff368e1a4c7cdfe18d3408918d29f4db48e46e57233bdf828d9bbd588",
+        "SPY.csv": "66675cf64532e857e9a14be16a86ca217d1445c20d15ac5961f80830c380ff40",
+        "VNQ.csv": "72009d71369fd439dd39941a621bc57691314996e4c65a41c0c31a3cbf1796d0"
+      }
+    },
+    "largecap_single_name": {
+      "dir": "largecap_single_name_real",
+      "n_symbols": 10,
+      "files": {
+        "AMZN.csv": "184b9369cde2243d3927a4787a87709fb9feaf44714aaf22901201c87820efa5",
+        "HD.csv": "9a6d7fa3f2ffa0dd012947dd4d4fc69d5c357cfc7732839a37dc2128b251523d",
+        "JNJ.csv": "e5c98aaa8e33d03990866d371489d3592853eda17a3eb09dcdbb1150b3067884",
+        "JPM.csv": "07af129db9ed608764a04d9c925c3a1138594470137a1fd57132728f931d9fcf",
+        "META.csv": "28d0be1091bee357385128c4cbe46128faedb6befe6a7fa1a3efead8b243e0b3",
+        "NVDA.csv": "9767ce3d5402e33f0127f4483ee483186a69d33ee93dccfd5a82a652a8ece65c",
+        "PG.csv": "0de93bb7e7dc119bb6b16fa66e2b5c9b5d8189befdf4cbd8863d2bbf185b4240",
+        "TSLA.csv": "41f2aa6b37a41dfd8eba0dd82704efefbd381128be90143db905b0d0de47938f",
+        "UNH.csv": "f79f82bea81a00fb9a4cb549ee63eca29a7530b2ccbd52a8cbef65264ae478b3",
+        "XOM.csv": "6442c790e25caeb1318172f7e0a33cb5263ada70fd1e5b74c332a396e8c07b35"
+      }
+    }
+  },
+  "criteria_definitions": {
+    "c1_sharpe_monotonic_down": "Net OOS Sharpe decreases at every adjacent cost step.",
+    "c2_return_monotonic_down": "Net OOS total return decreases at every adjacent cost step.",
+    "c3_sharpe_positive_frictionless": "OOS Sharpe > 0 at the 0.00 level.",
+    "c4_dsr_pvalue_lt_0.10_all_levels": "Deflated Sharpe p-value < 0.10 at every level.",
+    "c5_benchmark_alpha_pvalue_lt_0.05_all_levels": "Benchmark alpha p-value < 0.05 at every level."
+  },
+  "criteria_by_class": {
+    "futures": {
+      "c1_sharpe_monotonic_down": true,
+      "c2_return_monotonic_down": true,
+      "c3_sharpe_positive_frictionless": true,
+      "c4_dsr_pvalue_lt_0.10_all_levels": false,
+      "c5_benchmark_alpha_pvalue_lt_0.05_all_levels": false
+    },
+    "fx": {
+      "c1_sharpe_monotonic_down": true,
+      "c2_return_monotonic_down": true,
+      "c3_sharpe_positive_frictionless": false,
+      "c4_dsr_pvalue_lt_0.10_all_levels": false,
+      "c5_benchmark_alpha_pvalue_lt_0.05_all_levels": false
+    },
+    "commodity": {
+      "c1_sharpe_monotonic_down": false,
+      "c2_return_monotonic_down": true,
+      "c3_sharpe_positive_frictionless": false,
+      "c4_dsr_pvalue_lt_0.10_all_levels": false,
+      "c5_benchmark_alpha_pvalue_lt_0.05_all_levels": false
+    },
+    "sector_etf": {
+      "c1_sharpe_monotonic_down": true,
+      "c2_return_monotonic_down": true,
+      "c3_sharpe_positive_frictionless": false,
+      "c4_dsr_pvalue_lt_0.10_all_levels": false,
+      "c5_benchmark_alpha_pvalue_lt_0.05_all_levels": false
+    },
+    "index_etf": {
+      "c1_sharpe_monotonic_down": true,
+      "c2_return_monotonic_down": true,
+      "c3_sharpe_positive_frictionless": false,
+      "c4_dsr_pvalue_lt_0.10_all_levels": false,
+      "c5_benchmark_alpha_pvalue_lt_0.05_all_levels": false
+    },
+    "largecap_single_name": {
+      "c1_sharpe_monotonic_down": true,
+      "c2_return_monotonic_down": true,
+      "c3_sharpe_positive_frictionless": true,
+      "c4_dsr_pvalue_lt_0.10_all_levels": false,
+      "c5_benchmark_alpha_pvalue_lt_0.05_all_levels": false
+    }
+  },
+  "directional_claim_pass_classes": [
+    "futures",
+    "fx",
+    "sector_etf",
+    "index_etf",
+    "largecap_single_name"
+  ],
+  "selection_diagnostics": {
+    "futures": {
+      "frictionless_params": [
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "changes_vs_frictionless": []
+    },
+    "fx": {
+      "frictionless_params": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        }
+      ],
+      "changes_vs_frictionless": []
+    },
+    "commodity": {
+      "frictionless_params": [
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "changes_vs_frictionless": [
+        {
+          "borrow_cost": 0.01,
+          "differing_period_indices": [
+            3
+          ],
+          "frictionless_params": [
+            {
+              "lookback": 63,
+              "allow_short": true
+            },
+            {
+              "lookback": 63,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            }
+          ],
+          "params_at_level": [
+            {
+              "lookback": 63,
+              "allow_short": true
+            },
+            {
+              "lookback": 63,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 63,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            }
+          ]
+        },
+        {
+          "borrow_cost": 0.03,
+          "differing_period_indices": [
+            3
+          ],
+          "frictionless_params": [
+            {
+              "lookback": 63,
+              "allow_short": true
+            },
+            {
+              "lookback": 63,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            }
+          ],
+          "params_at_level": [
+            {
+              "lookback": 63,
+              "allow_short": true
+            },
+            {
+              "lookback": 63,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 63,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            }
+          ]
+        },
+        {
+          "borrow_cost": 0.05,
+          "differing_period_indices": [
+            3
+          ],
+          "frictionless_params": [
+            {
+              "lookback": 63,
+              "allow_short": true
+            },
+            {
+              "lookback": 63,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            }
+          ],
+          "params_at_level": [
+            {
+              "lookback": 63,
+              "allow_short": true
+            },
+            {
+              "lookback": 63,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 63,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            },
+            {
+              "lookback": 126,
+              "allow_short": true
+            }
+          ]
+        }
+      ]
+    },
+    "sector_etf": {
+      "frictionless_params": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "changes_vs_frictionless": []
+    },
+    "index_etf": {
+      "frictionless_params": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "changes_vs_frictionless": []
+    },
+    "largecap_single_name": {
+      "frictionless_params": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "changes_vs_frictionless": []
+    }
+  },
+  "selection_changed_classes": [
+    "commodity"
+  ],
+  "rows": [
+    {
+      "class": "futures",
+      "fixture_dir": "futures_real",
+      "n_symbols": 17,
+      "borrow_cost": 0.0,
+      "funding_cost": 0.0,
+      "sharpe_ratio": 0.40328169456269536,
+      "total_return": 0.26792387431189857,
+      "deflated_sharpe_pvalue": 0.9632688989396954,
+      "benchmark_alpha_pvalue": 0.12599907193537163,
+      "n_periods": 6,
+      "periods_with_position": 6,
+      "benchmark_total_return": 0.12731035651003353,
+      "point_in_time_passed": true,
+      "periods_total": 6,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 1,
+      "min_gross_book": 0.9990588235294117,
+      "max_gross_book": 1.0,
+      "mean_net_exposure": 0.10011722430281396,
+      "best_params_per_period": [
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.023
+    },
+    {
+      "class": "futures",
+      "fixture_dir": "futures_real",
+      "n_symbols": 17,
+      "borrow_cost": 0.01,
+      "funding_cost": 0.01,
+      "sharpe_ratio": 0.3728921466390504,
+      "total_return": 0.24870729361514554,
+      "deflated_sharpe_pvalue": 0.9723383267359704,
+      "benchmark_alpha_pvalue": 0.14326309744879295,
+      "n_periods": 6,
+      "periods_with_position": 6,
+      "benchmark_total_return": 0.12731035651003353,
+      "point_in_time_passed": true,
+      "periods_total": 6,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 1,
+      "min_gross_book": 0.9990588235294117,
+      "max_gross_book": 1.0,
+      "mean_net_exposure": 0.10011722430281396,
+      "best_params_per_period": [
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.033
+    },
+    {
+      "class": "futures",
+      "fixture_dir": "futures_real",
+      "n_symbols": 17,
+      "borrow_cost": 0.03,
+      "funding_cost": 0.03,
+      "sharpe_ratio": 0.31211137712975356,
+      "total_return": 0.21114236160951227,
+      "deflated_sharpe_pvalue": 0.9847206452145844,
+      "benchmark_alpha_pvalue": 0.1831656561405819,
+      "n_periods": 6,
+      "periods_with_position": 6,
+      "benchmark_total_return": 0.12731035651003353,
+      "point_in_time_passed": true,
+      "periods_total": 6,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 1,
+      "min_gross_book": 0.9990588235294117,
+      "max_gross_book": 1.0,
+      "mean_net_exposure": 0.10011722430281396,
+      "best_params_per_period": [
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.035
+    },
+    {
+      "class": "futures",
+      "fixture_dir": "futures_real",
+      "n_symbols": 17,
+      "borrow_cost": 0.05,
+      "funding_cost": 0.05,
+      "sharpe_ratio": 0.2513286559837691,
+      "total_return": 0.17470608442022995,
+      "deflated_sharpe_pvalue": 0.9918199172663473,
+      "benchmark_alpha_pvalue": 0.23077578978101254,
+      "n_periods": 6,
+      "periods_with_position": 6,
+      "benchmark_total_return": 0.12731035651003353,
+      "point_in_time_passed": true,
+      "periods_total": 6,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 1,
+      "min_gross_book": 0.9990588235294117,
+      "max_gross_book": 1.0,
+      "mean_net_exposure": 0.10011722430281396,
+      "best_params_per_period": [
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.121
+    },
+    {
+      "class": "fx",
+      "fixture_dir": "fx_real",
+      "n_symbols": 10,
+      "borrow_cost": 0.0,
+      "funding_cost": 0.0,
+      "sharpe_ratio": -0.2969966992598632,
+      "total_return": 0.015571899056090022,
+      "deflated_sharpe_pvalue": 0.9345505591277299,
+      "benchmark_alpha_pvalue": 0.718140250532652,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.05630368910084149,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 3,
+      "min_gross_book": 0.9999999999999998,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.03176459903001463,
+      "best_params_per_period": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 1.706
+    },
+    {
+      "class": "fx",
+      "fixture_dir": "fx_real",
+      "n_symbols": 10,
+      "borrow_cost": 0.01,
+      "funding_cost": 0.01,
+      "sharpe_ratio": -0.4197343359624443,
+      "total_return": 0.004126656097230841,
+      "deflated_sharpe_pvalue": 0.9561885416558016,
+      "benchmark_alpha_pvalue": 0.859339869026004,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.05630368910084149,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 3,
+      "min_gross_book": 0.9999999999999998,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.03176459903001463,
+      "best_params_per_period": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 1.709
+    },
+    {
+      "class": "fx",
+      "fixture_dir": "fx_real",
+      "n_symbols": 10,
+      "borrow_cost": 0.03,
+      "funding_cost": 0.03,
+      "sharpe_ratio": -0.6650735066812835,
+      "total_return": -0.018379150227287422,
+      "deflated_sharpe_pvalue": 0.9823348121994555,
+      "benchmark_alpha_pvalue": 0.8492289093921124,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.05630368910084149,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 3,
+      "min_gross_book": 0.9999999999999998,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.03176459903001463,
+      "best_params_per_period": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 1.691
+    },
+    {
+      "class": "fx",
+      "fixture_dir": "fx_real",
+      "n_symbols": 10,
+      "borrow_cost": 0.05,
+      "funding_cost": 0.05,
+      "sharpe_ratio": -0.9101983776600727,
+      "total_return": -0.04038159825902643,
+      "deflated_sharpe_pvalue": 0.9938350670088789,
+      "benchmark_alpha_pvalue": 0.5774819437950207,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.05630368910084149,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 3,
+      "min_gross_book": 0.9999999999999998,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.03176459903001463,
+      "best_params_per_period": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        },
+        {
+          "lookback": 252,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 1.698
+    },
+    {
+      "class": "commodity",
+      "fixture_dir": "commodity_real",
+      "n_symbols": 6,
+      "borrow_cost": 0.0,
+      "funding_cost": 0.0,
+      "sharpe_ratio": -0.28342510870866183,
+      "total_return": -0.11339623204169968,
+      "deflated_sharpe_pvalue": 0.9713567340850979,
+      "benchmark_alpha_pvalue": 0.7750733146310806,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.18081826686714764,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 4,
+      "min_gross_book": 0.9973333333333333,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.05831492902098493,
+      "best_params_per_period": [
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.12
+    },
+    {
+      "class": "commodity",
+      "fixture_dir": "commodity_real",
+      "n_symbols": 6,
+      "borrow_cost": 0.01,
+      "funding_cost": 0.01,
+      "sharpe_ratio": -0.27513729042129736,
+      "total_return": -0.12714228088617452,
+      "deflated_sharpe_pvalue": 0.9740613683586636,
+      "benchmark_alpha_pvalue": 0.8123255808507949,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.19225869310195032,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 4,
+      "min_gross_book": 0.9973333333333333,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.04299305953244877,
+      "best_params_per_period": [
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.138
+    },
+    {
+      "class": "commodity",
+      "fixture_dir": "commodity_real",
+      "n_symbols": 6,
+      "borrow_cost": 0.03,
+      "funding_cost": 0.03,
+      "sharpe_ratio": -0.3435328891612888,
+      "total_return": -0.16598051169897787,
+      "deflated_sharpe_pvalue": 0.9828316507502834,
+      "benchmark_alpha_pvalue": 0.6994575973789218,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.19225869310195032,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 4,
+      "min_gross_book": 0.9973333333333333,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.04299305953244877,
+      "best_params_per_period": [
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.334
+    },
+    {
+      "class": "commodity",
+      "fixture_dir": "commodity_real",
+      "n_symbols": 6,
+      "borrow_cost": 0.05,
+      "funding_cost": 0.05,
+      "sharpe_ratio": -0.41191935450708017,
+      "total_return": -0.20309236664436203,
+      "deflated_sharpe_pvalue": 0.9889983248117139,
+      "benchmark_alpha_pvalue": 0.592891419760689,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.19225869310195032,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 4,
+      "min_gross_book": 0.9973333333333333,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.04299305953244877,
+      "best_params_per_period": [
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.155
+    },
+    {
+      "class": "sector_etf",
+      "fixture_dir": "sector_etf",
+      "n_symbols": 9,
+      "borrow_cost": 0.0,
+      "funding_cost": 0.0,
+      "sharpe_ratio": -0.7934609107263985,
+      "total_return": -0.24928121546795867,
+      "deflated_sharpe_pvalue": 0.9967729198893462,
+      "benchmark_alpha_pvalue": 0.16601819315284294,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.4627528875749154,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 1,
+      "min_gross_book": 0.9988179669030736,
+      "max_gross_book": 1.0000000000000002,
+      "mean_net_exposure": 0.43405957190211986,
+      "best_params_per_period": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.194
+    },
+    {
+      "class": "sector_etf",
+      "fixture_dir": "sector_etf",
+      "n_symbols": 9,
+      "borrow_cost": 0.01,
+      "funding_cost": 0.01,
+      "sharpe_ratio": -0.8229219266088906,
+      "total_return": -0.2591072620168453,
+      "deflated_sharpe_pvalue": 0.9973123936797781,
+      "benchmark_alpha_pvalue": 0.1478252080915431,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.4627528875749154,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 1,
+      "min_gross_book": 0.9988179669030736,
+      "max_gross_book": 1.0000000000000002,
+      "mean_net_exposure": 0.43405957190211986,
+      "best_params_per_period": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.183
+    },
+    {
+      "class": "sector_etf",
+      "fixture_dir": "sector_etf",
+      "n_symbols": 9,
+      "borrow_cost": 0.03,
+      "funding_cost": 0.03,
+      "sharpe_ratio": -0.8818149671696764,
+      "total_return": -0.27837579876996477,
+      "deflated_sharpe_pvalue": 0.998175416220261,
+      "benchmark_alpha_pvalue": 0.11607616143435617,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.4627528875749154,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 1,
+      "min_gross_book": 0.9988179669030736,
+      "max_gross_book": 1.0000000000000002,
+      "mean_net_exposure": 0.43405957190211986,
+      "best_params_per_period": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.146
+    },
+    {
+      "class": "sector_etf",
+      "fixture_dir": "sector_etf",
+      "n_symbols": 9,
+      "borrow_cost": 0.05,
+      "funding_cost": 0.05,
+      "sharpe_ratio": -0.940667810414783,
+      "total_return": -0.2971439881740805,
+      "deflated_sharpe_pvalue": 0.9987984463568841,
+      "benchmark_alpha_pvalue": 0.0899726936820372,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.4627528875749154,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 1,
+      "min_gross_book": 0.9988179669030736,
+      "max_gross_book": 1.0000000000000002,
+      "mean_net_exposure": 0.43405957190211986,
+      "best_params_per_period": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.182
+    },
+    {
+      "class": "index_etf",
+      "fixture_dir": "index_etf_real",
+      "n_symbols": 6,
+      "borrow_cost": 0.0,
+      "funding_cost": 0.0,
+      "sharpe_ratio": -0.02375087251334489,
+      "total_return": 0.044376564277437636,
+      "deflated_sharpe_pvalue": 0.9077537657241515,
+      "benchmark_alpha_pvalue": 0.7353162613179471,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.47293502032891976,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 2,
+      "min_gross_book": 0.9991134751773049,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.3352042534347868,
+      "best_params_per_period": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 1.933
+    },
+    {
+      "class": "index_etf",
+      "fixture_dir": "index_etf_real",
+      "n_symbols": 6,
+      "borrow_cost": 0.01,
+      "funding_cost": 0.01,
+      "sharpe_ratio": -0.05177830694027051,
+      "total_return": 0.03004921161053309,
+      "deflated_sharpe_pvalue": 0.9182348632174236,
+      "benchmark_alpha_pvalue": 0.7789466849327142,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.47293502032891976,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 2,
+      "min_gross_book": 0.9991134751773049,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.3352042534347868,
+      "best_params_per_period": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 1.93
+    },
+    {
+      "class": "index_etf",
+      "fixture_dir": "index_etf_real",
+      "n_symbols": 6,
+      "borrow_cost": 0.03,
+      "funding_cost": 0.03,
+      "sharpe_ratio": -0.10782140854191964,
+      "total_return": 0.001980379683019118,
+      "deflated_sharpe_pvalue": 0.9366589977761544,
+      "benchmark_alpha_pvalue": 0.8681821817451094,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.47293502032891976,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 2,
+      "min_gross_book": 0.9991134751773049,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.3352042534347868,
+      "best_params_per_period": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 1.951
+    },
+    {
+      "class": "index_etf",
+      "fixture_dir": "index_etf_real",
+      "n_symbols": 6,
+      "borrow_cost": 0.05,
+      "funding_cost": 0.05,
+      "sharpe_ratio": -0.1638470841640347,
+      "total_return": -0.025324981040321992,
+      "deflated_sharpe_pvalue": 0.9518750408533604,
+      "benchmark_alpha_pvalue": 0.9591092107349859,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.47293502032891976,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 2,
+      "min_gross_book": 0.9991134751773049,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.3352042534347868,
+      "best_params_per_period": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 1.985
+    },
+    {
+      "class": "largecap_single_name",
+      "fixture_dir": "largecap_single_name_real",
+      "n_symbols": 10,
+      "borrow_cost": 0.0,
+      "funding_cost": 0.0,
+      "sharpe_ratio": 0.6853807157443592,
+      "total_return": 0.5337433458244889,
+      "deflated_sharpe_pvalue": 0.7420501177690482,
+      "benchmark_alpha_pvalue": 0.28719253527279565,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 1.1895206242288077,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 1,
+      "min_gross_book": 0.9991999999999999,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.45981091004458435,
+      "best_params_per_period": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.11
+    },
+    {
+      "class": "largecap_single_name",
+      "fixture_dir": "largecap_single_name_real",
+      "n_symbols": 10,
+      "borrow_cost": 0.01,
+      "funding_cost": 0.01,
+      "sharpe_ratio": 0.6666381419379074,
+      "total_return": 0.517489162156912,
+      "deflated_sharpe_pvalue": 0.7581509610184973,
+      "benchmark_alpha_pvalue": 0.3049045537533839,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 1.1895206242288077,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 1,
+      "min_gross_book": 0.9991999999999999,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.45981091004458435,
+      "best_params_per_period": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.099
+    },
+    {
+      "class": "largecap_single_name",
+      "fixture_dir": "largecap_single_name_real",
+      "n_symbols": 10,
+      "borrow_cost": 0.03,
+      "funding_cost": 0.03,
+      "sharpe_ratio": 0.62915036599359,
+      "total_return": 0.4854948815405782,
+      "deflated_sharpe_pvalue": 0.7887685544834551,
+      "benchmark_alpha_pvalue": 0.3424653463314492,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 1.1895206242288077,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 1,
+      "min_gross_book": 0.9991999999999999,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.45981091004458435,
+      "best_params_per_period": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.063
+    },
+    {
+      "class": "largecap_single_name",
+      "fixture_dir": "largecap_single_name_real",
+      "n_symbols": 10,
+      "borrow_cost": 0.05,
+      "funding_cost": 0.05,
+      "sharpe_ratio": 0.5916594476109062,
+      "total_return": 0.45417403650717314,
+      "deflated_sharpe_pvalue": 0.8171284246260353,
+      "benchmark_alpha_pvalue": 0.38286750428482397,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 1.1895206242288077,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 1,
+      "min_gross_book": 0.9991999999999999,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.45981091004458435,
+      "best_params_per_period": [
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.089
+    }
+  ]
+}

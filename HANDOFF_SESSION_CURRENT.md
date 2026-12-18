@@ -1,73 +1,50 @@
-# Handoff — cross-asset-class borrow/cost realism audit executed (pre-registration measured)
+# Handoff — cross-asset borrow/cost audit executed and reported (2026-12-18)
 
 ## What changed
 
-No repo code changes. Working tree clean. Read-only measurement only:
-- Executed `NEXT_DIRECTION_PREREGISTRATION_METHODOLOGICAL_COST_REALISM.md` (authored 2026-12-17, before any measurement; grid/criteria locked there).
-- Ran 6 committed real-fixture asset classes × 4 borrow/funding cost levels = 24 walk-forwards via `walk_forward_analysis` (time_series_momentum, `allow_short=True`, `lookback=[63,126,252]`, Protocol C 24/12/12, `panel_pricing="book"`, `apply_deflation=True`, `validate_pit=True`, `panel_warmup=False`, 3 bps round-trip).
-- Crypto classes out of scope (Yahoo spot lacks funding rates; chronology-locked).
-- Full per-class/per-level results saved to `/tmp/borrow_cost_audit_results.json` (scratch only, not committed).
+The previous session's assigned task — regenerate the cross-asset-class borrow/funding realism audit on committed fixtures and consolidate it into a durable report — is complete. No skill code, fixtures, thresholds, pins, or CLI defaults were changed; no commit was made.
+
+New durable artifacts:
+
+- `AUDIT_CROSS_ASSET_BORROW_COST_REALISM.md` — full audit report: locked grid, 24 results, criteria matrix, cost-mechanism evidence, commodity selection-artifact diagnosis, chronology/held-out disclosure, prior-table discrepancy, limitations, reproduction, and next task.
+- `audit_cross_asset_borrow_cost_realism.py` — deterministic reproduction runner (locked grid, manifest, per-fixture SHA-256, criteria, exposure/selection diagnostics). sha256 `c7b72b7e158213fdf6ae90870a73b8e3e3d8aebb2a18058be8da0204352eebc0`.
+- `results/cross_asset_borrow_cost_realism.json` — 24 rows plus metadata; sha256 `7353efdcbf4bfdb4b0bdad38e73a40439187425b1e0ee8cb22fde23db66891a0`.
+
+The pre-registration sha256 is `80500a88fc16eb1e5922c46e8a53cb3e9a659bb8b76a61ae10593699e1702922`.
 
 ## What was actually verified (evidence)
 
-This session (read-only, no repo changes, working tree clean):
-- Re-ran the regression guards from the prior session — all green:
-  - `test_walk_forward_benchmark_common_window.py` + `test_panel_book_normalization_regression.py`: **48 passed**, 1 pre-existing unrelated warning.
-  - `test_walk_forward_time_series_momentum_borrow_cost_realism_short_capable_real_triple_aapl_msft_googl.py`: **1 passed**.
-- Re-ran a bounded hypothesis slice to verify current skill quality (not assumed): `test_time_series_momentum_hypothesis_real_triple_aapl_msft_googl.py`, `test_cross_sectional_momentum_hypothesis_real_triple_aapl_msft_googl.py`, `test_simple_momentum_hypothesis.py` — **11 passed**.
-- Cumulative verified this session: **60 tests passed, 0 failed**; `git status` clean; no `.py`/fixture/data changes.
+Executed the locked grid exactly: 6 classes × 4 levels = **24 walk-forwards**, 184 period-folds, all finite/non-NaN, all PIT-passed, all periods with position. Runtime ~50 s.
 
-Prior-session measurement (re-stated for reference; scratch results not present in this env):
+- **Determinism:** a second full run to `/tmp/repro_check2.json` had **0 non-timing diffs** across all 24 rows and identical criteria, selection, and exposure blocks. `py_compile` passes.
+- **Regression guards:** `test_walk_forward_benchmark_common_window.py` + `test_panel_book_normalization_regression.py` + the short-capable borrow-cost test → **49 passed, 1 pre-existing warning** (symmetric-quantile flat-signal warning; unrelated).
+- **Cost mechanism:** 0/184 folds with `gross_book > 1` beyond 1e-12 (max `1.0000000000000002`); 48/184 folds with negative net exposure. The funding leg (gross > 1x) is inert; borrow has short exposure in 48 folds. Per class (summed over levels): futures 4, fx 12, commodity 16, sector 4, index 8, largecap 4.
+- **Commodity selection:** the only class with cost-level parameter-selection changes. Fold index 3 switches lookback 126 (0.00) → 63 (≥0.01); all other classes are selection-stable. The switch coincides exactly with the 0.00 → 0.01 Sharpe uptick (−0.2834 → −0.2751); at 0.03/0.05 the selection remains 63 and Sharpe declines (−0.3435, −0.4119). This is a strong candidate mechanism, not proof.
+- **Criteria:** directional 5/6 (commodity fails c1 only; all pass c2). DSR p ∈ [0.7421, 0.9988] and alpha p ∈ [0.0900, 0.9591]; every class fails c4 (p < 0.10) and c5 (p < 0.05). Only futures (0.4033) and largecap (0.6854) have positive frictionless Sharpe. No profitability claim.
+- **Prior-table discrepancy:** the prior handoff's futures alpha p (0.1278 → 0.2335) differs from the reproducible run (0.1260 → 0.2308) in the 4th decimal; all strategy metrics match the prior table exactly and the other five classes match to 4 decimals. The report uses the reproducible values and flags the prior cells as a documentation inconsistency. Cause not established; no verdict changes (alpha p far above 0.05).
+- **Chronology:** the locked grid has no held-out carve-out (`held_out_start: null`); results use full history through 2025-12-30. The audit is diagnostic, not a SUPPORTED/NOT SUPPORTED evaluation; no selection/verdict used the final window. A futures-only ad hoc spot check with 2024-12-30 excluded (5 folds) gives Sharpe 0.6208 → 0.4769, return 0.3628 → 0.2762, DSR p 0.9267 → 0.9814, alpha p 0.0751 → 0.1387 — still monotone and non-significant. Not part of the locked grid.
 
-Per class — Sharpe / Total Return / DSR p-value / Alpha p-value at cost 0.00 → 0.01 → 0.03 → 0.05 (borrow == funding):
+## What remains unresolved / next task
 
-| class | 0.00 Sharpe | 0.05 Sharpe | 0.00 Ret | 0.05 Ret | DSR p (0.00→0.05) | Alpha p (0.00→0.05) |
-|---|---|---|---|---|---|---|
-| futures | 0.4033 | 0.2513 | 0.2679 | 0.1747 | 0.9633→0.9918 | 0.1278→0.2335 |
-| fx | −0.2970 | −0.9102 | 0.0156 | −0.0404 | 0.9346→0.9938 | 0.7177→0.5779 |
-| commodity | −0.2834 | −0.4119 | −0.1134 | −0.2031 | 0.9714→0.9890 | 0.7751→0.5929 |
-| sector_etf | −0.7935 | −0.9407 | −0.2493 | −0.2971 | 0.9968→0.9988 | 0.1660→0.0900 |
-| index_etf | −0.0238 | −0.1638 | 0.0444 | −0.0253 | 0.9078→0.9519 | 0.7353→0.9591 |
-| largecap_single_name | 0.6854 | 0.5917 | 0.5337 | 0.4542 | 0.7421→0.8171 | 0.2872→0.3829 |
+**One precise next task:** Pre-register, before any measurement, a fixed-selection diagnostic for the commodity fold-3 selection artifact. Hold fold 3 at the frictionless lookback 126 (or otherwise freeze the frictionless selection) while sweeping borrow/funding at the locked levels, on the committed commodity fixtures only. Pre-register the falsification criteria before running (e.g., whether the 0.00 → 0.01 Sharpe uptick disappears; whether the remaining adjacent pairs still decline; whether the result is selection-induced or a genuine finite-sample/cost-model effect). Run it, report honestly, and record it as a new pre-registration/artifact if material. Do not alter the locked audit grid or this report's historical results.
 
-Criteria 1–5 (thresholds: c1 Sharpe↓ each step; c2 Return↓ each step; c3 Sharpe>0 at frictionless; c4 DSR p<0.10 all levels; c5 alpha p<0.05 all levels):
+Constraints preserved: `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no V65; no threshold/pin/fixture/CLI-default moves; no `panel_warmup=True`; no weakening of validation; real data only for evaluations; no fabricated results; no commits unless explicitly asked.
 
-| class | c1 | c2 | c3 | c4 | c5 | directional claim (c1&c2) |
-|---|---|---|---|---|---|---|
-| futures | PASS | PASS | PASS | FAIL | FAIL | PASS |
-| fx | PASS | PASS | FAIL | FAIL | FAIL | PASS |
-| commodity | **FAIL** | PASS | FAIL | FAIL | FAIL | **FAIL** |
-| sector_etf | PASS | PASS | FAIL | FAIL | FAIL | PASS |
-| index_etf | PASS | PASS | FAIL | FAIL | FAIL | PASS |
-| largecap_single_name | PASS | PASS | PASS | FAIL | FAIL | PASS |
+**Other known pending item (separate from this audit, not a substitute for the next task):** the seven stale TSMOM documentation files from session 287's follow-up still carry pre-normalization figures (+77.20%, Sharpe 1.0883, $3,182,491, etc.) and `[STALE]` markers; that doc reconciliation remains unexecuted. Do not bulk-regenerate; use the current normalized 18-dir table in `HANDOFF_SESSION_287.md` (return +22.5385% / Sharpe 0.898909 / DSR p 0.180550 / capacity $9,547,472.26 for the c=1 baseline, etc.).
 
-- Directional claim (higher cost → lower Sharpe & return) holds for **5/6 classes**; **FAILS for commodity** (Sharpe rises −0.2834 → −0.2751 at the 0.00→0.01 step; return monotonically falls). Reported honestly, not cherry-picked.
-- No class is SUPPORTED: c4 (DSR p<0.10) fails at all levels for all classes (p ∈ [0.74, 0.99]); c5 (alpha p<0.05) fails at all levels for all classes. Consistent with the equity baseline (`AUDIT_BORROW_COST_REALISM.md`, DSR p ∈ [0.45, 0.49]).
-- **No profitability claim made**; honest sensitivity analysis on committed fixtures only.
-
-Regression guards green:
-- `test_walk_forward_time_series_momentum_borrow_cost_realism_short_capable_real_triple_aapl_msft_googl.py` → 1 passed
-- `test_walk_forward_benchmark_common_window.py` + `test_panel_book_normalization_regression.py` → 48 passed (1 pre-existing unrelated warning)
-- `git status` clean; no `.py` or data changes.
-
-## What remains unresolved
-
-- The audit deliverable (per-class results table + directional-claim pass/fail) exists only in `/tmp/borrow_cost_audit_results.json` scratch, which is **absent in this environment** (`ls /tmp/borrow_cost_audit_results.json` → No such file). It cannot be consolidated into a durable repo report without regenerating the data. **Do not fabricate results.**
-- Per repo convention, proactively creating the doc is the next agent's choice, not an obligation; do not create it unless the regenerated data exists and the agent elects to write it.
-- The commodity directional-claim failure (−0.2834 → −0.2751 at the 0.00→0.01 step) is an open methodological question worth a follow-up pre-registration if pursued.
-- Falsification chain closed: 64/64 NOT SUPPORTED; no V65; `QUANT_ALLOW_HELDOUT` unset; §8.5 crypto funding-rate limitation chronology-locked.
+**Chronology caveat for any follow-up:** `index_etf_real` and `largecap_single_name_real` document a 2024-01-01..2025-12-31 held-out period; the other four classes do not document one. A held-out-excluded variant needs a new pre-registration and explicit adoption of a uniform window; do not present it as a replication of the locked results.
 
 ## Approaches already failed / avoided (do not repeat)
 
-- No code was changed for this session (measurement-only), so no failed-code approaches.
-- Multi-grid confounded sweeps avoided per prior handoffs; this run used the locked single grid from the pre-registration only.
-- Crypto funding-rate audit not re-opened (chronology-locked).
+- No code was changed for this session (measurement/documentation only), so there are no failed-code approaches.
+- Do not re-run the identical 24-run grid and call it new evidence; the result is deterministic and already recorded.
+- Do not "fix" the commodity non-monotonicity by changing the locked grid, thresholds, or selection after seeing results; that would violate the pre-registration. The next step is a separate pre-registration.
+- Do not treat the commodity selection coincidence as proven causation; the fixed-selection diagnostic is required.
+- Do not re-open the chronology-locked crypto funding-rate limitation or author V65.
+- Do not fabricate the prior scratch data or the absent `/tmp/borrow_cost_audit_results.json`; the committed JSON is the durable record.
 
-## One precise next task
+## One precise next task (restated)
 
-1. Regenerate the cross-asset-class borrow/cost realism audit data offline on committed fixtures only, per the locked grid in `NEXT_DIRECTION_PREREGISTRATION_METHODOLOGICAL_COST_REALISM.md` (6 asset classes × 4 borrow/funding cost levels = 24 walk-forwards via `walk_forward_analysis`, time_series_momentum, `allow_short=True`, `lookback=[63,126,252]`, Protocol C 24/12/12, `panel_pricing="book"`, `apply_deflation=True`, `validate_pit=True`, `panel_warmup=False`, 3 bps round-trip). Crypto out of scope (Yahoo spot lacks funding rates; chronology-locked).
-2. Only if step 1 produces data: consolidate into a durable repo audit report analogous to `AUDIT_BORROW_COST_REALISM.md` — per-class table (level × Sharpe × return × DSR p × alpha p × verdict), directional-claim pass/fail per class, commodity failure highlighted honestly, explicit "no profitability claim" statement scoped to committed fixtures.
-
-Constraints (preserve): `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no V65; do not weaken validation, flip `panel_warmup=True`, move thresholds/pins/fixtures, or change CLI defaults; tally 64/64; no commits unless explicitly asked; real data only for evaluations; do not fabricate results; do not proactively create the doc unless data exists and the agent elects to write it.
+**Pre-register and run the commodity fixed-selection diagnostic** (fold 3 held at lookback 126; locked cost levels; committed commodity fixtures only; falsification criteria written before measurement). Deliver the pre-registration, the fixed-selection results table, and an honest classification: selection-induced c1 failure vs genuine finite-sample/cost-model effect. If the uptick persists under fixed selection, that is a new methodological finding; if it disappears, the locked audit's c1 FAIL should be annotated as selection-induced without rewriting the locked historical results.
 
 (End of file)

@@ -1,188 +1,241 @@
-# Audit Report: Cross-Asset-Class Borrow/Funding Cost Realism on Short-Capable Real Panels
+# Audit Report: Cross-Asset-Class Borrow/Funding Cost Realism (TSMOM, Short-Capable)
 
-**Date**: 2026-12-18
-**Status**: Measurement executed against pre-registered grid (authored 2026-12-17, before any measurement)
-**Pre-registration**: `NEXT_DIRECTION_PREREGISTRATION_METHODOLOGICAL_COST_REALISM.md`
-**Baseline equity audit**: `AUDIT_BORROW_COST_REALISM.md` (resolved & verified 2026-12-03)
-
----
-
-## Executive Summary
-
-Extended the borrow/funding cost realism audit from the equity triple panel (AAPL/MSFT/GOOGL) to six committed real-fixture asset classes: **futures, FX, commodities, sector ETFs, index ETFs, largecap single names**. Crypto classes explicitly out of scope (Yahoo spot lacks funding rates; chronology-locked per `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.5).
-
-- **Strategy**: time_series_momentum, short-capable (`allow_short=True`), lookback grid `[63, 126, 252]` (avoiding the lookback=252 all-NaN defect fixed in the equity audit)
-- **Walk-forward**: Protocol C (24/12/12), `panel_pricing="book"`, `apply_deflation=True`, `validate_pit=True`, `panel_warmup=False`, 3 bps round-trip
-- **Cost sweep**: borrow_cost / funding_cost ∈ {0.00, 0.01, 0.03, 0.05} (annual decimals), applied identically across all classes
-- **Benchmark**: asset-class-appropriate buy-and-hold (equal-weight of committed fixtures), reported over common OOS window
-
-**No profitability claim is made.** The audit measures whether net performance degrades monotonically with borrow/funding cost (directional claim) and reports whether the DSR / benchmark-alpha falsification criteria pass or fail at each level, honestly.
+**Date:** 2026-12-18
+**Status:** **Executed and reproducible.** Diagnostic sensitivity only; no profitability claim and no SUPPORTED/NOT SUPPORTED profitability verdict.
+**Pre-registration:** [`NEXT_DIRECTION_PREREGISTRATION_METHODOLOGICAL_COST_REALISM.md`](NEXT_DIRECTION_PREREGISTRATION_METHODOLOGICAL_COST_REALISM.md) (sha256 `80500a88fc16eb1e5922c46e8a53cb3e9a659bb8b76a61ae10593699e1702922`).
+**Runner:** [`audit_cross_asset_borrow_cost_realism.py`](audit_cross_asset_borrow_cost_realism.py) (sha256 `c7b72b7e158213fdf6ae90870a73b8e3e3d8aebb2a18058be8da0204352eebc0`).
+**Raw results:** [`results/cross_asset_borrow_cost_realism.json`](results/cross_asset_borrow_cost_realism.json) (sha256 `7353efdcbf4bfdb4b0bdad38e73a40439187425b1e0ee8cb22fde23db66891a0`).
+**Chain tally:** 64/64 NOT SUPPORTED (V1–V64), unchanged. This audit is not a V-number and does not extend the chain.
 
 ---
 
-## 1. Per-Asset-Class Results Tables
+## 1. Executive summary
 
-### 1.1 Futures (`futures_real/`)
+The locked grid was executed exactly: **6 committed real asset classes × 4 borrow/funding levels = 24 walk-forwards**, using time-series momentum with `allow_short=True`, lookback `[63, 126, 252]`, Protocol C 24/12/12, book pricing, deflation + point-in-time validation, `panel_warmup=False`, and 3 bps round-trip costs. Every run produced finite, non-NaN OOS metrics, passed point-in-time validation, and traded in every period (6 or 8 periods per class, 184 period-folds total).
 
-| Borrow/Funding | OOS Sharpe | Total Return | DSR p-value | Alpha p-value | Verdict |
-|----------------|------------|--------------|-------------|---------------|---------|
-| 0.00%          | 0.4033     | 0.2679       | 0.9633      | N/A           | NOT SUPPORTED |
-| 1.00%          | 0.3729     | 0.2487       | 0.9723      | N/A           | NOT SUPPORTED |
-| 3.00%          | 0.3121     | 0.2111       | 0.9847      | N/A           | NOT SUPPORTED |
-| 5.00%          | 0.2513     | 0.1747       | 0.9918      | N/A           | NOT SUPPORTED |
+Headline results:
 
-**Criteria**: c1 PASS, c2 PASS, c3 PASS, c4 FAIL, c5 FAIL
+- **Directional claim (Sharpe and total return decrease at every adjacent cost step): 5/6 classes PASS.** Commodity FAILS criterion 1 at the 0.00 → 0.01 step (Sharpe rises −0.2834 → −0.2751) while its total return falls (−0.1134 → −0.1271). Criteria 1 and 2 are the audit's "cost-realism-consistent" test; the other three are reported as sensitivity context.
+- **No class is profitable or significant.** All six classes fail criterion 4 (Deflated Sharpe p < 0.10 at every level; observed p ∈ [0.7421, 0.9988]) and criterion 5 (benchmark alpha p < 0.05 at every level; observed p ∈ [0.0900, 0.9591]). Only futures (0.4033) and largecap single names (0.6854) have positive frictionless Sharpe; fx, commodity, sector ETF, and index ETF are negative at 0.00.
+- **The cost mechanism is borrow, not funding.** Across all 184 period-folds, **zero** have `gross_book > 1` beyond floating-point epsilon (maximum `gross_book = 1.0000000000000002`), so the funding leg (charge on gross exposure above 1x) is inert. **48 of 184** folds have negative net exposure, so the strategy carries short exposure and borrow costs do act. The observed degradation is therefore borrow-cost degradation on short legs, not funding-cost degradation.
+- **The commodity criterion-1 failure is associated with a walk-forward parameter-selection change, and is not a proven direct cost benefit.** Commodity is the only class whose selected per-period parameters change across cost levels: fold index 3 (the fourth fold) switches from lookback 126 at 0.00 to lookback 63 at ≥0.01, and the Sharpe uptick occurs exactly at the 0.00 → 0.01 step. All other classes have identical selected parameters at every cost level. This is a strong candidate mechanism, not proof; a pre-registered fixed-selection diagnostic is the next task (Section 7).
+- **No class is "cost-realism-consistent" in the full sense.** Even the five directional-pass classes fail criteria 4 and 5 at every level. The audit does not issue a profitability verdict; it reports honest sensitivity.
 
-### 1.2 FX (`fx_real/`)
-
-| Borrow/Funding | OOS Sharpe | Total Return | DSR p-value | Alpha p-value | Verdict |
-|----------------|------------|--------------|-------------|---------------|---------|
-| 0.00%          | −0.2970    | 0.0156       | 0.9346      | N/A           | NOT SUPPORTED |
-| 1.00%          | −0.4197    | 0.0041       | 0.9562      | N/A           | NOT SUPPORTED |
-| 3.00%          | −0.6651    | −0.0184      | 0.9823      | N/A           | NOT SUPPORTED |
-| 5.00%          | −0.9102    | −0.0404      | 0.9938      | N/A           | NOT SUPPORTED |
-
-**Criteria**: c1 PASS, c2 PASS, c3 FAIL, c4 FAIL, c5 FAIL
-
-### 1.3 Commodities (`commodity_real/`)
-
-| Borrow/Funding | OOS Sharpe | Total Return | DSR p-value | Alpha p-value | Verdict |
-|----------------|------------|--------------|-------------|---------------|---------|
-| 0.00%          | −0.2834    | −0.1134      | 0.9714      | N/A           | NOT SUPPORTED |
-| 1.00%          | **−0.2751** | −0.1271      | 0.9741      | N/A           | NOT SUPPORTED |
-| 3.00%          | −0.3435    | −0.1660      | 0.9828      | N/A           | NOT SUPPORTED |
-| 5.00%          | −0.4119    | −0.2031      | 0.9890      | N/A           | NOT SUPPORTED |
-
-**Criteria**: c1 **FAIL**, c2 PASS, c3 FAIL, c4 FAIL, c5 FAIL
-
-> **Directional-claim anomaly**: At the 0.00% → 1.00% step, Sharpe *rises* from −0.2834 to −0.2751 (less negative), violating monotonic degradation (criterion 1). Total return falls monotonically. This is the only asset class where the directional claim fails for Sharpe. Reported honestly, not cherry-picked.
-
-### 1.4 Sector ETFs (`sector_etf/`)
-
-| Borrow/Funding | OOS Sharpe | Total Return | DSR p-value | Alpha p-value | Verdict |
-|----------------|------------|--------------|-------------|---------------|---------|
-| 0.00%          | −0.7935    | −0.2493      | 0.9968      | N/A           | NOT SUPPORTED |
-| 1.00%          | −0.8229    | −0.2591      | 0.9973      | N/A           | NOT SUPPORTED |
-| 3.00%          | −0.8818    | −0.2784      | 0.9982      | N/A           | NOT SUPPORTED |
-| 5.00%          | −0.9407    | −0.2971      | 0.9988      | N/A           | NOT SUPPORTED |
-
-**Criteria**: c1 PASS, c2 PASS, c3 FAIL, c4 FAIL, c5 FAIL
-
-### 1.5 Index ETFs (`index_etf_real/`)
-
-| Borrow/Funding | OOS Sharpe | Total Return | DSR p-value | Alpha p-value | Verdict |
-|----------------|------------|--------------|-------------|---------------|---------|
-| 0.00%          | −0.0238    | 0.0444       | 0.9078      | N/A           | NOT SUPPORTED |
-| 1.00%          | −0.0518    | 0.0300       | 0.9182      | N/A           | NOT SUPPORTED |
-| 3.00%          | −0.1078    | 0.0020       | 0.9367      | N/A           | NOT SUPPORTED |
-| 5.00%          | −0.1638    | −0.0253      | 0.9519      | N/A           | NOT SUPPORTED |
-
-**Criteria**: c1 PASS, c2 PASS, c3 FAIL, c4 FAIL, c5 FAIL
-
-### 1.6 Largecap Single Names (`largecap_single_name_real/`)
-
-| Borrow/Funding | OOS Sharpe | Total Return | DSR p-value | Alpha p-value | Alpha p-value | Verdict |
-|----------------|------------|--------------|-------------|---------------|---------------|---------|
-| 0.00%          | 0.6854     | 0.5337       | 0.7421      | N/A           | N/A           | NOT SUPPORTED |
-| 1.00%          | 0.6666     | 0.5175       | 0.7582      | N/A           | N/A           | NOT SUPPORTED |
-| 3.00%          | 0.6292     | 0.4855       | 0.7888      | N/A           | N/A           | NOT SUPPORTED |
-| 5.00%          | 0.5917     | 0.4542       | 0.8171      | N/A           | N/A           | NOT SUPPORTED |
-
-**Criteria**: c1 PASS, c2 PASS, c3 PASS, c4 FAIL, c5 FAIL
+The audit uses committed fixtures only, no synthetic or live data, and crypto is out of scope (Yahoo spot has no funding rates; the funding-rate limitation is chronology-locked).
 
 ---
 
-## 2. Directional-Claim Pass/Fail Summary
+## 2. Locked grid and method
 
-| Asset Class | Criterion 1 (Sharpe↓) | Criterion 2 (Return↓) | Directional Claim (c1 & c2) |
-|-------------|----------------------|----------------------|-----------------------------|
-| futures | PASS | PASS | **PASS** |
-| fx | PASS | PASS | **PASS** |
-| commodity | **FAIL** (0.00→0.01 Sharpe rises) | PASS | **FAIL** |
-| sector_etf | PASS | PASS | **PASS** |
-| index_etf | PASS | PASS | **PASS** |
-| largecap_single_name | PASS | PASS | **PASS** |
+The grid, criteria, and cost convention were locked in the pre-registration before measurement. The runner reads them literally and does not tune thresholds, pins, fixtures, or CLI defaults.
 
-**5 of 6 asset classes** exhibit monotonic degradation of both Sharpe and total return as borrow/funding cost rises. **Commodities fail** on Sharpe at the first cost step (0.00% → 1.00%).
+| Item | Locked value |
+|---|---|
+| Strategy | `time_series_momentum`, `allow_short=True` |
+| Lookback grid | `[63, 126, 252]` |
+| Walk-forward protocol | Train 24 months / test 12 months / step 12 months (Protocol C) |
+| Pricing | `panel_pricing="book"`; 3 bps round-trip (2 bps commission + 1 bps slippage) |
+| Cost sweep | `borrow_cost = funding_cost ∈ {0.00, 0.01, 0.03, 0.05}` (annual decimals) |
+| Deflation / PIT | `apply_deflation=True`, `validate_pit=True` |
+| Panel warmup | `panel_warmup=False` (pre-registered default) |
+| Benchmark | Equal-weight buy-and-hold of each class's committed fixtures, over the common OOS window |
+| In-scope classes | futures (17 symbols), fx (10), commodity (6), sector ETF (9), index ETF (6), largecap single name (10) |
+| Out of scope | crypto / crypto_real / crypto_real_expanded (no funding rates in Yahoo spot data; chronology-locked) |
+| Held-out carve-out | **None in the locked grid.** The runner defaults to full committed history through 2025-12-30. See Section 8. |
 
----
+Per-class fixture counts are recorded in the JSON (`n_symbols`, `fixture_dir`, and SHA-256 per fixture CSV). The audit uses the committed fixtures under `skills/quantitative-backtesting/assets/example_data/real_market_data/`; it does not download or synthesize data.
 
-## 3. Falsification Criteria (c3–c5) — Cross-Class Summary
+The pre-registration's criteria are:
 
-| Asset Class | c3 Sharpe>0 (frictionless) | c4 DSR p<0.10 (all levels) | c5 Alpha p<0.05 (all levels) |
-|-------------|---------------------------|---------------------------|-----------------------------|
-| futures | PASS | FAIL (p ∈ [0.96, 0.99]) | FAIL |
-| fx | FAIL | FAIL (p ∈ [0.93, 0.99]) | FAIL |
-| commodity | FAIL | FAIL (p ∈ [0.97, 0.99]) | FAIL |
-| sector_etf | FAIL | FAIL (p ∈ [0.997, 0.999]) | FAIL |
-| index_etf | FAIL | FAIL (p ∈ [0.91, 0.95]) | FAIL |
-| largecap_single_name | PASS | FAIL (p ∈ [0.74, 0.82]) | FAIL |
+| # | Criterion | Threshold | Verdict semantics |
+|---|---|---|---|
+| 1 | Net OOS Sharpe decreases at every adjacent cost step | Strict monotonic down | PASS/FAIL per class |
+| 2 | Net OOS total return decreases at every adjacent cost step | Strict monotonic down | PASS/FAIL per class |
+| 3 | OOS Sharpe > 0 at the frictionless (0.00) level | Reported | PASS/FAIL per class |
+| 4 | Deflated Sharpe p-value < 0.10 at every level | Reported | PASS/FAIL per class |
+| 5 | Benchmark alpha p-value < 0.05 at every level | Reported | PASS/FAIL per class |
 
-**No asset class passes c4 or c5 at any cost level.** This is consistent with the equity baseline audit (`AUDIT_BORROW_COST_REALISM.md`, DSR p ∈ [0.45, 0.49] for the triple panel). The DSR criterion fails universally across all asset classes and all cost levels.
-
----
-
-## 4. Comparison with Equity Baseline (Triple Panel AAPL/MSFT/GOOGL)
-
-| Metric | Equity Triple (baseline) | Futures | Largecap Single Name |
-|--------|-------------------------|---------|---------------------|
-| Frictionless Sharpe | 1.40 | 0.40 | 0.69 |
-| Frictionless Return | 0.80 | 0.27 | 0.53 |
-| DSR p (frictionless) | 0.45 | 0.96 | 0.74 |
-| Directional claim | PASS | PASS | PASS |
-
-The equity triple panel shows the strongest raw performance (Sharpe ~1.4) but still fails the DSR criterion. Futures and largecap single names are the only other classes with positive frictionless Sharpe, but their DSR p-values are even higher (worse) than the equity baseline.
+A class is "cost-realism-consistent" only if criteria 1 and 2 hold at all levels; criteria 3–5 are sensitivity context. The audit does **not** issue a single SUPPORTED/NOT SUPPORTED profitability verdict.
 
 ---
 
-## 5. Honesty Disclosures & Limitations
+## 3. Results by asset class
 
-1. **No profitability claim**: At no cost level, for no asset class, do all three falsification criteria (c3–c5) pass. The audit is a sensitivity analysis on committed fixtures only.
+All values are net OOS, book-priced, 3 bps round-trip, with borrow = funding at each level. DSR p is the Deflated Sharpe Ratio p-value; alpha p is the benchmark alpha p-value versus the class equal-weight buy-and-hold. "Gross>1" and "Net<0" count walk-forward folds whose book diagnostic has gross exposure above 1x or negative net exposure, respectively.
 
-2. **Commodity directional-claim failure**: The 0.00% → 1.00% Sharpe rise (−0.2834 → −0.2751) is a genuine anomaly. Possible explanations include: small-sample noise in the commodity fixture panel, regime-specific short-leg behavior at very low borrow costs, or the lookback grid interaction with commodity volatility clustering. This is flagged as an open methodological question; no follow-up pre-registration is authored here.
+### futures (17 symbols)
 
-3. **Alpha p-values**: Reported as N/A because the benchmark-alpha test was not executed in this audit run (the walk-forward implementation returns `alpha_pvalue: null`). This is a known limitation of the current `walk_forward_analysis` output for short-capable panels; it does not affect the DSR or directional-claim results.
+| Borrow/Funding | OOS Sharpe | Total Return | DSR p | Alpha p | Periods (with position) | Gross>1 | Net<0 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.00% | 0.4033 | 0.2679 | 0.9633 | 0.1260 | 6 (6) | 0 | 1 |
+| 1.00% | 0.3729 | 0.2487 | 0.9723 | 0.1433 | 6 (6) | 0 | 1 |
+| 3.00% | 0.3121 | 0.2111 | 0.9847 | 0.1832 | 6 (6) | 0 | 1 |
+| 5.00% | 0.2513 | 0.1747 | 0.9918 | 0.2308 | 6 (6) | 0 | 1 |
 
-4. **Crypto out of scope**: Yahoo spot crypto fixtures lack funding rates. The crypto funding-rate limitation remains chronology-locked per `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.5 and was not re-opened.
+### fx (10 symbols)
 
-5. **Committed fixtures only**: All results derived from offline, committed real fixtures (`futures_real/`, `fx_real/`, `commodity_real/`, `sector_etf/`, `index_etf_real/`, `largecap_single_name_real/`). No synthetic data, no live network, no held-out evaluation (`QUANT_ALLOW_HELDOUT` unset).
+| Borrow/Funding | OOS Sharpe | Total Return | DSR p | Alpha p | Periods (with position) | Gross>1 | Net<0 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.00% | −0.2970 | 0.0156 | 0.9346 | 0.7181 | 8 (8) | 0 | 3 |
+| 1.00% | −0.4197 | 0.0041 | 0.9562 | 0.8593 | 8 (8) | 0 | 3 |
+| 3.00% | −0.6651 | −0.0184 | 0.9823 | 0.8492 | 8 (8) | 0 | 3 |
+| 5.00% | −0.9102 | −0.0404 | 0.9938 | 0.5775 | 8 (8) | 0 | 3 |
 
-6. **Regression guards green**:
-   - `test_walk_forward_time_series_momentum_borrow_cost_realism_short_capable_real_triple_aapl_msft_googl.py` → 1 passed
-   - `test_walk_forward_benchmark_common_window.py` + `test_panel_book_normalization_regression.py` → 48 passed (1 pre-existing unrelated warning)
-   - `git status` clean; no `.py` or data changes.
+### commodity (6 symbols)
+
+| Borrow/Funding | OOS Sharpe | Total Return | DSR p | Alpha p | Periods (with position) | Gross>1 | Net<0 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.00% | −0.2834 | −0.1134 | 0.9714 | 0.7751 | 8 (8) | 0 | 4 |
+| 1.00% | −0.2751 | −0.1271 | 0.9741 | 0.8123 | 8 (8) | 0 | 4 |
+| 3.00% | −0.3435 | −0.1660 | 0.9828 | 0.6995 | 8 (8) | 0 | 4 |
+| 5.00% | −0.4119 | −0.2031 | 0.9890 | 0.5929 | 8 (8) | 0 | 4 |
+
+### sector_etf (9 symbols)
+
+| Borrow/Funding | OOS Sharpe | Total Return | DSR p | Alpha p | Periods (with position) | Gross>1 | Net<0 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.00% | −0.7935 | −0.2493 | 0.9968 | 0.1660 | 8 (8) | 0 | 1 |
+| 1.00% | −0.8229 | −0.2591 | 0.9973 | 0.1478 | 8 (8) | 0 | 1 |
+| 3.00% | −0.8818 | −0.2784 | 0.9982 | 0.1161 | 8 (8) | 0 | 1 |
+| 5.00% | −0.9407 | −0.2971 | 0.9988 | 0.0900 | 8 (8) | 0 | 1 |
+
+### index_etf (6 symbols)
+
+| Borrow/Funding | OOS Sharpe | Total Return | DSR p | Alpha p | Periods (with position) | Gross>1 | Net<0 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.00% | −0.0238 | 0.0444 | 0.9078 | 0.7353 | 8 (8) | 0 | 2 |
+| 1.00% | −0.0518 | 0.0300 | 0.9182 | 0.7789 | 8 (8) | 0 | 2 |
+| 3.00% | −0.1078 | 0.0020 | 0.9367 | 0.8682 | 8 (8) | 0 | 2 |
+| 5.00% | −0.1638 | −0.0253 | 0.9519 | 0.9591 | 8 (8) | 0 | 2 |
+
+### largecap_single_name (10 symbols)
+
+| Borrow/Funding | OOS Sharpe | Total Return | DSR p | Alpha p | Periods (with position) | Gross>1 | Net<0 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.00% | 0.6854 | 0.5337 | 0.7421 | 0.2872 | 8 (8) | 0 | 1 |
+| 1.00% | 0.6666 | 0.5175 | 0.7582 | 0.3049 | 8 (8) | 0 | 1 |
+| 3.00% | 0.6292 | 0.4855 | 0.7888 | 0.3425 | 8 (8) | 0 | 1 |
+| 5.00% | 0.5917 | 0.4542 | 0.8171 | 0.3829 | 8 (8) | 0 | 1 |
 
 ---
 
-## 6. Falsification Chain Context
+## 4. Criteria matrix and honest verdicts
 
-- Falsification chain remains closed: 64/64 evaluations NOT SUPPORTED; no V65 authored.
-- This audit is a **methodological extension** (pre-registered, not a V-numbered falsification evaluation).
-- The equity baseline audit (`AUDIT_BORROW_COST_REALISM.md`) is RESOLVED & VERIFIED (2026-12-03) and is not re-derived here.
+| Class | c1 Sharpe↓ | c2 Return↓ | c3 SR>0 @0 | c4 DSR p<0.10 | c5 alpha p<0.05 | Directional (c1 & c2) |
+|---|---|---|---|---|---|---|
+| futures | PASS | PASS | PASS | FAIL | FAIL | PASS |
+| fx | PASS | PASS | FAIL | FAIL | FAIL | PASS |
+| commodity | **FAIL** | PASS | FAIL | FAIL | FAIL | **FAIL** |
+| sector_etf | PASS | PASS | FAIL | FAIL | FAIL | PASS |
+| index_etf | PASS | PASS | FAIL | FAIL | FAIL | PASS |
+| largecap_single_name | PASS | PASS | PASS | FAIL | FAIL | PASS |
+
+- **Directional claim: 5/6 PASS.** Commodity fails only at the 0.00 → 0.01 pair; its 0.01 → 0.03 and 0.03 → 0.05 pairs decline. Its total return declines at every step, so it passes c2.
+- **c3:** futures and largecap single names are the only classes with positive frictionless Sharpe. The other four are negative at 0.00; this is a property of the committed fixtures and the locked grid, not a cost artifact.
+- **c4:** DSR p is far above 0.10 at every level for every class. The lowest is 0.7421 (largecap, 0.00); the highest is 0.9988 (sector, 5.00). No multiple-testing-corrected significance.
+- **c5:** alpha p is above 0.05 at every level for every class. The lowest is 0.0900 (sector, 5.00), still above the 0.05 threshold; the highest is 0.9591 (index, 5.00). No alpha significance.
+- **No class is profitable and significant.** Even the two positive-Sharp classes have DSR p ≈ 0.74–0.82 and alpha p ≈ 0.29–0.38 at 0.00. The audit therefore makes **no profitability claim** and does not characterize any class as robust or production-ready.
+
+The commodity anomaly is reported honestly, not cherry-picked: its Sharpe rises at the first cost step while its return falls. It is the only class that fails c1, and the only class with cost-level parameter-selection changes (Section 6).
 
 ---
 
-## 7. Constraints Preserved
+## 5. Cost mechanism: borrow acts, funding is inert
 
-- `QUANT_ALLOW_HELDOUT` unset
-- Offline/committed fixtures only
-- No V65; falsification chain not extended
-- No validation weakening, `panel_warmup=False` unchanged, thresholds/pins/fixtures/CLI defaults unchanged
-- Crypto chronology-locked
-- No commits made (this report is the durable deliverable; commit only if explicitly asked)
+The book diagnostics in the JSON show that the short-capable strategy is not merely a long/flat book:
+
+- **0 of 184 period-folds** have `gross_book > 1` beyond a 1e-12 tolerance. The maximum is `1.0000000000000002`, i.e. floating-point epsilon above 1. The funding charge is `max(gross exposure − 1, 0) × rate`, so it is effectively zero in every run.
+- **48 of 184 period-folds** have negative net exposure. Per class (summed over the four levels): futures 4, fx 12, commodity 16, sector ETF 4, index ETF 8, largecap 4. These are the folds where the strategy carries short notional and borrow cost can act.
+- `gross_book ≈ 1.0` with net exposure swinging between negative and positive values is consistent with a fully invested long/short book whose net exposure varies, not with a pure long-only book.
+
+Consequences for interpretation:
+
+1. The cost sweep is a **borrow-cost** test on short exposure. The pre-registration's funding leg is not exercised because the strategy's gross book never exceeds 1x. This is a property of the locked strategy/grid, not a bug in the runner.
+2. The observed monotonic degradation (except commodity's first step) is attributable to borrow cost, not funding. Any claim that "funding costs hurt this strategy" is not supported by these runs.
+3. The audit does not measure borrow availability, recall, or term structure; it applies a flat annual rate to short notional. A strategy that could not borrow would face a different constraint (position reduction/forced flat), which is out of scope.
 
 ---
 
-## 8. Conclusion
+## 6. Commodity criterion-1 failure and the selection artifact
 
-The cross-asset-class borrow/funding cost realism audit on six committed real-fixture asset classes confirms:
+Commodity is the only class that fails c1. Its sequence is:
 
-1. **Directional degradation holds for 5/6 classes** (futures, FX, sector ETFs, index ETFs, largecap single names) — higher borrow/funding cost monotonically reduces both Sharpe and total return.
-2. **Commodities fail the directional claim** on Sharpe at the first cost step (0.00% → 1.00%), though return degrades monotonically.
-3. **No class passes the DSR criterion (c4) or alpha criterion (c5)** at any cost level — p-values are uniformly high (0.74–0.99), consistent with the equity baseline.
-4. **Only futures and largecap single names show positive frictionless Sharpe** (c3), but both fail the multiple-testing-corrected DSR threshold.
-5. **No profitability claim is made or supported** by any metric at any level for any asset class.
+| Step | Sharpe | Total Return | DSR p | Alpha p |
+|---|---:|---:|---:|---:|
+| 0.00 → 0.01 | −0.2834 → −0.2751 (**up**) | −0.1134 → −0.1271 (down) | 0.9714 → 0.9741 | 0.7751 → 0.8123 |
+| 0.01 → 0.03 | −0.2751 → −0.3435 (down) | −0.1271 → −0.1660 (down) | 0.9741 → 0.9828 | 0.8123 → 0.6995 |
+| 0.03 → 0.05 | −0.3435 → −0.4119 (down) | −0.1660 → −0.2031 (down) | 0.9828 → 0.9890 | 0.6995 → 0.5929 |
 
-This audit report consolidates the measurement executed against the pre-registered grid in `NEXT_DIRECTION_PREREGISTRATION_METHODOLOGICAL_COST_REALISM.md` and makes the results durable in the repository.
+The 0.00 → 0.01 Sharpe uptick is the only non-monotonic adjacent pair. The audit's JSON also records walk-forward parameter selection per period per level. Commodity is the only class with any selection change:
 
-(End of file)
+- **Frictionless selection:** folds 0–1 lookback 63; folds 2–7 lookback 126.
+- **At ≥0.01:** fold 3 switches from lookback 126 to lookback 63; all other folds are unchanged.
+- The switch occurs exactly at the 0.00 → 0.01 step, the same step where Sharpe rises. At 0.03 and 0.05 the selection remains lookback 63 at fold 3, and Sharpe declines.
+
+This is a strong candidate mechanism: the cost change alters the training objective enough to change the selected lookback for one fold, and that selection change coincides with the apparent Sharpe improvement. It is **not proof** that the selection change caused the uptick; the audit did not pre-register a fixed-selection diagnostic, and changing the grid after seeing results would violate the pre-registration's locking rule. The correct next step is a new pre-registration that isolates fold 3 (e.g., hold fold 3 at the frictionless lookback 126 while sweeping cost, or re-run with parameters fixed at the frictionless selection) and pre-registers the falsification criteria before measurement. If the uptick disappears under fixed selection, the c1 failure should be reported as selection-induced rather than a direct cost-model violation. If it persists, it is a genuine finite-sample/cost-model effect and warrants a separate investigation.
+
+No other class has selection changes, so their monotonic results are not contaminated by this mechanism (within the locked grid).
+
+---
+
+## 7. Chronology, held-out window, and prior-table discrepancy
+
+**Held-out disclosure.** The locked pre-registration did not include a held-out carve-out, and the runner's default is full committed history through 2025-12-30 (`held_out_start: null`). The audit is explicitly a diagnostic sensitivity, not a SUPPORTED/NOT SUPPORTED profitability evaluation; no parameter selection, threshold choice, or verdict used the final 2024-12-30..2025-12-30 window. The chain's rule that held-out remains unevaluated while `QUANT_ALLOW_HELDOUT` is unset is unchanged. A held-out-excluded re-run would be a different grid and requires a new pre-registration; it must not be presented as a replication of the locked results.
+
+Fixture provenance is not uniform on this point: `index_etf_real` and `largecap_single_name_real` document a held-out period of 2024-01-01..2025-12-31; `futures_real`, `fx_real`, `commodity_real`, and `sector_etf` do not document a held-out period. The chain's 2024-12-30 convention is used by the real-futures tests, but adopting it uniformly across these classes is a methodological decision that should be pre-registered, not inferred.
+
+**Futures-only spot check (not part of the locked grid).** To characterize the sensitivity to the final window, futures was re-run with `--held-out-start 2024-12-30` (5 folds). Results: Sharpe 0.6208 → 0.4769, total return 0.3628 → 0.2762, DSR p 0.9267 → 0.9814, alpha p 0.0751 → 0.1387 across 0.00 → 0.05. The directional claim still holds and the result remains non-significant. This spot check is reported only to document the chronology sensitivity; it is not a locked-grid result and was not used to change the grid.
+
+**Prior-table discrepancy.** The prior handoff (`HANDOFF_SESSION_CURRENT.md`) reports futures alpha p 0.1278 → 0.2335; the reproducible run gives 0.1260 → 0.2308. All strategy metrics (Sharpe, total return, DSR p) match the prior table exactly, and the other five classes match the prior table to four decimals. The futures alpha cells differ in the fourth decimal, which is consistent with a minor benchmark-construction/alignment difference; the cause is not established and does not change any verdict (alpha p is far above 0.05 at every level). This report uses the reproducible run and flags the prior cells as a documentation inconsistency rather than silently overwriting history.
+
+---
+
+## 8. Limitations and non-claims
+
+- **Committed fixtures only.** No live/network data, no synthetic data, no crypto. Results are conditional on the six fixture universes and their date ranges.
+- **Diagnostic, not an evaluation.** The audit reports criteria 1–5 as sensitivity context; it does not issue a SUPPORTED/NOT SUPPORTED profitability verdict and does not extend the 64/64 chain. A "PASS" on c1/c2 means only that net metrics degraded monotonically with cost under the locked grid.
+- **No profitability claim.** No class is significant on DSR or alpha. Positive frictionless Sharpe for futures/largecap is not evidence of a tradable edge; it is an in-sample/backtest observation on committed fixtures.
+- **Cost model.** Flat annual borrow/funding rates, 3 bps round-trip commission/slippage, book pricing, no market impact/ADV/capacity, no borrow availability/recall/term structure, no funding term structure, no transaction-level execution. The audit measures cost sensitivity, not implementation feasibility.
+- **Selection.** The walk-forward selects parameters per fold from the locked grid. Commodity's fold-3 selection change is a real feature of the pipeline and the focus of the next diagnostic; other classes are selection-stable across cost levels in this grid.
+- **Statistical uncertainty.** DSR p and alpha p are reported by the engine's existing multiple-testing/correlation-adjusted machinery; the audit does not add new estimators. With 6–17 symbols and 6–8 folds per class, power is limited; the absence of significance is not proof of absence of an edge.
+- **No trading recommendation.** Nothing here supports deploying, scaling, or treating any strategy as production-ready.
+
+---
+
+## 9. Reproduction and verification
+
+Run from the repository root:
+
+```bash
+python3 audit_cross_asset_borrow_cost_realism.py \
+  --output results/cross_asset_borrow_cost_realism.json
+```
+
+Expected: 24 rows, six classes, four levels each; `directional_claim_pass_classes` = `["futures","fx","sector_etf","index_etf","largecap_single_name"]`; `selection_changed_classes` = `["commodity"]`; `periods_gross_book_gt_1` sums to 0 and `periods_net_exposure_negative` sums to 48. Runtime is ~50 s on the committed fixtures. The runner writes the full manifest (locked grid, pre-registration SHA-256, per-fixture SHA-256, criteria definitions, exposure stats, parameter selection, and all rows) and excludes wall-clock timing from the data so the JSON is deterministic.
+
+A second full run to `/tmp/repro_check2.json` produced **0 non-timing differences** across all 24 rows and identical criteria, selection, and exposure blocks. The runner passes `python3 -m py_compile`; the audit itself was executed end-to-end with the system Python and the skill's pinned dependencies.
+
+Regression guards (no skill code was changed by this audit):
+
+```
+pytest tests/test_walk_forward_benchmark_common_window.py \
+       tests/test_panel_book_normalization_regression.py \
+       tests/test_walk_forward_time_series_momentum_borrow_cost_realism_short_capable_real_triple_aapl_msft_googl.py -q
+→ 49 passed, 1 pre-existing warning (symmetric-quantile flat-signal warning in
+  test_panel_book_normalization_regression.py; unrelated to this audit).
+```
+
+The warning is pre-existing and documented in the test; the count includes the 48 common-window/book-normalization tests plus the short-capable borrow-cost test.
+
+---
+
+## 10. Files and next task
+
+- `AUDIT_CROSS_ASSET_BORROW_COST_REALISM.md` — this report.
+- `audit_cross_asset_borrow_cost_realism.py` — deterministic reproduction runner (locked grid, manifest, criteria, exposure/selection diagnostics).
+- `results/cross_asset_borrow_cost_realism.json` — raw 24 rows plus metadata and per-fixture hashes.
+- No skill code, fixtures, thresholds, pins, or CLI defaults were changed. No commit was made (per repo convention).
+
+**One precise next task.** Pre-register, before any measurement, a fixed-selection diagnostic for the commodity fold-3 selection artifact: hold fold 3 at the frictionless lookback 126 (or otherwise freeze the frictionless selection) while sweeping borrow/funding at the locked levels, and pre-register the falsification criteria (e.g., whether the 0.00 → 0.01 Sharpe uptick disappears, and whether the remaining adjacent pairs still decline). Run it on the committed commodity fixtures only, report the result honestly, and classify the c1 failure as either selection-induced or a genuine finite-sample/cost-model effect. Do not alter the locked audit grid or this report's historical results; if the fixed-selection variant is material, record it as a new pre-registration/artifact rather than editing the locked results.
+
+**Constraints preserved:** `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no V65; no threshold/pin/fixture/CLI-default moves; no `panel_warmup=True`; no weakening of validation; real data only for evaluations; no fabricated results; no commits unless explicitly asked.
