@@ -64,13 +64,12 @@
       "configurations_per_series": 7,
       "draws_per_configuration": 1
     },
-    "measured_at_utc": "2026-12-18T10:25:14Z",
+    "measured_at_utc": "2026-12-18T18:09:00Z",
     "plausibility_bounds": {
       "plausible_max_annualized_sharpe": 2.0,
       "plausible_max_annualized_alpha": 0.1
     },
-    "script_commit": "eaba9864efbe0685c31e0ac83b93bc362d7f0cda",
-    "note": "HEAD recapture (2026-12-18) of the committed wf_window_sweep_real_504.json, same parameters; not an overwrite of results/resolution_floor/."
+    "script_commit": "40c48c2b3145782ee3c69b67ba5afaf25c611738"
   },
   "series": "real_history_prefix",
   "rows": [
