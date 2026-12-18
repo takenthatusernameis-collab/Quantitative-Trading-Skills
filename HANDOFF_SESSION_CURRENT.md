@@ -10,6 +10,15 @@ No repo code changes. Working tree clean. Read-only measurement only:
 
 ## What was actually verified (evidence)
 
+This session (read-only, no repo changes, working tree clean):
+- Re-ran the regression guards from the prior session — all green:
+  - `test_walk_forward_benchmark_common_window.py` + `test_panel_book_normalization_regression.py`: **48 passed**, 1 pre-existing unrelated warning.
+  - `test_walk_forward_time_series_momentum_borrow_cost_realism_short_capable_real_triple_aapl_msft_googl.py`: **1 passed**.
+- Re-ran a bounded hypothesis slice to verify current skill quality (not assumed): `test_time_series_momentum_hypothesis_real_triple_aapl_msft_googl.py`, `test_cross_sectional_momentum_hypothesis_real_triple_aapl_msft_googl.py`, `test_simple_momentum_hypothesis.py` — **11 passed**.
+- Cumulative verified this session: **60 tests passed, 0 failed**; `git status` clean; no `.py`/fixture/data changes.
+
+Prior-session measurement (re-stated for reference; scratch results not present in this env):
+
 Per class — Sharpe / Total Return / DSR p-value / Alpha p-value at cost 0.00 → 0.01 → 0.03 → 0.05 (borrow == funding):
 
 | class | 0.00 Sharpe | 0.05 Sharpe | 0.00 Ret | 0.05 Ret | DSR p (0.00→0.05) | Alpha p (0.00→0.05) |
@@ -43,8 +52,9 @@ Regression guards green:
 
 ## What remains unresolved
 
-- The audit deliverable (per-class results table + directional-claim pass/fail) exists only in `/tmp/borrow_cost_audit_results.json` scratch; it has not been consolidated into a durable repo audit report (mirroring `AUDIT_BORROW_COST_REALISM.md` style). Creating that doc is the next agent's choice (do not proactively create docs per repo convention).
-- The commodity directional-claim failure is an open methodological question worth a follow-up pre-registration if pursued.
+- The audit deliverable (per-class results table + directional-claim pass/fail) exists only in `/tmp/borrow_cost_audit_results.json` scratch, which is **absent in this environment** (`ls /tmp/borrow_cost_audit_results.json` → No such file). It cannot be consolidated into a durable repo report without regenerating the data. **Do not fabricate results.**
+- Per repo convention, proactively creating the doc is the next agent's choice, not an obligation; do not create it unless the regenerated data exists and the agent elects to write it.
+- The commodity directional-claim failure (−0.2834 → −0.2751 at the 0.00→0.01 step) is an open methodological question worth a follow-up pre-registration if pursued.
 - Falsification chain closed: 64/64 NOT SUPPORTED; no V65; `QUANT_ALLOW_HELDOUT` unset; §8.5 crypto funding-rate limitation chronology-locked.
 
 ## Approaches already failed / avoided (do not repeat)
@@ -55,8 +65,9 @@ Regression guards green:
 
 ## One precise next task
 
-Consolidate `/tmp/borrow_cost_audit_results.json` into a durable cross-asset-class borrow/cost realism audit report in the repo (analogous to `AUDIT_BORROW_COST_REALISM.md`): per-class results table (level × Sharpe × return × DSR p × alpha p × verdict), directional-claim pass/fail per class, the commodity failure highlighted honestly, and an explicit "no profitability claim" statement scoped to committed fixtures. Do not commit unless explicitly asked; keep `QUANT_ALLOW_HELDOUT` unset; crypto out of scope; do not weaken validation or change pins/fixtures/CLI defaults.
+1. Regenerate the cross-asset-class borrow/cost realism audit data offline on committed fixtures only, per the locked grid in `NEXT_DIRECTION_PREREGISTRATION_METHODOLOGICAL_COST_REALISM.md` (6 asset classes × 4 borrow/funding cost levels = 24 walk-forwards via `walk_forward_analysis`, time_series_momentum, `allow_short=True`, `lookback=[63,126,252]`, Protocol C 24/12/12, `panel_pricing="book"`, `apply_deflation=True`, `validate_pit=True`, `panel_warmup=False`, 3 bps round-trip). Crypto out of scope (Yahoo spot lacks funding rates; chronology-locked).
+2. Only if step 1 produces data: consolidate into a durable repo audit report analogous to `AUDIT_BORROW_COST_REALISM.md` — per-class table (level × Sharpe × return × DSR p × alpha p × verdict), directional-claim pass/fail per class, commodity failure highlighted honestly, explicit "no profitability claim" statement scoped to committed fixtures.
 
-Constraints (preserve): `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no V65; do not weaken validation, flip `panel_warmup=True`, move thresholds/pins/fixtures, or change CLI defaults; tally 64/64; no commits unless explicitly asked; real data only for evaluations.
+Constraints (preserve): `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no V65; do not weaken validation, flip `panel_warmup=True`, move thresholds/pins/fixtures, or change CLI defaults; tally 64/64; no commits unless explicitly asked; real data only for evaluations; do not fabricate results; do not proactively create the doc unless data exists and the agent elects to write it.
 
 (End of file)
