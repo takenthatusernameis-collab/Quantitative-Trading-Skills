@@ -1,0 +1,38 @@
+MEASUREMENT, NOT A VERDICT: no threshold, plausibility bound, criterion or verdict is changed by this script.
+Source: synthetic control fixture (a formula, not a market). The no-effect series is the null calibration; the effect series is the control's own configuration.
+
+Traceback (most recent call last):
+  File "/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/results/n_trials_diag/_diag_wrapper.py", line 36, in <module>
+    raise SystemExit(m.main(measure_args))
+                     ~~~~~~^^^^^^^^^^^^^^
+  File "/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/measure_resolution_vs_sample_size.py", line 4006, in main
+    rows = measure_cost_sweep(
+        sizes,
+    ...<4 lines>...
+        paths=paths,
+    )
+  File "/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/measure_resolution_vs_sample_size.py", line 1358, in measure_cost_sweep
+    measure_synthetic(
+    ~~~~~~~~~~~~~~~~~^
+        bars,
+        ^^^^^
+    ...<3 lines>...
+        costs=regime,
+        ^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/measure_resolution_vs_sample_size.py", line 1004, in measure_synthetic
+    measured = _measure_sample(
+        data,
+    ...<5 lines>...
+        costs=costs,
+    )
+  File "/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/measure_resolution_vs_sample_size.py", line 869, in _measure_sample
+    results = _run_validation(
+        data,
+    ...<4 lines>...
+        costs=costs,
+    )
+  File "/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/results/n_trials_diag/_diag_wrapper.py", line 30, in _patched
+    return _orig(data, benchmarks, **kwargs)
+TypeError: _run_validation() got an unexpected keyword argument 'panel_warmup'

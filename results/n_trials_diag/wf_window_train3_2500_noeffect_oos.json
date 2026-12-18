@@ -1,0 +1,104 @@
+MEASUREMENT, NOT A VERDICT: no threshold, plausibility bound, criterion or verdict is changed by this script.
+Source: synthetic control fixture (a formula, not a market). The no-effect series is the null calibration; the effect series is the control's own configuration.
+
+{
+  "series": "no_effect",
+  "rows": [
+    {
+      "path": "walk_forward",
+      "train_months": 3,
+      "test_months": 2,
+      "step_months": 2,
+      "bars": 2500,
+      "seed": 7,
+      "series": "no_effect",
+      "source": "synthetic control fixture",
+      "n_periods": 55,
+      "periods_with_position": 41,
+      "paths": {
+        "walk_forward": {
+          "path": "walk_forward",
+          "min_detectable_sharpe": 1.870560491052357,
+          "min_detectable_alpha": 0.04113284011245692,
+          "observed_annualized_sharpe": -1.2608907420550546,
+          "observed_annualized_alpha": -0.070668025012461,
+          "expected_max_sharpe": 1.3453946549364162,
+          "expected_max_alpha": 0.009753690145849401,
+          "strategy_alpha": -0.070668025012461,
+          "benchmark_alpha_std": 0.00828402167412432,
+          "benchmark_alphas": [
+            -0.070668025012461,
+            -0.058952649209921715
+          ],
+          "n_test_observations": 1706,
+          "n_parameter_trials": 122,
+          "n_benchmarks": 2,
+          "sharpe_beyond_plausible_bound": false,
+          "alpha_beyond_plausible_bound": false,
+          "sharpe_status": "resolvable",
+          "alpha_status": "resolvable",
+          "sharpe_reason": null,
+          "alpha_reason": null,
+          "n_windows": 55,
+          "plausible_max_annualized_sharpe": 2.0,
+          "plausible_max_annualized_alpha": 0.1
+        }
+      }
+    }
+  ],
+  "sweep": {
+    "series": "no_effect",
+    "path": "walk_forward",
+    "stats": [
+      {
+        "train_months": 3,
+        "test_months": 2,
+        "step_months": 2,
+        "n_windows": 55,
+        "n_periods": 55,
+        "min_periods_with_position": 41,
+        "max_periods_with_position": 41,
+        "min_n_test_observations": 1706,
+        "max_n_test_observations": 1706,
+        "min_n_parameter_trials": 122,
+        "max_n_parameter_trials": 122,
+        "min_min_detectable_sharpe": 1.870560491052357,
+        "max_min_detectable_sharpe": 1.870560491052357,
+        "min_expected_max_sharpe": 1.3453946549364162,
+        "max_expected_max_sharpe": 1.3453946549364162,
+        "min_min_detectable_alpha": 0.04113284011245692,
+        "max_min_detectable_alpha": 0.04113284011245692,
+        "min_expected_max_alpha": 0.009753690145849401,
+        "max_expected_max_alpha": 0.009753690145849401,
+        "min_observed_annualized_sharpe": -1.2608907420550546,
+        "max_observed_annualized_sharpe": -1.2608907420550546,
+        "min_observed_annualized_alpha": -0.070668025012461,
+        "max_observed_annualized_alpha": -0.070668025012461,
+        "draws_measured": 1,
+        "draws_resolved": 1,
+        "draws_within_bound": 1,
+        "draws_within_alpha_bound": 1,
+        "all_within_bound": true,
+        "any_within_bound": true,
+        "all_within_alpha_bound": true,
+        "any_within_alpha_bound": true
+      }
+    ],
+    "first_all_within_bound": [
+      3,
+      2
+    ],
+    "first_any_within_bound": [
+      3,
+      2
+    ],
+    "first_all_within_alpha_bound": [
+      3,
+      2
+    ],
+    "first_any_within_alpha_bound": [
+      3,
+      2
+    ]
+  }
+}
