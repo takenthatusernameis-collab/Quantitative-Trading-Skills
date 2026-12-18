@@ -53,3 +53,36 @@ Shift direction: HEAD `min_detectable_sharpe` / `expected_max_sharpe` consistent
 ## Next step (per pre-registration §9.4)
 
 Investigate the cause of the divergence (dependency drift vs framework logic change in `walk_forward.py` / `measure_resolution_vs_sample_size.py`) before any decision about regenerating the committed `results/resolution_floor/` artifacts. If the cause is a framework logic change that is intentional, the committed Oct captures remain the historical reference and the new HEAD captures stand as the current measurement; if the change is a regression, restore prior behavior and re-capture.
+
+---
+
+## Investigation addendum (2026-12-18)
+
+### Determinism confirmed
+
+Re-ran a single HEAD cell directly via `measure_synthetic` — `no_effect / shipped / bars=2500 / seed=7 / out_of_sample` — and got `min_detectable_sharpe=2.209791`, which matches the committed HEAD capture value `2.209791` exactly. The HEAD measurement is deterministic, not a one-off. (The OUTCOME.md's cited `2.2670` corresponds to the `effect` series for the same size/seed; the `no_effect` value is `2.209791`.)
+
+### Precise divergence — cost sweep (324 cells; WF sweep per OUTCOME.md: 5 cells, 0% pass)
+
+| Metric | Cells passing tolerance | Direction HEAD vs OCT | Max abs divergence | Tolerance |
+|--------|-------------------------|-----------------------|--------------------|-----------|
+| `min_detectable_sharpe` | 1 / 324 (0.3%) | HEAD lower in 316/324 (mean −0.151) | 0.562 | 0.02 |
+| `expected_max_sharpe` | — | HEAD lower | 0.514 | 0.015 |
+| `min_detectable_alpha` | — | HEAD higher in 243/324 (mean +0.010) | 0.066 | 0.005 |
+| `expected_max_alpha` | — | Mixed | 0.064 | 0.003 |
+
+All divergences far exceed the locked tolerances. Systematic shift, not sampling noise. Representative: `no_effect / shipped / bars=2500 / seed=7` Sharpe `2.3975 → 2.2098`; `effect / shipped / bars=2500 / seed=7` Sharpe `2.4011 → 2.2670`.
+
+### Cause: undeterminable in-repo
+
+The Oct capture script commits (`42e7ebd` cost sweep, `6415fba1` WF sweep) and the recapture HEAD commit `cc7457bb` are **not present in this repo's history** (shallow clone, 5 commits total). `walk_forward.py` and `measure_resolution_vs_sample_size.py` each have a single in-repo commit (`c8340d2`), so the framework diff between capture-time and HEAD cannot be inspected in-repo.
+
+Candidate causes:
+- **Dependency drift:** OCT env python 3.12.3 / numpy 2.5.4 / pandas 3.1.0 vs HEAD python 3.14.4 / numpy 2.5.5 / pandas 3.1.2. Python 3.12→3.14 is a minor-version change, large enough to shift floating-point / hashing behavior.
+- **Framework logic change:** cannot be ruled out without the Oct-era code.
+
+Cannot be resolved without obtaining the Oct-era scripts/environment.
+
+### Conclusion
+
+The HEAD captures are deterministic and stand as the current measurement; the Oct `results/resolution_floor/` captures remain the historical reference. No regeneration decision can be made until the cause is determined (requires Oct-era code) or the divergence is accepted as a known environment-driven limitation.
