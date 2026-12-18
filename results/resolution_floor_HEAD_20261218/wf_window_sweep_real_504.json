@@ -26,6 +26,9 @@
         7
       ],
       "source_file": "skills/quantitative-backtesting/assets/example_data/sample_ohlcv.csv",
+      "series": [
+        "real_history_prefix"
+      ],
       "windows": [
         [
           3,
@@ -59,14 +62,14 @@
       "step": "follows the test window (non-overlapping out-of-sample windows)",
       "path": "walk_forward",
       "configurations_per_series": 7,
-      "draws_per_configuration": 0
+      "draws_per_configuration": 1
     },
-    "measured_at_utc": "2026-12-18T00:21:33Z",
+    "measured_at_utc": "2026-12-18T03:50:42Z",
     "plausibility_bounds": {
       "plausible_max_annualized_sharpe": 2.0,
       "plausible_max_annualized_alpha": 0.1
     },
-    "script_commit": "da90510efb445b8b2c05260a94a28d82ac3fcd3f"
+    "script_commit": "cc7457bbc9b02ba2ea907a269e27347c061d4d2e"
   },
   "series": "real_history_prefix",
   "rows": [
