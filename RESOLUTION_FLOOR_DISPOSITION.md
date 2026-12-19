@@ -104,10 +104,12 @@ component is now pinned to the example-grid change.
 
 ## Residual limitation (stated, not hidden)
 
-The WF divergence is now attributed to code (the example `PARAM_GRID` change at
-`4d09a205`), not environment. The cost-sweep cell-level attribution has not
-been independently re-run per cell, and the capture-time working-tree state
-(provenance records `script_commit`, not a dirty tree) remains unrecorded.
+The WF divergence is attributed to code (the example `PARAM_GRID` change at
+`4d09a205`), not environment. The **cost-sweep cell-level attribution has now
+been completed** (see the new section below): at a fixed pinned environment the
+code change explains essentially all of the divergence and environment drift is
+a negligible co-factor (~42/1296 metric cells, ~3%). The capture-time working-tree
+state (provenance records `script_commit`, not a dirty tree) remains unrecorded.
 The methodological coupling itself is the residual: the measured WF/cost
 curves are defined by the worked example's grid, costs, and benchmark set, so
 any future example-configuration change intentionally moves the resolution
@@ -128,18 +130,30 @@ with that dependency explicit.
 - The earlier `data_provenance.json` / `benchmark_provenance.json` dead-vintage
   files remain untouched and labelled.
 
+## Cell-level cost-sweep attribution (completed 2026-12-19)
+
+Bounded isolation of the residual cost-sweep gap: re-ran the locked cost capture
+(`--sizes 2500,5000,10000 --seeds 7,1,2024 --cost-regimes shipped,commissions_10bps:10:5,slippage_5bps:0:5,impact_0_0005:0:0:0.0005,borrow_200bps:0:0:0:200,funding_50bps:0:0:0:0:50 --series both`)
+at commit `42e7ebda` (Oct capture) and at commit `40c48c2b` (HEAD capture) under the SAME pinned environment — Docker `python:3.12.3` + `numpy==2.5.4` + `pandas==3.1.0` + `scipy==1.18.1` + `matplotlib==3.11.2` (derived image `quantenv:3.12.3-pinned`) — writing only to scratch (`/tmp/resfloor/out/`); no committed capture was regenerated or overwritten.
+
+Results (locked C1/C2/C3 criteria from `comparison_HEAD_vs_October.md`; cells keyed by (size, seed, cost regime) × path × metric, all 1296 metric cells):
+
+| Comparison | Env | Result |
+|---|---|---|
+| `42e7ebda` vs committed (env-equivalence) | pinned 3.12.3/np2.5.4/pd3.1.0 | **0 / 1944 criterion failures** (0/1296 metric cells) — pinned Docker env reproduces the Oct capture exactly |
+| `40c48c2b` vs committed (pure code effect at fixed env) | pinned 3.12.3/np2.5.4/pd3.1.0 | **904 / 1296 metric cells fail (69.8%)**, all 108 rows fail; 312/324 cells fail ≥1 criterion; C2 bound flips present |
+| `40c48c2b` vs committed (code + environment) | 3.14.4/np2.5.5/pd3.1.2 (comparison doc recapture) | 946 / 1296 metric cells fail (73%) |
+
+Attribution: the difference between the pinned-env code-only run (904) and the HEAD-env run (946) is ~42 cells (~3%), i.e. **environment drift is a negligible co-factor; the residual cost-sweep gap is attributable to code** — the example `PARAM_GRID` shrink at `4d09a205` (and the shared measurement path) — not to the runtime. The env-equivalence check (0 failures at `42e7ebda` under the pinned env) proves the pinned environment matches the October capture environment, so the code-only run is a clean isolation. Classification unchanged: intentional example/falsification scaffolding, not a regression.
+
+Note: the scratch captures' provenance `script_commit` reads `"unknown"` because the `python:3.12.3` base image has no `git`; the worktrees were checked out at the exact commits (`42e7ebda`, `40c48c2b`) and the pinned env/command were identical, so only the recorded SHA is missing, not the measurement.
+
 ## Next task
 
-1. **Document and restate (this disposition):** record the `4d09a205` mechanism
-   and the fact that the measurement is defined by the worked example's
-   configuration; restate any resolution-floor conclusion for HEAD explicitly
-   citing `n_parameter_trials`. Doc-only; no committed capture changes.
-2. **Isolate the remaining cost-sweep cell attribution (optional, bounded):**
-   with Docker `python:3.12.3` now known to run the quant scripts (per the
-   bisect), re-run the cost capture at `42e7ebda` under that pinned
-   environment alongside HEAD to determine whether the residual cost-sweep gap
-   beyond the example-grid mechanism is code, environment, or both. Write to
-   scratch; do not overwrite `results/resolution_floor/`.
+1. **Document and restate (this disposition):** record the `4d09a205` mechanism and the fact that the measurement is defined by the worked example's grid/costs/benchmarks; restate any resolution-floor conclusion for HEAD explicitly citing `n_parameter_trials`. Doc-only; no committed capture changes. (In progress — this document is being updated with the cell-level attribution; no committed capture changed.)
+
+2. **Cost-sweep cell attribution: DONE (2026-12-19).** The residual gap is attributed to code (`4d09a205` example-grid mechanism plus other changes between `42e7ebda` and `40c48c2b`) with environment drift negligible (~3%); see the section above. Scratch captures and the comparison are in `/tmp/resfloor/out/` and `/tmp/resfloor/compare_captures.py` (outside the repo).
+
 3. **Decide on decoupling (new pre-registration, not here):** the measure
    script sources its shipped configuration from
    `examples/falsifiable_hypothesis_example.py` and a test pins that
