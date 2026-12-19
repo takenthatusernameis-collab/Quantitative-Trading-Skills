@@ -1791,6 +1791,182 @@ def generate_tear_sheet(
     return str(html_path)
 
 
+def compute_capacity_frontier(
+    measured: dict, trend_threshold: float = 0.5
+) -> dict:
+    """
+    Compute the capacity decision-threshold frontier from a capacity measurement.
+
+    Pure-Python helper used by capacity reporting. Given a `measured` dict with
+    the basket- and book-based capacity point estimates, returns the binding
+    aggregates, the continuous frontier (strict `>` comparisons), the
+    per-criterion flip thresholds, and whether impact is the binding constraint.
+
+    Args:
+        measured: dict with keys
+            - `final_capacity` (float|None): basket-based final capacity.
+            - `final_capacity_book` (float|None): book-based final capacity.
+            - `oos_min_capacity` (float|None): worst out-of-sample capacity.
+            - `oos_min_capacity_book` (float|None): worst OOS book capacity.
+            - `capacity_trend` (dict|None): with `min_to_median_ratio`.
+            - `impact_capacity`, `participation_capacity`, `binding_asset` (optional).
+        trend_threshold: fixed trend criterion (not swept; independent of thresholds).
+
+    Returns:
+        dict with `binding`, `continuous_frontier`, `grid_rule`,
+        `per_criterion_flip_thresholds`, `impact_binding`, `trend_criterion`.
+        Missing/inestimable capacities are reported as None (never treated as a
+        pass); a None binding aggregate yields a None frontier bound.
+    """
+
+    def _bind(*values):
+        """Binding aggregate = min of non-None values, or None if all None."""
+        vals = [v for v in values if isinstance(v, (int, float))]
+        return min(vals) if vals else None
+
+    final_capacity = measured.get("final_capacity")
+    final_capacity_book = measured.get("final_capacity_book")
+    oos_min_capacity = measured.get("oos_min_capacity")
+    oos_min_capacity_book = measured.get("oos_min_capacity_book")
+
+    binding_final = _bind(final_capacity, final_capacity_book)
+    binding_oos = _bind(oos_min_capacity, oos_min_capacity_book)
+
+    trend = measured.get("capacity_trend") or {}
+    min_to_median = trend.get("min_to_median_ratio")
+    if min_to_median is None:
+        min_to_median = measured.get("trend_min_to_median_ratio")
+
+    impact_capacity = measured.get("impact_capacity")
+    participation_capacity = measured.get("participation_capacity")
+    impact_binding = None
+    if isinstance(impact_capacity, (int, float)) and isinstance(
+        participation_capacity, (int, float)
+    ):
+        impact_binding = impact_capacity < participation_capacity
+
+    flip_thresholds = {
+        "final_capacity_gt_threshold": {
+            "flips_at": final_capacity,
+            "passes_when": "T_final < final_capacity",
+        },
+        "final_capacity_book_gt_threshold": {
+            "flips_at": final_capacity_book,
+            "passes_when": "T_final < final_capacity_book",
+        },
+        "oos_min_capacity_gt_threshold": {
+            "flips_at": oos_min_capacity,
+            "passes_when": "T_oos_min < oos_min_capacity",
+        },
+        "oos_min_capacity_book_gt_threshold": {
+            "flips_at": oos_min_capacity_book,
+            "passes_when": "T_oos_min < oos_min_capacity_book",
+        },
+        "capacity_trend_min_to_median_gt_threshold": {
+            "flips_at": None,
+            "passes_when": (
+                f"fixed: {min_to_median} > {trend_threshold}; "
+                "the swept thresholds do not enter this criterion"
+            )
+            if isinstance(min_to_median, (int, float))
+            else "N/A: min_to_median_ratio not reported",
+        },
+    }
+
+    return {
+        "binding": {
+            "final_capacity": binding_final,
+            "final_capacity_book": binding_final,
+            "oos_min_capacity": binding_oos,
+            "oos_min_capacity_book": binding_oos,
+            "note": "binding aggregate for T_final is min(final_capacity, final_capacity_book); "
+            "for T_oos_min it is min(oos_min_capacity, oos_min_capacity_book)",
+        },
+        "continuous_frontier": {
+            "rule": "SUPPORTED requires T_final < binding_final and T_oos_min < binding_oos, "
+            "with the trend criterion independent of thresholds",
+            "t_final_max_exclusive": binding_final,
+            "t_oos_min_max_exclusive": binding_oos,
+            "strict": True,
+        },
+        "grid_rule": "a grid point is SUPPORTED only when T_final < binding_final and "
+        "T_oos_min < binding_oos and the fixed trend criterion passes",
+        "per_criterion_flip_thresholds": flip_thresholds,
+        "impact_binding": impact_binding,
+        "binding_asset": measured.get("binding_asset"),
+        "trend_criterion": {
+            "threshold": trend_threshold,
+            "min_to_median_ratio": min_to_median,
+            "passes": (
+                min_to_median > trend_threshold
+                if isinstance(min_to_median, (int, float))
+                else None
+            ),
+        },
+    }
+
+
+def validate_capacity_reporting_convention(result: dict) -> list[str]:
+    """
+    Validate that a capacity result artifact reports the three convention elements.
+
+    Returns a list of missing/absent field descriptions; an empty list means the
+    artifact satisfies the convention. This is a structural check (presence of
+    the required sections), not a verdict on the measured values.
+
+    Required:
+        (a) point estimates at locked thresholds: final_capacity,
+            final_capacity_book, oos_min_capacity, oos_min_capacity_book,
+            plus a locked verdict / thresholds block.
+        (b) threshold frontier: continuous_frontier (or equivalent binding
+            aggregates + flip thresholds).
+        (c) impact-grid range: impact-grid min/max across arms or an explicit
+            impact-grid-range block.
+    """
+    missing: list[str] = []
+
+    summary = result.get("summary") or {}
+    measured = result.get("measured_a5") or result.get("measured") or {}
+
+    # (a) Point estimates at locked thresholds.
+    for key in (
+        "final_capacity",
+        "final_capacity_book",
+        "oos_min_capacity",
+        "oos_min_capacity_book",
+    ):
+        if key not in measured and key not in summary:
+            missing.append(f"point estimate {key}")
+
+    locked = summary.get("locked_combo") or result.get("locked_pair")
+    if not locked:
+        missing.append("locked thresholds / locked_combo verdict block")
+    elif "verdict" not in locked:
+        missing.append("locked_combo verdict")
+
+    # (b) Threshold frontier.
+    frontier = summary.get("frontier") or {}
+    continuous = frontier.get("continuous") or {}
+    if not continuous.get("t_final_max_exclusive") and not continuous.get(
+        "t_oos_min_max_exclusive"
+    ):
+        if not result.get("per_criterion_flip_thresholds"):
+            missing.append("threshold frontier (continuous bounds or flip thresholds)")
+
+    # (c) Impact-grid range.
+    arms = result.get("arms") or []
+    has_grid_range = bool(result.get("impact_grid_range")) or bool(
+        result.get("impact_grid_range_summary")
+    )
+    if not has_grid_range and not arms:
+        if not summary.get("impact_grid_range") and not measured.get(
+            "impact_capacity"
+        ):
+            missing.append("impact-grid range of the capacity level")
+
+    return missing
+
+
 if __name__ == "__main__":
     # Test with sample data
     np.random.seed(42)
