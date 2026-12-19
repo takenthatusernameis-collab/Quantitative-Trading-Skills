@@ -20,6 +20,14 @@ This is a diagnostic sensitivity, not a SUPPORTED / NOT SUPPORTED profitability
 evaluation; no profitability claim is made. It does not alter the locked audit
 grid or historical results.
 
+The runner freezes the frictionless (0.00) per-period selection and requires
+the fixed 0.00 run to reproduce the free 0.00 run exactly on Sharpe, total
+return, per-period parameters, position counts, and point-in-time status;
+`walk_forward.py` evaluates a pinned combination through the same grid-search
+code path so this invariant holds. DSR/alpha p-values are recorded but are
+not compared across free/fixed selection: freezing changes the effective
+number of trials and therefore the deflation correction.
+
 Usage:
   python3 audit_fixed_selection_all_classes.py \
       --output results/fixed_selection_all_classes.json
@@ -171,6 +179,39 @@ def _directional(sharpes, returns):
     return bool(ok1), bool(ok2)
 
 
+def _assert_fixed_baseline_matches_free(free_row, fixed_row, cls: str) -> None:
+    """The fixed-selection run at 0.00 must reproduce the free run exactly.
+
+    The frozen parameters are the free 0.00 per-period selection, so the
+    0.00 fixed run is a no-op and must be identical on every metric that
+    feeds the directional classification. This catches a fixed-params code
+    path that is not equivalent to the grid search (which would silently
+    contaminate every fixed row with a different implementation).
+    """
+    checks = {
+        "sharpe_ratio": free_row["sharpe_ratio"],
+        "total_return": free_row["total_return"],
+        "best_params_per_period": free_row["best_params_per_period"],
+        "periods_with_position": free_row["periods_with_position"],
+        "n_periods": free_row["n_periods"],
+        "point_in_time_passed": free_row["point_in_time_passed"],
+        "periods_gross_book_gt_1": free_row["periods_gross_book_gt_1"],
+        "periods_net_exposure_negative": free_row["periods_net_exposure_negative"],
+    }
+    for key, expected in checks.items():
+        actual = fixed_row[key]
+        if isinstance(expected, float):
+            ok = actual == expected
+        else:
+            ok = actual == expected
+        if not ok:
+            raise AssertionError(
+                f"{cls}: fixed 0.00 baseline != free 0.00 on {key}: "
+                f"free={expected!r} fixed={actual!r}; "
+                "the fixed-params path is not equivalent to the grid search"
+            )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -226,6 +267,7 @@ def main() -> int:
         for level in LEVELS:
             metrics = _run_level(panel, benchmark, level, fixed_params=frictionless_fixed)
             fixed_rows.append(metrics)
+        _assert_fixed_baseline_matches_free(free_rows[0], fixed_rows[0], cls)
         fixed_sharpes = [r["sharpe_ratio"] for r in fixed_rows]
         fixed_returns = [r["total_return"] for r in fixed_rows]
         fixed_c1, fixed_c2 = _directional(fixed_sharpes, fixed_returns)
@@ -251,6 +293,7 @@ def main() -> int:
             "c1_flipped": c1_flipped,
             "c2_flipped": c2_flipped,
             "selection_changes_free": selection_changes_free,
+            "fixed_baseline_matches_free": True,
             "frictionless_params": frictionless_params,
             "free_rows": free_rows,
             "fixed_rows": fixed_rows,
