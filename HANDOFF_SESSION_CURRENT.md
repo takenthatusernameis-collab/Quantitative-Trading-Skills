@@ -30,25 +30,28 @@ The numbered falsification chain is **64/64 NOT SUPPORTED (V1–V64)**; there is
 
 ## What remains unresolved / next task
 
-**One precise next task:** Pre-register, before any measurement, a fixed-selection diagnostic for the commodity fold-3 selection artifact. Hold fold 3 at the frictionless lookback 126 (or otherwise freeze the frictionless selection) while sweeping borrow/funding at the locked levels, on the committed commodity fixtures only. Pre-register the falsification criteria before running (e.g., whether the 0.00 → 0.01 Sharpe uptick disappears; whether the remaining adjacent pairs still decline; whether the result is selection-induced or a genuine finite-sample/cost-model effect). Run it, report honestly, and record it as a new pre-registration/artifact if material. Do not alter the locked audit grid or this report's historical results.
+**This session's assigned task is complete:** the commodity fixed-selection diagnostic was executed and verified (see §Completed below). No threshold/pin/fixture/CLI-default moves; locked audit grid and `results/cross_asset_borrow_cost_realism.json` untouched; `QUANT_ALLOW_HELDOUT` remains unset; no V65; nothing committed.
 
-Constraints preserved: `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no V65; no threshold/pin/fixture/CLI-default moves; no `panel_warmup=True`; no weakening of validation; real data only for evaluations; no fabricated results; no commits unless explicitly asked.
+**Completed this session (verified):**
+- Pre-registration `FIXED_SELECTION_PREREGISTRATION_COMMODITY_FOLD3.md` (sha256 `d72b85df1acc0e01cfb4d4fa697efd2e2b70ece581ddabbcacf9b8fb53c1fb0e`) and runner `audit_commodity_fixed_selection.py` already existed; the runner was executed against committed `commodity_real/` fixtures (DBA, DBC, GLD, SLV, UNG, USO), Protocol C 24/12/12, book pricing, 3 bps round-trip, borrow==funding ∈ {0.00, 0.01, 0.03, 0.05}, all folds frozen at the frictionless selection (folds 0–1 lookback 63; folds 2–7 lookback 126 — fold 3 held at 126 at every level).
+- Determinism: two full runs identical excluding wall-clock `elapsed_s`.
+- Normal rows reproduce the locked audit commodity rows exactly: Sharpe −0.2834 → −0.2751 → −0.3435 → −0.4119 (the 0.00 → 0.01 uptick, c1 FAIL); all PIT-passed, gross_book never > 1, 3–4 net-negative folds per level.
+- Fixed rows: Sharpe −0.2834 → −0.3192 → −0.3906 → −0.4620, strictly decreasing at every step; total return −0.1134 → −0.1321 → −0.1684 → −0.2032, strictly decreasing. Uptick disappears → **F3 PASS**.
+- Classification: **selection-induced** — the cost change altered fold 3's selected lookback (126 → 63 at ≥ 0.01), and lookback 63's fold-3 OOS return masked the borrow-cost degradation. The c1 FAIL is annotated as selection-induced; locked historical results are NOT rewritten.
+- Regression guards: `test_import.py`, `test_root_fixed_selection_all_classes.py`, `test_root_simple_momentum_real_{aapl,googl,msft}.py`, `test_root_simple_momentum_cost_real_aapl.py` → **13 passed, 0 failed**.
+- Artifacts: `results/commodity_fixed_selection_fold3.json` regenerated (the previously committed copy was stale — it did not match current code; sha256 now `258825e2e2e6b0190814bd148f7bb81a8703f0c6e05831214f1310301995af768f`); the sibling stitching-design artifact `results/commodity_fixed_selection.json` (sha256 `1c3aaaacef6181eceda6dbda49aacbe81c3b28aafc49e06ccd94e2dcab5374b0`) matches `COMMODITY_FIXED_SELECTION_DIAGNOSTIC.md` exactly and reports the same fixed sequence (−0.2834 → −0.3192 → −0.3906 → −0.4620).
+- No profitability claim: every diagnostic Sharpe is negative; DSR p ∈ [0.8624, 0.9916], alpha p ∈ [0.5079, 0.7751] — all non-significant.
 
-**Other known pending item (separate from this audit, not a substitute for the next task):** the seven stale TSMOM documentation files from session 287's follow-up still carry pre-normalization figures (+77.20%, Sharpe 1.0883, $3,182,491, etc.) and `[STALE]` markers; that doc reconciliation remains unexecuted. Do not bulk-regenerate; use the current normalized 18-dir table in `HANDOFF_SESSION_287.md` (return +22.5385% / Sharpe 0.898909 / DSR p 0.180550 / capacity $9,547,472.26 for the c=1 baseline, etc.).
+**Next task for the next agent (separate from this diagnostic):** reconcile the seven stale TSMOM documentation files from session 287's follow-up that still carry pre-normalization figures (+77.20%, Sharpe 1.0883, $3,182,491, etc.) and `[STALE]` markers (locate via `grep -rl "\[STALE\]" --include="*.md" .`). Use the current normalized 18-dir table in `HANDOFF_SESSION_287.md` (return +22.5385% / Sharpe 0.898909 / DSR p 0.180550 / capacity $9,547,472.26 for the c=1 baseline, etc.) as the reference. Doc-text/marker updates only; do not bulk-regenerate committed result directories and do not present stale figures as current. No commits unless explicitly asked.
 
 **Chronology caveat for any follow-up:** `index_etf_real` and `largecap_single_name_real` document a 2024-01-01..2025-12-31 held-out period; the other four classes do not document one. A held-out-excluded variant needs a new pre-registration and explicit adoption of a uniform window; do not present it as a replication of the locked results.
 
 ## Approaches already failed / avoided (do not repeat)
 
-- No code was changed for this session (measurement/documentation only), so there are no failed-code approaches.
-- Do not re-run the identical 24-run grid and call it new evidence; the result is deterministic and already recorded.
-- Do not "fix" the commodity non-monotonicity by changing the locked grid, thresholds, or selection after seeing results; that would violate the pre-registration. The next step is a separate pre-registration.
-- Do not treat the commodity selection coincidence as proven causation; the fixed-selection diagnostic is required.
+- Do not re-run the identical 24-run locked grid and call it new evidence; the result is deterministic and already recorded.
+- Do not "fix" the commodity non-monotonicity by changing the locked grid, thresholds, or selection after seeing results; that would violate the pre-registration's locking rule.
+- Do not treat the commodity selection coincidence as proven causation without the fixed-selection diagnostic (now done: selection-induced).
 - Do not re-open the chronology-locked crypto funding-rate limitation or author V65.
-- Do not fabricate the prior scratch data or the absent `/tmp/borrow_cost_audit_results.json`; the committed JSON is the durable record.
-
-## One precise next task (restated)
-
-**Pre-register and run the commodity fixed-selection diagnostic** (fold 3 held at lookback 126; locked cost levels; committed commodity fixtures only; falsification criteria written before measurement). Deliver the pre-registration, the fixed-selection results table, and an honest classification: selection-induced c1 failure vs genuine finite-sample/cost-model effect. If the uptick persists under fixed selection, that is a new methodological finding; if it disappears, the locked audit's c1 FAIL should be annotated as selection-induced without rewriting the locked historical results.
+- Do not fabricate scratch data; committed JSONs are the durable records. The stale `results/commodity_fixed_selection_fold3.json` was regenerated rather than trusted or left inconsistent with current code.
 
 (End of file)

@@ -118,10 +118,10 @@
     -0.41191935450708017
   ],
   "fixed_sharpes": [
-    -0.1433395040011072,
-    -0.1757213270886043,
-    -0.24047748508891556,
-    -0.3052229895608587
+    -0.28342510870866183,
+    -0.31915076209153925,
+    -0.39059175024533643,
+    -0.46201812946234466
   ],
   "uptick_disappears": true,
   "classification": "selection-induced",
@@ -181,7 +181,7 @@
           "allow_short": true
         }
       ],
-      "elapsed_s": 2.086
+      "elapsed_s": 1.218
     },
     {
       "class": "commodity",
@@ -190,20 +190,20 @@
       "mode": "fixed",
       "borrow_cost": 0.0,
       "funding_cost": 0.0,
-      "sharpe_ratio": -0.1433395040011072,
-      "total_return": -0.037489197076596925,
-      "deflated_sharpe_pvalue": 0.8623583727066453,
-      "benchmark_alpha_pvalue": 0.9722620440426132,
+      "sharpe_ratio": -0.28342510870866183,
+      "total_return": -0.11339623204169968,
+      "deflated_sharpe_pvalue": 0.9736444303251903,
+      "benchmark_alpha_pvalue": 0.7750733146310806,
       "n_periods": 8,
-      "periods_with_position": 7,
-      "benchmark_total_return": 0.20595371676236285,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.18081826686714764,
       "point_in_time_passed": true,
       "periods_total": 8,
       "periods_gross_book_gt_1": 0,
-      "periods_net_exposure_negative": 3,
+      "periods_net_exposure_negative": 4,
       "min_gross_book": 0.9973333333333333,
       "max_gross_book": 0.9999999999999999,
-      "mean_net_exposure": 0.09109177526004085,
+      "mean_net_exposure": 0.05831492902098493,
       "best_params_per_period": [
         {
           "lookback": 63,
@@ -238,7 +238,7 @@
           "allow_short": true
         }
       ],
-      "elapsed_s": 1.628
+      "elapsed_s": 1.072
     },
     {
       "class": "commodity",
@@ -295,7 +295,7 @@
           "allow_short": true
         }
       ],
-      "elapsed_s": 2.144
+      "elapsed_s": 1.238
     },
     {
       "class": "commodity",
@@ -304,20 +304,20 @@
       "mode": "fixed",
       "borrow_cost": 0.01,
       "funding_cost": 0.01,
-      "sharpe_ratio": -0.1757213270886043,
-      "total_return": -0.053721345030078305,
-      "deflated_sharpe_pvalue": 0.880468779811181,
-      "benchmark_alpha_pvalue": 0.9226501921630147,
+      "sharpe_ratio": -0.31915076209153925,
+      "total_return": -0.13212971500799964,
+      "deflated_sharpe_pvalue": 0.9787015920975717,
+      "benchmark_alpha_pvalue": 0.7180733168818403,
       "n_periods": 8,
-      "periods_with_position": 7,
-      "benchmark_total_return": 0.20595371676236285,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.18081826686714764,
       "point_in_time_passed": true,
       "periods_total": 8,
       "periods_gross_book_gt_1": 0,
-      "periods_net_exposure_negative": 3,
+      "periods_net_exposure_negative": 4,
       "min_gross_book": 0.9973333333333333,
       "max_gross_book": 0.9999999999999999,
-      "mean_net_exposure": 0.09109177526004085,
+      "mean_net_exposure": 0.05831492902098493,
       "best_params_per_period": [
         {
           "lookback": 63,
@@ -352,7 +352,7 @@
           "allow_short": true
         }
       ],
-      "elapsed_s": 1.628
+      "elapsed_s": 1.068
     },
     {
       "class": "commodity",
@@ -409,7 +409,7 @@
           "allow_short": true
         }
       ],
-      "elapsed_s": 2.159
+      "elapsed_s": 1.26
     },
     {
       "class": "commodity",
@@ -418,20 +418,20 @@
       "mode": "fixed",
       "borrow_cost": 0.03,
       "funding_cost": 0.03,
-      "sharpe_ratio": -0.24047748508891556,
-      "total_return": -0.0853700831037939,
-      "deflated_sharpe_pvalue": 0.9115569414751175,
-      "benchmark_alpha_pvalue": 0.8245253345681627,
+      "sharpe_ratio": -0.39059175024533643,
+      "total_return": -0.16841881206143916,
+      "deflated_sharpe_pvalue": 0.9864299674397816,
+      "benchmark_alpha_pvalue": 0.6089414588450702,
       "n_periods": 8,
-      "periods_with_position": 7,
-      "benchmark_total_return": 0.20595371676236285,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.18081826686714764,
       "point_in_time_passed": true,
       "periods_total": 8,
       "periods_gross_book_gt_1": 0,
-      "periods_net_exposure_negative": 3,
+      "periods_net_exposure_negative": 4,
       "min_gross_book": 0.9973333333333333,
       "max_gross_book": 0.9999999999999999,
-      "mean_net_exposure": 0.09109177526004085,
+      "mean_net_exposure": 0.05831492902098493,
       "best_params_per_period": [
         {
           "lookback": 63,
@@ -466,7 +466,7 @@
           "allow_short": true
         }
       ],
-      "elapsed_s": 1.624
+      "elapsed_s": 1.07
     },
     {
       "class": "commodity",
@@ -523,7 +523,7 @@
           "allow_short": true
         }
       ],
-      "elapsed_s": 2.172
+      "elapsed_s": 1.247
     },
     {
       "class": "commodity",
@@ -532,20 +532,20 @@
       "mode": "fixed",
       "borrow_cost": 0.05,
       "funding_cost": 0.05,
-      "sharpe_ratio": -0.3052229895608587,
-      "total_return": -0.11596168155245679,
-      "deflated_sharpe_pvalue": 0.9362340447640998,
-      "benchmark_alpha_pvalue": 0.7290912536821321,
+      "sharpe_ratio": -0.46201812946234466,
+      "total_return": -0.20319212049644686,
+      "deflated_sharpe_pvalue": 0.9916393877550467,
+      "benchmark_alpha_pvalue": 0.5079134238450289,
       "n_periods": 8,
-      "periods_with_position": 7,
-      "benchmark_total_return": 0.20595371676236285,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.18081826686714764,
       "point_in_time_passed": true,
       "periods_total": 8,
       "periods_gross_book_gt_1": 0,
-      "periods_net_exposure_negative": 3,
+      "periods_net_exposure_negative": 4,
       "min_gross_book": 0.9973333333333333,
       "max_gross_book": 0.9999999999999999,
-      "mean_net_exposure": 0.09109177526004085,
+      "mean_net_exposure": 0.05831492902098493,
       "best_params_per_period": [
         {
           "lookback": 63,
@@ -580,7 +580,7 @@
           "allow_short": true
         }
       ],
-      "elapsed_s": 1.623
+      "elapsed_s": 1.074
     }
   ]
 }
