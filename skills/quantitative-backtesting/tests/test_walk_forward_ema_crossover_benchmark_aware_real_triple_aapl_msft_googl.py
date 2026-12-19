@@ -24,13 +24,13 @@ The 26/50-day slow periods need windows long enough for the signal to be defined
 24m-train / 12m-test windows satisfy this (3 periods with positions).
 
 The honest comparative result is reported as a falsification outcome: the
-strategy's pooled out-of-sample Sharpe (+0.573) and total return (+68.5%) are
-positive and its raw total return exceeds buy-and-hold MSFT (+36.1%), but the
-Deflated Sharpe p-value (0.686) and the benchmark alpha p-value (0.501) are both
-far above their thresholds, so neither the multiple-testing-corrected Sharpe nor
-the benchmark alpha is statistically distinguishable from its corrected null.
-The verdict is NOT SUPPORTED. No claim of profitability is made and the test does
-not tune to force SUPPORT.
+strategy's pooled out-of-sample Sharpe (+0.484) and total return (+27.1%) are
+positive, but its total return does not beat buy-and-hold MSFT (+36.1%). The
+Deflated Sharpe ratio is +0.256 (p=0.744) and the benchmark alpha is +4.74pp
+(p=0.501), both far above their thresholds, so neither the
+multiple-testing-corrected Sharpe nor the benchmark alpha is statistically
+distinguishable from its corrected null. The verdict is NOT SUPPORTED. No claim
+of profitability is made and the test does not tune to force SUPPORT.
 
 Offline, committed fixtures only; no live network; no tuning to force SUPPORT.
 """
