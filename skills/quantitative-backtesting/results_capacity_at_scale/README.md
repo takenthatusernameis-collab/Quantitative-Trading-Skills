@@ -87,7 +87,7 @@ python3 scripts/walk_forward.py walk-forward --data "$DATA" --strategy time_seri
   --multi-symbol --panel-pricing book --train-months 12 --test-months 6 --step-months 6 \
   --commission 0.0002 --slippage 0.0001 --adv-window 20 --deflate --impact-coefficient 1000.0 \
   --initial-capital 100000 --param-grid '{"lookback":[20,60,120],"allow_short":[true,false]}' \
-  --output results_capacity_at_scale/tsmom_coeff1000_at_100k [STALE — see REGENERATION_PLAN.md]
+  --output results_capacity_at_scale/tsmom_coeff1000_at_100k
 ```
 
 ## Constraints honored

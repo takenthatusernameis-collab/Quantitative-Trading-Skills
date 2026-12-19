@@ -55,7 +55,7 @@ on the close series; unmapped regimes fall back to the base coefficient (1.0).
 |---|---:|---:|---:|---:|---:|
 | cross_sectional_momentum | -1.84% | -1.4628 | 0.0000 (p=1.0000) | $13,704,463 | $4,056,402 |
 | dual_momentum | -3.97% | -0.3518 | 0.0006 (p=0.9994) | $6,105,434 | $2,769,497 |
-| time_series_momentum | +77.21% | +1.0884 | 0.2619 (p=0.7381) | $3,894,114 | $1,352,134 | [STALE — see REGENERATION_PLAN.md]
+| time_series_momentum | +22.5412% | +0.899026 | 0.180729 (p=0.8193) | $11,682,341 | $4,056,402 |
 
 **Session 194 — regenerated with a non-`_vol` dict (the fix now binds).** These
 are the *regenerated* artifacts, produced with
@@ -68,7 +68,7 @@ off the measurement-only baseline** and `total_oos_return` changes:
 |---|---:|---:|---:|---:|
 | cross_sectional_momentum | $11,200,065 | **$13,704,463** | +$2,504,398 (+22.4%) | +1.67e-05 |
 | dual_momentum | $4,989,708 | **$6,105,434** | +$1,115,727 (+22.4%) | +2.81e-05 |
-| time_series_momentum | $3,182,491 | **$3,894,114** | +$711,623 (+22.4%) | +1.15e-04 | [STALE — see REGENERATION_PLAN.md]
+| time_series_momentum | $9,547,472 | **$11,682,341** | +$2,134,869 (+22.4%) | +2.7e-05 |
 
 The direction is an **increase**: the realistic dict *lowers* the impact
 coefficient to 0.5 in `bull_low` periods (base 1.0 elsewhere), so the
