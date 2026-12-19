@@ -1980,6 +1980,64 @@ def _impact_grid_range_problems(result: dict) -> list[str]:
     return problems
 
 
+def _capacity_report_scopes(result: dict) -> list[dict]:
+    """Return the reporting scopes for a capacity artifact.
+
+    Single-arm artifacts expose one scope from ``summary``/``measured`` (or
+    ``measured_a5``). Multi-arm artifacts expose one scope per arm, reading the
+    arm's own ``measured``/``summary`` so a missing element is attributed to
+    that arm rather than silently borrowing a neighbouring arm's values.
+    """
+    arms = result.get("arms")
+    if isinstance(arms, list) and arms and any(
+        isinstance(arm, dict) and ("measured" in arm or "summary" in arm)
+        for arm in arms
+    ):
+        scopes: list[dict] = []
+        for index, arm in enumerate(arms):
+            label = f"arms[{index}]"
+            if isinstance(arm, dict) and arm.get("arm"):
+                label = f"{label} ({arm['arm']})"
+            summary = arm.get("summary") if isinstance(arm, dict) else None
+            measured = arm.get("measured") if isinstance(arm, dict) else None
+            summary = summary if isinstance(summary, dict) else {}
+            measured = measured if isinstance(measured, dict) else {}
+            scopes.append(
+                {
+                    "label": label,
+                    "summary": summary,
+                    "measured": measured,
+                    "locked": summary.get("locked_combo")
+                    or (arm.get("locked_combo") if isinstance(arm, dict) else None),
+                    "frontier": summary.get("frontier") or {},
+                    "per_criterion_flip_thresholds": summary.get(
+                        "per_criterion_flip_thresholds"
+                    )
+                    or {},
+                }
+            )
+        return scopes
+
+    summary = result.get("summary")
+    measured = result.get("measured_a5") or result.get("measured")
+    summary = summary if isinstance(summary, dict) else {}
+    measured = measured if isinstance(measured, dict) else {}
+    return [
+        {
+            "label": "result",
+            "summary": summary,
+            "measured": measured,
+            "locked": summary.get("locked_combo") or result.get("locked_pair"),
+            "frontier": summary.get("frontier") or {},
+            "per_criterion_flip_thresholds": summary.get(
+                "per_criterion_flip_thresholds"
+            )
+            or result.get("per_criterion_flip_thresholds")
+            or {},
+        }
+    ]
+
+
 def validate_capacity_reporting_convention(result: dict) -> list[str]:
     """
     Validate that a capacity result artifact reports the three convention elements.
@@ -1987,6 +2045,10 @@ def validate_capacity_reporting_convention(result: dict) -> list[str]:
     Returns a list of missing/absent field descriptions; an empty list means the
     artifact satisfies the convention. This is a structural check (presence of
     the required sections), not a verdict on the measured values.
+
+    Single-arm artifacts are checked once. Multi-arm artifacts are checked per
+    arm, so a missing point estimate, locked verdict, or frontier in any one arm
+    is reported against that arm instead of being masked by a complete arm.
 
     Required:
         (a) point estimates at locked thresholds: final_capacity,
@@ -2001,33 +2063,37 @@ def validate_capacity_reporting_convention(result: dict) -> list[str]:
     """
     missing: list[str] = []
 
-    summary = result.get("summary") or {}
-    measured = result.get("measured_a5") or result.get("measured") or {}
+    for scope in _capacity_report_scopes(result):
+        label = scope["label"]
+        summary = scope["summary"]
+        measured = scope["measured"]
 
-    # (a) Point estimates at locked thresholds.
-    for key in (
-        "final_capacity",
-        "final_capacity_book",
-        "oos_min_capacity",
-        "oos_min_capacity_book",
-    ):
-        if key not in measured and key not in summary:
-            missing.append(f"point estimate {key}")
+        # (a) Point estimates at locked thresholds.
+        for key in (
+            "final_capacity",
+            "final_capacity_book",
+            "oos_min_capacity",
+            "oos_min_capacity_book",
+        ):
+            if key not in measured and key not in summary:
+                missing.append(f"{label} point estimate {key}")
 
-    locked = summary.get("locked_combo") or result.get("locked_pair")
-    if not locked:
-        missing.append("locked thresholds / locked_combo verdict block")
-    elif "verdict" not in locked:
-        missing.append("locked_combo verdict")
+        locked = scope["locked"]
+        if not locked:
+            missing.append(f"{label} locked thresholds / locked_combo verdict block")
+        elif "verdict" not in locked:
+            missing.append(f"{label} locked_combo verdict")
 
-    # (b) Threshold frontier.
-    frontier = summary.get("frontier") or {}
-    continuous = frontier.get("continuous") or {}
-    if not continuous.get("t_final_max_exclusive") and not continuous.get(
-        "t_oos_min_max_exclusive"
-    ):
-        if not result.get("per_criterion_flip_thresholds"):
-            missing.append("threshold frontier (continuous bounds or flip thresholds)")
+        # (b) Threshold frontier.
+        frontier = scope["frontier"]
+        continuous = frontier.get("continuous") or {}
+        if not continuous.get("t_final_max_exclusive") and not continuous.get(
+            "t_oos_min_max_exclusive"
+        ):
+            if not scope["per_criterion_flip_thresholds"]:
+                missing.append(
+                    f"{label} threshold frontier (continuous bounds or flip thresholds)"
+                )
 
     # (c) Impact-grid range (embedded or explicitly labeled prior context).
     missing.extend(_impact_grid_range_problems(result))

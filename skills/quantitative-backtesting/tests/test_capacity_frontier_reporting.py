@@ -278,3 +278,142 @@ def test_validator_flags_missing_impact_grid_range(reporting):
     }
     missing = reporting.validate_capacity_reporting_convention(incomplete)
     assert any("impact-grid" in m for m in missing)
+
+
+JOINT = (
+    REPO_ROOT
+    / "results"
+    / "sector_etf_csmom_capacity_joint_impact_threshold.json"
+)
+
+
+def _arm(
+    arm_id: str,
+    *,
+    include_point_estimates: bool = True,
+    include_locked: bool = True,
+    include_frontier: bool = True,
+    include_flips: bool = True,
+) -> dict:
+    """Build a minimal single-arm capacity scope for validator tests."""
+    measured = {
+        "final_capacity": 100.0,
+        "final_capacity_book": 100.0,
+        "oos_min_capacity": 50.0,
+        "oos_min_capacity_book": 50.0,
+    }
+    if not include_point_estimates:
+        measured.pop("final_capacity")
+
+    summary = {
+        "locked_combo": {
+            "verdict": "NOT SUPPORTED",
+            "t_final": 1.0,
+            "t_oos_min": 1.0,
+        },
+        "frontier": {
+            "continuous": {
+                "t_final_max_exclusive": 100.0,
+                "t_oos_min_max_exclusive": 50.0,
+            }
+        },
+        "per_criterion_flip_thresholds": {
+            "final_capacity_gt_threshold": {"flips_at": 100.0}
+        },
+    }
+    if not include_locked:
+        summary.pop("locked_combo")
+    if not include_frontier:
+        summary.pop("frontier")
+    if not include_flips:
+        summary.pop("per_criterion_flip_thresholds")
+
+    return {"arm": arm_id, "measured": measured, "summary": summary}
+
+
+def _multi_arm(*arms: dict, include_impact_grid_range: bool = True) -> dict:
+    result: dict = {"arms": list(arms), "joint_summary": {"locked_pair": {}}}
+    if include_impact_grid_range:
+        result["impact_grid_range"] = {
+            "used_in_measurement": True,
+            "min_capacity": 1.0,
+            "max_capacity": 2.0,
+            "min_arm": "A1",
+            "max_arm": "A2",
+        }
+    return result
+
+
+def test_committed_joint_impact_threshold_artifact_passes_convention(reporting):
+    # The joint impact x threshold artifact is multi-arm: each of the nine arms
+    # carries its own point estimates, locked verdict, and frontier, and the
+    # top-level impact-grid range is embedded in the current measurement.
+    joint = json.loads(JOINT.read_text(encoding="utf-8"))
+    assert reporting.validate_capacity_reporting_convention(joint) == []
+
+
+def test_validator_flags_multi_arm_missing_point_estimate(reporting):
+    incomplete = _multi_arm(
+        _arm("A1"),
+        _arm("A2", include_point_estimates=False),
+    )
+    missing = reporting.validate_capacity_reporting_convention(incomplete)
+    assert any("arms[1] (A2)" in m and "final_capacity" in m for m in missing)
+    assert not any("arms[0] (A1)" in m for m in missing)
+
+
+def test_validator_flags_multi_arm_missing_locked_combo(reporting):
+    incomplete = _multi_arm(
+        _arm("A1"),
+        _arm("A2", include_locked=False),
+    )
+    missing = reporting.validate_capacity_reporting_convention(incomplete)
+    assert any("arms[1] (A2)" in m and "locked" in m for m in missing)
+    assert not any("arms[0] (A1)" in m for m in missing)
+
+
+def test_validator_flags_multi_arm_missing_frontier(reporting):
+    incomplete = _multi_arm(
+        _arm("A1"),
+        _arm("A2", include_frontier=False, include_flips=False),
+    )
+    missing = reporting.validate_capacity_reporting_convention(incomplete)
+    assert any("arms[1] (A2)" in m and "frontier" in m for m in missing)
+    assert not any("arms[0] (A1)" in m for m in missing)
+
+
+def test_validator_flags_multi_arm_missing_impact_grid_range(reporting):
+    incomplete = _multi_arm(
+        _arm("A1"),
+        _arm("A2"),
+        include_impact_grid_range=False,
+    )
+    missing = reporting.validate_capacity_reporting_convention(incomplete)
+    assert any("impact-grid" in m for m in missing)
+
+
+def test_validator_accepts_single_arm_with_top_level_flip_thresholds(reporting):
+    # Regression guard for the single-arm path: a top-level per-criterion flip
+    # table is an acceptable frontier stand-in (the committed threshold
+    # sensitivity artifact uses the nested summary.frontier form, so this covers
+    # the legacy shape explicitly).
+    incomplete = {
+        "measured_a5": {
+            "final_capacity": 1.0,
+            "final_capacity_book": 1.0,
+            "oos_min_capacity": 1.0,
+            "oos_min_capacity_book": 1.0,
+        },
+        "summary": {"locked_combo": {"verdict": "NOT SUPPORTED"}},
+        "per_criterion_flip_thresholds": {
+            "final_capacity_gt_threshold": {"flips_at": 1.0}
+        },
+        "impact_grid_range": {
+            "used_in_measurement": True,
+            "min_capacity": 1.0,
+            "max_capacity": 2.0,
+            "min_arm": "A",
+            "max_arm": "B",
+        },
+    }
+    assert reporting.validate_capacity_reporting_convention(incomplete) == []
