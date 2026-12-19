@@ -1,0 +1,586 @@
+{
+  "diagnostic": "commodity_fixed_selection_fold3",
+  "pre_registration": {
+    "path": "FIXED_SELECTION_PREREGISTRATION_COMMODITY_FOLD3.md",
+    "sha256": "d72b85df1acc0e01cfb4d4fa697efd2e2b70ece581ddabbcacf9b8fb53c1fb0e"
+  },
+  "locked_grid": {
+    "strategy": "time_series_momentum",
+    "allow_short": true,
+    "lookback": [
+      63,
+      126,
+      252
+    ],
+    "train_months": 24,
+    "test_months": 12,
+    "step_months": 12,
+    "panel_pricing": "book",
+    "commission": 0.0002,
+    "slippage": 0.0001,
+    "borrow_cost_levels": [
+      0.0,
+      0.01,
+      0.03,
+      0.05
+    ],
+    "funding_cost_levels": [
+      0.0,
+      0.01,
+      0.03,
+      0.05
+    ],
+    "apply_deflation": true,
+    "validate_pit": true,
+    "panel_warmup": false,
+    "held_out_start": null,
+    "fixed_selection": {
+      "0": {
+        "lookback": 63,
+        "allow_short": true
+      },
+      "1": {
+        "lookback": 63,
+        "allow_short": true
+      },
+      "2": {
+        "lookback": 126,
+        "allow_short": true
+      },
+      "3": {
+        "lookback": 126,
+        "allow_short": true
+      },
+      "4": {
+        "lookback": 126,
+        "allow_short": true
+      },
+      "5": {
+        "lookback": 126,
+        "allow_short": true
+      },
+      "6": {
+        "lookback": 126,
+        "allow_short": true
+      },
+      "7": {
+        "lookback": 126,
+        "allow_short": true
+      }
+    }
+  },
+  "fixtures": {
+    "commodity": {
+      "dir": "commodity_real",
+      "n_symbols": 6,
+      "files": {
+        "DBA.csv": "e94659f3cd546f57b1545a9eb703fa9e05aa3939974088be62dada27e9481cd5",
+        "DBC.csv": "9faae83c4196e5ef7f666a8dca04f255e2ec333b20eb45f30bf8ff62f0c92902",
+        "GLD.csv": "9f35ee0e249bd60f30b6d9af0849346d578aaecb6a5f3739b810918a4e72ea14",
+        "SLV.csv": "7a9fd85847e52e0c89c3050e3259cacca1b1b11d90484d68ae3e855fe940cc78",
+        "UNG.csv": "b10f2c37044150b45d22eed5730a1c5e642ce34d54cec3242e667e1d86e3bf57",
+        "USO.csv": "5311c4dd05d973b1e1915a011c72e663c46dd9c04b57b6f5ca1b69233d807f76"
+      }
+    }
+  },
+  "criteria_normal": {
+    "c1_sharpe_monotonic_down": false,
+    "c2_return_monotonic_down": true,
+    "c3_sharpe_positive_frictionless": false,
+    "c4_dsr_pvalue_lt_0.10_all_levels": false,
+    "c5_benchmark_alpha_pvalue_lt_0.05_all_levels": false,
+    "f1_fixed_sharpe_monotonic_down": false,
+    "f2_fixed_return_monotonic_down": true,
+    "f3_uptick_disappears": false,
+    "f4_remaining_pairs_decline": true,
+    "f5_fixed_c1_pass": false,
+    "f6_dsr_p_ge_0.10_all_levels": true,
+    "f7_alpha_p_ge_0.05_all_levels": true
+  },
+  "criteria_fixed": {
+    "c1_sharpe_monotonic_down": true,
+    "c2_return_monotonic_down": true,
+    "c3_sharpe_positive_frictionless": false,
+    "c4_dsr_pvalue_lt_0.10_all_levels": false,
+    "c5_benchmark_alpha_pvalue_lt_0.05_all_levels": false,
+    "f1_fixed_sharpe_monotonic_down": true,
+    "f2_fixed_return_monotonic_down": true,
+    "f3_uptick_disappears": true,
+    "f4_remaining_pairs_decline": true,
+    "f5_fixed_c1_pass": true,
+    "f6_dsr_p_ge_0.10_all_levels": true,
+    "f7_alpha_p_ge_0.05_all_levels": true
+  },
+  "normal_sharpes": [
+    -0.28342510870866183,
+    -0.27513729042129736,
+    -0.3435328891612888,
+    -0.41191935450708017
+  ],
+  "fixed_sharpes": [
+    -0.1433395040011072,
+    -0.1757213270886043,
+    -0.24047748508891556,
+    -0.3052229895608587
+  ],
+  "uptick_disappears": true,
+  "classification": "selection-induced",
+  "rows": [
+    {
+      "class": "commodity",
+      "fixture_dir": "commodity_real",
+      "n_symbols": 6,
+      "mode": "normal",
+      "borrow_cost": 0.0,
+      "funding_cost": 0.0,
+      "sharpe_ratio": -0.28342510870866183,
+      "total_return": -0.11339623204169968,
+      "deflated_sharpe_pvalue": 0.9713567340850979,
+      "benchmark_alpha_pvalue": 0.7750733146310806,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.18081826686714764,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 4,
+      "min_gross_book": 0.9973333333333333,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.05831492902098493,
+      "best_params_per_period": [
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.086
+    },
+    {
+      "class": "commodity",
+      "fixture_dir": "commodity_real",
+      "n_symbols": 6,
+      "mode": "fixed",
+      "borrow_cost": 0.0,
+      "funding_cost": 0.0,
+      "sharpe_ratio": -0.1433395040011072,
+      "total_return": -0.037489197076596925,
+      "deflated_sharpe_pvalue": 0.8623583727066453,
+      "benchmark_alpha_pvalue": 0.9722620440426132,
+      "n_periods": 8,
+      "periods_with_position": 7,
+      "benchmark_total_return": 0.20595371676236285,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 3,
+      "min_gross_book": 0.9973333333333333,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.09109177526004085,
+      "best_params_per_period": [
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 1.628
+    },
+    {
+      "class": "commodity",
+      "fixture_dir": "commodity_real",
+      "n_symbols": 6,
+      "mode": "normal",
+      "borrow_cost": 0.01,
+      "funding_cost": 0.01,
+      "sharpe_ratio": -0.27513729042129736,
+      "total_return": -0.12714228088617452,
+      "deflated_sharpe_pvalue": 0.9740613683586636,
+      "benchmark_alpha_pvalue": 0.8123255808507949,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.19225869310195032,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 4,
+      "min_gross_book": 0.9973333333333333,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.04299305953244877,
+      "best_params_per_period": [
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.144
+    },
+    {
+      "class": "commodity",
+      "fixture_dir": "commodity_real",
+      "n_symbols": 6,
+      "mode": "fixed",
+      "borrow_cost": 0.01,
+      "funding_cost": 0.01,
+      "sharpe_ratio": -0.1757213270886043,
+      "total_return": -0.053721345030078305,
+      "deflated_sharpe_pvalue": 0.880468779811181,
+      "benchmark_alpha_pvalue": 0.9226501921630147,
+      "n_periods": 8,
+      "periods_with_position": 7,
+      "benchmark_total_return": 0.20595371676236285,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 3,
+      "min_gross_book": 0.9973333333333333,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.09109177526004085,
+      "best_params_per_period": [
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 1.628
+    },
+    {
+      "class": "commodity",
+      "fixture_dir": "commodity_real",
+      "n_symbols": 6,
+      "mode": "normal",
+      "borrow_cost": 0.03,
+      "funding_cost": 0.03,
+      "sharpe_ratio": -0.3435328891612888,
+      "total_return": -0.16598051169897787,
+      "deflated_sharpe_pvalue": 0.9828316507502834,
+      "benchmark_alpha_pvalue": 0.6994575973789218,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.19225869310195032,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 4,
+      "min_gross_book": 0.9973333333333333,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.04299305953244877,
+      "best_params_per_period": [
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.159
+    },
+    {
+      "class": "commodity",
+      "fixture_dir": "commodity_real",
+      "n_symbols": 6,
+      "mode": "fixed",
+      "borrow_cost": 0.03,
+      "funding_cost": 0.03,
+      "sharpe_ratio": -0.24047748508891556,
+      "total_return": -0.0853700831037939,
+      "deflated_sharpe_pvalue": 0.9115569414751175,
+      "benchmark_alpha_pvalue": 0.8245253345681627,
+      "n_periods": 8,
+      "periods_with_position": 7,
+      "benchmark_total_return": 0.20595371676236285,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 3,
+      "min_gross_book": 0.9973333333333333,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.09109177526004085,
+      "best_params_per_period": [
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 1.624
+    },
+    {
+      "class": "commodity",
+      "fixture_dir": "commodity_real",
+      "n_symbols": 6,
+      "mode": "normal",
+      "borrow_cost": 0.05,
+      "funding_cost": 0.05,
+      "sharpe_ratio": -0.41191935450708017,
+      "total_return": -0.20309236664436203,
+      "deflated_sharpe_pvalue": 0.9889983248117139,
+      "benchmark_alpha_pvalue": 0.592891419760689,
+      "n_periods": 8,
+      "periods_with_position": 8,
+      "benchmark_total_return": 0.19225869310195032,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 4,
+      "min_gross_book": 0.9973333333333333,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.04299305953244877,
+      "best_params_per_period": [
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 2.172
+    },
+    {
+      "class": "commodity",
+      "fixture_dir": "commodity_real",
+      "n_symbols": 6,
+      "mode": "fixed",
+      "borrow_cost": 0.05,
+      "funding_cost": 0.05,
+      "sharpe_ratio": -0.3052229895608587,
+      "total_return": -0.11596168155245679,
+      "deflated_sharpe_pvalue": 0.9362340447640998,
+      "benchmark_alpha_pvalue": 0.7290912536821321,
+      "n_periods": 8,
+      "periods_with_position": 7,
+      "benchmark_total_return": 0.20595371676236285,
+      "point_in_time_passed": true,
+      "periods_total": 8,
+      "periods_gross_book_gt_1": 0,
+      "periods_net_exposure_negative": 3,
+      "min_gross_book": 0.9973333333333333,
+      "max_gross_book": 0.9999999999999999,
+      "mean_net_exposure": 0.09109177526004085,
+      "best_params_per_period": [
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 63,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        },
+        {
+          "lookback": 126,
+          "allow_short": true
+        }
+      ],
+      "elapsed_s": 1.623
+    }
+  ]
+}

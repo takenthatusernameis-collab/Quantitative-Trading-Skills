@@ -651,6 +651,7 @@ def walk_forward_analysis(
     regime_participation_rates: Optional[Dict[str, float]] = None,
     max_borrow_cost: Optional[float] = None,
     max_funding_cost: Optional[float] = None,
+    fixed_params_per_period: Optional[Dict[int, Dict[str, Any]]] = None,
     leverage: float = 1.0,
     short_exposure: float = 0.0,
     family_returns: Optional[pd.DataFrame] = None,
@@ -1070,7 +1071,7 @@ def walk_forward_analysis(
         except Exception:
             _full_regime_series = None
 
-    for period in periods:
+    for period_idx, period in enumerate(periods):
         train_data = period["train_data"]
         test_data = period["test_data"]
 
@@ -1079,6 +1080,114 @@ def walk_forward_analysis(
         best_test_returns = None
         period_trial_sharpes: List[float] = []
         best_train_returns = None
+        selection_outcomes = {
+            _COMBO_ELIGIBLE: 0,
+            _COMBO_FLAT: 0,
+            _COMBO_DEGENERATE_TRAINING: 0,
+            _COMBO_FAILED: 0,
+        }
+
+        # Fixed-params override: pin this period's selection to a fixed
+        # parameter set (diagnostic use only; default None preserves the
+        # normal grid search for every period). Used to hold a specific
+        # walk-forward fold's lookback constant across cost levels so a
+        # cost-induced selection artifact can be isolated.
+        fixed_params = None
+        if fixed_params_per_period is not None:
+            fixed_params = fixed_params_per_period.get(period_idx)
+        if fixed_params is not None:
+            params = fixed_params
+            try:
+                strategy = strategy_factory(params)
+                train_signals = strategy.generate_signals(train_data)
+                if panel_warmup and panel_pricing == "book" and len(train_data) > 0:
+                    sig_input = pd.concat([train_data, test_data])
+                    test_signals = strategy.generate_signals(sig_input).loc[test_data.index]
+                    _warm_weights_full = strategy_target_weights(strategy, sig_input)
+                    test_book_weights = (
+                        _warm_weights_full.loc[test_data.index]
+                        if _warm_weights_full is not None
+                        else None
+                    )
+                else:
+                    test_signals = strategy.generate_signals(test_data)
+                    test_book_weights = (
+                        strategy_target_weights(strategy, test_data)
+                        if panel_pricing == "book"
+                        else None
+                    )
+                position_bars = _window_position_bars(
+                    strategy,
+                    test_signals,
+                    test_data,
+                    panel_pricing=panel_pricing,
+                    latency=latency,
+                    fill_rate=fill_rate,
+                    book_weights=test_book_weights,
+                )
+                if position_bars > max_position_bars:
+                    max_position_bars = position_bars
+                if position_bars == 0:
+                    best_params = params
+                    best_test_returns = None
+                    selection_outcomes[_COMBO_FLAT] += 1
+                else:
+                    test_returns = _calculate_strategy_returns(
+                        test_data, test_signals, commission, slippage,
+                        impact_coefficient, adv_window, borrow_cost, funding_cost,
+                        latency, fill_rate,
+                        initial_capital=initial_capital,
+                        panel_pricing=panel_pricing,
+                        impact_aggregation=impact_aggregation,
+                        impact_model=impact_model,
+                        regime_impact_coefficients=regime_impact_coefficients,
+                        regime_cost_multipliers=regime_cost_multipliers,
+                        max_impact=max_impact,
+                        max_participation_rate=max_participation_rate,
+                        regime_participation_rates=regime_participation_rates,
+                        book_weights=test_book_weights,
+                        regime_series=_full_regime_series,
+                    )
+                    train_returns = _calculate_strategy_returns(
+                        train_data, train_signals, commission, slippage,
+                        impact_coefficient, adv_window, borrow_cost, funding_cost,
+                        latency, fill_rate,
+                        initial_capital=initial_capital,
+                        panel_pricing=panel_pricing,
+                        impact_aggregation=impact_aggregation,
+                        impact_model=impact_model,
+                        regime_impact_coefficients=regime_impact_coefficients,
+                        regime_cost_multipliers=regime_cost_multipliers,
+                        max_impact=max_impact,
+                        max_participation_rate=max_participation_rate,
+                        regime_participation_rates=regime_participation_rates,
+                        book_weights=(
+                            strategy_target_weights(strategy, train_data)
+                            if panel_pricing == "book"
+                            else None
+                        ),
+                        regime_series=_full_regime_series,
+                    )
+                    if len(train_returns) > 1 and not _is_constant_returns(train_returns):
+                        ann_factor = _annualization_factor(train_returns.index)
+                        excess = train_returns - 0.02 / ann_factor
+                        best_sharpe = float(excess.mean() / excess.std() * np.sqrt(ann_factor))
+                        outcome = _COMBO_ELIGIBLE
+                    else:
+                        best_sharpe = -np.inf
+                        outcome = _COMBO_DEGENERATE_TRAINING
+                    if apply_deflation and np.isfinite(best_sharpe):
+                        period_trial_sharpes.append(float(best_sharpe))
+                    best_params = params
+                    best_test_returns = test_returns
+                    best_position_bars = position_bars
+                    if apply_deflation:
+                        best_train_returns = train_returns
+                    selection_outcomes[outcome] += 1
+            except Exception:
+                best_params = params
+                best_test_returns = None
+                selection_outcomes[_COMBO_FAILED] += 1
 
         # Generate all parameter combinations
         param_names = list(param_grid.keys())
@@ -1088,12 +1197,6 @@ def walk_forward_analysis(
         # tally is measured here, in the search itself, so the
         # partial-selection diagnosis can report a measured cause instead
         # of inferring one from an empty result.
-        selection_outcomes = {
-            _COMBO_ELIGIBLE: 0,
-            _COMBO_FLAT: 0,
-            _COMBO_DEGENERATE_TRAINING: 0,
-            _COMBO_FAILED: 0,
-        }
         # The bars the strategy actually held a position: for the selected
         # combination, and the most any combination could have held. The
         # diagnosis reports them next to the window's length, because a
@@ -1106,6 +1209,8 @@ def walk_forward_analysis(
         for combo in product(*param_values):
             params = dict(zip(param_names, combo))
             outcome = _COMBO_FAILED
+            if fixed_params is not None:
+                break
 
             try:
                 strategy = strategy_factory(params)
