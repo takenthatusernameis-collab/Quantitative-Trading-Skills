@@ -9,9 +9,17 @@ Implements the pre-registration NEXT_DIRECTION_PREREGISTRATION_COMMODITY_FIXED_S
   apply_deflation=True, validate_pit=True, panel_warmup=False
   committed commodity_real fixtures only (DBA, DBC, GLD, SLV, UNG, USO)
 
-Arms (locked in the pre-registration, before any measurement):
+Arms (as originally written in commit 619699e, BEFORE re-measurement):
   Arm A (frictionless selection): lookback grid [63, 126, 252] per fold
   Arm B (frozen frictionless selection): lookback fixed at 126 for all folds
+
+STATUS: unexecuted alternative design. The recorded results
+(results/commodity_fixed_selection.json) and the active pre-registration use
+the FOLD-3-ONLY design implemented by diagnose_commodity_fixed_selection.py
+(periods 0,1,2,4,5,6,7 free; period 3 forced to lookback 126). This all-fold
+script was added in 619699e after those results and was not re-run; do not
+treat its output as the recorded result. If the all-fold-freeze variant is
+pursued, it needs a fresh pre-registration and its own results artifact.
 
 Usage:
   python3 audit_commodity_fixed_selection.py \

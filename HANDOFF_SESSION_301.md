@@ -41,7 +41,7 @@ Executed the pre-registered grid on committed real fixtures only (`quant-alow-he
 - Do NOT run "carry capacity" on `futures_real` using `CarryStrategy` — it lacks `annualized_carry` and falls back to a 12m momentum proxy (`strategy_builder.py:3043`), conflating carry with momentum. Only viable with real carry data (none committed) or a fresh decision.
 - Do NOT treat capacity as profitability/production-readiness; capacity ≠ returns.
 - Do NOT re-run identical grids and call it new evidence (deterministic/already recorded).
-- Do NOT change the locked grid/thresholds/pins/CLI defaults to move a verdict; do NOT extend the 65/65 chain.
+- Do NOT change the locked grid/thresholds/pins/CLI defaults to move a verdict; do NOT extend the 64/64 chain.
 - Do NOT suppress warnings broadly — only the one known-benign per-asset PIT-probe message, with explanation (the real WF uses the full panel).
 - pytest not installed in default `python3` and no `/tmp/venv`; use direct `python3 tests/<file>.py` or install/point to a venv.
 
@@ -53,7 +53,7 @@ Executed the pre-registered grid on committed real fixtures only (`quant-alow-he
 
 - Question: is the impact-binding / NOT SUPPORTED conclusion robust to impact-model tightness, or is the ~$19M capacity an artifact of the locked 0.1 impact coefficient / 5 bps max impact?
 - Design (locked in a new pre-registration before measuring): vary `impact_coefficient` and/or `max_impact` over a small pre-registered plausible grid (e.g., coefficient {0.05, 0.1, 0.2}, max_impact {2.5, 5, 10 bps}) on the same 9-ETF panel / CSMOM grid / cost model / walk-forward; hold everything else fixed; report capacity + binding asset + whether the constraint shifts from impact to participation/liquidity at each level; pre-register the falsification criteria (e.g., does the verdict flip at any level? does the binding asset/constraint change?).
-- Frame as a separate pre-registered experiment (not a rewrite of the locked grid or this result); do NOT change CLI defaults/thresholds/pins/fixtures; do NOT extend 65/65; real data only; no commits unless explicitly asked.
+- Frame as a separate pre-registered experiment (not a rewrite of the locked grid or this result); do NOT change CLI defaults/thresholds/pins/fixtures; do NOT extend 64/64; real data only; no commits unless explicitly asked.
 
 **Constraints (preserve):** `QUANT_ALLOW_HELDOUT` unset; offline/committed real fixtures only; no V65; no validation weakening; no `panel_warmup` flip; no threshold/pin/fixture/CLI-default moves; real data only; no fabricated data (no carry proxy); no commits unless explicitly asked; keep the locked audit, prior capacity results, and the commodity fixed-selection diagnostic untouched.
 

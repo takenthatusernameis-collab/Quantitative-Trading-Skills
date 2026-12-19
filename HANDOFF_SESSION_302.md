@@ -33,7 +33,7 @@ Criteria:
 - C4 oos_min ≤ $25M at every arm: FAIL — A3 = $44.16M.
 - C5 monotonicity: PASS (capacity ∝ max_impact / impact_coefficient; all 12 adjacent pairs monotone).
 
-**Overall verdict: NOT ROBUST.** Impact-binding is robust; the below-threshold / NOT SUPPORTED verdict is configuration-sensitive — a looser but still-plausible impact model (0.05 / 10 bps) more than doubles capacity past $50M. Capacity-only result; no profitability claim; not a V-number; 65/65 chain unchanged.
+**Overall verdict: NOT ROBUST.** Impact-binding is robust; the below-threshold / NOT SUPPORTED verdict is configuration-sensitive — a looser but still-plausible impact model (0.05 / 10 bps) more than doubles capacity past $50M. Capacity-only result; no profitability claim; not a V-number; the 64/64 chain is unchanged (this impact sensitivity is a separate non-numbered strand).
 
 Failed approach during this session (fixed, do not repeat): the c1 check initially used a 1e-9 relative tolerance, which spuriously failed baseline A5 (actual $18,944,128.66 vs reported whole-dollar $18,944,129). Fixed to whole-dollar rounding; re-ran the full grid; c1 now PASS; all measured numbers identical (deterministic). No code approach failed otherwise.
 

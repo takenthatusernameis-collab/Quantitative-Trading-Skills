@@ -29,7 +29,7 @@
 
 - Participation-rate sweep (5%/10%/15%/20%): capacity unchanged at all levels (impact constraint binds) — regression guard holds, monotonic.
 - **Methodological finding:** CSMOM book-based capacity ($39.9K final) is far below its basket-based capacity ($12.0M), showing the strategy's actual per-asset turnover is far more impact-constrained than the equal-weight basket assumption. Measurement only; no profitability claim.
-- No profitability claim; verdict NOT SUPPORTED, consistent with the 65/65 NOT SUPPORTED falsification chain (64 prior + futures TSMOM capacity + ... this CSMOM test is a new strand, not V65).
+- No profitability claim; verdict NOT SUPPORTED, consistent with the 64/64 NOT SUPPORTED falsification chain (V1–V64). The futures CSMOM capacity test and the later sector ETF capacity tests are separate pre-registered strands, not V65, and do not extend the numbered chain.
 
 ---
 
