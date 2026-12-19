@@ -58,6 +58,35 @@ impact-model assumption versus the threshold choice. If the impact-grid range is
 not embedded in the artifact, it must be cross-referenced to a specific prior
 session/artifact (clearly labeled as prior context, not part of this measurement).
 
+The artifact must carry a machine-readable `impact_grid_range` block (or an
+equivalent `impact_grid_range_summary`) with `min_capacity`, `max_capacity`,
+`min_arm`, `max_arm` (and, for the range itself, `arm_count` or an `arms` list).
+The block must state whether it is embedded in the current measurement
+(`used_in_measurement: true`) or a labeled prior-context cross-reference
+(`used_in_measurement: false` plus `prior_context.source_path` and
+`prior_context.source_sha256`). A bare min/max block that does not say which it
+is does not satisfy the convention: a reader must be able to distinguish a new
+measurement from a cited prior one. `validate_capacity_reporting_convention`
+enforces this.
+
+### Pre-registration checklist
+
+Before locking a capacity pre-registration, confirm the results artifact will
+contain:
+
+1. (a) the four capacity point estimates, the trend ratio, the locked
+   thresholds/verdict/failed criteria/margins, and the binding asset with
+   impact-vs-participation detail.
+2. (b) the derivation rule, the continuous frontier, the grid frontier, and
+   per-criterion flip thresholds.
+3. (c) the machine-readable impact-grid range block, either embedded or an
+   explicitly labeled prior-context cross-reference.
+4. The reporting helper/validator name and the cross-check status in the results
+   artifact.
+
+This is a checklist, not a substitute for the pre-registration's own locked
+criteria.
+
 ## Shared reporting helper
 
 `skills/quantitative-backtesting/scripts/reporting.py` provides:
@@ -69,10 +98,23 @@ session/artifact (clearly labeled as prior context, not part of this measurement
   are reported as `None` (never treated as a pass).
 - `validate_capacity_reporting_convention(result) -> list[str]` — structural
   validator returning missing/absent field descriptions; empty list means the
-  artifact satisfies the convention. It checks the three elements above.
+  artifact satisfies the convention. It checks the three elements above and,
+  for (c), requires an `impact_grid_range` block that is either
+  `used_in_measurement: true` or a labeled `prior_context` with source path and
+  SHA-256. A bare min/max block is rejected.
 
 Both are regression-tested by
 `skills/quantitative-backtesting/tests/test_capacity_frontier_reporting.py`.
+
+The A5 threshold-sensitivity example imports both helpers from `reporting.py`.
+It computes the frontier with `compute_capacity_frontier` and cross-checks the
+helper's continuous bounds and per-criterion flip thresholds against its own
+matrix derivation; it aborts without writing output if they disagree. It also
+runs `validate_capacity_reporting_convention` on the assembled artifact and
+refuses to write it if the convention is not satisfied. The artifact's
+`reporting.cross_check` records the cross-check results and the validator's
+missing list, and `summary.impact_grid_range` carries the labeled prior-context
+block.
 
 ## Honest-reporting rules
 
@@ -102,10 +144,15 @@ Artifact: `results/sector_etf_csmom_capacity_threshold_sensitivity.json`
 - (b) Threshold frontier: continuous `T_final < $18,032,549.17` and
   `T_oos_min < $8,416,533.86` (book-based aggregates bind); grid frontier is the
   single point `($10M, $5M)`; 1 of 25 combos SUPPORTED, 24 NOT SUPPORTED.
-- (c) Impact-grid range: cross-referenced to session 302
-  (`results/sector_etf_csmom_capacity_impact_sensitivity.json`), final capacity
-  $4,736,032 (A7) – $75,776,515 (A3), A5 at $18,944,129. Not embedded in this
-  artifact; labeled prior context.
+- (c) Impact-grid range: the artifact carries a labeled prior-context
+  `summary.impact_grid_range` block: min $4,736,032.17 (A7), max
+  $75,776,514.65 (A3), 9 arms, A5 $18,944,128.66, with
+  `used_in_measurement=false` and `prior_context` pointing to
+  `results/sector_etf_csmom_capacity_impact_sensitivity.json` and its SHA-256.
+  It is not used in the 25-combo matrix. The artifact passes
+  `validate_capacity_reporting_convention` with an empty missing list; the
+  example aborts if the shared helper disagrees with its derivation or if the
+  validator reports anything missing.
 
 Classification: threshold-sensitive at A5 — the binary verdict flips to SUPPORTED
 under at least one pre-registered threshold combo while impact remains binding;

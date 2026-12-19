@@ -48,6 +48,8 @@ So the continuous frontier is the open box below the two binding aggregates:
 
 If capacity was measured across an impact-model sweep (coefficients / max-impact levels), report the observed range of the capacity level across that grid (min and max, with the arm/config at each extreme), so the binary verdict is read against the measurement's sensitivity to the impact-model assumption rather than treated as a single fixed level. Report the binding asset and whether impact binds (`impact_capacity < participation_capacity`) alongside.
 
+Carry this as a machine-readable `impact_grid_range` (or `impact_grid_range_summary`) block with `min_capacity`, `max_capacity`, `min_arm`, `max_arm`, and `arm_count` or an `arms` list. The block must say whether it is embedded in the current measurement (`used_in_measurement: true`) or a labeled prior-context cross-reference (`used_in_measurement: false` plus `prior_context.source_path` and `prior_context.source_sha256`). A bare min/max block that does not say which it is does not satisfy the convention; `validate_capacity_reporting_convention` rejects it.
+
 ---
 
 ## 2. Honest-reporting rules
@@ -57,6 +59,7 @@ If capacity was measured across an impact-model sweep (coefficients / max-impact
 - The locked verdict is a statement about the locked cutoffs relative to the measured book-based capacities, not a capacity estimate.
 - Do not tune the grid, the thresholds, or the classification after seeing results. If the computed frontier disagrees with the derivation rule, treat it as a bug or a source-data mismatch, not a reason to re-baseline.
 - Record the source SHA-256 and the validity/baseline guard so a regenerated source invalidates derived artifacts rather than silently re-baselining.
+- The impact-grid range must be machine-readable and explicitly labeled as embedded or prior context. `validate_capacity_reporting_convention` enforces this, and the A5 example aborts rather than writing an artifact that fails it; the example also cross-checks the shared helper's frontier/flips against its own derivation and records the result in `reporting.cross_check`.
 
 ---
 
@@ -92,11 +95,13 @@ Interpretation: the locked `NOT SUPPORTED` is threshold-sensitive at A5 — loos
 
 Capacity spans **$4,736,032 (A7) – $75,776,515 (A3)** across the impact grid; A5 sits at $18,944,129. A3 is the only arm above the $50M final-capacity cutoff. So whether A5's locked verdict reads as "tight capacity" depends on the impact-model assumption; the threshold sensitivity isolates only the cutoff dimension.
 
+The committed threshold-sensitivity artifact carries this as a machine-readable `summary.impact_grid_range` block: `used_in_measurement=false`, `prior_context.source_path`/`source_sha256` pointing at the session-302 source, min/max/arms, and A5 capacity. The artifact passes `validate_capacity_reporting_convention` with an empty missing list, and the example refuses to write output if the shared helper disagrees with its derivation or the validator reports anything missing.
+
 ---
 
 ## 4. Where this applies
 
-New capacity pre-registrations (modeled on `NEXT_DIRECTION_PREREGISTRATION_*.md`) and their result artifacts (`results/*`, `results/sector_etf_csmom_capacity_threshold_sensitivity.json`, etc.) must include sections for (a), (b), and (c). Existing session artifacts and historical handoffs are left as-is; this convention is prospective only.
+New capacity pre-registrations (modeled on `NEXT_DIRECTION_PREREGISTRATION_*.md`) and their result artifacts (`results/*`, `results/sector_etf_csmom_capacity_threshold_sensitivity.json`, etc.) must include sections for (a), (b), and (c). New capacity examples should import `compute_capacity_frontier` and `validate_capacity_reporting_convention` from `skills/quantitative-backtesting/scripts/reporting.py`, cross-check the helper against their own derivation, and refuse to write non-conforming output. Existing session artifacts and historical handoffs are left as-is; this convention is prospective only.
 
 ---
 

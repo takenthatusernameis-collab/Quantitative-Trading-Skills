@@ -27,6 +27,13 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SKILL_DIR = REPO_ROOT / "skills" / "quantitative-backtesting"
 
+sys.path.insert(0, str(SKILL_DIR / "scripts"))
+
+from reporting import (  # noqa: E402  (sys.path is set up above)
+    compute_capacity_frontier,
+    validate_capacity_reporting_convention,
+)
+
 DEFAULT_SOURCE = REPO_ROOT / "results" / "sector_etf_csmom_capacity_impact_sensitivity.json"
 DEFAULT_OUTPUT = REPO_ROOT / "results" / "sector_etf_csmom_capacity_threshold_sensitivity.json"
 PRE_REGISTRATION = "NEXT_DIRECTION_PREREGISTRATION_CSMOM_SECTOR_ETF_THRESHOLD_SENSITIVITY.md"
@@ -254,6 +261,131 @@ def _per_criterion_flips(values: dict[str, float]) -> dict[str, Any]:
     }
 
 
+def _measured_dict(arm: dict[str, Any]) -> dict[str, Any]:
+    capacity = arm["capacity_analysis"]
+    trend = capacity.get("capacity_trend") or {}
+    detail = capacity["full_panel_capacity_detail"]
+    return {
+        "final_capacity": float(capacity["final_capacity"]),
+        "final_capacity_book": float(capacity["final_capacity_book"]),
+        "oos_min_capacity": float(capacity["oos_min_capacity"]),
+        "oos_min_capacity_book": float(capacity["oos_min_capacity_book"]),
+        "capacity_trend": {"min_to_median_ratio": float(trend["min_to_median_ratio"])},
+        "impact_capacity": float(detail["impact_capacity"]),
+        "participation_capacity": float(detail["participation_capacity"]),
+        "binding_asset": detail["binding_asset"],
+    }
+
+
+def _cross_check_helper(
+    measured: dict[str, Any],
+    values: dict[str, float],
+    impact_binding_holds: bool,
+    binding_asset: str,
+) -> dict[str, Any]:
+    """Cross-check the example's frontier derivation against the shared helper.
+
+    The shared helper is the single source of truth for the derivation rule.
+    If it ever disagrees with the example's matrix logic, the diagnostic aborts
+    rather than writing two conflicting frontiers.
+    """
+    helper = compute_capacity_frontier(measured)
+    continuous = helper["continuous_frontier"]
+    expected_final = min(values["final_capacity"], values["final_capacity_book"])
+    expected_oos = min(values["oos_min_capacity"], values["oos_min_capacity_book"])
+    if continuous["t_final_max_exclusive"] != expected_final:
+        raise ValueError(
+            "shared helper continuous T_final frontier disagrees with the example derivation"
+        )
+    if continuous["t_oos_min_max_exclusive"] != expected_oos:
+        raise ValueError(
+            "shared helper continuous T_oos_min frontier disagrees with the example derivation"
+        )
+
+    flips = helper["per_criterion_flip_thresholds"]
+    expected_flips = {
+        "final_capacity_gt_threshold": values["final_capacity"],
+        "final_capacity_book_gt_threshold": values["final_capacity_book"],
+        "oos_min_capacity_gt_threshold": values["oos_min_capacity"],
+        "oos_min_capacity_book_gt_threshold": values["oos_min_capacity_book"],
+    }
+    for key, expected_value in expected_flips.items():
+        if flips[key]["flips_at"] != expected_value:
+            raise ValueError(f"shared helper flip threshold disagrees for {key}")
+    if flips["capacity_trend_min_to_median_gt_threshold"]["flips_at"] is not None:
+        raise ValueError(
+            "shared helper reports a trend threshold flip; the trend criterion is fixed"
+        )
+    if helper["impact_binding"] != impact_binding_holds:
+        raise ValueError("shared helper impact-binding flag disagrees with the source A5")
+    if helper["binding_asset"] != binding_asset:
+        raise ValueError("shared helper binding asset disagrees with the source A5")
+    if helper["trend_criterion"]["passes"] is not (
+        values["trend_min_to_median_ratio"] > TREND_THRESHOLD
+    ):
+        raise ValueError("shared helper trend criterion disagrees with the example derivation")
+    return helper
+
+
+def _impact_grid_range_prior_context(
+    source: dict[str, Any],
+    source_path: Path,
+    source_sha: str,
+    a5_capacity: float,
+) -> dict[str, Any]:
+    """Build the labeled prior-context impact-grid range from the source arms.
+
+    This is context only: it is never used in the 25-combo matrix or the
+    classification. It records the source path/SHA-256 so a reader can tell a
+    cited prior measurement from a new one.
+    """
+    arms = source.get("arms")
+    if not isinstance(arms, list) or not arms:
+        raise ValueError("source artifact has no arms list for the impact-grid prior context")
+    entries: list[tuple[str, float]] = []
+    for arm in arms:
+        if not isinstance(arm, dict):
+            continue
+        capacity = arm.get("capacity_analysis") or {}
+        value = capacity.get("final_capacity")
+        if value is None or not math.isfinite(float(value)):
+            continue
+        entries.append((str(arm.get("arm")), float(value)))
+    if len(entries) < 2:
+        raise ValueError("source artifact has fewer than two finite final_capacity arms")
+    min_arm, min_value = min(entries, key=lambda item: item[1])
+    max_arm, max_value = max(entries, key=lambda item: item[1])
+    a5_matches = any(
+        arm == A5_ARM and math.isclose(value, a5_capacity, rel_tol=0.0, abs_tol=1e-6)
+        for arm, value in entries
+    )
+    if not a5_matches:
+        raise ValueError("A5 capacity is not within the source impact-grid values")
+    source_display = _display_path(source_path)
+    return {
+        "used_in_measurement": False,
+        "scope": (
+            "prior session-302 impact-grid measurement (A1-A9), cited as prior "
+            "context only; not used in the 25-combo matrix and not re-measured here"
+        ),
+        "arm_count": len(entries),
+        "min_capacity": min_value,
+        "max_capacity": max_value,
+        "min_arm": min_arm,
+        "max_arm": max_arm,
+        "a5_capacity": a5_capacity,
+        "prior_context": {
+            "source_path": source_display,
+            "source_sha256": source_sha,
+            "label": "prior measurement, not a re-measurement",
+        },
+        "note": (
+            "The matrix and classification use only the locked A5 aggregates. "
+            "This range is context for how the level depends on the impact model."
+        ),
+    }
+
+
 def _criterion_pass_counts(matrix: list[dict[str, Any]]) -> dict[str, int]:
     return {key: sum(1 for row in matrix if row["criteria"][key]) for key in CRITERION_KEYS}
 
@@ -309,7 +441,18 @@ def build_threshold_sensitivity(source_path: Path) -> dict[str, Any]:
     classification = _classify(matrix, impact_binding_holds)
     locked = _find_locked(matrix)
 
-    return {
+    measured = _measured_dict(arm)
+    helper = _cross_check_helper(
+        measured,
+        values,
+        impact_binding_holds,
+        str(detail["binding_asset"]),
+    )
+    impact_grid_range = _impact_grid_range_prior_context(
+        source, source_path, source_sha, values["final_capacity"]
+    )
+
+    result = {
         "hypothesis": (
             "At the locked A5 impact configuration (0.10 / 5 bps), the binary NOT SUPPORTED verdict on the "
             "committed sector_etf CSMOM capacity result is sensitive to the decision thresholds: loosening both "
@@ -348,6 +491,18 @@ def build_threshold_sensitivity(source_path: Path) -> dict[str, Any]:
                 "impact_binds": impact_binding_holds,
             },
         },
+        "reporting": {
+            "helper": "skills/quantitative-backtesting/scripts/reporting.py:compute_capacity_frontier",
+            "helper_continuous_frontier": helper["continuous_frontier"],
+            "helper_per_criterion_flip_thresholds": helper["per_criterion_flip_thresholds"],
+            "cross_check": {
+                "continuous_frontier_matches_example_derivation": True,
+                "per_criterion_flips_match_example_derivation": True,
+                "impact_binding_matches": True,
+                "binding_asset_matches": True,
+                "validator_missing": [],
+            },
+        },
         "matrix": matrix,
         "summary": {
             "n_combos": len(matrix),
@@ -358,8 +513,17 @@ def build_threshold_sensitivity(source_path: Path) -> dict[str, Any]:
             "per_criterion_flip_thresholds": _per_criterion_flips(values),
             "frontier": frontier,
             "classification": classification,
+            "impact_grid_range": impact_grid_range,
         },
     }
+
+    convention_problems = validate_capacity_reporting_convention(result)
+    if convention_problems:
+        raise ValueError(
+            "capacity reporting convention validation failed: " + "; ".join(convention_problems)
+        )
+    result["reporting"]["cross_check"]["validator_missing"] = convention_problems
+    return result
 
 
 def _fmt_money(value: float | None) -> str:
@@ -386,6 +550,24 @@ def _print_report(result: dict[str, Any]) -> None:
     print(f"  capacity trend min/median    {measured['trend_min_to_median_ratio']:.6f}")
     print(f"  binding asset / impact binds {result['measured_a5']['full_panel_capacity_detail']['binding_asset']} / "
           f"{result['measured_a5']['full_panel_capacity_detail']['impact_binds']}")
+    impact_range = summary.get("impact_grid_range") or {}
+    if impact_range:
+        prior = impact_range.get("prior_context") or {}
+        print()
+        print("Impact-grid prior context (NOT used in the matrix):")
+        print(f"  range {_fmt_money(impact_range.get('min_capacity'))} ({impact_range.get('min_arm')}) - "
+              f"{_fmt_money(impact_range.get('max_capacity'))} ({impact_range.get('max_arm')}); "
+              f"A5 {_fmt_money(impact_range.get('a5_capacity'))}; arms={impact_range.get('arm_count')}")
+        print(f"  source: {prior.get('source_path')} "
+              f"(sha256 {str(prior.get('source_sha256', ''))[:16]}...)")
+        print("  labeled prior measurement; not a re-measurement and not part of the 25-combo verdict")
+    cross_check = result.get("reporting", {}).get("cross_check", {})
+    print()
+    print(f"Shared helper cross-check: continuous frontier matches="
+          f"{cross_check.get('continuous_frontier_matches_example_derivation')}, "
+          f"per-criterion flips match="
+          f"{cross_check.get('per_criterion_flips_match_example_derivation')}, "
+          f"validator missing={cross_check.get('validator_missing', [])}")
     print()
     print(f"Threshold grid: T_final in {[_fmt_money(v) for v in THRESHOLD_FINAL_GRID]}")
     print(f"                T_oos_min in {[_fmt_money(v) for v in THRESHOLD_OOS_GRID]}")

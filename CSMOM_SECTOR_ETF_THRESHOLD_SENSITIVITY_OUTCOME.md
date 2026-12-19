@@ -132,9 +132,27 @@ python3 -m pytest skills/quantitative-backtesting/tests/test_sector_etf_capacity
 
 ---
 
-## One precise next task
+## Reporting-convention integration (this session)
 
-**Integrate the capacity frontier into the reporting convention for future capacity experiments** (methodology/reporting, not a new strategy test): require every capacity pre-registration/results to report (a) point estimates at locked thresholds, (b) the threshold frontier at which the verdict would flip, and (c) the impact-grid range of the capacity level, so a binary SUPPORTED/NOT SUPPORTED label is never the only capacity claim. Scope it to documentation and any shared reporting helper; do not change locked results, thresholds, pins, fixtures, or the 64/64 chain, and do not add a V-number. Evidence: this diagnostic's 1/25 SUPPORTED result, the continuous frontier (`$18,032,549.17` / `$8,416,533.86`), and the session-302 impact range (`$4,736,032–$75,776,515`).
+The assigned integration task is complete. No locked result, threshold, pin, fixture, CLI default, source JSON, or 64/64 chain artifact was changed. The derived threshold-sensitivity artifact was regenerated with additive reporting fields only; its matrix and summary core are equal to the prior values.
+
+- `skills/quantitative-backtesting/scripts/reporting.py`: added `_impact_grid_range_problems` and strengthened `validate_capacity_reporting_convention` so (c) requires a machine-readable block that is either embedded (`used_in_measurement: true`) or an explicitly labeled prior-context cross-reference (`prior_context.source_path` + `source_sha256`); bare min/max blocks and inverted ranges are rejected.
+- `skills/quantitative-backtesting/examples/sector_etf_csmom_capacity_threshold_sensitivity.py`: imports both helpers, builds the helper cross-check, aborts if the shared helper's frontier/flips disagree with the example derivation, adds `summary.impact_grid_range` (labeled prior context, not used in the matrix), runs the validator before writing, and records `reporting.cross_check` (including `validator_missing: []`).
+- `results/sector_etf_csmom_capacity_threshold_sensitivity.json`: regenerated with the additive `reporting` and `summary.impact_grid_range` blocks. Matrix (25 rows) and summary core unchanged; source SHA-256 unchanged (`54c73d0365648bbc33e26d3c54df9738b7b5d844b34e3bc6defd527db6d593f5`).
+- `skills/quantitative-backtesting/tests/test_capacity_frontier_reporting.py`: added tests for the real artifact passing the validator, the labeled prior-context fields, unlabeled/inverted range rejection, and example/shared-helper agreement; updated the well-formed synthetic test to use `used_in_measurement: true`.
+- Docs: `references/capacity_frontier_reporting.md` and `results_capacity/CAPACITY_FRONTIER_REPORTING_CONVENTION.md` now specify the machine-readable block, the labeling rule, the validator enforcement, and the example integration; the worked examples show the block.
+
+## What was actually verified
+
+- `python3 -m pytest skills/quantitative-backtesting/tests/test_capacity_frontier_reporting.py skills/quantitative-backtesting/tests/test_sector_etf_capacity_threshold_sensitivity.py -q` → **15 passed**.
+- `test_reporting.py` + `test_falsification_chain_inventory_regression.py` → **67 passed, 11 skipped** (0.36s).
+- The regenerated artifact passes `validate_capacity_reporting_convention` with `[]`; the pre-integration artifact failed only on `impact-grid range of the capacity level`.
+- The matrix and summary core are equal to the prior committed values (checked programmatically); the source SHA-256 is unchanged.
+- The script exits 2 and writes no output if the A5 baseline guard fails, if the shared helper disagrees with the example derivation, or if the validator reports a missing element.
+
+## Next task (for the next agent)
+
+**Joint impact-grid × threshold frontier mapping on the committed session-302 A1–A9 aggregates** (pre-register before computing; no backtest re-run). Use the source JSON's per-arm aggregates (`final_capacity`, `final_capacity_book`, `oos_min_capacity`, `oos_min_capacity_book`, `capacity_trend.min_to_median_ratio`) to build a 9×25 matrix of the same five criteria and report: the joint SUPPORTED set; the threshold frontier within each arm and the impact frontier within each threshold combo; which dimension (impact or threshold) drives each verdict change; and a machine-readable `impact_grid_range` plus a labeled per-arm matrix. Pre-register the grid, criteria, classification, and the no-re-run constraint before any computation. Do not relabel a loose-threshold pass as a SUPPORTED strategy evaluation; do not change locked results/thresholds/pins/fixtures; no V65; no commits unless asked.
 
 **Other known pending item (separate, not a substitute):** the seven stale TSMOM documentation files from session 287's follow-up still carry pre-normalization figures and `[STALE]` markers. That reconciliation remains unexecuted; use the current normalized 18-directory table in `HANDOFF_SESSION_287.md` (c=1 baseline: +22.5385% / Sharpe 0.898909 / DSR p 0.180550 / capacity $9,547,472.26). Do not bulk-regenerate.
 

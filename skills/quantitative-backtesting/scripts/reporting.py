@@ -1906,6 +1906,80 @@ def compute_capacity_frontier(
     }
 
 
+def _impact_grid_range_problems(result: dict) -> list[str]:
+    """Return problems with the impact-grid range block, or [] if acceptable.
+
+    The range must be either embedded in the current measurement
+    (``used_in_measurement`` true with min/max/arms) or an explicitly labeled
+    prior-context cross-reference (``prior_context`` with a source path and
+    SHA-256). A bare min/max block that does not say which it is does not
+    satisfy the convention: readers must be able to tell a new measurement
+    from a cited prior one.
+    """
+    summary = result.get("summary") or {}
+    block = (
+        result.get("impact_grid_range")
+        or summary.get("impact_grid_range")
+        or result.get("impact_grid_range_summary")
+        or summary.get("impact_grid_range_summary")
+    )
+    if not isinstance(block, dict):
+        arms = result.get("arms")
+        if (
+            isinstance(arms, list)
+            and len(arms) >= 2
+            and all(
+                isinstance(arm, dict)
+                and isinstance(
+                    (arm.get("capacity_analysis") or {}).get("final_capacity"),
+                    (int, float),
+                )
+                for arm in arms
+            )
+        ):
+            return []
+        return ["impact-grid range of the capacity level"]
+
+    problems: list[str] = []
+    min_capacity = block.get("min_capacity")
+    max_capacity = block.get("max_capacity")
+    if not isinstance(min_capacity, (int, float)) or not isinstance(
+        max_capacity, (int, float)
+    ):
+        problems.append("impact-grid range min/max capacity")
+    elif min_capacity > max_capacity:
+        problems.append("impact-grid range min > max")
+
+    has_arm_labels = bool(block.get("min_arm") or block.get("max_arm"))
+    arms = block.get("arms")
+    if not has_arm_labels and not (isinstance(arms, list) and len(arms) >= 2):
+        problems.append("impact-grid range min_arm/max_arm or arm list")
+
+    if block.get("used_in_measurement") is True:
+        return problems
+
+    prior = block.get("prior_context")
+    if not isinstance(prior, dict):
+        problems.append(
+            "impact-grid block must set used_in_measurement=true or carry a "
+            "labeled prior_context with source path/sha256"
+        )
+        return problems
+
+    source = prior.get("source")
+    if isinstance(source, dict):
+        source_path = source.get("path") or prior.get("source_path")
+        source_sha = source.get("sha256") or prior.get("source_sha256")
+    else:
+        source_path = prior.get("source_path")
+        source_sha = prior.get("source_sha256")
+    if not source_path:
+        problems.append("impact-grid prior context source path")
+    if not source_sha:
+        problems.append("impact-grid prior context source sha256")
+    return problems
+
+
 def validate_capacity_reporting_convention(result: dict) -> list[str]:
     """
     Validate that a capacity result artifact reports the three convention elements.
@@ -1920,8 +1994,10 @@ def validate_capacity_reporting_convention(result: dict) -> list[str]:
             plus a locked verdict / thresholds block.
         (b) threshold frontier: continuous_frontier (or equivalent binding
             aggregates + flip thresholds).
-        (c) impact-grid range: impact-grid min/max across arms or an explicit
-            impact-grid-range block.
+        (c) impact-grid range: a machine-readable block with min/max and arm labels,
+        either embedded in the current measurement
+        (``used_in_measurement=true``) or an explicitly labeled prior-context
+        cross-reference (``prior_context`` with source path/sha256).
     """
     missing: list[str] = []
 
@@ -1953,16 +2029,8 @@ def validate_capacity_reporting_convention(result: dict) -> list[str]:
         if not result.get("per_criterion_flip_thresholds"):
             missing.append("threshold frontier (continuous bounds or flip thresholds)")
 
-    # (c) Impact-grid range.
-    arms = result.get("arms") or []
-    has_grid_range = bool(result.get("impact_grid_range")) or bool(
-        result.get("impact_grid_range_summary")
-    )
-    if not has_grid_range and not arms:
-        if not summary.get("impact_grid_range") and not measured.get(
-            "impact_capacity"
-        ):
-            missing.append("impact-grid range of the capacity level")
+    # (c) Impact-grid range (embedded or explicitly labeled prior context).
+    missing.extend(_impact_grid_range_problems(result))
 
     return missing
 

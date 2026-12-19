@@ -630,6 +630,44 @@
     "trend_min_to_median_ratio": 0.7904602608446366
   },
   "pre_registration": "NEXT_DIRECTION_PREREGISTRATION_CSMOM_SECTOR_ETF_THRESHOLD_SENSITIVITY.md",
+  "reporting": {
+    "cross_check": {
+      "binding_asset_matches": true,
+      "continuous_frontier_matches_example_derivation": true,
+      "impact_binding_matches": true,
+      "per_criterion_flips_match_example_derivation": true,
+      "validator_missing": []
+    },
+    "helper": "skills/quantitative-backtesting/scripts/reporting.py:compute_capacity_frontier",
+    "helper_continuous_frontier": {
+      "rule": "SUPPORTED requires T_final < binding_final and T_oos_min < binding_oos, with the trend criterion independent of thresholds",
+      "strict": true,
+      "t_final_max_exclusive": 18032549.172236253,
+      "t_oos_min_max_exclusive": 8416533.858681679
+    },
+    "helper_per_criterion_flip_thresholds": {
+      "capacity_trend_min_to_median_gt_threshold": {
+        "flips_at": null,
+        "passes_when": "fixed: 0.7904602608446366 > 0.5; the swept thresholds do not enter this criterion"
+      },
+      "final_capacity_book_gt_threshold": {
+        "flips_at": 18032549.172236253,
+        "passes_when": "T_final < final_capacity_book"
+      },
+      "final_capacity_gt_threshold": {
+        "flips_at": 18944128.66339919,
+        "passes_when": "T_final < final_capacity"
+      },
+      "oos_min_capacity_book_gt_threshold": {
+        "flips_at": 8416533.858681679,
+        "passes_when": "T_oos_min < oos_min_capacity_book"
+      },
+      "oos_min_capacity_gt_threshold": {
+        "flips_at": 11040227.833068822,
+        "passes_when": "T_oos_min < oos_min_capacity"
+      }
+    }
+  },
   "source": {
     "arm": "A5",
     "baseline_guard": "PASS",
@@ -685,6 +723,22 @@
           ]
         ]
       }
+    },
+    "impact_grid_range": {
+      "a5_capacity": 18944128.66339919,
+      "arm_count": 9,
+      "max_arm": "A3",
+      "max_capacity": 75776514.65359676,
+      "min_arm": "A7",
+      "min_capacity": 4736032.165849797,
+      "note": "The matrix and classification use only the locked A5 aggregates. This range is context for how the level depends on the impact model.",
+      "prior_context": {
+        "label": "prior measurement, not a re-measurement",
+        "source_path": "results/sector_etf_csmom_capacity_impact_sensitivity.json",
+        "source_sha256": "54c73d0365648bbc33e26d3c54df9738b7b5d844b34e3bc6defd527db6d593f5"
+      },
+      "scope": "prior session-302 impact-grid measurement (A1-A9), cited as prior context only; not used in the 25-combo matrix and not re-measured here",
+      "used_in_measurement": false
     },
     "locked_combo": {
       "criteria": {

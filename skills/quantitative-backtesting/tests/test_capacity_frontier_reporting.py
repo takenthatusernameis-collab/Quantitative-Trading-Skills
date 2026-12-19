@@ -23,6 +23,14 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 REPORTING = REPO_ROOT / "skills" / "quantitative-backtesting" / "scripts" / "reporting.py"
+EXAMPLE = (
+    REPO_ROOT
+    / "skills"
+    / "quantitative-backtesting"
+    / "examples"
+    / "sector_etf_csmom_capacity_threshold_sensitivity.py"
+)
+SOURCE = REPO_ROOT / "results" / "sector_etf_csmom_capacity_impact_sensitivity.json"
 RESULT = (
     REPO_ROOT
     / "results"
@@ -104,18 +112,129 @@ def test_per_criterion_flip_thresholds_equal_measured(reporting, result):
 
 
 def test_validator_accepts_well_formed_result(reporting, result):
-    # The threshold-sensitivity result carries point estimates + frontier;
-    # impact-grid range is documented cross-referenced rather than in-JSON, so
-    # we add it here to build a fully convention-compliant artifact for the
+    # The threshold-sensitivity result carries point estimates + frontier and a
+    # labeled prior-context impact-grid range; we add the embedded-measurement
+    # flag here to build a fully convention-compliant artifact for the
     # structural check.
     complete = dict(result)
     complete["impact_grid_range"] = {
+        "used_in_measurement": True,
         "min_capacity": 4_736_032,
         "max_capacity": 75_776_515,
         "min_arm": "A7",
         "max_arm": "A3",
     }
     assert reporting.validate_capacity_reporting_convention(complete) == []
+
+
+def test_committed_threshold_sensitivity_artifact_passes_convention(reporting, result):
+    # The committed threshold-sensitivity artifact must itself satisfy the
+    # convention, including the labeled prior-context impact-grid block. This
+    # is the regression that previously failed on the missing range.
+    assert reporting.validate_capacity_reporting_convention(result) == []
+
+
+def test_committed_impact_grid_range_is_labeled_prior_context(reporting, result):
+    block = result["summary"]["impact_grid_range"]
+    assert block["used_in_measurement"] is False
+    assert block["min_capacity"] == pytest.approx(4_736_032.165849797)
+    assert block["max_capacity"] == pytest.approx(75_776_514.65359676)
+    assert block["min_arm"] == "A7"
+    assert block["max_arm"] == "A3"
+    assert block["a5_capacity"] == pytest.approx(
+        result["measured_a5"]["final_capacity"]
+    )
+    prior = block["prior_context"]
+    assert prior["source_path"].endswith(
+        "results/sector_etf_csmom_capacity_impact_sensitivity.json"
+    )
+    assert prior["source_sha256"] == result["source"]["sha256"]
+    assert prior["label"] == "prior measurement, not a re-measurement"
+
+
+def test_validator_flags_unlabeled_impact_grid_range(reporting):
+    incomplete = {
+        "measured_a5": {
+            "final_capacity": 1.0,
+            "final_capacity_book": 1.0,
+            "oos_min_capacity": 1.0,
+            "oos_min_capacity_book": 1.0,
+        },
+        "summary": {
+            "locked_combo": {"verdict": "NOT SUPPORTED"},
+            "frontier": {
+                "continuous": {
+                    "t_final_max_exclusive": 1.0,
+                    "t_oos_min_max_exclusive": 1.0,
+                }
+            },
+            "impact_grid_range": {
+                "min_capacity": 1.0,
+                "max_capacity": 2.0,
+                "min_arm": "A",
+                "max_arm": "B",
+            },
+        },
+    }
+    missing = reporting.validate_capacity_reporting_convention(incomplete)
+    assert any(
+        "used_in_measurement" in message or "prior_context" in message
+        for message in missing
+    )
+
+
+def test_validator_flags_inverted_impact_grid_range(reporting):
+    incomplete = {
+        "measured_a5": {
+            "final_capacity": 1.0,
+            "final_capacity_book": 1.0,
+            "oos_min_capacity": 1.0,
+            "oos_min_capacity_book": 1.0,
+        },
+        "summary": {
+            "locked_combo": {"verdict": "NOT SUPPORTED"},
+            "frontier": {
+                "continuous": {
+                    "t_final_max_exclusive": 1.0,
+                    "t_oos_min_max_exclusive": 1.0,
+                }
+            },
+            "impact_grid_range": {
+                "used_in_measurement": True,
+                "min_capacity": 5.0,
+                "max_capacity": 1.0,
+                "min_arm": "A",
+                "max_arm": "B",
+            },
+        },
+    }
+    missing = reporting.validate_capacity_reporting_convention(incomplete)
+    assert any("min > max" in message for message in missing)
+
+
+def test_example_and_shared_helper_agree(reporting):
+    """The example's derivation must equal the shared helper's, and the
+    generated artifact must itself satisfy the convention."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("threshold_example", EXAMPLE)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    generated = module.build_threshold_sensitivity(SOURCE)
+    committed = json.loads(RESULT.read_text(encoding="utf-8"))
+
+    assert generated["matrix"] == committed["matrix"]
+    assert generated["summary"]["impact_grid_range"] == committed[
+        "summary"
+    ]["impact_grid_range"]
+    assert generated["reporting"]["cross_check"]["validator_missing"] == []
+    assert generated["reporting"]["cross_check"][
+        "continuous_frontier_matches_example_derivation"
+    ] is True
+    assert generated["reporting"]["cross_check"][
+        "per_criterion_flips_match_example_derivation"
+    ] is True
 
 
 def test_validator_flags_missing_point_estimates(reporting):
