@@ -114,7 +114,9 @@ The methodological coupling itself is the residual: the measured WF/cost
 curves are defined by the worked example's grid, costs, and benchmark set, so
 any future example-configuration change intentionally moves the resolution
 metrics. Any resolution-floor conclusion must therefore be restated for HEAD
-with that dependency explicit.
+with that dependency explicit. The coupling is accepted by
+`RESOLUTION_FLOOR_DECOUPLING_DECISION.md` (2026-12-19); the dependency is a
+property of the shipped configuration, not an open defect.
 
 ## Decision and constraints preserved
 
@@ -154,10 +156,17 @@ Note: the scratch captures' provenance `script_commit` reads `"unknown"` because
 
 2. **Cost-sweep cell attribution: DONE (2026-12-19).** The residual gap is attributed to code (`4d09a205` example-grid mechanism plus other changes between `42e7ebda` and `40c48c2b`) with environment drift negligible (~3%); see the section above. Scratch captures and the comparison are in `/tmp/resfloor/out/` and `/tmp/resfloor/compare_captures.py` (outside the repo).
 
-3. **Decide on decoupling (new pre-registration, not here):** the measure
-   script sources its shipped configuration from
-   `examples/falsifiable_hypothesis_example.py` and a test pins that
-   equivalence. If the research objective requires a WF/cost measurement
-   independent of example scaffolding, that is a methodological change:
-   pre-register it, state the new `n_parameter_trials` definition, and accept
-   that committed captures will change. Not done in this session.
+3. **Decide on decoupling: DONE (2026-12-19).** The coupling is accepted
+   for the shipped measurement: the measure script sources its shipped
+   configuration from `examples/falsifiable_hypothesis_example.py` and
+   `tests/test_resolution_vs_sample_size.py` pins that equivalence, and the
+   skill defines the measurement as the shipped configuration "and not a
+   private copy of it." A fixed-pinned-environment isolation (0/1944 criterion
+   failures at `42e7ebda`; 904/1296 metric cells at `40c48c2b` code-only;
+   ~42/~1296 (~3%) environment co-factor) and the bisect to `4d09a205`
+   (example `PARAM_GRID` 4x4 -> 2x2) show the divergence is intentional
+   example scaffolding, not a regression. Decision memo:
+   `RESOLUTION_FLOOR_DECOUPLING_DECISION.md`. No implementation, code/test,
+   or capture change. The conditional pre-registration path (if a concrete
+   research question requires independence) is recorded in that memo and is
+   not activated.
