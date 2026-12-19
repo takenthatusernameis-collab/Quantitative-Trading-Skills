@@ -1,0 +1,761 @@
+{
+  "fixed_parameters": {
+    "adv_window": 20,
+    "borrow_cost": 0.03,
+    "commission": 0.0002,
+    "contract_multiplier": 1.0,
+    "funding_cost": 0.03,
+    "impact_model": "linear",
+    "leverage": 1.0,
+    "max_borrow_cost": 0.05,
+    "max_funding_cost": 0.03,
+    "max_participation_rate": 0.1,
+    "n_trials": 3,
+    "panel_pricing": "book",
+    "param_grid": {
+      "bottom_quantile": [
+        0.2
+      ],
+      "lookback": [
+        63,
+        126,
+        252
+      ],
+      "top_quantile": [
+        0.4
+      ]
+    },
+    "short_exposure": 0.5,
+    "slippage": 0.0001,
+    "strategy": "cross_sectional_momentum",
+    "thresholds": {
+      "capacity_final_gt": 50000000,
+      "capacity_oos_min_gt": 25000000,
+      "trend_min_to_median_gt": 0.5
+    },
+    "walk_forward": {
+      "step_months": 12,
+      "test_months": 12,
+      "train_months": 12
+    }
+  },
+  "hypothesis": "At the locked A5 impact configuration (0.10 / 5 bps), the binary NOT SUPPORTED verdict on the committed sector_etf CSMOM capacity result is sensitive to the decision thresholds: loosening both thresholds below the book-based capacities flips the verdict to SUPPORTED, while the measured capacity level remains impact-bound and unchanged.",
+  "matrix": [
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": true,
+        "book_oos_min_capacity_gt_threshold": true,
+        "final_capacity_gt_threshold": true,
+        "oos_min_capacity_gt_threshold": true,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [],
+      "margins": {
+        "book_final_capacity_minus_t_final": 8032549.172236253,
+        "book_oos_min_capacity_minus_t_oos_min": 3416533.858681679,
+        "final_capacity_minus_t_final": 8944128.66339919,
+        "oos_min_capacity_minus_t_oos_min": 6040227.833068822
+      },
+      "t_final": 10000000,
+      "t_oos_min": 5000000,
+      "verdict": "SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": true,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": true,
+        "oos_min_capacity_gt_threshold": true,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": 8032549.172236253,
+        "book_oos_min_capacity_minus_t_oos_min": -1583466.1413183212,
+        "final_capacity_minus_t_final": 8944128.66339919,
+        "oos_min_capacity_minus_t_oos_min": 1040227.8330688216
+      },
+      "t_final": 10000000,
+      "t_oos_min": 10000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": true,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": true,
+        "oos_min_capacity_gt_threshold": false,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "oos_min_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": 8032549.172236253,
+        "book_oos_min_capacity_minus_t_oos_min": -16583466.141318321,
+        "final_capacity_minus_t_final": 8944128.66339919,
+        "oos_min_capacity_minus_t_oos_min": -13959772.166931178
+      },
+      "t_final": 10000000,
+      "t_oos_min": 25000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": true,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": true,
+        "oos_min_capacity_gt_threshold": false,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "oos_min_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": 8032549.172236253,
+        "book_oos_min_capacity_minus_t_oos_min": -41583466.14131832,
+        "final_capacity_minus_t_final": 8944128.66339919,
+        "oos_min_capacity_minus_t_oos_min": -38959772.16693118
+      },
+      "t_final": 10000000,
+      "t_oos_min": 50000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": true,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": true,
+        "oos_min_capacity_gt_threshold": false,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "oos_min_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": 8032549.172236253,
+        "book_oos_min_capacity_minus_t_oos_min": -91583466.14131832,
+        "final_capacity_minus_t_final": 8944128.66339919,
+        "oos_min_capacity_minus_t_oos_min": -88959772.16693118
+      },
+      "t_final": 10000000,
+      "t_oos_min": 100000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": true,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": true,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -6967450.827763747,
+        "book_oos_min_capacity_minus_t_oos_min": 3416533.858681679,
+        "final_capacity_minus_t_final": -6055871.33660081,
+        "oos_min_capacity_minus_t_oos_min": 6040227.833068822
+      },
+      "t_final": 25000000,
+      "t_oos_min": 5000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": true,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -6967450.827763747,
+        "book_oos_min_capacity_minus_t_oos_min": -1583466.1413183212,
+        "final_capacity_minus_t_final": -6055871.33660081,
+        "oos_min_capacity_minus_t_oos_min": 1040227.8330688216
+      },
+      "t_final": 25000000,
+      "t_oos_min": 10000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": false,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "oos_min_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -6967450.827763747,
+        "book_oos_min_capacity_minus_t_oos_min": -16583466.141318321,
+        "final_capacity_minus_t_final": -6055871.33660081,
+        "oos_min_capacity_minus_t_oos_min": -13959772.166931178
+      },
+      "t_final": 25000000,
+      "t_oos_min": 25000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": false,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "oos_min_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -6967450.827763747,
+        "book_oos_min_capacity_minus_t_oos_min": -41583466.14131832,
+        "final_capacity_minus_t_final": -6055871.33660081,
+        "oos_min_capacity_minus_t_oos_min": -38959772.16693118
+      },
+      "t_final": 25000000,
+      "t_oos_min": 50000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": false,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "oos_min_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -6967450.827763747,
+        "book_oos_min_capacity_minus_t_oos_min": -91583466.14131832,
+        "final_capacity_minus_t_final": -6055871.33660081,
+        "oos_min_capacity_minus_t_oos_min": -88959772.16693118
+      },
+      "t_final": 25000000,
+      "t_oos_min": 100000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": true,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": true,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -31967450.827763747,
+        "book_oos_min_capacity_minus_t_oos_min": 3416533.858681679,
+        "final_capacity_minus_t_final": -31055871.33660081,
+        "oos_min_capacity_minus_t_oos_min": 6040227.833068822
+      },
+      "t_final": 50000000,
+      "t_oos_min": 5000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": true,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -31967450.827763747,
+        "book_oos_min_capacity_minus_t_oos_min": -1583466.1413183212,
+        "final_capacity_minus_t_final": -31055871.33660081,
+        "oos_min_capacity_minus_t_oos_min": 1040227.8330688216
+      },
+      "t_final": 50000000,
+      "t_oos_min": 10000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": false,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "oos_min_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -31967450.827763747,
+        "book_oos_min_capacity_minus_t_oos_min": -16583466.141318321,
+        "final_capacity_minus_t_final": -31055871.33660081,
+        "oos_min_capacity_minus_t_oos_min": -13959772.166931178
+      },
+      "t_final": 50000000,
+      "t_oos_min": 25000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": false,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "oos_min_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -31967450.827763747,
+        "book_oos_min_capacity_minus_t_oos_min": -41583466.14131832,
+        "final_capacity_minus_t_final": -31055871.33660081,
+        "oos_min_capacity_minus_t_oos_min": -38959772.16693118
+      },
+      "t_final": 50000000,
+      "t_oos_min": 50000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": false,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "oos_min_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -31967450.827763747,
+        "book_oos_min_capacity_minus_t_oos_min": -91583466.14131832,
+        "final_capacity_minus_t_final": -31055871.33660081,
+        "oos_min_capacity_minus_t_oos_min": -88959772.16693118
+      },
+      "t_final": 50000000,
+      "t_oos_min": 100000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": true,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": true,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -81967450.82776375,
+        "book_oos_min_capacity_minus_t_oos_min": 3416533.858681679,
+        "final_capacity_minus_t_final": -81055871.33660081,
+        "oos_min_capacity_minus_t_oos_min": 6040227.833068822
+      },
+      "t_final": 100000000,
+      "t_oos_min": 5000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": true,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -81967450.82776375,
+        "book_oos_min_capacity_minus_t_oos_min": -1583466.1413183212,
+        "final_capacity_minus_t_final": -81055871.33660081,
+        "oos_min_capacity_minus_t_oos_min": 1040227.8330688216
+      },
+      "t_final": 100000000,
+      "t_oos_min": 10000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": false,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "oos_min_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -81967450.82776375,
+        "book_oos_min_capacity_minus_t_oos_min": -16583466.141318321,
+        "final_capacity_minus_t_final": -81055871.33660081,
+        "oos_min_capacity_minus_t_oos_min": -13959772.166931178
+      },
+      "t_final": 100000000,
+      "t_oos_min": 25000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": false,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "oos_min_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -81967450.82776375,
+        "book_oos_min_capacity_minus_t_oos_min": -41583466.14131832,
+        "final_capacity_minus_t_final": -81055871.33660081,
+        "oos_min_capacity_minus_t_oos_min": -38959772.16693118
+      },
+      "t_final": 100000000,
+      "t_oos_min": 50000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": false,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "oos_min_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -81967450.82776375,
+        "book_oos_min_capacity_minus_t_oos_min": -91583466.14131832,
+        "final_capacity_minus_t_final": -81055871.33660081,
+        "oos_min_capacity_minus_t_oos_min": -88959772.16693118
+      },
+      "t_final": 100000000,
+      "t_oos_min": 100000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": true,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": true,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -231967450.82776374,
+        "book_oos_min_capacity_minus_t_oos_min": 3416533.858681679,
+        "final_capacity_minus_t_final": -231055871.3366008,
+        "oos_min_capacity_minus_t_oos_min": 6040227.833068822
+      },
+      "t_final": 250000000,
+      "t_oos_min": 5000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": true,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -231967450.82776374,
+        "book_oos_min_capacity_minus_t_oos_min": -1583466.1413183212,
+        "final_capacity_minus_t_final": -231055871.3366008,
+        "oos_min_capacity_minus_t_oos_min": 1040227.8330688216
+      },
+      "t_final": 250000000,
+      "t_oos_min": 10000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": false,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "oos_min_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -231967450.82776374,
+        "book_oos_min_capacity_minus_t_oos_min": -16583466.141318321,
+        "final_capacity_minus_t_final": -231055871.3366008,
+        "oos_min_capacity_minus_t_oos_min": -13959772.166931178
+      },
+      "t_final": 250000000,
+      "t_oos_min": 25000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": false,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "oos_min_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -231967450.82776374,
+        "book_oos_min_capacity_minus_t_oos_min": -41583466.14131832,
+        "final_capacity_minus_t_final": -231055871.3366008,
+        "oos_min_capacity_minus_t_oos_min": -38959772.16693118
+      },
+      "t_final": 250000000,
+      "t_oos_min": 50000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": false,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "oos_min_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -231967450.82776374,
+        "book_oos_min_capacity_minus_t_oos_min": -91583466.14131832,
+        "final_capacity_minus_t_final": -231055871.3366008,
+        "oos_min_capacity_minus_t_oos_min": -88959772.16693118
+      },
+      "t_final": 250000000,
+      "t_oos_min": 100000000,
+      "verdict": "NOT SUPPORTED"
+    }
+  ],
+  "measured_a5": {
+    "final_capacity": 18944128.66339919,
+    "final_capacity_book": 18032549.172236253,
+    "full_panel_capacity_detail": {
+      "binding_asset": "XLB",
+      "impact_binds": true,
+      "impact_capacity": 18945256.290105343,
+      "participation_capacity": 378905125.80210686
+    },
+    "oos_min_capacity": 11040227.833068822,
+    "oos_min_capacity_book": 8416533.858681679,
+    "trend_min_to_median_ratio": 0.7904602608446366
+  },
+  "pre_registration": "NEXT_DIRECTION_PREREGISTRATION_CSMOM_SECTOR_ETF_THRESHOLD_SENSITIVITY.md",
+  "source": {
+    "arm": "A5",
+    "baseline_guard": "PASS",
+    "baseline_whole_dollar_values": {
+      "binding_asset": "XLB",
+      "final_capacity": 18944129,
+      "oos_min_capacity": 11040228,
+      "trend_min_to_median_ratio": 0.79
+    },
+    "impact_coefficient": 0.1,
+    "max_impact": 0.0005,
+    "path": "results/sector_etf_csmom_capacity_impact_sensitivity.json",
+    "sha256": "54c73d0365648bbc33e26d3c54df9738b7b5d844b34e3bc6defd527db6d593f5"
+  },
+  "summary": {
+    "classification": {
+      "impact_binding_invariant_holds": true,
+      "interpretation": "The flip, when present, is threshold-driven by construction because thresholds are the only varied input. The location of the measured capacity is impact-model-driven (session 302 shows the level varies across A1-A9). This diagnostic does not by itself separate impact-model tightness from genuinely low capacity.",
+      "label": "threshold-sensitive at A5: the binary verdict flips to SUPPORTED under at least one pre-registered threshold combo",
+      "locked_combo_is_not_supported": true,
+      "n_not_supported": 24,
+      "n_supported": 1,
+      "threshold_driven_flip": true
+    },
+    "criterion_pass_counts": {
+      "book_final_capacity_gt_threshold": 5,
+      "book_oos_min_capacity_gt_threshold": 5,
+      "final_capacity_gt_threshold": 5,
+      "oos_min_capacity_gt_threshold": 10,
+      "trend_min_to_median_gt_0_5": 25
+    },
+    "frontier": {
+      "continuous": {
+        "binding_aggregates": {
+          "final_capacity": 18944128.66339919,
+          "final_capacity_book": 18032549.172236253,
+          "oos_min_capacity": 11040227.833068822,
+          "oos_min_capacity_book": 8416533.858681679
+        },
+        "rule": "SUPPORTED requires T_final < min(final_capacity, final_capacity_book) and T_oos_min < min(oos_min_capacity, oos_min_capacity_book), with the trend criterion independent of thresholds",
+        "t_final_max_exclusive": 18032549.172236253,
+        "t_oos_min_max_exclusive": 8416533.858681679
+      },
+      "grid": {
+        "max_t_final_supported": 10000000,
+        "max_t_oos_min_supported": 5000000,
+        "n_supported": 1,
+        "single_point_frontier": true,
+        "supported_pairs": [
+          [
+            10000000,
+            5000000
+          ]
+        ]
+      }
+    },
+    "locked_combo": {
+      "criteria": {
+        "book_final_capacity_gt_threshold": false,
+        "book_oos_min_capacity_gt_threshold": false,
+        "final_capacity_gt_threshold": false,
+        "oos_min_capacity_gt_threshold": false,
+        "trend_min_to_median_gt_0_5": true
+      },
+      "failed_criteria": [
+        "final_capacity_gt_threshold",
+        "oos_min_capacity_gt_threshold",
+        "book_final_capacity_gt_threshold",
+        "book_oos_min_capacity_gt_threshold"
+      ],
+      "margins": {
+        "book_final_capacity_minus_t_final": -31967450.827763747,
+        "book_oos_min_capacity_minus_t_oos_min": -16583466.141318321,
+        "final_capacity_minus_t_final": -31055871.33660081,
+        "oos_min_capacity_minus_t_oos_min": -13959772.166931178
+      },
+      "t_final": 50000000,
+      "t_oos_min": 25000000,
+      "verdict": "NOT SUPPORTED"
+    },
+    "n_combos": 25,
+    "n_not_supported": 24,
+    "n_supported": 1,
+    "per_criterion_flip_thresholds": {
+      "book_final_capacity_gt_threshold": {
+        "flips_at": 18032549.172236253,
+        "passes_when": "T_final < final_capacity_book"
+      },
+      "book_oos_min_capacity_gt_threshold": {
+        "flips_at": 8416533.858681679,
+        "passes_when": "T_oos_min < oos_min_capacity_book"
+      },
+      "final_capacity_gt_threshold": {
+        "flips_at": 18944128.66339919,
+        "passes_when": "T_final < final_capacity"
+      },
+      "oos_min_capacity_gt_threshold": {
+        "flips_at": 11040227.833068822,
+        "passes_when": "T_oos_min < oos_min_capacity"
+      },
+      "trend_min_to_median_gt_0_5": {
+        "flips_at": null,
+        "passes_when": "fixed: 0.790 > 0.5; the swept thresholds do not enter this criterion"
+      }
+    }
+  },
+  "swept_dimensions": {
+    "comparison": "strict >",
+    "final_capacity_threshold": [
+      10000000,
+      25000000,
+      50000000,
+      100000000,
+      250000000
+    ],
+    "locked_pair": {
+      "t_final": 50000000,
+      "t_oos_min": 25000000
+    },
+    "oos_min_capacity_threshold": [
+      5000000,
+      10000000,
+      25000000,
+      50000000,
+      100000000
+    ],
+    "trend_threshold_fixed": 0.5
+  }
+}
