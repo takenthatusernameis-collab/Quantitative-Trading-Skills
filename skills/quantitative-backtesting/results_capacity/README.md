@@ -57,9 +57,7 @@ table above is a lookup: halve the assumed coefficient → double the capacity.
 
 ## Cross-strategy reading (capacity is not profitability)
 
-- Only **time_series_momentum** has a positive OOS return, and it achieves it at
-  the **lowest** book capacity ($3.18M; worst window $1.35M) — the only profitable
-  strategy is also the most capacity-constrained.
+- Only **time_series_momentum** has a positive OOS return, at $9,547,472 book capacity (worst window $4,056,402) — dual momentum runs at lower capacity ($4,989,708), so capacity alone does not imply edge.
 - **cross_sectional_momentum** has the **highest** book capacity ($11.2M) but a
   negative OOS return under book pricing. High capacity alone does not imply edge.
 - **dual_momentum** sits in between on capacity ($4.99M) with a negative return.

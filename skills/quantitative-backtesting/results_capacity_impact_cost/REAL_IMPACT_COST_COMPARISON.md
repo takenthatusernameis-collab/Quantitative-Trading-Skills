@@ -71,10 +71,10 @@
 |----------|---------:|-----------:|--------------:|-------------------:|---------------------:|------------------------:|
 | cross_sectional_momentum | $11.20M | $11.20M | $13.70M | $2.98M | $2.98M | $4.06M |
 | dual_momentum | $4.99M | $4.99M | $6.11M | $1.76M | $1.76M | $2.77M |
-| time_series_momentum | $3.18M | $3.18M | $3.89M | $1.35M | $1.35M | $1.35M |
+| time_series_momentum | $9,547,472 | $9,547,472 | $11,682,341 | $4,056,402 | $4,056,402 | $4,056,402 |
 
 - `--max-impact 0.0005`: **No change** to capacity (constraint not binding).
-- `--regime-impact-coefficients`: **Capacity increases** (22–36% higher) due to lower `bull_low` coefficient (0.5). Worst OOS capacity improves for CSMOM and dual momentum but not TSMOM (its worst window falls in `bear_high` where coefficient = 1.0).
+- `--regime-impact-coefficients`: **Capacity increases** (+22.4% for all three) due to lower `bull_low` coefficient (0.5). Worst OOS capacity improves for CSMOM and dual momentum but not TSMOM (its worst window falls in `bear_high` where coefficient = 1.0).
 
 ---
 

@@ -30,7 +30,7 @@ Durable artifact executing the prior handoff: **run the three panel strategies a
 ## Key findings
 
 ### 1. Running at book capacity does NOT charge impact as a real cost
-At each strategy's reported book capacity (TSMOM $3.18M, dual $4.99M, cross-sec $11.2M) with `--impact-coefficient 1.0 --max-impact 0.0005`, OOS return/Sharpe/DSR are **identical to the $100K baseline** (matched to 4+ decimals) and `impact_charged` is `0.00 bps/period` for all three.
+At each strategy's reported book capacity (TSMOM $9,547,472, dual $4,989,708, cross-sec $11,200,065) with `--impact-coefficient 1.0 --max-impact 0.0005`, OOS return/Sharpe/DSR are **identical to the $100K baseline** (matched to 4+ decimals) and `impact_charged` is `0.00 bps/period` for all three.
 
 Reason: position notionals are a tiny fraction of ADV for these liquid large-caps (gross book exposure 0.157203 / 0.103604 / 0.035135 of capital). Impact = (notional / ADV) × coefficient ≈ 0 regardless of capital. The capacity-aware scaler (`--max-impact 5 bps`) never binds because estimated impact never approaches 5 bps.
 
@@ -41,8 +41,7 @@ TSMOM (the only positive-return strategy) sensitivity:
 - coeff=1.0: +22.5385%, Sharpe 0.898909, impact 0.0010 bps — edge intact (current; pre-normalization +77.20% / 1.0883)
 - coeff=100 (100× worse liquidity): +21.7944%, Sharpe 0.866211, impact 0.0975 bps — edge barely dented (current; pre-normalization +74.02% / 1.0560)
 - coeff=1000 (1000× worse liquidity): +2.8824%, Sharpe -0.105426, impact 0.6903 bps — edge destroyed (DSR 0.0000) (current; pre-normalization +7.52% / 0.1325)
-
-The strategy self-deleverages as impact rises (gross book 0.47 → 0.17 at coeff=1000; turnover 0.060 → 0.038), but cost drag still overwhelms the edge at coeff=1000.
+The strategy self-deleverages as impact rises (gross book 0.157 → 0.056 at coeff=1000), but cost drag still overwhelms the edge at coeff=1000.
 
 ### 3. TSMOM's edge survives realistic impact but is not statistically significant
 For liquid large-caps, realistic impact is well under 1 bp/trade (coeff=100 → 0.0975 bps charged). At that level TSMOM's +22.54% edge is essentially unchanged. However, no significance threshold is met: the best Deflated Sharpe p-value is 0.819450 (coeff=1.0), far above the 0.10 target. The sample (9 OOS periods, 3 symbols, 52 trials) cannot confirm an annualized Sharpe above ~2.3537.

@@ -37,10 +37,10 @@ Reproduces `-1.84% / Sharpe -1.4631`, matching the `results_capacity/` book-pric
 ## Interpretation
 
 - All three strategies now share the `book` pricing convention and the train12/test6/step6 protocol, so cross-strategy comparison is valid for the first time.
-- Only **time_series_momentum** has a positive OOS return (+77.23%, Sharpe +1.09), but its Deflated Sharpe is not significant (p=0.74, min detectable Sharpe ~2.37 > observed 1.09); the edge remains unconfirmed at this sample size.
+- Only **time_series_momentum** has a positive OOS return (+22.54%, Sharpe +0.90), but its Deflated Sharpe is not significant (p=0.8195, min detectable Sharpe ~2.3537 > observed 0.898909); the edge remains unconfirmed at this sample size.
 - **cross_sectional_momentum** and **dual_momentum** are negative under book pricing (Sharpe -1.46 and -0.35 respectively); neither has a defensible edge.
 - All verdicts remain **NOT SUPPORTED** (no Deflated Sharpe is significant; all p > 0.10).
-- Impact is negligible (<0.003 bps per trade) on this liquid triple panel; capacity figures ($3.2M–$11.2M book) are theoretical bounds, not net-of-impact performance. See `results_capacity_impact_cost/`.
+- Impact is negligible (<0.003 bps per trade) on this liquid triple panel; capacity figures ($5.0M–$11.2M book) are theoretical bounds, not net-of-impact performance. See `results_capacity_impact_cost/`.
 
 ## Artifact location
 

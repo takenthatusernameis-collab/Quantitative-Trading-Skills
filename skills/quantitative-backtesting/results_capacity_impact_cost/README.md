@@ -41,7 +41,7 @@ All numbers below were produced in this session and are reproducible from the co
 - The 5 bps per-trade impact threshold was never reached at the default $100,000 initial capital.
 - Actual market impact charged (book diagnostic): ~0.003 bps/period for TSMOM, ~0.001 bps/period for dual/cross-sectional — orders of magnitude below 5 bps.
 - **Result**: Returns, Sharpe, and capacity are **identical to the measurement-only baseline** (matched to 4+ decimals).
-- The capacity figures ($3.18M, $4.99M, $11.2M) represent the equity level at which the strategy's *own* rebalances would hit the impact_coefficient=1.0 threshold. At $100K, the strategy operates at ~3-10% of its capacity, so impact is negligible.
+- The capacity figures ($9,547,472 / $4.99M / $11.2M) represent the equity level at which the strategy's *own* rebalances would hit the impact_coefficient=1.0 threshold.
 
 ### 2. `--regime-impact-coefficients` changes **capacity measurement only**, not returns
 
@@ -64,18 +64,18 @@ To actually charge impact as a cost, one would need to:
 
 | Strategy | Baseline (coeff=1.0) | Regime (avg coeff ~0.75*) |
 |----------|---------------------|--------------------------|
-| TSMOM | $3.18M | $3.89M (~1/0.75 × 3.18M) |
+| TSMOM | $9,547,472 (~$9.55M) | $11,682,341 (~$11.68M) |
 | Dual | $4.99M | $6.11M |
 | Cross-sec | $11.20M | $13.70M |
 
 *Weighted by regime duration; bull_low (coeff=0.5) and bear_high (coeff=1.0) are the only mapped regimes in the test period.
 
-### 5. Only TSMOM has positive OOS return, at the **lowest capacity**
+### 5. Only TSMOM has positive OOS return, at $9,547,472 capacity
 
 - TSMOM: +22.54% return, $9,547,472 book capacity (worst window $4,056,402). (current; pre-normalization +77.2% / $3.18M / $1.35M)
 - Dual: -3.97% return, $4.99M capacity.
 - Cross-sectional: -1.84% return, $11.20M capacity.
-- **The only profitable strategy is the most capacity-constrained.** This is consistent with the baseline finding.
+- Dual momentum runs at lower capacity ($4.99M) yet is negative, so capacity alone does not imply edge.
 
 ### 6. Statistical significance: none
 
