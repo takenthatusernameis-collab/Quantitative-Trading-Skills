@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-19",
+  "question": "Is the non-reproduction of the committed October results/resolution_floor captures at HEAD caused by dependency/environment drift or by framework code changes?",
+  "answer": "Framework code changes, not environment. With Python 3.12.3 and numpy 2.5.5/pandas 3.1.2 held constant (E_mid), each October commit reproduces its committed capture exactly and each HEAD commit reproduces its committed capture exactly, while the two commits differ in ~903/1296 cost cells and every WF metric cell.",
+  "commits": {
+    "oct_cost": "42e7ebda6f5c78582e9cb066c85ae61d6064c2dc",
+    "oct_wf": "6415fba193513fc7890ef14dede858937bd69271",
+    "head_capture": "40c48c2b3145782ee3c69b67ba5afaf25c611738",
+    "head_current": "ca7bb953"
+  },
+  "environments": {
+    "E_old_wf": {"python": "3.12.3", "numpy": "2.5.4", "pandas": "3.0.6"},
+    "E_old_cost": {"python": "3.12.3", "numpy": "2.5.4", "pandas": "3.1.0"},
+    "E_mid": {"python": "3.12.3", "numpy": "2.5.5", "pandas": "3.1.2"},
+    "E_new": {"python": "3.14.4", "numpy": "2.5.5", "pandas": "3.1.2"}
+  },
+  "walk_forward": {
+    "file": "results/resolution_floor/wf_window_sweep_real_504.json",
+    "cells": "7 window rows; 4 metrics per row",
+    "results": [
+      {"code": "6415fba1", "env": "E_old_wf", "compared_to": "committed Oct", "rows_exact": 7, "max_abs_diff": 0.0},
+      {"code": "6415fba1", "env": "E_mid", "compared_to": "committed Oct", "rows_exact": 7, "max_abs_diff": 0.0},
+      {"code": "HEAD", "env": "E_new", "compared_to": "committed HEAD", "rows_exact": 7, "max_abs_diff": 0.0},
+      {"code": "HEAD", "env": "E_mid", "compared_to": "committed HEAD", "rows_exact": 7, "max_abs_diff": 0.0},
+      {"code": "HEAD", "env": "E_old_wf", "compared_to": null, "runnable": false, "error": "pandas.errors.OptionError: No such keys(s): 'future.infer_freq_returns_offset'"}
+    ],
+    "note": "The 6415fba1 script emits duplicate no_effect/effect groups when --data is used; the committed JSON has one real_history_prefix group. Row metrics match exactly (7/7, max diff 0); the group-key difference is a provenance/labeling artifact, not a metric difference."
+  },
+  "cost_sweep": {
+    "file": "results/resolution_floor/cost_sweep_2500_5000_10000.json",
+    "cells": "1296 metric cells (2 series x 54 rows x 3 paths x up to 4 metrics, plus status/bound checks)",
+    "results": [
+      {"code": "42e7ebda", "env": "E_mid", "compared_to": "committed Oct", "cells_passed": 1296, "cells_failed": 0},
+      {"code": "HEAD", "env": "E_mid", "compared_to": "committed HEAD", "cells_passed": 1296, "cells_failed": 0},
+      {"code": "42e7ebda", "env": "E_mid", "compared_to": "committed HEAD", "cells_passed": 393, "cells_failed": 903},
+      {"code": "HEAD", "env": "E_mid", "compared_to": "committed Oct", "cells_passed": 394, "cells_failed": 902}
+    ],
+    "criteria": "C1 relative diff <= 5% on finite metrics; C2 bound side (Sharpe 2.0 / alpha 0.10) not flipped; C3 sharpe_status/alpha_status agree. Null-in-both cells not scored."
+  },
+  "conclusion": "The resolution-floor divergence is caused by framework code changes between the October commits and HEAD (walk_forward.py: 4310 insertions / 170 deletions, plus measure-script cost plumbing and WF grouping), not by Python 3.12 vs 3.14.4 or numpy/pandas patch differences. The deflation estimator functions were previously verified formula-identical; the divergence is downstream in run/cost/period handling.",
+  "constraints": {
+    "committed_artifacts_modified": false,
+    "resolution_floor_regenerated": false,
+    "held_out_evaluation": false,
+    "quant_allow_heldout_set": false,
+    "thresholds_bounds_criteria_pins_fixtures_cli_defaults_changed": false,
+    "v65_added": false,
+    "falsification_tally": "64/64 unchanged",
+    "commits_made": false
+  },
+  "next_task": "Triage the walk_forward.py/measure-script changes between the October commits and HEAD to classify each as intentional, bug fix, or regression; if regression, restore prior behavior in a separate change with its own pre-registration and focused tests; if intentional, document and re-state resolution-floor conclusions for HEAD. Optionally add a small pinned-environment regression test (one WF window and one cost cell) without adding full sweeps to fast test paths.",
+  "artifacts": {
+    "report": "RESOLUTION_FLOOR_ENV_ISOLATION.md",
+    "scratch_outputs": "/tmp/qbt_out/ (not committed; may be ephemeral)"
+  }
+}

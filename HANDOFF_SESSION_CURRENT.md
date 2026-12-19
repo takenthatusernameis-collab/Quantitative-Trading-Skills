@@ -1,5 +1,8 @@
 # Handoff — cross-asset borrow/cost audit executed and reported (2026-12-18)
 
+> **Active handoff: `HANDOFF_SESSION_310.md` (2026-12-19).** This file is
+> superseded by 310; read 310 for the current task, evidence, and next task.
+
 ## What changed
 
 The previous session's assigned task — regenerate the cross-asset-class borrow/funding realism audit on committed fixtures and consolidate it into a durable report — is complete. No skill code, fixtures, thresholds, pins, or CLI defaults were changed; no commit was made.
