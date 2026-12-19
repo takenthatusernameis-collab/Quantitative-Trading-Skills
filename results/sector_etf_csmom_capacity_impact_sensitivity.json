@@ -1,0 +1,1427 @@
+{
+  "hypothesis": "The cross-sectional momentum strategy on the committed sector_etf panel (9 liquid sector ETFs) has an impact-binding, capacity-below-threshold conclusion that is robust across the pre-registered impact_coefficient x max_impact grid (A1-A9), with arm A5 (0.10 / 5 bps) reproducing the session-301 locked configuration exactly.",
+  "pre_registration": "NEXT_DIRECTION_PREREGISTRATION_CSMOM_SECTOR_ETF_IMPACT_SENSITIVITY.md",
+  "base_experiment": "NEXT_DIRECTION_PREREGISTRATION_CSMOM_SECTOR_ETF_CAPACITY.md / results/sector_etf_csmom_capacity_hypothesis.json",
+  "verdict": "NOT ROBUST",
+  "all_checks_pass": false,
+  "criteria": {
+    "c1_baseline_reproduces_session301": "Baseline arm A5 (0.10 / 5 bps) reproduces session 301 exactly (final $18,944,129; oos_min $11,040,228; trend 0.790; XLB binding; impact binds)",
+    "c2_impact_binds_every_arm": "impact_capacity < participation_capacity at every arm (constraint never shifts to participation/liquidity)",
+    "c3_not_supported_every_arm": "final basket capacity <= $50M at every arm (NOT SUPPORTED holds everywhere)",
+    "c4_oos_min_below_25m_every_arm": "oos_min basket capacity <= $25M at every arm",
+    "c5_monotonicity": "capacity non-increasing in impact_coefficient at fixed max_impact; non-decreasing in max_impact at fixed coefficient"
+  },
+  "per_arm_checks": {
+    "A1": "PASS",
+    "A2": "PASS",
+    "A3": "FAIL",
+    "A4": "PASS",
+    "A5": "PASS",
+    "A6": "PASS",
+    "A7": "PASS",
+    "A8": "PASS",
+    "A9": "PASS"
+  },
+  "monotonicity": {
+    "c5_monotonicity": true,
+    "details": [
+      {
+        "dimension": "impact_coefficient",
+        "fixed": "max_impact=0.00025",
+        "from": 0.05,
+        "to": 0.1,
+        "from_cap": 18944128.66339919,
+        "to_cap": 9472064.331699595,
+        "non_increasing": true
+      },
+      {
+        "dimension": "impact_coefficient",
+        "fixed": "max_impact=0.00025",
+        "from": 0.1,
+        "to": 0.2,
+        "from_cap": 9472064.331699595,
+        "to_cap": 4736032.165849797,
+        "non_increasing": true
+      },
+      {
+        "dimension": "impact_coefficient",
+        "fixed": "max_impact=0.0005",
+        "from": 0.05,
+        "to": 0.1,
+        "from_cap": 37888257.32679838,
+        "to_cap": 18944128.66339919,
+        "non_increasing": true
+      },
+      {
+        "dimension": "impact_coefficient",
+        "fixed": "max_impact=0.0005",
+        "from": 0.1,
+        "to": 0.2,
+        "from_cap": 18944128.66339919,
+        "to_cap": 9472064.331699595,
+        "non_increasing": true
+      },
+      {
+        "dimension": "impact_coefficient",
+        "fixed": "max_impact=0.001",
+        "from": 0.05,
+        "to": 0.1,
+        "from_cap": 75776514.65359676,
+        "to_cap": 37888257.32679838,
+        "non_increasing": true
+      },
+      {
+        "dimension": "impact_coefficient",
+        "fixed": "max_impact=0.001",
+        "from": 0.1,
+        "to": 0.2,
+        "from_cap": 37888257.32679838,
+        "to_cap": 18944128.66339919,
+        "non_increasing": true
+      },
+      {
+        "dimension": "max_impact",
+        "fixed": "impact_coefficient=0.05",
+        "from": 0.00025,
+        "to": 0.0005,
+        "from_cap": 18944128.66339919,
+        "to_cap": 37888257.32679838,
+        "non_decreasing": true
+      },
+      {
+        "dimension": "max_impact",
+        "fixed": "impact_coefficient=0.05",
+        "from": 0.0005,
+        "to": 0.001,
+        "from_cap": 37888257.32679838,
+        "to_cap": 75776514.65359676,
+        "non_decreasing": true
+      },
+      {
+        "dimension": "max_impact",
+        "fixed": "impact_coefficient=0.1",
+        "from": 0.00025,
+        "to": 0.0005,
+        "from_cap": 9472064.331699595,
+        "to_cap": 18944128.66339919,
+        "non_decreasing": true
+      },
+      {
+        "dimension": "max_impact",
+        "fixed": "impact_coefficient=0.1",
+        "from": 0.0005,
+        "to": 0.001,
+        "from_cap": 18944128.66339919,
+        "to_cap": 37888257.32679838,
+        "non_decreasing": true
+      },
+      {
+        "dimension": "max_impact",
+        "fixed": "impact_coefficient=0.2",
+        "from": 0.00025,
+        "to": 0.0005,
+        "from_cap": 4736032.165849797,
+        "to_cap": 9472064.331699595,
+        "non_decreasing": true
+      },
+      {
+        "dimension": "max_impact",
+        "fixed": "impact_coefficient=0.2",
+        "from": 0.0005,
+        "to": 0.001,
+        "from_cap": 9472064.331699595,
+        "to_cap": 18944128.66339919,
+        "non_decreasing": true
+      }
+    ]
+  },
+  "data": {
+    "path": "/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/assets/example_data/real_market_data/sector_etf",
+    "symbols": [
+      "XLB.csv",
+      "XLE.csv",
+      "XLF.csv",
+      "XLI.csv",
+      "XLK.csv",
+      "XLP.csv",
+      "XLU.csv",
+      "XLV.csv",
+      "XLY.csv"
+    ],
+    "n_assets": 9,
+    "common_start": "2015-01-02 00:00:00",
+    "common_end": "2025-12-30 00:00:00"
+  },
+  "fixed_parameters": {
+    "strategy": "cross_sectional_momentum",
+    "param_grid": {
+      "lookback": [
+        63,
+        126,
+        252
+      ],
+      "top_quantile": [
+        0.4
+      ],
+      "bottom_quantile": [
+        0.2
+      ]
+    },
+    "n_trials": 3,
+    "commission": 0.0002,
+    "slippage": 0.0001,
+    "borrow_cost": 0.03,
+    "funding_cost": 0.03,
+    "panel_pricing": "book",
+    "contract_multiplier": 1.0,
+    "max_participation_rate": 0.1,
+    "adv_window": 20,
+    "impact_model": "linear",
+    "leverage": 1.0,
+    "short_exposure": 0.5,
+    "max_borrow_cost": 0.05,
+    "max_funding_cost": 0.03,
+    "walk_forward": {
+      "train_months": 12,
+      "test_months": 12,
+      "step_months": 12
+    },
+    "thresholds": {
+      "capacity_final_gt": 50000000,
+      "capacity_oos_min_gt": 25000000,
+      "trend_min_to_median_gt": 0.5
+    }
+  },
+  "arms": [
+    {
+      "arm": "A1",
+      "impact_coefficient": 0.05,
+      "max_impact": 0.00025,
+      "max_impact_bps": 2.5,
+      "is_baseline": false,
+      "walk_forward": {
+        "n_periods": 9,
+        "oos_observations": 2246,
+        "oos_sharpe": -0.22763345375394844,
+        "oos_total_return": 0.11502698885499751,
+        "pit_passed": true
+      },
+      "capacity_analysis": {
+        "final_capacity": 18944128.66339919,
+        "final_capacity_book": 18032549.172236253,
+        "oos_min_capacity": 11040227.833068822,
+        "oos_min_capacity_book": 8416533.858681679,
+        "capacity_trend": {
+          "min_capacity": 11040227.833068822,
+          "median_capacity": 13966834.741662942,
+          "max_capacity": 29332858.925316397,
+          "min_to_median_ratio": 0.7904602608446366
+        },
+        "capacity_book_trend": {
+          "n_periods": 436,
+          "min_capacity": 8416533.858681679,
+          "median_capacity": 24265857.89980316,
+          "max_capacity": 70489766.546097,
+          "last_capacity": 18032549.172236253,
+          "min_to_median_ratio": 0.34684674629821977,
+          "last_to_median_ratio": 0.7431243208748258
+        },
+        "full_panel_capacity_detail": {
+          "impact_coefficient": 0.05,
+          "max_impact": 0.00025,
+          "adv_window": 20,
+          "impact_model": "linear",
+          "max_participation_rate": 0.1,
+          "borrow_cost": 0.03,
+          "funding_cost": 0.03,
+          "leverage": 1.0,
+          "short_exposure": 0.5,
+          "max_borrow_cost": 0.05,
+          "max_funding_cost": 0.03,
+          "regime_impact_coefficients": null,
+          "effective_impact_coefficient": 0.05,
+          "regime_participation_rates": null,
+          "effective_participation_rate": 0.1,
+          "cost_drag": 0.015,
+          "holding_period_years": 0.003968253968253968,
+          "impact_capacity": 18945256.290105343,
+          "participation_capacity": 378905125.80210686,
+          "cost_adjusted_capacity": 18944128.66339919,
+          "price": 45.72999954223633,
+          "adv_shares": 9206335.0,
+          "adv_notional": 421005695.3356743,
+          "periods_per_year": 252.0,
+          "max_notional_per_trade": 18944128.66339919,
+          "estimated_capacity": 18944128.66339919,
+          "unconstrained": false,
+          "estimable": true,
+          "n_assets": 9,
+          "binding_asset": "XLB",
+          "capacity_trend": {
+            "n_periods": 2765,
+            "min_capacity": 6201422.851385596,
+            "median_capacity": 17824104.539724655,
+            "max_capacity": 45463260.34856373,
+            "last_capacity": 18944128.66339919,
+            "min_to_median_ratio": 0.34792338866530204,
+            "last_to_median_ratio": 1.062837609663831
+          }
+        }
+      },
+      "participation_sensitivity_sweep": [
+        {
+          "max_participation_rate": 0.05,
+          "max_participation_rate_pct": 5.0,
+          "estimated_capacity": 18944128.66339919,
+          "impact_capacity": 18945256.290105343,
+          "participation_capacity": 189452562.90105343,
+          "cost_adjusted_capacity": 18944128.66339919,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.1,
+          "max_participation_rate_pct": 10.0,
+          "estimated_capacity": 18944128.66339919,
+          "impact_capacity": 18945256.290105343,
+          "participation_capacity": 378905125.80210686,
+          "cost_adjusted_capacity": 18944128.66339919,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.15,
+          "max_participation_rate_pct": 15.0,
+          "estimated_capacity": 18944128.66339919,
+          "impact_capacity": 18945256.290105343,
+          "participation_capacity": 568357688.7031603,
+          "cost_adjusted_capacity": 18944128.66339919,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.2,
+          "max_participation_rate_pct": 20.0,
+          "estimated_capacity": 18944128.66339919,
+          "impact_capacity": 18945256.290105343,
+          "participation_capacity": 757810251.6042137,
+          "cost_adjusted_capacity": 18944128.66339919,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        }
+      ],
+      "checks": {
+        "c1_baseline_reproduces_session301": null,
+        "c2_impact_binds_every_arm": true,
+        "c3_not_supported_every_arm": true,
+        "c4_oos_min_below_25m_every_arm": true
+      }
+    },
+    {
+      "arm": "A2",
+      "impact_coefficient": 0.05,
+      "max_impact": 0.0005,
+      "max_impact_bps": 5.0,
+      "is_baseline": false,
+      "walk_forward": {
+        "n_periods": 9,
+        "oos_observations": 2246,
+        "oos_sharpe": -0.22763345375394844,
+        "oos_total_return": 0.11502698885499751,
+        "pit_passed": true
+      },
+      "capacity_analysis": {
+        "final_capacity": 37888257.32679838,
+        "final_capacity_book": 36065098.344472505,
+        "oos_min_capacity": 22080455.666137643,
+        "oos_min_capacity_book": 16833067.717363358,
+        "capacity_trend": {
+          "min_capacity": 22080455.666137643,
+          "median_capacity": 27933669.483325884,
+          "max_capacity": 58665717.850632794,
+          "min_to_median_ratio": 0.7904602608446366
+        },
+        "capacity_book_trend": {
+          "n_periods": 436,
+          "min_capacity": 16833067.717363358,
+          "median_capacity": 48531715.79960632,
+          "max_capacity": 140979533.092194,
+          "last_capacity": 36065098.344472505,
+          "min_to_median_ratio": 0.34684674629821977,
+          "last_to_median_ratio": 0.7431243208748258
+        },
+        "full_panel_capacity_detail": {
+          "impact_coefficient": 0.05,
+          "max_impact": 0.0005,
+          "adv_window": 20,
+          "impact_model": "linear",
+          "max_participation_rate": 0.1,
+          "borrow_cost": 0.03,
+          "funding_cost": 0.03,
+          "leverage": 1.0,
+          "short_exposure": 0.5,
+          "max_borrow_cost": 0.05,
+          "max_funding_cost": 0.03,
+          "regime_impact_coefficients": null,
+          "effective_impact_coefficient": 0.05,
+          "regime_participation_rates": null,
+          "effective_participation_rate": 0.1,
+          "cost_drag": 0.015,
+          "holding_period_years": 0.003968253968253968,
+          "impact_capacity": 37890512.580210686,
+          "participation_capacity": 378905125.80210686,
+          "cost_adjusted_capacity": 37888257.32679838,
+          "price": 45.72999954223633,
+          "adv_shares": 9206335.0,
+          "adv_notional": 421005695.3356743,
+          "periods_per_year": 252.0,
+          "max_notional_per_trade": 37888257.32679838,
+          "estimated_capacity": 37888257.32679838,
+          "unconstrained": false,
+          "estimable": true,
+          "n_assets": 9,
+          "binding_asset": "XLB",
+          "capacity_trend": {
+            "n_periods": 2765,
+            "min_capacity": 12402845.702771192,
+            "median_capacity": 35648209.07944931,
+            "max_capacity": 90926520.69712746,
+            "last_capacity": 37888257.32679838,
+            "min_to_median_ratio": 0.34792338866530204,
+            "last_to_median_ratio": 1.062837609663831
+          }
+        }
+      },
+      "participation_sensitivity_sweep": [
+        {
+          "max_participation_rate": 0.05,
+          "max_participation_rate_pct": 5.0,
+          "estimated_capacity": 37888257.32679838,
+          "impact_capacity": 37890512.580210686,
+          "participation_capacity": 189452562.90105343,
+          "cost_adjusted_capacity": 37888257.32679838,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.1,
+          "max_participation_rate_pct": 10.0,
+          "estimated_capacity": 37888257.32679838,
+          "impact_capacity": 37890512.580210686,
+          "participation_capacity": 378905125.80210686,
+          "cost_adjusted_capacity": 37888257.32679838,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.15,
+          "max_participation_rate_pct": 15.0,
+          "estimated_capacity": 37888257.32679838,
+          "impact_capacity": 37890512.580210686,
+          "participation_capacity": 568357688.7031603,
+          "cost_adjusted_capacity": 37888257.32679838,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.2,
+          "max_participation_rate_pct": 20.0,
+          "estimated_capacity": 37888257.32679838,
+          "impact_capacity": 37890512.580210686,
+          "participation_capacity": 757810251.6042137,
+          "cost_adjusted_capacity": 37888257.32679838,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        }
+      ],
+      "checks": {
+        "c1_baseline_reproduces_session301": null,
+        "c2_impact_binds_every_arm": true,
+        "c3_not_supported_every_arm": true,
+        "c4_oos_min_below_25m_every_arm": true
+      }
+    },
+    {
+      "arm": "A3",
+      "impact_coefficient": 0.05,
+      "max_impact": 0.001,
+      "max_impact_bps": 10.0,
+      "is_baseline": false,
+      "walk_forward": {
+        "n_periods": 9,
+        "oos_observations": 2246,
+        "oos_sharpe": -0.22763345375394844,
+        "oos_total_return": 0.11502698885499751,
+        "pit_passed": true
+      },
+      "capacity_analysis": {
+        "final_capacity": 75776514.65359676,
+        "final_capacity_book": 72130196.68894501,
+        "oos_min_capacity": 44160911.33227529,
+        "oos_min_capacity_book": 33666135.434726715,
+        "capacity_trend": {
+          "min_capacity": 44160911.33227529,
+          "median_capacity": 55867338.96665177,
+          "max_capacity": 117331435.70126559,
+          "min_to_median_ratio": 0.7904602608446366
+        },
+        "capacity_book_trend": {
+          "n_periods": 436,
+          "min_capacity": 33666135.434726715,
+          "median_capacity": 97063431.59921265,
+          "max_capacity": 281959066.184388,
+          "last_capacity": 72130196.68894501,
+          "min_to_median_ratio": 0.34684674629821977,
+          "last_to_median_ratio": 0.7431243208748258
+        },
+        "full_panel_capacity_detail": {
+          "impact_coefficient": 0.05,
+          "max_impact": 0.001,
+          "adv_window": 20,
+          "impact_model": "linear",
+          "max_participation_rate": 0.1,
+          "borrow_cost": 0.03,
+          "funding_cost": 0.03,
+          "leverage": 1.0,
+          "short_exposure": 0.5,
+          "max_borrow_cost": 0.05,
+          "max_funding_cost": 0.03,
+          "regime_impact_coefficients": null,
+          "effective_impact_coefficient": 0.05,
+          "regime_participation_rates": null,
+          "effective_participation_rate": 0.1,
+          "cost_drag": 0.015,
+          "holding_period_years": 0.003968253968253968,
+          "impact_capacity": 75781025.16042137,
+          "participation_capacity": 378905125.80210686,
+          "cost_adjusted_capacity": 75776514.65359676,
+          "price": 45.72999954223633,
+          "adv_shares": 9206335.0,
+          "adv_notional": 421005695.3356743,
+          "periods_per_year": 252.0,
+          "max_notional_per_trade": 75776514.65359676,
+          "estimated_capacity": 75776514.65359676,
+          "unconstrained": false,
+          "estimable": true,
+          "n_assets": 9,
+          "binding_asset": "XLB",
+          "capacity_trend": {
+            "n_periods": 2765,
+            "min_capacity": 24805691.405542385,
+            "median_capacity": 71296418.15889862,
+            "max_capacity": 181853041.39425492,
+            "last_capacity": 75776514.65359676,
+            "min_to_median_ratio": 0.34792338866530204,
+            "last_to_median_ratio": 1.062837609663831
+          }
+        }
+      },
+      "participation_sensitivity_sweep": [
+        {
+          "max_participation_rate": 0.05,
+          "max_participation_rate_pct": 5.0,
+          "estimated_capacity": 75776514.65359676,
+          "impact_capacity": 75781025.16042137,
+          "participation_capacity": 189452562.90105343,
+          "cost_adjusted_capacity": 75776514.65359676,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.1,
+          "max_participation_rate_pct": 10.0,
+          "estimated_capacity": 75776514.65359676,
+          "impact_capacity": 75781025.16042137,
+          "participation_capacity": 378905125.80210686,
+          "cost_adjusted_capacity": 75776514.65359676,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.15,
+          "max_participation_rate_pct": 15.0,
+          "estimated_capacity": 75776514.65359676,
+          "impact_capacity": 75781025.16042137,
+          "participation_capacity": 568357688.7031603,
+          "cost_adjusted_capacity": 75776514.65359676,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.2,
+          "max_participation_rate_pct": 20.0,
+          "estimated_capacity": 75776514.65359676,
+          "impact_capacity": 75781025.16042137,
+          "participation_capacity": 757810251.6042137,
+          "cost_adjusted_capacity": 75776514.65359676,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        }
+      ],
+      "checks": {
+        "c1_baseline_reproduces_session301": null,
+        "c2_impact_binds_every_arm": true,
+        "c3_not_supported_every_arm": false,
+        "c4_oos_min_below_25m_every_arm": false
+      }
+    },
+    {
+      "arm": "A4",
+      "impact_coefficient": 0.1,
+      "max_impact": 0.00025,
+      "max_impact_bps": 2.5,
+      "is_baseline": false,
+      "walk_forward": {
+        "n_periods": 9,
+        "oos_observations": 2246,
+        "oos_sharpe": -0.22799825274200933,
+        "oos_total_return": 0.11491108052773025,
+        "pit_passed": true
+      },
+      "capacity_analysis": {
+        "final_capacity": 9472064.331699595,
+        "final_capacity_book": 9016274.586118126,
+        "oos_min_capacity": 5520113.916534411,
+        "oos_min_capacity_book": 4208266.929340839,
+        "capacity_trend": {
+          "min_capacity": 5520113.916534411,
+          "median_capacity": 6983417.370831471,
+          "max_capacity": 14666429.462658199,
+          "min_to_median_ratio": 0.7904602608446366
+        },
+        "capacity_book_trend": {
+          "n_periods": 436,
+          "min_capacity": 4208266.929340839,
+          "median_capacity": 12132928.94990158,
+          "max_capacity": 35244883.2730485,
+          "last_capacity": 9016274.586118126,
+          "min_to_median_ratio": 0.34684674629821977,
+          "last_to_median_ratio": 0.7431243208748258
+        },
+        "full_panel_capacity_detail": {
+          "impact_coefficient": 0.1,
+          "max_impact": 0.00025,
+          "adv_window": 20,
+          "impact_model": "linear",
+          "max_participation_rate": 0.1,
+          "borrow_cost": 0.03,
+          "funding_cost": 0.03,
+          "leverage": 1.0,
+          "short_exposure": 0.5,
+          "max_borrow_cost": 0.05,
+          "max_funding_cost": 0.03,
+          "regime_impact_coefficients": null,
+          "effective_impact_coefficient": 0.1,
+          "regime_participation_rates": null,
+          "effective_participation_rate": 0.1,
+          "cost_drag": 0.015,
+          "holding_period_years": 0.003968253968253968,
+          "impact_capacity": 9472628.145052671,
+          "participation_capacity": 378905125.80210686,
+          "cost_adjusted_capacity": 9472064.331699595,
+          "price": 45.72999954223633,
+          "adv_shares": 9206335.0,
+          "adv_notional": 421005695.3356743,
+          "periods_per_year": 252.0,
+          "max_notional_per_trade": 9472064.331699595,
+          "estimated_capacity": 9472064.331699595,
+          "unconstrained": false,
+          "estimable": true,
+          "n_assets": 9,
+          "binding_asset": "XLB",
+          "capacity_trend": {
+            "n_periods": 2765,
+            "min_capacity": 3100711.425692798,
+            "median_capacity": 8912052.269862328,
+            "max_capacity": 22731630.174281865,
+            "last_capacity": 9472064.331699595,
+            "min_to_median_ratio": 0.34792338866530204,
+            "last_to_median_ratio": 1.062837609663831
+          }
+        }
+      },
+      "participation_sensitivity_sweep": [
+        {
+          "max_participation_rate": 0.05,
+          "max_participation_rate_pct": 5.0,
+          "estimated_capacity": 9472064.331699595,
+          "impact_capacity": 9472628.145052671,
+          "participation_capacity": 189452562.90105343,
+          "cost_adjusted_capacity": 9472064.331699595,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.1,
+          "max_participation_rate_pct": 10.0,
+          "estimated_capacity": 9472064.331699595,
+          "impact_capacity": 9472628.145052671,
+          "participation_capacity": 378905125.80210686,
+          "cost_adjusted_capacity": 9472064.331699595,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.15,
+          "max_participation_rate_pct": 15.0,
+          "estimated_capacity": 9472064.331699595,
+          "impact_capacity": 9472628.145052671,
+          "participation_capacity": 568357688.7031603,
+          "cost_adjusted_capacity": 9472064.331699595,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.2,
+          "max_participation_rate_pct": 20.0,
+          "estimated_capacity": 9472064.331699595,
+          "impact_capacity": 9472628.145052671,
+          "participation_capacity": 757810251.6042137,
+          "cost_adjusted_capacity": 9472064.331699595,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        }
+      ],
+      "checks": {
+        "c1_baseline_reproduces_session301": null,
+        "c2_impact_binds_every_arm": true,
+        "c3_not_supported_every_arm": true,
+        "c4_oos_min_below_25m_every_arm": true
+      }
+    },
+    {
+      "arm": "A5",
+      "impact_coefficient": 0.1,
+      "max_impact": 0.0005,
+      "max_impact_bps": 5.0,
+      "is_baseline": true,
+      "walk_forward": {
+        "n_periods": 9,
+        "oos_observations": 2246,
+        "oos_sharpe": -0.22799825274200933,
+        "oos_total_return": 0.11491108052773025,
+        "pit_passed": true
+      },
+      "capacity_analysis": {
+        "final_capacity": 18944128.66339919,
+        "final_capacity_book": 18032549.172236253,
+        "oos_min_capacity": 11040227.833068822,
+        "oos_min_capacity_book": 8416533.858681679,
+        "capacity_trend": {
+          "min_capacity": 11040227.833068822,
+          "median_capacity": 13966834.741662942,
+          "max_capacity": 29332858.925316397,
+          "min_to_median_ratio": 0.7904602608446366
+        },
+        "capacity_book_trend": {
+          "n_periods": 436,
+          "min_capacity": 8416533.858681679,
+          "median_capacity": 24265857.89980316,
+          "max_capacity": 70489766.546097,
+          "last_capacity": 18032549.172236253,
+          "min_to_median_ratio": 0.34684674629821977,
+          "last_to_median_ratio": 0.7431243208748258
+        },
+        "full_panel_capacity_detail": {
+          "impact_coefficient": 0.1,
+          "max_impact": 0.0005,
+          "adv_window": 20,
+          "impact_model": "linear",
+          "max_participation_rate": 0.1,
+          "borrow_cost": 0.03,
+          "funding_cost": 0.03,
+          "leverage": 1.0,
+          "short_exposure": 0.5,
+          "max_borrow_cost": 0.05,
+          "max_funding_cost": 0.03,
+          "regime_impact_coefficients": null,
+          "effective_impact_coefficient": 0.1,
+          "regime_participation_rates": null,
+          "effective_participation_rate": 0.1,
+          "cost_drag": 0.015,
+          "holding_period_years": 0.003968253968253968,
+          "impact_capacity": 18945256.290105343,
+          "participation_capacity": 378905125.80210686,
+          "cost_adjusted_capacity": 18944128.66339919,
+          "price": 45.72999954223633,
+          "adv_shares": 9206335.0,
+          "adv_notional": 421005695.3356743,
+          "periods_per_year": 252.0,
+          "max_notional_per_trade": 18944128.66339919,
+          "estimated_capacity": 18944128.66339919,
+          "unconstrained": false,
+          "estimable": true,
+          "n_assets": 9,
+          "binding_asset": "XLB",
+          "capacity_trend": {
+            "n_periods": 2765,
+            "min_capacity": 6201422.851385596,
+            "median_capacity": 17824104.539724655,
+            "max_capacity": 45463260.34856373,
+            "last_capacity": 18944128.66339919,
+            "min_to_median_ratio": 0.34792338866530204,
+            "last_to_median_ratio": 1.062837609663831
+          }
+        }
+      },
+      "participation_sensitivity_sweep": [
+        {
+          "max_participation_rate": 0.05,
+          "max_participation_rate_pct": 5.0,
+          "estimated_capacity": 18944128.66339919,
+          "impact_capacity": 18945256.290105343,
+          "participation_capacity": 189452562.90105343,
+          "cost_adjusted_capacity": 18944128.66339919,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.1,
+          "max_participation_rate_pct": 10.0,
+          "estimated_capacity": 18944128.66339919,
+          "impact_capacity": 18945256.290105343,
+          "participation_capacity": 378905125.80210686,
+          "cost_adjusted_capacity": 18944128.66339919,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.15,
+          "max_participation_rate_pct": 15.0,
+          "estimated_capacity": 18944128.66339919,
+          "impact_capacity": 18945256.290105343,
+          "participation_capacity": 568357688.7031603,
+          "cost_adjusted_capacity": 18944128.66339919,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.2,
+          "max_participation_rate_pct": 20.0,
+          "estimated_capacity": 18944128.66339919,
+          "impact_capacity": 18945256.290105343,
+          "participation_capacity": 757810251.6042137,
+          "cost_adjusted_capacity": 18944128.66339919,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        }
+      ],
+      "checks": {
+        "c1_baseline_reproduces_session301": true,
+        "c2_impact_binds_every_arm": true,
+        "c3_not_supported_every_arm": true,
+        "c4_oos_min_below_25m_every_arm": true
+      }
+    },
+    {
+      "arm": "A6",
+      "impact_coefficient": 0.1,
+      "max_impact": 0.001,
+      "max_impact_bps": 10.0,
+      "is_baseline": false,
+      "walk_forward": {
+        "n_periods": 9,
+        "oos_observations": 2246,
+        "oos_sharpe": -0.22799825274200933,
+        "oos_total_return": 0.11491108052773025,
+        "pit_passed": true
+      },
+      "capacity_analysis": {
+        "final_capacity": 37888257.32679838,
+        "final_capacity_book": 36065098.344472505,
+        "oos_min_capacity": 22080455.666137643,
+        "oos_min_capacity_book": 16833067.717363358,
+        "capacity_trend": {
+          "min_capacity": 22080455.666137643,
+          "median_capacity": 27933669.483325884,
+          "max_capacity": 58665717.850632794,
+          "min_to_median_ratio": 0.7904602608446366
+        },
+        "capacity_book_trend": {
+          "n_periods": 436,
+          "min_capacity": 16833067.717363358,
+          "median_capacity": 48531715.79960632,
+          "max_capacity": 140979533.092194,
+          "last_capacity": 36065098.344472505,
+          "min_to_median_ratio": 0.34684674629821977,
+          "last_to_median_ratio": 0.7431243208748258
+        },
+        "full_panel_capacity_detail": {
+          "impact_coefficient": 0.1,
+          "max_impact": 0.001,
+          "adv_window": 20,
+          "impact_model": "linear",
+          "max_participation_rate": 0.1,
+          "borrow_cost": 0.03,
+          "funding_cost": 0.03,
+          "leverage": 1.0,
+          "short_exposure": 0.5,
+          "max_borrow_cost": 0.05,
+          "max_funding_cost": 0.03,
+          "regime_impact_coefficients": null,
+          "effective_impact_coefficient": 0.1,
+          "regime_participation_rates": null,
+          "effective_participation_rate": 0.1,
+          "cost_drag": 0.015,
+          "holding_period_years": 0.003968253968253968,
+          "impact_capacity": 37890512.580210686,
+          "participation_capacity": 378905125.80210686,
+          "cost_adjusted_capacity": 37888257.32679838,
+          "price": 45.72999954223633,
+          "adv_shares": 9206335.0,
+          "adv_notional": 421005695.3356743,
+          "periods_per_year": 252.0,
+          "max_notional_per_trade": 37888257.32679838,
+          "estimated_capacity": 37888257.32679838,
+          "unconstrained": false,
+          "estimable": true,
+          "n_assets": 9,
+          "binding_asset": "XLB",
+          "capacity_trend": {
+            "n_periods": 2765,
+            "min_capacity": 12402845.702771192,
+            "median_capacity": 35648209.07944931,
+            "max_capacity": 90926520.69712746,
+            "last_capacity": 37888257.32679838,
+            "min_to_median_ratio": 0.34792338866530204,
+            "last_to_median_ratio": 1.062837609663831
+          }
+        }
+      },
+      "participation_sensitivity_sweep": [
+        {
+          "max_participation_rate": 0.05,
+          "max_participation_rate_pct": 5.0,
+          "estimated_capacity": 37888257.32679838,
+          "impact_capacity": 37890512.580210686,
+          "participation_capacity": 189452562.90105343,
+          "cost_adjusted_capacity": 37888257.32679838,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.1,
+          "max_participation_rate_pct": 10.0,
+          "estimated_capacity": 37888257.32679838,
+          "impact_capacity": 37890512.580210686,
+          "participation_capacity": 378905125.80210686,
+          "cost_adjusted_capacity": 37888257.32679838,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.15,
+          "max_participation_rate_pct": 15.0,
+          "estimated_capacity": 37888257.32679838,
+          "impact_capacity": 37890512.580210686,
+          "participation_capacity": 568357688.7031603,
+          "cost_adjusted_capacity": 37888257.32679838,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.2,
+          "max_participation_rate_pct": 20.0,
+          "estimated_capacity": 37888257.32679838,
+          "impact_capacity": 37890512.580210686,
+          "participation_capacity": 757810251.6042137,
+          "cost_adjusted_capacity": 37888257.32679838,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        }
+      ],
+      "checks": {
+        "c1_baseline_reproduces_session301": null,
+        "c2_impact_binds_every_arm": true,
+        "c3_not_supported_every_arm": true,
+        "c4_oos_min_below_25m_every_arm": true
+      }
+    },
+    {
+      "arm": "A7",
+      "impact_coefficient": 0.2,
+      "max_impact": 0.00025,
+      "max_impact_bps": 2.5,
+      "is_baseline": false,
+      "walk_forward": {
+        "n_periods": 9,
+        "oos_observations": 2246,
+        "oos_sharpe": -0.22872784649261405,
+        "oos_total_return": 0.11467929991322534,
+        "pit_passed": true
+      },
+      "capacity_analysis": {
+        "final_capacity": 4736032.165849797,
+        "final_capacity_book": 4508137.293059063,
+        "oos_min_capacity": 2760056.9582672054,
+        "oos_min_capacity_book": 2104133.4646704197,
+        "capacity_trend": {
+          "min_capacity": 2760056.9582672054,
+          "median_capacity": 3491708.6854157355,
+          "max_capacity": 7333214.731329099,
+          "min_to_median_ratio": 0.7904602608446366
+        },
+        "capacity_book_trend": {
+          "n_periods": 436,
+          "min_capacity": 2104133.4646704197,
+          "median_capacity": 6066464.47495079,
+          "max_capacity": 17622441.63652425,
+          "last_capacity": 4508137.293059063,
+          "min_to_median_ratio": 0.34684674629821977,
+          "last_to_median_ratio": 0.7431243208748258
+        },
+        "full_panel_capacity_detail": {
+          "impact_coefficient": 0.2,
+          "max_impact": 0.00025,
+          "adv_window": 20,
+          "impact_model": "linear",
+          "max_participation_rate": 0.1,
+          "borrow_cost": 0.03,
+          "funding_cost": 0.03,
+          "leverage": 1.0,
+          "short_exposure": 0.5,
+          "max_borrow_cost": 0.05,
+          "max_funding_cost": 0.03,
+          "regime_impact_coefficients": null,
+          "effective_impact_coefficient": 0.2,
+          "regime_participation_rates": null,
+          "effective_participation_rate": 0.1,
+          "cost_drag": 0.015,
+          "holding_period_years": 0.003968253968253968,
+          "impact_capacity": 4736314.072526336,
+          "participation_capacity": 378905125.80210686,
+          "cost_adjusted_capacity": 4736032.165849797,
+          "price": 45.72999954223633,
+          "adv_shares": 9206335.0,
+          "adv_notional": 421005695.3356743,
+          "periods_per_year": 252.0,
+          "max_notional_per_trade": 4736032.165849797,
+          "estimated_capacity": 4736032.165849797,
+          "unconstrained": false,
+          "estimable": true,
+          "n_assets": 9,
+          "binding_asset": "XLB",
+          "capacity_trend": {
+            "n_periods": 2765,
+            "min_capacity": 1550355.712846399,
+            "median_capacity": 4456026.134931164,
+            "max_capacity": 11365815.087140933,
+            "last_capacity": 4736032.165849797,
+            "min_to_median_ratio": 0.34792338866530204,
+            "last_to_median_ratio": 1.062837609663831
+          }
+        }
+      },
+      "participation_sensitivity_sweep": [
+        {
+          "max_participation_rate": 0.05,
+          "max_participation_rate_pct": 5.0,
+          "estimated_capacity": 4736032.165849797,
+          "impact_capacity": 4736314.072526336,
+          "participation_capacity": 189452562.90105343,
+          "cost_adjusted_capacity": 4736032.165849797,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.1,
+          "max_participation_rate_pct": 10.0,
+          "estimated_capacity": 4736032.165849797,
+          "impact_capacity": 4736314.072526336,
+          "participation_capacity": 378905125.80210686,
+          "cost_adjusted_capacity": 4736032.165849797,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.15,
+          "max_participation_rate_pct": 15.0,
+          "estimated_capacity": 4736032.165849797,
+          "impact_capacity": 4736314.072526336,
+          "participation_capacity": 568357688.7031603,
+          "cost_adjusted_capacity": 4736032.165849797,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.2,
+          "max_participation_rate_pct": 20.0,
+          "estimated_capacity": 4736032.165849797,
+          "impact_capacity": 4736314.072526336,
+          "participation_capacity": 757810251.6042137,
+          "cost_adjusted_capacity": 4736032.165849797,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        }
+      ],
+      "checks": {
+        "c1_baseline_reproduces_session301": null,
+        "c2_impact_binds_every_arm": true,
+        "c3_not_supported_every_arm": true,
+        "c4_oos_min_below_25m_every_arm": true
+      }
+    },
+    {
+      "arm": "A8",
+      "impact_coefficient": 0.2,
+      "max_impact": 0.0005,
+      "max_impact_bps": 5.0,
+      "is_baseline": false,
+      "walk_forward": {
+        "n_periods": 9,
+        "oos_observations": 2246,
+        "oos_sharpe": -0.22872784649261405,
+        "oos_total_return": 0.11467929991322534,
+        "pit_passed": true
+      },
+      "capacity_analysis": {
+        "final_capacity": 9472064.331699595,
+        "final_capacity_book": 9016274.586118126,
+        "oos_min_capacity": 5520113.916534411,
+        "oos_min_capacity_book": 4208266.929340839,
+        "capacity_trend": {
+          "min_capacity": 5520113.916534411,
+          "median_capacity": 6983417.370831471,
+          "max_capacity": 14666429.462658199,
+          "min_to_median_ratio": 0.7904602608446366
+        },
+        "capacity_book_trend": {
+          "n_periods": 436,
+          "min_capacity": 4208266.929340839,
+          "median_capacity": 12132928.94990158,
+          "max_capacity": 35244883.2730485,
+          "last_capacity": 9016274.586118126,
+          "min_to_median_ratio": 0.34684674629821977,
+          "last_to_median_ratio": 0.7431243208748258
+        },
+        "full_panel_capacity_detail": {
+          "impact_coefficient": 0.2,
+          "max_impact": 0.0005,
+          "adv_window": 20,
+          "impact_model": "linear",
+          "max_participation_rate": 0.1,
+          "borrow_cost": 0.03,
+          "funding_cost": 0.03,
+          "leverage": 1.0,
+          "short_exposure": 0.5,
+          "max_borrow_cost": 0.05,
+          "max_funding_cost": 0.03,
+          "regime_impact_coefficients": null,
+          "effective_impact_coefficient": 0.2,
+          "regime_participation_rates": null,
+          "effective_participation_rate": 0.1,
+          "cost_drag": 0.015,
+          "holding_period_years": 0.003968253968253968,
+          "impact_capacity": 9472628.145052671,
+          "participation_capacity": 378905125.80210686,
+          "cost_adjusted_capacity": 9472064.331699595,
+          "price": 45.72999954223633,
+          "adv_shares": 9206335.0,
+          "adv_notional": 421005695.3356743,
+          "periods_per_year": 252.0,
+          "max_notional_per_trade": 9472064.331699595,
+          "estimated_capacity": 9472064.331699595,
+          "unconstrained": false,
+          "estimable": true,
+          "n_assets": 9,
+          "binding_asset": "XLB",
+          "capacity_trend": {
+            "n_periods": 2765,
+            "min_capacity": 3100711.425692798,
+            "median_capacity": 8912052.269862328,
+            "max_capacity": 22731630.174281865,
+            "last_capacity": 9472064.331699595,
+            "min_to_median_ratio": 0.34792338866530204,
+            "last_to_median_ratio": 1.062837609663831
+          }
+        }
+      },
+      "participation_sensitivity_sweep": [
+        {
+          "max_participation_rate": 0.05,
+          "max_participation_rate_pct": 5.0,
+          "estimated_capacity": 9472064.331699595,
+          "impact_capacity": 9472628.145052671,
+          "participation_capacity": 189452562.90105343,
+          "cost_adjusted_capacity": 9472064.331699595,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.1,
+          "max_participation_rate_pct": 10.0,
+          "estimated_capacity": 9472064.331699595,
+          "impact_capacity": 9472628.145052671,
+          "participation_capacity": 378905125.80210686,
+          "cost_adjusted_capacity": 9472064.331699595,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.15,
+          "max_participation_rate_pct": 15.0,
+          "estimated_capacity": 9472064.331699595,
+          "impact_capacity": 9472628.145052671,
+          "participation_capacity": 568357688.7031603,
+          "cost_adjusted_capacity": 9472064.331699595,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.2,
+          "max_participation_rate_pct": 20.0,
+          "estimated_capacity": 9472064.331699595,
+          "impact_capacity": 9472628.145052671,
+          "participation_capacity": 757810251.6042137,
+          "cost_adjusted_capacity": 9472064.331699595,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        }
+      ],
+      "checks": {
+        "c1_baseline_reproduces_session301": null,
+        "c2_impact_binds_every_arm": true,
+        "c3_not_supported_every_arm": true,
+        "c4_oos_min_below_25m_every_arm": true
+      }
+    },
+    {
+      "arm": "A9",
+      "impact_coefficient": 0.2,
+      "max_impact": 0.001,
+      "max_impact_bps": 10.0,
+      "is_baseline": false,
+      "walk_forward": {
+        "n_periods": 9,
+        "oos_observations": 2246,
+        "oos_sharpe": -0.22872784649261405,
+        "oos_total_return": 0.11467929991322534,
+        "pit_passed": true
+      },
+      "capacity_analysis": {
+        "final_capacity": 18944128.66339919,
+        "final_capacity_book": 18032549.172236253,
+        "oos_min_capacity": 11040227.833068822,
+        "oos_min_capacity_book": 8416533.858681679,
+        "capacity_trend": {
+          "min_capacity": 11040227.833068822,
+          "median_capacity": 13966834.741662942,
+          "max_capacity": 29332858.925316397,
+          "min_to_median_ratio": 0.7904602608446366
+        },
+        "capacity_book_trend": {
+          "n_periods": 436,
+          "min_capacity": 8416533.858681679,
+          "median_capacity": 24265857.89980316,
+          "max_capacity": 70489766.546097,
+          "last_capacity": 18032549.172236253,
+          "min_to_median_ratio": 0.34684674629821977,
+          "last_to_median_ratio": 0.7431243208748258
+        },
+        "full_panel_capacity_detail": {
+          "impact_coefficient": 0.2,
+          "max_impact": 0.001,
+          "adv_window": 20,
+          "impact_model": "linear",
+          "max_participation_rate": 0.1,
+          "borrow_cost": 0.03,
+          "funding_cost": 0.03,
+          "leverage": 1.0,
+          "short_exposure": 0.5,
+          "max_borrow_cost": 0.05,
+          "max_funding_cost": 0.03,
+          "regime_impact_coefficients": null,
+          "effective_impact_coefficient": 0.2,
+          "regime_participation_rates": null,
+          "effective_participation_rate": 0.1,
+          "cost_drag": 0.015,
+          "holding_period_years": 0.003968253968253968,
+          "impact_capacity": 18945256.290105343,
+          "participation_capacity": 378905125.80210686,
+          "cost_adjusted_capacity": 18944128.66339919,
+          "price": 45.72999954223633,
+          "adv_shares": 9206335.0,
+          "adv_notional": 421005695.3356743,
+          "periods_per_year": 252.0,
+          "max_notional_per_trade": 18944128.66339919,
+          "estimated_capacity": 18944128.66339919,
+          "unconstrained": false,
+          "estimable": true,
+          "n_assets": 9,
+          "binding_asset": "XLB",
+          "capacity_trend": {
+            "n_periods": 2765,
+            "min_capacity": 6201422.851385596,
+            "median_capacity": 17824104.539724655,
+            "max_capacity": 45463260.34856373,
+            "last_capacity": 18944128.66339919,
+            "min_to_median_ratio": 0.34792338866530204,
+            "last_to_median_ratio": 1.062837609663831
+          }
+        }
+      },
+      "participation_sensitivity_sweep": [
+        {
+          "max_participation_rate": 0.05,
+          "max_participation_rate_pct": 5.0,
+          "estimated_capacity": 18944128.66339919,
+          "impact_capacity": 18945256.290105343,
+          "participation_capacity": 189452562.90105343,
+          "cost_adjusted_capacity": 18944128.66339919,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.1,
+          "max_participation_rate_pct": 10.0,
+          "estimated_capacity": 18944128.66339919,
+          "impact_capacity": 18945256.290105343,
+          "participation_capacity": 378905125.80210686,
+          "cost_adjusted_capacity": 18944128.66339919,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.15,
+          "max_participation_rate_pct": 15.0,
+          "estimated_capacity": 18944128.66339919,
+          "impact_capacity": 18945256.290105343,
+          "participation_capacity": 568357688.7031603,
+          "cost_adjusted_capacity": 18944128.66339919,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        },
+        {
+          "max_participation_rate": 0.2,
+          "max_participation_rate_pct": 20.0,
+          "estimated_capacity": 18944128.66339919,
+          "impact_capacity": 18945256.290105343,
+          "participation_capacity": 757810251.6042137,
+          "cost_adjusted_capacity": 18944128.66339919,
+          "binding_asset": "XLB",
+          "adv_notional": 421005695.3356743,
+          "price": 45.72999954223633,
+          "n_assets": 9,
+          "estimable": true
+        }
+      ],
+      "checks": {
+        "c1_baseline_reproduces_session301": null,
+        "c2_impact_binds_every_arm": true,
+        "c3_not_supported_every_arm": true,
+        "c4_oos_min_below_25m_every_arm": true
+      }
+    }
+  ],
+  "participation_sweep_levels": [
+    0.05,
+    0.1,
+    0.15,
+    0.2
+  ]
+}
