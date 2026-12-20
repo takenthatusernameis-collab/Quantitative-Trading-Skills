@@ -177,19 +177,33 @@ def _run(inject_effect=True):
     return result, buffer.getvalue()
 
 
+def _benchmark_alpha_criterion_passes(summary):
+    """Signed benchmark-alpha criterion: positive alpha AND significant p-value.
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    passing. Skill vs the benchmark requires alpha > 0 as well as p < 0.05.
+    """
+    alpha = summary.get("alpha")
+    pval = summary.get("alpha_pvalue")
+    return alpha is not None and pval is not None and float(alpha) > 0.0 and float(pval) < ALPHA_PVALUE_THRESHOLD
+
+
+def _falsification_criteria(summary, dsr):
+    """All four pre-registered falsification criteria, with signed alpha."""
+    return {
+        "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
+        "oos_total_return_gt_benchmark": (
+            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
+        ),
+        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
+        "benchmark_alpha_pvalue_lt_0.05": _benchmark_alpha_criterion_passes(summary),
+    }
+
+
 def _summary_criteria(result):
     summary = result["summary"]
     dsr = summary.get("deflated_sharpe") or {}
-    return {
-        "oos_sharpe_gt_zero": bool(summary.get("oos_sharpe", 0.0) > 0.0),
-        "oos_total_return_gt_benchmark": bool(
-            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
-        ),
-        "deflated_sharpe_pvalue_lt_0.10": bool(dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD),
-        "benchmark_alpha_pvalue_lt_0.05": bool(
-            summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD
-        ),
-    }
+    return _falsification_criteria(summary, dsr)
 
 
 def test_walk_forward_positive_control_supported_with_injected_effect():
@@ -330,11 +344,34 @@ def test_walk_forward_positive_control_metrics_pinned_with_injected_effect():
     assert summary["oos_sharpe"] > 0.0
     assert summary["total_oos_return"] > summary["benchmark_total_return"]
     assert dsr["p_value"] < DSR_PVALUE_THRESHOLD
-    assert summary["alpha_pvalue"] < ALPHA_PVALUE_THRESHOLD
+    assert _benchmark_alpha_criterion_passes(summary)
 
 
 if __name__ == "__main__":
     test_walk_forward_positive_control_supported_with_injected_effect()
     test_walk_forward_positive_control_not_supported_without_injected_effect()
     test_walk_forward_positive_control_metrics_pinned_with_injected_effect()
+    test_benchmark_alpha_criterion_requires_positive_alpha()
     print("OK")
+
+
+def test_benchmark_alpha_criterion_requires_positive_alpha():
+    """Unit guard: the benchmark-alpha criterion is SIGNED (alpha > 0 AND p < 0.05).
+
+    A p-value-only rule would wrongly count a significant NEGATIVE alpha as
+    PASS. This pins the helper directly with synthetic summaries so the
+    regression is caught without depending on any single real run (this control
+    is statistically significant today, so the signed criterion passes).
+    """
+    # Significant but negative alpha: must NOT pass (skill vs benchmark absent).
+    neg = {"alpha": -0.50, "alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(neg) is False
+    # Significant and positive alpha: must pass.
+    pos = {"alpha": 0.50, "alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(pos) is True
+    # Positive but not significant: must NOT pass.
+    not_significant = {"alpha": 0.50, "alpha_pvalue": 0.10}
+    assert _benchmark_alpha_criterion_passes(not_significant) is False
+    # Missing alpha: must NOT pass.
+    missing = {"alpha": None, "alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(missing) is False
