@@ -39,6 +39,21 @@ from bollinger_bands_hypothesis import (  # noqa: E402
 
 SRC = SKILLS_DIR / "assets" / "example_data" / "real_market_data"
 
+# Falsification thresholds, pre-registered.
+DSR_PVALUE_THRESHOLD = 0.10
+ALPHA_PVALUE_THRESHOLD = 0.05
+
+
+def _benchmark_alpha_criterion_passes(observed):
+    """Signed benchmark-alpha criterion: positive alpha AND significant p-value.
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    passing. Skill vs the benchmark requires alpha > 0 as well as p < 0.05.
+    """
+    alpha = observed.get("benchmark_alpha")
+    pval = observed.get("benchmark_alpha_pvalue")
+    return alpha is not None and pval is not None and float(alpha) > 0.0 and float(pval) < ALPHA_PVALUE_THRESHOLD
+
 
 def test_benchmark_aware_bollinger_bands_runs_on_aapl_real_window():
     assert (SRC / "AAPL.csv").exists()
@@ -105,6 +120,15 @@ def test_benchmark_aware_metrics_pinned_on_aapl_real_window():
         )
 
     observed = result.get("observed") or {}
+
+    # Route the benchmark-alpha criterion through the SIGNED helper: skill vs
+    # the benchmark requires positive alpha, not just a significant p-value.
+    # A significantly NEGATIVE alpha must not count as passing (defense in
+    # depth; this panel's alpha p-value is 0.7024 so the verdict is unchanged).
+    assert not _benchmark_alpha_criterion_passes(observed), (
+        "benchmark-alpha criterion flipped to PASS; do not tune to force SUPPORT"
+    )
+
     EXPECTED = {
         "sharpe_ratio": -0.1439393233148262,
         "total_return": -0.050513414733230566,
@@ -127,7 +151,30 @@ def test_benchmark_aware_metrics_pinned_on_aapl_real_window():
     assert str(observed["benchmark_path"]).endswith("AAPL.csv")
 
 
+def test_benchmark_alpha_criterion_requires_positive_alpha():
+    """Unit guard: the benchmark-alpha criterion is SIGNED (alpha > 0 AND p < 0.05).
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    PASS. This pins the helper directly with synthetic observations so the
+    regression is caught without depending on any single real run (this
+    verdict-neutral panel is not statistically significant today).
+    """
+    # Significant but negative alpha: must NOT pass.
+    neg = {"benchmark_alpha": -0.50, "benchmark_alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(neg) is False
+    # Significant and positive alpha: must pass.
+    pos = {"benchmark_alpha": 0.50, "benchmark_alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(pos) is True
+    # Positive but not significant: must NOT pass.
+    not_significant = {"benchmark_alpha": 0.50, "benchmark_alpha_pvalue": 0.10}
+    assert _benchmark_alpha_criterion_passes(not_significant) is False
+    # Missing alpha: must NOT pass.
+    missing = {"benchmark_alpha": None, "benchmark_alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(missing) is False
+
+
 if __name__ == "__main__":
     test_benchmark_aware_bollinger_bands_runs_on_aapl_real_window()
     test_benchmark_aware_metrics_pinned_on_aapl_real_window()
+    test_benchmark_alpha_criterion_requires_positive_alpha()
     print("OK")
