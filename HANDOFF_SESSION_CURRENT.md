@@ -1,34 +1,34 @@
-# Handoff — Session 322 (2026-12-20): largecap triple benchmark-alpha signed guard applied (6 files, 18/18 green); next task: continue family-batch audit (single-name + sector_etf_real)
+# Handoff — Session 323 (2026-12-20): sector_etf_real + largecap volmom signed guard applied (6 files, 30/30 green); next task: continue family-batch audit (crypto_real_expanded batch)
 
-> Full detail, per-file alpha/pvalues, and the integration-vs-synthetic guard distinction: see `HANDOFF_SESSION_322.md`.
+> Full detail, per-file alpha/pvalues, comment corrections, and the 48-file grep-defined remaining set: see `HANDOFF_SESSION_323.md`.
 
 ## What changed
-Applied the signed benchmark-alpha guard to the `largecap_single_name_real` triple batch (6 AAPL/MSFT/GOOGL files), following the V36 futures CSMR template (`e1c720e`) adapted to their inline-criteria structure:
-- ema_crossover, zscore_mean_reversion, time_series_momentum, zscore, rsi_mean_reversion, cross_sectional_momentum (`..._benchmark_aware_real_triple_aapl_msft_googl.py`).
-Per file: added `_benchmark_alpha_criterion_passes` (signed: alpha>0 AND p<0.05) + `_falsification_criteria` helpers; replaced the inline criteria dict with `criteria = _falsification_criteria(summary, dsr)`; replaced the metrics verdict `assert alpha_pvalue >= 0.05` with `assert not _benchmark_alpha_criterion_passes(summary)`; added `test_benchmark_alpha_criterion_requires_positive_alpha` (synthetic unit test) + `__main__` wiring.
-No threshold/pin/JSON/CLI-default changes; no `scripts/walk_forward.py` edits; no commits. Working tree: 6 modified test files, UNCOMMITTED.
+Applied the signed benchmark-alpha guard to the next family batch: `largecap_single_name_volatility_managed_momentum_benchmark_aware` + the 5 sector_etf_real files (carry, dual_momentum, cslv, sma_crossover, time_series_momentum). Per file: added `_benchmark_alpha_criterion_passes` (signed: alpha>0 AND p<0.05) and `_falsification_criteria`; replaced inline criteria with the helper; replaced metrics verdict p-value-only asserts/composites with the helper; added `test_benchmark_alpha_criterion_requires_positive_alpha` (synthetic unit guard) + `__main__` wiring; updated pinned comments. All six are verdict-neutral (alpha_pvalue 0.135–0.887) → synthetic unit guard, criteria counts unchanged, verdicts unchanged (NOT SUPPORTED). Two stale pinned comments (carry, tsmom) corrected to the pinned metrics (both 0/4).
 
 ## Key deviation (read before applying to more files)
-The prior handoff's INTEGRATION guard (assert real-run `alpha < 0`) only fits files with SIGNIFICANT NEGATIVE alpha (`alpha_pvalue<0.05 AND alpha<0`: V36/commodity CSMR, fixed in e1c720e/a30f2ae1). For VERDICT-NEUTRAL files (`alpha_pvalue>=0.05`) it would FAIL → this batch used a SYNTHETIC unit test of the helper instead. Per file: integration guard for significant-negative, synthetic unit guard for verdict-neutral. Significant-negative files change criteria count 1/4→0/4 (intended, verdict stays NOT SUPPORTED); verdict-neutral files unchanged.
+The integration guard (real-run alpha<0) only fits files with SIGNIFICANT NEGATIVE alpha (`alpha_pvalue<0.05 AND alpha<0`: V36/commodity CSMR, fixed in e1c720e/a30f2ae1). For VERDICT-NEUTRAL files (`alpha_pvalue>=0.05`) it would FAIL → synthetic unit guard. Significant-negative files change criteria count 1/4→0/4 (intended); verdict-neutral files unchanged.
 
 ## What was actually verified
-- pytest on the 6 files: **18 passed (6×3) in 66.96s** under `/tmp/quantenv` (`-p no:cacheprovider`); 12 benign warnings (single-asset z-score fallback, `strategy_builder.py:2723`).
+- pytest on the 6 files: **30 passed (6×5) in 349.73s** under `/tmp/quantenv` (`-p no:cacheprovider`); 72 benign warnings (single-asset fallbacks).
 - `git status`: only the 6 test files modified; **no `results/` JSON drift**.
-- All 6 verdict-neutral (alpha_pvalue 0.0859–0.7076 > 0.05) → criteria 0/4, **NOT SUPPORTED unchanged**; metrics pins intact. None significant-negative → counts unchanged (defense-in-depth, not live fixes).
+- Criteria counts after change: 0/4, 0/4, 1/4, 0/4, 0/4, 0/4 — all NOT SUPPORTED unchanged; metrics pins intact. Old p-value-only patterns removed (grep-confirmed 0). Syntax clean.
 
 ## What remains unresolved
-Next p-value-only batches: single-name `largecap_single_name_volatility_managed_momentum_benchmark_aware` (alpha +0.0309, 4 tests/5 _runs); sector_etf_real (carry, dual_momentum, cslv, sma_crossover, time_series_momentum); crypto_real_expanded (ema_crossover, csmr); fx_real (cslv, sma_crossover, dual_momentum, fx_real_carry_mean_reversion); index_etf_real (cross_sectional_low_volatility, tsmom); cpcv cross_sectional_momentum aapl_googl (inline tuple criteria); heldout top2_families (check scope). ~58 files/~255 tests total remain. Resolution-floor provenance gap accepted; DIVERGED gate stands; §8.5 crypto funding chronology-locked.
+- **48 files** still use `alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD` (grep-defined, authoritative; the 322 prose list was non-exhaustive): crypto_real_expanded (6: ema_crossover, csm, csmr, dual_momentum, sma_crossover, tsmom), fx_real (6), index_etf_real (6), largecap_single_name_real (7), sector_etf (3), real triples (7), aapl_googl pair, positive_control. Some have multi-run/tuple structures needing per-file handling.
+- Resolution-floor provenance gap accepted; DIVERGED gate stands; §8.5 crypto funding chronology-locked.
 
 ## Approaches already failed / avoided (do not repeat)
-- Integration guard (real-run alpha<0) on verdict-neutral files — would FAIL; use synthetic unit test.
-- Full multi-hour suite for this batch — unnecessary (focused 67s).
+- Integration guard (real-run alpha<0) on verdict-neutral files — would FAIL; use synthetic unit guard.
+- Full multi-hour suite for a 6-file batch — unnecessary (focused ~6 min).
 - Re-opening 64/64 tally, authoring V65, re-opening held-out/§8.5 — closed/chronology-locked.
-- No commits unless explicitly asked.
+- Flipping panel_warmup, moving thresholds/pins/fixtures/CLI defaults, weakening validation — not done.
+- No commits unless explicitly asked (this batch uncommitted; 322 work committed as 3650cbc).
 
 ## One precise next task
-**Continue the family-batch audit with the next bounded batch: apply the signed guard to `test_walk_forward_largecap_single_name_volatility_managed_momentum_benchmark_aware.py` + the 5 sector_etf_real benchmark-aware files (carry, dual_momentum, cslv, sma_crossover, time_series_momentum), using the INTEGRATION guard for significant-negative files and the SYNTHETIC unit guard for verdict-neutral files, without changing any verdict.** For each: add helpers, route criteria through `_falsification_criteria`, route metrics verdict through `_benchmark_alpha_criterion_passes`, add the appropriate guard, update pinned comment to honest verdict-neutral form, wire `__main__`, run pytest under `/tmp/quantenv`, confirm green + no JSON drift + only intended edits, update this handoff.
-Templates: this batch's 6 files; V36 futures CSMR (`e1c720e`) / commodity CSMR (`a30f2ae1`) for the integration-guard form; multi_pair_zscore (`b4e68fa`) most recent sibling.
+**Continue the family-batch audit with the next bounded batch: the 6 crypto_real_expanded benchmark-aware files — `test_walk_forward_ema_crossover_benchmark_aware_crypto_real_expanded.py`, `test_walk_forward_csm_benchmark_aware_crypto_real_expanded.py`, `test_walk_forward_csmr_benchmark_aware_crypto_real_expanded.py`, `test_walk_forward_dual_momentum_benchmark_aware_crypto_real_expanded.py`, `test_walk_forward_sma_crossover_benchmark_aware_crypto_real_expanded.py`, `test_walk_forward_tsmom_benchmark_aware_crypto_real_expanded.py`.**
 
-Constraints: offline/committed fixtures, `QUANT_ALLOW_HELDOUT` unset, no V65, no validation weakening, no threshold/pin/JSON/CLI-default changes, no `scripts/walk_forward.py` edits, no commits unless asked. Keep 64/64 tally, V65 closed.
+For each: run to read actual alpha/pvalue, then INTEGRATION guard if significant-negative else SYNTHETIC unit guard; add helpers, route criteria and metrics verdict, add guard, update pinned comment, wire `__main__`, run pytest under `/tmp/quantenv`, confirm green + no JSON drift + only intended edits; do not change any verdict/pin. Then fx_real (6 grep files) as the following batch.
+
+Constraints: offline/committed fixtures, `QUANT_ALLOW_HELDOUT` unset, no V65, no validation weakening, no threshold/pin/JSON/CLI-default changes, no `scripts/walk_forward.py` edits, no commits unless explicitly asked. Keep 64/64 tally, V65 closed.
 
 (End of file)
