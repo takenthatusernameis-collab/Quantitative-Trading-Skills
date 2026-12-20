@@ -110,10 +110,20 @@ def _run():
     return result, buffer.getvalue(), caught
 
 
+def _benchmark_alpha_criterion_passes(summary):
+    """Signed benchmark-alpha criterion: positive alpha AND significant p-value.
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    passing. Skill vs the benchmark requires alpha > 0 as well as p < 0.05.
+    """
+    alpha = summary.get('alpha')
+    pval = summary.get('alpha_pvalue')
+    return alpha is not None and pval is not None and float(alpha) > 0.0 and float(pval) < ALPHA_PVALUE_THRESHOLD
+
 if __name__ == "__main__":
     result, out, caught = _run()
     print("Cross-Sectional Momentum ETF test completed")
-    print(f"Verdict: {'SUPPORTED' if result['summary']['oos_sharpe'] > 0 and result['summary']['total_oos_return'] > result['summary']['benchmark_total_return'] and result['summary']['deflated_sharpe']['p_value'] < 0.10 and result['summary']['alpha_pvalue'] < 0.05 else 'NOT SUPPORTED'}")
+    print(f"Verdict: {'SUPPORTED' if result['summary']['oos_sharpe'] > 0 and result['summary']['total_oos_return'] > result['summary']['benchmark_total_return'] and result['summary']['deflated_sharpe']['p_value'] < DSR_PVALUE_THRESHOLD and _benchmark_alpha_criterion_passes(result['summary']) else 'NOT SUPPORTED'}")
     print(f"OOS Sharpe: {result['summary'].get('oos_sharpe')}")
     print(f"Total OOS Return: {result['summary'].get('total_oos_return')}")
     print(f"Benchmark Return: {result['summary'].get('benchmark_total_return')}")

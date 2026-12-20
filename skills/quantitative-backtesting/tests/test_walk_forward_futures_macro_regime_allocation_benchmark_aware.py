@@ -126,12 +126,22 @@ def _run():
     return result, buffer.getvalue()
 
 
+def _benchmark_alpha_criterion_passes(summary):
+    """Signed benchmark-alpha criterion: positive alpha AND significant p-value.
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    passing. Skill vs the benchmark requires alpha > 0 as well as p < 0.05.
+    """
+    alpha = summary.get('alpha')
+    pval = summary.get('alpha_pvalue')
+    return alpha is not None and pval is not None and float(alpha) > 0.0 and float(pval) < ALPHA_PVALUE_THRESHOLD
+
 if __name__ == "__main__":
     result, out = _run()
     print("Macro Regime Allocation futures test completed")
     summary = result['summary']
     dsr = summary['deflated_sharpe']
-    verdict = 'SUPPORTED' if summary['oos_sharpe'] > 0 and summary['total_oos_return'] > summary['benchmark_total_return'] and dsr['p_value'] < 0.10 and summary['alpha_pvalue'] < 0.05 else 'NOT SUPPORTED'
+    verdict = 'SUPPORTED' if summary['oos_sharpe'] > 0 and summary['total_oos_return'] > summary['benchmark_total_return'] and dsr['p_value'] < DSR_PVALUE_THRESHOLD and _benchmark_alpha_criterion_passes(summary) else 'NOT SUPPORTED'
     print(f"Verdict: {verdict}")
     print(f"OOS Sharpe: {summary.get('oos_sharpe')}")
     print(f"Total OOS Return: {summary.get('total_oos_return')}")
