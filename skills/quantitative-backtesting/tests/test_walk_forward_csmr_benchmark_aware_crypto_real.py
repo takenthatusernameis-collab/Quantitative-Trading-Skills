@@ -182,6 +182,29 @@ def test_walk_forward_benchmark_aware_csmr_crypto_real_runs():
     assert dsr.get("n_trials") is not None and dsr["n_trials"] >= 1
 
 
+def _benchmark_alpha_criterion_passes(summary):
+    """Signed benchmark-alpha criterion: positive alpha AND significant p-value.
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    passing. Skill vs the benchmark requires alpha > 0 as well as p < 0.05.
+    """
+    alpha = summary.get("alpha")
+    pval = summary.get("alpha_pvalue")
+    return alpha is not None and pval is not None and float(alpha) > 0.0 and float(pval) < ALPHA_PVALUE_THRESHOLD
+
+
+def _falsification_criteria(summary, dsr):
+    """All four pre-registered falsification criteria, with signed alpha."""
+    return {
+        "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
+        "oos_total_return_gt_benchmark": (
+            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
+        ),
+        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
+        "benchmark_alpha_pvalue_lt_0.05": _benchmark_alpha_criterion_passes(summary),
+    }
+
+
 def test_walk_forward_benchmark_aware_csmr_crypto_real_held_out_excluded():
     """Held-out integrity: no walk-forward window may touch 2024-01-01+.
 
@@ -242,7 +265,7 @@ def test_walk_forward_benchmark_aware_csmr_crypto_real_falsification_criteria():
             summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
         ),
         "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
-        "benchmark_alpha_pvalue_lt_0.05": summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD,
+        "benchmark_alpha_pvalue_lt_0.05": _benchmark_alpha_criterion_passes(summary),
     }
 
     print("\n=== V29 Crypto Spot Cross-Sectional Mean Reversion Falsification Criteria ===")
@@ -337,8 +360,30 @@ def test_walk_forward_benchmark_aware_csmr_crypto_real_metrics_pinned():
         summary["oos_sharpe"] > 0.0
         and summary["total_oos_return"] > summary["benchmark_total_return"]
         and dsr["p_value"] < DSR_PVALUE_THRESHOLD
-        and summary["alpha_pvalue"] < ALPHA_PVALUE_THRESHOLD
+        and _benchmark_alpha_criterion_passes(summary)
     ), "V29 verdict flipped to SUPPORTED; do not tune to force SUPPORT"
+
+
+def test_benchmark_alpha_criterion_requires_positive_alpha():
+    """Unit guard: the benchmark-alpha criterion is SIGNED (alpha > 0 AND p < 0.05).
+
+    A p-value-only rule would wrongly count a significant NEGATIVE alpha as
+    PASS. This pins the helper directly with synthetic summaries so the
+    regression is caught without depending on any single real run (this
+    verdict-neutral panel is not statistically significant today).
+    """
+    # Significant but negative alpha: must NOT pass (skill vs benchmark absent).
+    neg = {"alpha": -0.50, "alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(neg) is False
+    # Significant and positive alpha: must pass.
+    pos = {"alpha": 0.50, "alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(pos) is True
+    # Positive but not significant: must NOT pass.
+    not_significant = {"alpha": 0.50, "alpha_pvalue": 0.10}
+    assert _benchmark_alpha_criterion_passes(not_significant) is False
+    # Missing alpha: must NOT pass.
+    missing = {"alpha": None, "alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(missing) is False
 
 
 if __name__ == "__main__":
@@ -346,4 +391,5 @@ if __name__ == "__main__":
     test_walk_forward_benchmark_aware_csmr_crypto_real_held_out_excluded()
     test_walk_forward_benchmark_aware_csmr_crypto_real_falsification_criteria()
     test_walk_forward_benchmark_aware_csmr_crypto_real_metrics_pinned()
+    test_benchmark_alpha_criterion_requires_positive_alpha()
     print("\nOK - V29 crypto spot cross-sectional mean reversion walk-forward test completed")
