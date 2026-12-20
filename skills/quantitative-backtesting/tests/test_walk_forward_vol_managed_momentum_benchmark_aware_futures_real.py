@@ -218,6 +218,29 @@ def _get(dsr, summary, key):
     return summary.get(key)
 
 
+def _benchmark_alpha_criterion_passes(summary):
+    """Signed benchmark-alpha criterion: positive alpha AND significant p-value.
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    passing. Skill vs the benchmark requires alpha > 0 as well as p < 0.05.
+    """
+    alpha = summary.get("alpha")
+    pval = summary.get("alpha_pvalue")
+    return alpha is not None and pval is not None and float(alpha) > 0.0 and float(pval) < ALPHA_PVALUE_THRESHOLD
+
+
+def _falsification_criteria(summary, dsr):
+    """All four pre-registered falsification criteria, with signed alpha."""
+    return {
+        "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
+        "oos_total_return_gt_benchmark": (
+            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
+        ),
+        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
+        "benchmark_alpha_pvalue_lt_0.05": _benchmark_alpha_criterion_passes(summary),
+    }
+
+
 def test_walk_forward_benchmark_aware_vol_managed_momentum_futures_real_falsification_criteria():
     """Falsification criteria test: evaluate all four pre-registered criteria.
 
@@ -225,20 +248,13 @@ def test_walk_forward_benchmark_aware_vol_managed_momentum_futures_real_falsific
     1. OOS Sharpe Ratio > 0
     2. Total OOS Return > Benchmark total return
     3. Deflated Sharpe Ratio (DSR) p-value < 0.10
-    4. Benchmark Alpha p-value < 0.05
+    4. Benchmark Alpha p-value < 0.05 with POSITIVE alpha
     """
     result, _ = _run()
     summary = result["summary"]
     dsr = summary["deflated_sharpe"]
 
-    criteria = {
-        "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
-        "oos_total_return_gt_benchmark": (
-            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
-        ),
-        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
-        "benchmark_alpha_pvalue_lt_0.05": summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD,
-    }
+    criteria = _falsification_criteria(summary, dsr)
 
     print("\n=== V37 Futures Real Volatility-Managed Momentum Falsification Criteria ===")
     for name, passed in criteria.items():
@@ -249,6 +265,7 @@ def test_walk_forward_benchmark_aware_vol_managed_momentum_futures_real_falsific
     print(f"  Total OOS Return: {summary.get('total_oos_return', 0.0):.4f}")
     print(f"  Benchmark Total Return: {summary.get('benchmark_total_return', 0.0):.4f}")
     print(f"  DSR p-value: {dsr.get('p_value', 1.0):.4f}")
+    print(f"  Alpha: {summary.get('alpha', 0.0):.6f}")
     print(f"  Alpha p-value: {summary.get('alpha_pvalue', 1.0):.4f}")
     print(f"  n_trials (DSR): {dsr.get('n_trials', 0)}")
     print(f"  n_periods: {summary.get('n_periods', 0)}")
@@ -264,9 +281,9 @@ def test_walk_forward_benchmark_aware_vol_managed_momentum_futures_real_falsific
 
 # Pinned from the first locked-grid run (held-out excluded).
 # Relative tolerance only, never exact equality.
-# Honest verdict: NOT SUPPORTED (2/4 criteria: OOS Sharpe 0.5379 PASS (> 0);
-# Total OOS Return 0.9935 vs Benchmark 0.1159 PASS; DSR p=0.8788 FAIL;
-# Alpha p=0.2876 FAIL).
+# Honest verdict: NOT SUPPORTED (2/4 criteria: OOS Sharpe 0.2512 PASS (> 0);
+# Total OOS Return 0.1379 vs Benchmark 0.0761 PASS; DSR p=0.9750 FAIL;
+# Alpha p=0.1236 FAIL (non-significant; signed criterion also FAILS)).
 _EXPECTED = {
     "oos_sharpe": 0.2511827332272198,
     "oos_volatility": 0.04037626711786614,
@@ -334,13 +351,42 @@ def test_walk_forward_benchmark_aware_vol_managed_momentum_futures_real_metrics_
         summary["oos_sharpe"] > 0.0
         and summary["total_oos_return"] > summary["benchmark_total_return"]
         and dsr["p_value"] < DSR_PVALUE_THRESHOLD
-        and summary["alpha_pvalue"] < ALPHA_PVALUE_THRESHOLD
+        and _benchmark_alpha_criterion_passes(summary)
     ), "V37 verdict flipped to SUPPORTED; do not tune to force SUPPORT"
+
+
+def test_benchmark_alpha_criterion_requires_positive_alpha():
+    """Guard: the benchmark-alpha criterion must FAIL when alpha is not
+    significant (p >= 0.05), so a p-value-only rule cannot miscount it.
+
+    The vol-managed momentum futures run measures alpha_pvalue = 0.1236
+    (non-significant). The signed criterion requires alpha > 0 AND p < 0.05,
+    so it FAILS.
+    """
+    result, _ = _run()
+    summary = result["summary"]
+    dsr = summary["deflated_sharpe"]
+
+    # Non-significant alpha: criterion must FAIL.
+    assert summary["alpha_pvalue"] >= ALPHA_PVALUE_THRESHOLD, (
+        f"alpha p-value should be non-significant, got {summary['alpha_pvalue']}"
+    )
+
+    criteria = _falsification_criteria(summary, dsr)
+    assert criteria["benchmark_alpha_pvalue_lt_0.05"] is False, (
+        "signed alpha criterion must FAIL when alpha p-value >= 0.05"
+    )
+    # The run is NOT SUPPORTED today; alpha failing keeps it that way.
+    assert not all(criteria.values()), (
+        "vol managed momentum futures_real must remain NOT SUPPORTED: "
+        f"criteria={criteria}"
+    )
 
 
 if __name__ == "__main__":
     test_walk_forward_benchmark_aware_vol_managed_momentum_futures_real_runs()
     test_walk_forward_benchmark_aware_vol_managed_momentum_futures_real_held_out_excluded()
-    test_walk_forward_benchmark_aware_vol_managed_momentum_futures_real_falsification_criteria()
+    test_walk_forward_benchmark_aware_vol_managed_momentum_falsification_criteria()
     test_walk_forward_benchmark_aware_vol_managed_momentum_futures_real_metrics_pinned()
+    test_benchmark_alpha_criterion_requires_positive_alpha()
     print("\nOK - V37 Futures Real volatility-managed momentum walk-forward test completed")

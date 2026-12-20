@@ -182,6 +182,29 @@ def _get(dsr, summary, key):
     return summary.get(key)
 
 
+def _benchmark_alpha_criterion_passes(summary):
+    """Signed benchmark-alpha criterion: positive alpha AND significant p-value.
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    passing. Skill vs the benchmark requires alpha > 0 as well as p < 0.05.
+    """
+    alpha = summary.get("alpha")
+    pval = summary.get("alpha_pvalue")
+    return alpha is not None and pval is not None and float(alpha) > 0.0 and float(pval) < ALPHA_PVALUE_THRESHOLD
+
+
+def _falsification_criteria(summary, dsr):
+    """All four pre-registered falsification criteria, with signed alpha."""
+    return {
+        "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
+        "oos_total_return_gt_benchmark": (
+            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
+        ),
+        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
+        "benchmark_alpha_pvalue_lt_0.05": _benchmark_alpha_criterion_passes(summary),
+    }
+
+
 def test_walk_forward_benchmark_aware_csmom_futures_falsification_criteria():
     """Falsification criteria test: evaluates all four pre-registered criteria.
 
@@ -189,7 +212,7 @@ def test_walk_forward_benchmark_aware_csmom_futures_falsification_criteria():
     1. OOS Sharpe Ratio > 0
     2. Total OOS Return > Benchmark total return
     3. Deflated Sharpe Ratio (DSR) p-value < 0.10
-    4. Benchmark Alpha p-value < 0.05
+    4. Benchmark Alpha p-value < 0.05 with POSITIVE alpha
     """
     for sym in CONTRACT_MULTIPLIERS.keys():
         assert (SRC / f"{sym}.csv").exists()
@@ -199,14 +222,7 @@ def test_walk_forward_benchmark_aware_csmom_futures_falsification_criteria():
     dsr = summary["deflated_sharpe"]
 
     # Evaluate all four pre-registered criteria
-    criteria = {
-        "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
-        "oos_total_return_gt_benchmark": (
-            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
-        ),
-        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
-        "benchmark_alpha_pvalue_lt_0.05": summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD,
-    }
+    criteria = _falsification_criteria(summary, dsr)
 
     # Report all criteria results
     print("\n=== V10 Futures Cross-Sectional Momentum Falsification Criteria ===")
@@ -218,6 +234,7 @@ def test_walk_forward_benchmark_aware_csmom_futures_falsification_criteria():
     print(f"  Total OOS Return: {summary.get('total_oos_return', 0.0):.4f}")
     print(f"  Benchmark Total Return: {summary.get('benchmark_total_return', 0.0):.4f}")
     print(f"  DSR p-value: {dsr.get('p_value', 1.0):.4f}")
+    print(f"  Alpha: {summary.get('alpha', 0.0):.6f}")
     print(f"  Alpha p-value: {summary.get('alpha_pvalue', 1.0):.4f}")
     print(f"  n_trials (DSR): {dsr.get('n_trials', 0)}")
     print(f"  n_periods: {summary.get('n_periods', 0)}")
@@ -294,9 +311,43 @@ def test_walk_forward_benchmark_aware_csmom_futures_metrics_pinned():
     assert summary["total_oos_return"] <= summary["benchmark_total_return"]
     assert dsr["p_value"] >= DSR_PVALUE_THRESHOLD
     assert summary["alpha_pvalue"] >= ALPHA_PVALUE_THRESHOLD
+    assert not _benchmark_alpha_criterion_passes(summary), (
+        "csmom signed alpha criterion must FAIL on non-significant alpha"
+    )
+
+
+def test_benchmark_alpha_criterion_requires_positive_alpha():
+    """Guard: the benchmark-alpha criterion must FAIL when alpha is not
+    significant (p >= 0.05), so a p-value-only rule cannot miscount it.
+
+    The csmom futures run measures alpha_pvalue = 0.3772 (non-significant).
+    The signed criterion requires alpha > 0 AND p < 0.05, so it FAILS.
+    """
+    for sym in CONTRACT_MULTIPLIERS.keys():
+        assert (SRC / f"{sym}.csv").exists()
+
+    result, _ = _run()
+    summary = result["summary"]
+    dsr = summary["deflated_sharpe"]
+
+    # Non-significant alpha: criterion must FAIL.
+    assert summary["alpha_pvalue"] >= ALPHA_PVALUE_THRESHOLD, (
+        f"alpha p-value should be non-significant, got {summary['alpha_pvalue']}"
+    )
+
+    criteria = _falsification_criteria(summary, dsr)
+    assert criteria["benchmark_alpha_pvalue_lt_0.05"] is False, (
+        "signed alpha criterion must FAIL when alpha p-value >= 0.05"
+    )
+    # The run is NOT SUPPORTED today; alpha failing keeps it that way.
+    assert not all(criteria.values()), (
+        "csmom futures_real must remain NOT SUPPORTED: "
+        f"criteria={criteria}"
+    )
 
 
 if __name__ == "__main__":
     test_walk_forward_benchmark_aware_csmom_futures_runs()
     test_walk_forward_benchmark_aware_csmom_futures_falsification_criteria()
+    test_benchmark_alpha_criterion_requires_positive_alpha()
     print("\nOK - V10 futures cross-sectional momentum walk-forward test completed")
