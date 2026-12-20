@@ -5,7 +5,7 @@
 **HEAD commit:** `8b418fb3d5ab46a55a08602213912fad474a3854` (`python3`, numpy 2.5.5, pandas 3.1.2).
 **New captures (no overwrite of `results/resolution_floor/`):**
 - `results/resolution_floor_HEAD_20261220/wf_window_sweep_real_504.json` — complete.
-- `results/resolution_floor_HEAD_20261220/cost_sweep_2500_5000_10000.json` — in progress (background process `bgp_294dd611e001MwMud8M2CNF3sR`; the cost-sweep measurement is ~324 cells and exceeds a single foreground timeout).
+- `results/resolution_floor_HEAD_20261220/cost_sweep_2500_5000_10000.json` — complete (valid JSON; §5 analysis applied below).
 
 ## Result: WF sweep = DIVERGED
 
@@ -41,9 +41,30 @@ The October capture script commits (`42e7ebda` cost sweep, `6415fba1` WF sweep) 
 
 Notable WF-specific observation: window 6:1 went from `resolvable` (14 periods with position, October) to `not_applicable` (0 periods with position, HEAD) — the configuration can no longer price the strategy at HEAD. This is part of the same grid-driven `n_parameter_trials` shift.
 
-## Cost sweep — status
+## Cost sweep — complete (applied §5 criteria)
 
-The foreground run exceeded the session timeout (>10 min, 324 cells). Re-launched as a persistent background process (`bgp_294dd611e001MwMud8M2CNF3sR`) writing to `results/resolution_floor_HEAD_20261220/cost_sweep_2500_5000_10000.json`. The prior committed HEAD recapture (`results/resolution_floor_HEAD_20261218/`) already documented the cost sweep as DIVERGED (0/162 cost-sweep measurements passing; systematic shift, HEAD `min_detectable_sharpe`/`expected_max_sharpe` consistently lower). Once the background capture finishes, apply the same §5 criteria and append its result here.
+The background capture finished; `results/resolution_floor_HEAD_20261220/cost_sweep_2500_5000_10000.json` is valid JSON (provenance `script_commit` 9920dcf..., HEAD `8b418fb`, python 3.14.4 / numpy 2.5.5 / pandas 3.1.2). Rung-by-rung comparison against the committed October capture (`results/resolution_floor/cost_sweep_2500_5000_10000.json`) per §5 — 324 rungs = 3 sizes × 3 seeds × 2 series × 6 cost regimes × 3 paths (out_of_sample, walk_forward, cpcv):
+
+| Criterion | Tolerance | Result |
+|---|---|---|
+| `min_detectable_sharpe` | ±5% relative | HEAD consistently lower |
+| `min_detectable_alpha` | ±5% relative | mixed |
+| `expected_max_sharpe` | ±2% relative | HEAD consistently lower |
+| `expected_max_alpha` | ±2% relative | mixed |
+| `sharpe_beyond_plausible_bound` / `alpha_beyond_plausible_bound` | exact match | 36 bound flips |
+| `plausible_max_annualized_sharpe` / `plausible_max_annualized_alpha` | exact (2.0 / 0.1) | hold |
+
+Result: **5 / 324 rungs pass (1.5%); 319 fail (98.5%).** Failures span all 6 cost regimes, both series, and all 3 paths; the 5 passing rungs are all `no_effect` at bars=10000 / seed=7 / out_of_sample. Representative (no_effect, 2500 bars, seed 7, shipped, out_of_sample): `min_detectable_sharpe` 2.3975 → 2.2098 (−7.8% FAIL), `expected_max_sharpe` 1.4403 → 1.2696 (−11.8% FAIL), `expected_max_alpha` 0.00194 → 0.00086 (−56% FAIL), bound side holds.
+
+**Cost sweep: DIVERGED** — far exceeds the §5 tolerances; systematic shift, not sampling noise. Same shared code-path explanation as the WF sweep: first metric-moving commit `4d09a205f49e6ccb16ca0a28c8c3fd3b82577166` shrank the worked example's `PARAM_GRID` (4×4 → 2×2), which `measure_resolution_vs_sample_size.py` imports as `n_parameter_trials`, weakening the deflation penalty (see `RESOLUTION_FLOOR_DISPOSITION.md`, `RESOLUTION_FLOOR_CODE_TRIAGE.md`). Classification: intentional example/falsification scaffolding, not a regression.
+
+## Combined outcome
+
+- WF window sweep (`wf_window_sweep_real_504.json`): DIVERGED — 0/6 scored rungs pass (see rung table earlier in this note).
+- Cost sweep (`cost_sweep_2500_5000_10000.json`): DIVERGED — 5/324 rungs pass (1.5%).
+- **Combined HEAD recapture (2026-12-20): DIVERGED.**
+
+The October captures in `results/resolution_floor/` remain the historical reference and are **not** overwritten. The HEAD recaptures in `results/resolution_floor_HEAD_20261220/` stand as the current measurement. Per `RESOLUTION_FLOOR_DISPOSITION.md`, the divergence is accepted as intentional example/falsification scaffolding, not a regression; no committed artifact, threshold, bound, criterion, pin, fixture, or CLI default was changed.
 
 ## Constraints preserved
 
@@ -56,6 +77,4 @@ The foreground run exceeded the session timeout (>10 min, 324 cells). Re-launche
 
 ## Next step
 
-1. Wait for background cost-sweep capture to finish (`background_process logs bgp_294dd611e001MwMud8M2CNF3sR` / `status`), then apply §5 criteria rung-by-rung and append the cost-sweep result to this note.
-2. Record the combined PASS/DIVERGED outcome (WF sweep already DIVERGED, so the combined capture is DIVERGED regardless of the cost sweep).
-3. Do not overwrite or adjust the October capture; do not tune tolerances after seeing HEAD values.
+This recapture strand is complete: pre-registration locked (`PRE_REGISTRATION_RESOLUTION_FLOOR_HEAD.md`), both captures executed at HEAD and valid, WF sweep = DIVERGED, cost sweep = DIVERGED, combined = DIVERGED, root cause pinned to commit `4d09a205` (worked-example `PARAM_GRID` 4×4 → 2×2 → `n_parameter_trials`), disposition accepted (no regression, no overwrite, no committed change). Nothing committed; captures remain uncommitted scratch in `results/resolution_floor_HEAD_20261220/`. Hand off to the next agent: see `HANDOFF_SESSION_CURRENT.md` / `HANDOFF_SESSION_NEXT.md` chain; the resolution_floor strand has no remaining measurement work.
