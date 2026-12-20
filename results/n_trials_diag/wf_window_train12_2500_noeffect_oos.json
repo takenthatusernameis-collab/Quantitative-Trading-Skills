@@ -1,6 +1,3 @@
-MEASUREMENT, NOT A VERDICT: no threshold, plausibility bound, criterion or verdict is changed by this script.
-Source: synthetic control fixture (a formula, not a market). The no-effect series is the null calibration; the effect series is the control's own configuration.
-
 {
   "series": "no_effect",
   "rows": [
@@ -19,16 +16,16 @@ Source: synthetic control fixture (a formula, not a market). The no-effect serie
         "walk_forward": {
           "path": "walk_forward",
           "min_detectable_sharpe": 1.5752864416097405,
-          "min_detectable_alpha": 0.047591418907787855,
-          "observed_annualized_sharpe": -0.7526993947679201,
-          "observed_annualized_alpha": -0.04696839433698507,
-          "expected_max_sharpe": 1.0668650542361515,
-          "expected_max_alpha": 0.014909860983316245,
-          "strategy_alpha": -0.04696839433698507,
-          "benchmark_alpha_std": 0.012663269972394248,
+          "min_detectable_alpha": 0.04759141890778788,
+          "observed_annualized_sharpe": -0.7526993947679208,
+          "observed_annualized_alpha": -0.04696839433698514,
+          "expected_max_sharpe": 1.0668650542361513,
+          "expected_max_alpha": 0.014909860983316262,
+          "strategy_alpha": -0.04696839433698514,
+          "benchmark_alpha_std": 0.012663269972394262,
           "benchmark_alphas": [
-            -0.04696839433698507,
-            -0.029059826198033153
+            -0.04696839433698514,
+            -0.029059826198033205
           ],
           "n_test_observations": 1664,
           "n_parameter_trials": 138,
@@ -64,16 +61,16 @@ Source: synthetic control fixture (a formula, not a market). The no-effect serie
         "max_n_parameter_trials": 138,
         "min_min_detectable_sharpe": 1.5752864416097405,
         "max_min_detectable_sharpe": 1.5752864416097405,
-        "min_expected_max_sharpe": 1.0668650542361515,
-        "max_expected_max_sharpe": 1.0668650542361515,
-        "min_min_detectable_alpha": 0.047591418907787855,
-        "max_min_detectable_alpha": 0.047591418907787855,
-        "min_expected_max_alpha": 0.014909860983316245,
-        "max_expected_max_alpha": 0.014909860983316245,
-        "min_observed_annualized_sharpe": -0.7526993947679201,
-        "max_observed_annualized_sharpe": -0.7526993947679201,
-        "min_observed_annualized_alpha": -0.04696839433698507,
-        "max_observed_annualized_alpha": -0.04696839433698507,
+        "min_expected_max_sharpe": 1.0668650542361513,
+        "max_expected_max_sharpe": 1.0668650542361513,
+        "min_min_detectable_alpha": 0.04759141890778788,
+        "max_min_detectable_alpha": 0.04759141890778788,
+        "min_expected_max_alpha": 0.014909860983316262,
+        "max_expected_max_alpha": 0.014909860983316262,
+        "min_observed_annualized_sharpe": -0.7526993947679208,
+        "max_observed_annualized_sharpe": -0.7526993947679208,
+        "min_observed_annualized_alpha": -0.04696839433698514,
+        "max_observed_annualized_alpha": -0.04696839433698514,
         "draws_measured": 1,
         "draws_resolved": 1,
         "draws_within_bound": 1,
