@@ -81,6 +81,29 @@ CRYPTO_SYMBOLS = (
 )
 
 
+def _benchmark_alpha_criterion_passes(summary):
+    """Signed benchmark-alpha criterion: positive alpha AND significant p-value.
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    passing. Skill vs the benchmark requires alpha > 0 as well as p < 0.05.
+    """
+    alpha = summary.get("alpha")
+    pval = summary.get("alpha_pvalue")
+    return alpha is not None and pval is not None and float(alpha) > 0.0 and float(pval) < ALPHA_PVALUE_THRESHOLD
+
+
+def _falsification_criteria(summary, dsr):
+    """All four pre-registered falsification criteria, with signed alpha."""
+    return {
+        "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
+        "oos_total_return_gt_benchmark": (
+            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
+        ),
+        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
+        "benchmark_alpha_pvalue_lt_0.05": _benchmark_alpha_criterion_passes(summary),
+    }
+
+
 def _build_panel():
     """Load the 10 crypto spot CSVs and EXCLUDE the held-out period in code.
 
@@ -231,14 +254,7 @@ def test_walk_forward_benchmark_aware_sma_crossover_crypto_real_expanded_falsifi
     summary = result["summary"]
     dsr = summary["deflated_sharpe"]
 
-    criteria = {
-        "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
-        "oos_total_return_gt_benchmark": (
-            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
-        ),
-        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
-        "benchmark_alpha_pvalue_lt_0.05": summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD,
-    }
+    criteria = _falsification_criteria(summary, dsr)
 
     print("\n=== V60 Crypto Real Expanded SMA Crossover Falsification Criteria ===")
     for name, passed in criteria.items():
@@ -264,7 +280,10 @@ def test_walk_forward_benchmark_aware_sma_crossover_crypto_real_expanded_falsifi
 
 # Pinned from the first locked-grid run (held-out excluded).
 # Relative tolerance only, never exact equality.
-# Honest verdict: NOT SUPPORTED (criteria 2, 3, 4 fail; criterion 1 passes).
+# Honest verdict: NOT SUPPORTED (1/4 criteria: OOS Sharpe 0.3714 PASS (> 0);
+# Total OOS Return 0.2828 vs Benchmark 0.6408 FAIL; DSR p-value FAIL;
+# Alpha p=0.9465 FAIL — positive alpha 0.0085 but not significant, so the
+# signed criterion FAILS).
 _EXPECTED = {
     "oos_sharpe": 0.3714333003938468,
     "oos_volatility": 0.29681930156513914,
@@ -328,12 +347,36 @@ def test_walk_forward_benchmark_aware_sma_crossover_crypto_real_expanded_metrics
 
     # Honest verdict, recorded explicitly: NOT SUPPORTED, never SUPPORTED.
     # All four criteria must pass for SUPPORTED; any failure -> NOT SUPPORTED.
+    # Criterion 4 is the signed benchmark-alpha criterion (alpha > 0 AND
+    # p < 0.05); a p-value-only rule would wrongly count a negative alpha.
     assert not (
         summary["oos_sharpe"] > 0.0
         and summary["total_oos_return"] > summary["benchmark_total_return"]
         and dsr["p_value"] < DSR_PVALUE_THRESHOLD
-        and summary["alpha_pvalue"] < ALPHA_PVALUE_THRESHOLD
+        and _benchmark_alpha_criterion_passes(summary)
     ), "V60 verdict flipped to SUPPORTED; do not tune to force SUPPORT"
+
+
+def test_benchmark_alpha_criterion_requires_positive_alpha():
+    """Unit guard: the benchmark-alpha criterion is SIGNED (alpha > 0 AND p < 0.05).
+
+    A p-value-only rule would wrongly count a significant NEGATIVE alpha as
+    PASS. This pins the helper directly with synthetic summaries, so the
+    regression is caught without depending on any single real run's alpha sign
+    (this verdict-neutral panel is not statistically significant today).
+    """
+    # Significant but negative alpha: must NOT pass (skill vs benchmark absent).
+    neg = {"alpha": -0.50, "alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(neg) is False
+    # Significant and positive alpha: must pass.
+    pos = {"alpha": 0.50, "alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(pos) is True
+    # Positive but not significant: must NOT pass.
+    not_significant = {"alpha": 0.50, "alpha_pvalue": 0.10}
+    assert _benchmark_alpha_criterion_passes(not_significant) is False
+    # Missing alpha: must NOT pass.
+    missing = {"alpha": None, "alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(missing) is False
 
 
 if __name__ == "__main__":
@@ -341,4 +384,5 @@ if __name__ == "__main__":
     test_walk_forward_benchmark_aware_sma_crossover_crypto_real_expanded_held_out_excluded()
     test_walk_forward_benchmark_aware_sma_crossover_crypto_real_expanded_falsification_criteria()
     test_walk_forward_benchmark_aware_sma_crossover_crypto_real_expanded_metrics_pinned()
+    test_benchmark_alpha_criterion_requires_positive_alpha()
     print("\nOK - V60 crypto real expanded SMA crossover walk-forward test completed")
