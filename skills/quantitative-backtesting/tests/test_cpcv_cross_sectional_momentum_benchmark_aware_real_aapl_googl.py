@@ -35,6 +35,10 @@ N_SPLITS = 5
 TEST_SIZE = 0.2
 PARAM_GRID = {"lookback": [60], "top_quantile": [0.4], "bottom_quantile": [0.2]}
 
+# Falsification thresholds, pre-registered.
+DSR_PVALUE_THRESHOLD = 0.10
+ALPHA_PVALUE_THRESHOLD = 0.05
+
 
 def _build_pair_data():
     aapl = pd.read_csv(SRC / "AAPL.csv")
@@ -87,6 +91,29 @@ class warnings_context:
         return False
 
 
+def _benchmark_alpha_criterion_passes(summary):
+    """Signed benchmark-alpha criterion: positive alpha AND significant p-value.
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    passing. Skill vs the benchmark requires alpha > 0 as well as p < 0.05.
+    """
+    alpha = summary.get("alpha")
+    pval = summary.get("alpha_pvalue")
+    return alpha is not None and pval is not None and float(alpha) > 0.0 and float(pval) < ALPHA_PVALUE_THRESHOLD
+
+
+def _falsification_criteria(summary, dsr):
+    """All four pre-registered falsification criteria, with signed alpha."""
+    return {
+        "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
+        "oos_total_return_gt_benchmark": (
+            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
+        ),
+        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
+        "benchmark_alpha_pvalue_lt_0.05": _benchmark_alpha_criterion_passes(summary),
+    }
+
+
 def test_cpcv_benchmark_aware_runs_on_pair_real_window():
     for name in ("AAPL.csv", "GOOGL.csv", "MSFT.csv"):
         assert (SRC / name).exists()
@@ -118,14 +145,8 @@ def test_cpcv_benchmark_aware_runs_on_pair_real_window():
 
     # Falsification criteria against the buy-and-hold benchmark (honest:
     # every criterion fails, so the verdict is NOT SUPPORTED).
-    criteria = [
-        ("oos_sharpe_gt_zero", summary.get("oos_sharpe", 0.0) > 0.0),
-        ("oos_total_return_gt_benchmark",
-         summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)),
-        ("deflated_sharpe_pvalue_lt_0.10", dsr.get("p_value", 1.0) < 0.10),
-        ("benchmark_alpha_pvalue_lt_0.05", summary.get("alpha_pvalue", 1.0) < 0.05),
-    ]
-    failed = [name for name, passed in criteria if not passed]
+    criteria = _falsification_criteria(summary, dsr)
+    failed = [name for name, passed in criteria.items() if not passed]
     assert len(failed) == len(criteria), (
         "expected all falsification criteria to fail (NOT SUPPORTED), "
         f"failed={failed}"
@@ -165,8 +186,42 @@ def test_cpcv_benchmark_aware_metrics_pinned_on_pair_real_window():
     assert dsr["n_trials"] == EXPECTED["dsr_n_trials"]
     assert dsr["n_observations"] == EXPECTED["dsr_n_observations"]
 
+    # Honest verdict routed through the SIGNED benchmark-alpha criterion: a
+    # significant NEGATIVE alpha must not count as passing. V-cpcv is
+    # verdict-neutral today (alpha +0.0226, p 0.8590), so this is defense-in-
+    # depth and the count is unchanged (0/4 -> NOT SUPPORTED).
+    assert not (
+        summary["oos_sharpe"] > 0.0
+        and summary["total_oos_return"] > summary["benchmark_total_return"]
+        and dsr["p_value"] < DSR_PVALUE_THRESHOLD
+        and _benchmark_alpha_criterion_passes(summary)
+    ), "verdict flipped to SUPPORTED; do not tune to force SUPPORT"
+
+
+def test_benchmark_alpha_criterion_requires_positive_alpha():
+    """Unit guard: the benchmark-alpha criterion is SIGNED (alpha > 0 AND p < 0.05).
+
+    A p-value-only rule would wrongly count a significant NEGATIVE alpha as
+    PASS. This pins the helper directly with synthetic summaries so the
+    regression is caught without depending on any single real run (this
+    verdict-neutral panel is not statistically significant today).
+    """
+    # Significant but negative alpha: must NOT pass.
+    neg = {"alpha": -0.50, "alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(neg) is False
+    # Significant and positive alpha: must pass.
+    pos = {"alpha": 0.50, "alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(pos) is True
+    # Positive but not significant: must NOT pass.
+    not_significant = {"alpha": 0.50, "alpha_pvalue": 0.10}
+    assert _benchmark_alpha_criterion_passes(not_significant) is False
+    # Missing alpha: must NOT pass.
+    missing = {"alpha": None, "alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(missing) is False
+
 
 if __name__ == "__main__":
     test_cpcv_benchmark_aware_runs_on_pair_real_window()
     test_cpcv_benchmark_aware_metrics_pinned_on_pair_real_window()
+    test_benchmark_alpha_criterion_requires_positive_alpha()
     print("OK")

@@ -259,14 +259,7 @@ def test_walk_forward_benchmark_aware_csmr_crypto_real_falsification_criteria():
     summary = result["summary"]
     dsr = summary["deflated_sharpe"]
 
-    criteria = {
-        "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
-        "oos_total_return_gt_benchmark": (
-            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
-        ),
-        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
-        "benchmark_alpha_pvalue_lt_0.05": _benchmark_alpha_criterion_passes(summary),
-    }
+    criteria = _falsification_criteria(summary, dsr)
 
     print("\n=== V29 Crypto Spot Cross-Sectional Mean Reversion Falsification Criteria ===")
     for name, passed in criteria.items():

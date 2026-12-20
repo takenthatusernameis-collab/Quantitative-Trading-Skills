@@ -146,6 +146,17 @@ def _run():
     return result, buffer.getvalue(), caught
 
 
+def _benchmark_alpha_criterion_passes(summary):
+    """Signed benchmark-alpha criterion: positive alpha AND significant p-value.
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    passing. Skill vs the benchmark requires alpha > 0 as well as p < 0.05.
+    """
+    alpha = summary.get("alpha")
+    pval = summary.get("alpha_pvalue")
+    return alpha is not None and pval is not None and float(alpha) > 0.0 and float(pval) < ALPHA_PVALUE_THRESHOLD
+
+
 if __name__ == "__main__":
     result, out, caught = _run()
     print("Volatility-Managed Sector Momentum benchmark-aware test completed")
@@ -155,8 +166,8 @@ if __name__ == "__main__":
         "SUPPORTED"
         if summary["oos_sharpe"] > 0
         and summary["total_oos_return"] > summary["benchmark_total_return"]
-        and dsr["p_value"] < 0.10
-        and summary["alpha_pvalue"] < 0.05
+        and dsr["p_value"] < DSR_PVALUE_THRESHOLD
+        and _benchmark_alpha_criterion_passes(summary)
         else "NOT SUPPORTED"
     )
     print(f"Verdict: {verdict}")
