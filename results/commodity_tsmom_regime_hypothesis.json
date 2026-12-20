@@ -77,7 +77,7 @@
     "oos_observations": 1310,
     "oos_sharpe": -0.2937776089926213,
     "oos_total_return": -0.23096261747986335,
-    "pit_passed": null
+    "pit_passed": true
   },
   "walk_forward_regime_conditioned": {
     "train_months": 12,
@@ -87,7 +87,7 @@
     "oos_observations": 1310,
     "oos_sharpe": 0.015043585257570772,
     "oos_total_return": -0.014632496543988016,
-    "pit_passed": null
+    "pit_passed": true
   },
   "hmm_regime_analysis": {
     "config": {
@@ -105,7 +105,7 @@
       "point_in_time_note": "Filtered probabilities use forward filtering P(state_t|obs_1..obs_t). State-to-label mapping is post-hoc from fitted state mean returns."
     },
     "model": {
-      "log_likelihood": 4675.2903665382055,
+      "log_likelihood": 4675.290366538361,
       "n_iter": 15,
       "converged": true,
       "bull_state_label": "bull"
