@@ -133,6 +133,29 @@ def test_walk_forward_benchmark_aware_cross_sectional_mean_reversion_largecap_si
         assert max(oos_index) < HELD_OUT_START, f"OOS window leaks into held-out: {max(oos_index)}"
 
 
+def _benchmark_alpha_criterion_passes(summary):
+    """Signed benchmark-alpha criterion: positive alpha AND significant p-value.
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    passing. Skill vs the benchmark requires alpha > 0 as well as p < 0.05.
+    """
+    alpha = summary.get("alpha")
+    pval = summary.get("alpha_pvalue")
+    return alpha is not None and pval is not None and float(alpha) > 0.0 and float(pval) < ALPHA_PVALUE_THRESHOLD
+
+
+def _falsification_criteria(summary, dsr):
+    """All four pre-registered falsification criteria, with signed alpha."""
+    return {
+        "oos_sharpe_gt_0": summary.get("oos_sharpe", 0.0) > 0.0,
+        "oos_total_return_gt_benchmark": (
+            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
+        ),
+        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
+        "benchmark_alpha_pvalue_lt_0.05": _benchmark_alpha_criterion_passes(summary),
+    }
+
+
 def _get(dsr, summary, key):
     actual_key = "p_value" if key == "deflated_sharpe_pvalue" else key
     if key in ("deflated_sharpe_ratio", "deflated_sharpe_pvalue", "p_value",
@@ -146,14 +169,8 @@ def test_walk_forward_benchmark_aware_cross_sectional_mean_reversion_largecap_si
     result, _ = _run()
     summary = result["summary"]
     dsr = summary["deflated_sharpe"]
-    criteria = {
-        "oos_sharpe_gt_0": summary.get("oos_sharpe", 0.0) > OOS_SHARPE_THRESHOLD,
-        "oos_total_return_gt_benchmark": (
-            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
-        ),
-        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
-        "benchmark_alpha_pvalue_lt_0.05": summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD,
-    }
+    criteria = _falsification_criteria(summary, dsr)
+
     print("\n=== V50 Large Cap Single Name Cross-Sectional Mean Reversion Falsification Criteria ===")
     for name, passed in criteria.items():
         print(f"  {name}: {'PASS' if passed else 'FAIL'}")
@@ -217,8 +234,34 @@ def test_walk_forward_benchmark_aware_cross_sectional_mean_reversion_largecap_si
         summary["oos_sharpe"] > OOS_SHARPE_THRESHOLD
         and summary["total_oos_return"] > summary["benchmark_total_return"]
         and dsr["p_value"] < DSR_PVALUE_THRESHOLD
-        and summary["alpha_pvalue"] < ALPHA_PVALUE_THRESHOLD
+        and _benchmark_alpha_criterion_passes(summary)
     ), "V50 verdict flipped to SUPPORTED; do not tune to force SUPPORT"
+
+
+def test_benchmark_alpha_criterion_requires_positive_alpha():
+    """Guard: a significant NEGATIVE alpha must NOT pass the benchmark criterion.
+
+    V50 measures alpha = -0.0635 (p = 0.0287, significant but negative). A
+    p-value-only criterion would wrongly count this as PASS; the signed
+    criterion requires alpha > 0 as well, so it FAILS. This pins the
+    regression that the old p-value-only rule would have miscounted.
+    """
+    result, _ = _run()
+    summary = result["summary"]
+
+    assert summary["alpha"] < 0, f"alpha should be negative, got {summary['alpha']}"
+    assert summary["alpha_pvalue"] < ALPHA_PVALUE_THRESHOLD, (
+        f"alpha p-value should be significant, got {summary['alpha_pvalue']}"
+    )
+
+    criteria = _falsification_criteria(summary, summary["deflated_sharpe"])
+    assert criteria["benchmark_alpha_pvalue_lt_0.05"] is False, (
+        "signed alpha criterion must FAIL on negative alpha even when p < 0.05"
+    )
+    assert not all(criteria.values()), (
+        "V50 must remain NOT SUPPORTED (0/4): "
+        f"criteria={criteria}"
+    )
 
 
 if __name__ == "__main__":
@@ -226,4 +269,5 @@ if __name__ == "__main__":
     test_walk_forward_benchmark_aware_cross_sectional_mean_reversion_largecap_single_name_real_held_out_excluded()
     test_walk_forward_benchmark_aware_cross_sectional_mean_reversion_largecap_single_name_real_falsification_criteria()
     test_walk_forward_benchmark_aware_cross_sectional_mean_reversion_largecap_single_name_real_metrics_pinned()
+    test_benchmark_alpha_criterion_requires_positive_alpha()
     print("\nOK - V50 largecap single name cross-sectional mean reversion walk-forward test completed")

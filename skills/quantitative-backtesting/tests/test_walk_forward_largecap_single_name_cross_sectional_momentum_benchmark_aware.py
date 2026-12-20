@@ -199,6 +199,29 @@ def test_walk_forward_benchmark_aware_csmom_largecap_single_name_held_out_exclud
         )
 
 
+def _benchmark_alpha_criterion_passes(summary):
+    """Signed benchmark-alpha criterion: positive alpha AND significant p-value.
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    passing. Skill vs the benchmark requires alpha > 0 as well as p < 0.05.
+    """
+    alpha = summary.get("alpha")
+    pval = summary.get("alpha_pvalue")
+    return alpha is not None and pval is not None and float(alpha) > 0.0 and float(pval) < ALPHA_PVALUE_THRESHOLD
+
+
+def _falsification_criteria(summary, dsr):
+    """All four pre-registered falsification criteria, with signed alpha."""
+    return {
+        "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
+        "oos_total_return_gt_benchmark": (
+            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
+        ),
+        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
+        "benchmark_alpha_pvalue_lt_0.05": _benchmark_alpha_criterion_passes(summary),
+    }
+
+
 def _get(dsr, summary, key):
     actual_key = "p_value" if key == "deflated_sharpe_pvalue" else key
     if key in ("deflated_sharpe_ratio", "deflated_sharpe_pvalue", "p_value",
@@ -221,14 +244,7 @@ def test_walk_forward_benchmark_aware_csmom_largecap_single_name_falsification_c
     summary = result["summary"]
     dsr = summary["deflated_sharpe"]
 
-    criteria = {
-        "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
-        "oos_total_return_gt_benchmark": (
-            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
-        ),
-        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
-        "benchmark_alpha_pvalue_lt_0.05": summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD,
-    }
+    criteria = _falsification_criteria(summary, dsr)
 
     print("\n=== V15 Large-Cap Single-Name Cross-Sectional Momentum Falsification Criteria ===")
     for name, passed in criteria.items():
@@ -322,8 +338,26 @@ def test_walk_forward_benchmark_aware_csmom_largecap_single_name_metrics_pinned(
         summary["oos_sharpe"] > 0.0
         and summary["total_oos_return"] > summary["benchmark_total_return"]
         and dsr["p_value"] < DSR_PVALUE_THRESHOLD
-        and summary["alpha_pvalue"] < ALPHA_PVALUE_THRESHOLD
+        and _benchmark_alpha_criterion_passes(summary)
     ), "V15 verdict flipped to SUPPORTED; do not tune to force SUPPORT"
+
+
+def test_benchmark_alpha_criterion_requires_positive_alpha():
+    """Unit guard: the benchmark-alpha criterion is SIGNED (alpha > 0 AND p < 0.05).
+
+    A p-value-only rule would wrongly count a significant NEGATIVE alpha as
+    PASS. This pins the helper directly with synthetic summaries so the
+    regression is caught without depending on any single real run (this panel
+    has positive alpha but p >= 0.05 today, so the signed criterion FAILs).
+    """
+    neg = {"alpha": -0.50, "alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(neg) is False
+    pos = {"alpha": 0.50, "alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(pos) is True
+    not_significant = {"alpha": 0.50, "alpha_pvalue": 0.10}
+    assert _benchmark_alpha_criterion_passes(not_significant) is False
+    missing = {"alpha": None, "alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(missing) is False
 
 
 if __name__ == "__main__":
@@ -331,4 +365,5 @@ if __name__ == "__main__":
     test_walk_forward_benchmark_aware_csmom_largecap_single_name_held_out_excluded()
     test_walk_forward_benchmark_aware_csmom_largecap_single_name_falsification_criteria()
     test_walk_forward_benchmark_aware_csmom_largecap_single_name_metrics_pinned()
+    test_benchmark_alpha_criterion_requires_positive_alpha()
     print("\nOK - V15 large-cap single-name cross-sectional momentum walk-forward test completed")
