@@ -1,5 +1,13 @@
 # Handoff — Cross-asset borrow/cost audit report complete; resolution_floor HEAD recapture pre-registration ALREADY COMPLETE
 
+## Session 327 addendum (2026-12-20): real-data batch advanced from 3/28 to 6/28
+
+- Patched the next 3 of the 28 allowlisted pytest-collected `*_benchmark_aware_real_*.py` files (committed state had 3/28 from e11d94c): `test_macd_benchmark_aware_real_aapl.py`, `test_zscore_mean_reversion_benchmark_aware_real_aapl_googl.py`, `test_dual_momentum_benchmark_aware_real_aapl_googl.py`.
+- Applied the session-325 template: `ALPHA_PVALUE_THRESHOLD`, `_benchmark_alpha_criterion_passes(observed)` (signed: alpha>0 AND p<0.05), `_falsification_criteria(observed)` (original 4 keys preserved), consistency assertion in the pinned test, synthetic unit guard `test_benchmark_alpha_criterion_requires_positive_alpha`, and `__main__` wiring.
+- All three remain NOT SUPPORTED / verdict-neutral (macd alpha -0.2557 p 0.2979; zscore MR alpha +0.0766 p 0.3354; dual momentum alpha +0.1781 p 0.1339). No threshold/pin/JSON/CLI-default changes.
+- Verified: py_compile clean; 3 patched files × 3 tests + `test_anti_vacuous_collection_guard.py` + `test_falsification_chain_inventory_regression.py` = 17 passed in 34.46s (`/tmp/quantenv2/bin/python`); `git diff --check` clean; diff = 3 files, +189/-0; `git status --short -- results/` empty. No commits (constraint).
+- Remaining: 22 of 28. Next batch of 3: bollinger triple, cross_sectional triple, donchian triple. Then ema_cross aapl, kelly aapl, macd triple, etc. (full list in the session-326 handoff).
+
 ## What changed
 
 - **Audit report already committed**: `AUDIT_CROSS_ASSET_BORROW_COST_REALISM.md` (commit 1d33914) contains the full per-class results table, directional-claim pass/fail, commodity failure highlighted, and explicit "no profitability claim."
@@ -34,13 +42,12 @@
 
 ## One precise next task
 
-Run a focused regression slice to lock the baseline, then select the next bounded methodological gap:
+Continue the real-data batch from 6/28. Next 3:
+1. `test_bollinger_bands_benchmark_aware_real_triple_aapl_msft_googl.py`
+2. `test_cross_sectional_momentum_benchmark_aware_real_triple_aapl_msft_googl.py`
+3. `test_donchian_breakout_benchmark_aware_real_triple_aapl_msft_googl.py`
 
-```
-python3 -m pytest skills/quantitative-backtesting/tests/test_cpcv_records_regime_analysis.py skills/quantitative-backtesting/tests/test_cpcv_sma_crossover_real_aapl.py skills/quantitative-backtesting/tests/test_reporting.py skills/quantitative-backtesting/tests/test_walk_forward.py test_root_simple_momentum_real_aapl.py test_root_scripts_pit_bias_controls.py skills/quantitative-backtesting/tests/test_resolution_floor_head_regression.py -q -p no:cacheprovider --tb=short
-```
-
-Expect green. After that, inspect `REGENERATION_PLAN.md` (TSMOM stale-artifact overwrite) and `NEXT_DIRECTION_PREREGISTRATION_*` files for the next preregistered direction. Do not commit unless explicitly asked.
+Apply the same session-325 template, run pytest with `/tmp/quantenv2/bin/python`, confirm green + allowlist/inventory guards green + no JSON drift + only intended edits, then continue in batches of 3. Do not commit unless explicitly asked.
 
 ## Constraints (preserve)
 
