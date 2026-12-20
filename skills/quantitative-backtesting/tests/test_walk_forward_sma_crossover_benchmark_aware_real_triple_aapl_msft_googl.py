@@ -157,19 +157,57 @@ def test_walk_forward_benchmark_aware_sma_crossover_runs_on_triple_real_window()
     # Sharpe is positive, but the raw total return does not beat buy-and-hold MSFT
     # and the deflated Sharpe and benchmark alpha criteria fail, so the verdict is
     # NOT SUPPORTED. Do not tune to force SUPPORT.
-    criteria = {
+    criteria = _falsification_criteria(summary, dsr)
+    assert criteria["oos_sharpe_gt_zero"] is True
+    assert criteria["oos_total_return_gt_benchmark"] is False
+    assert criteria["deflated_sharpe_pvalue_lt_0.10"] is False
+    assert _benchmark_alpha_criterion_passes(summary) is False
+    assert all(criteria.values()) is False
+
+
+def _benchmark_alpha_criterion_passes(summary):
+    """Signed benchmark-alpha criterion: positive alpha AND significant p-value.
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    passing. Skill vs the benchmark requires alpha > 0 as well as p < 0.05.
+    """
+    alpha = summary.get("alpha")
+    pval = summary.get("alpha_pvalue")
+    return alpha is not None and pval is not None and float(alpha) > 0.0 and float(pval) < ALPHA_PVALUE_THRESHOLD
+
+
+def _falsification_criteria(summary, dsr):
+    """All four pre-registered falsification criteria, with signed alpha."""
+    return {
         "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
         "oos_total_return_gt_benchmark": (
             summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
         ),
         "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
-        "benchmark_alpha_pvalue_lt_0.05": summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD,
+        "benchmark_alpha_pvalue_lt_0.05": _benchmark_alpha_criterion_passes(summary),
     }
-    assert criteria["oos_sharpe_gt_zero"] is True
-    assert criteria["oos_total_return_gt_benchmark"] is False
-    assert criteria["deflated_sharpe_pvalue_lt_0.10"] is False
-    assert criteria["benchmark_alpha_pvalue_lt_0.05"] is False
-    assert all(criteria.values()) is False
+
+
+def test_benchmark_alpha_criterion_requires_positive_alpha():
+    """Unit guard: the benchmark-alpha criterion is SIGNED (alpha > 0 AND p < 0.05).
+
+    A p-value-only rule would wrongly count a significant NEGATIVE alpha as
+    PASS. This pins the helper directly with synthetic summaries so the
+    regression is caught without depending on any single real run (this
+    verdict-neutral panel is not statistically significant today).
+    """
+    # Significant but negative alpha: must NOT pass (skill vs benchmark absent).
+    neg = {"alpha": -0.50, "alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(neg) is False
+    # Significant and positive alpha: must pass.
+    pos = {"alpha": 0.50, "alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(pos) is True
+    # Positive but not significant: must NOT pass.
+    not_significant = {"alpha": 0.50, "alpha_pvalue": 0.10}
+    assert _benchmark_alpha_criterion_passes(not_significant) is False
+    # Missing alpha: must NOT pass.
+    missing = {"alpha": None, "alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(missing) is False
 
 
 def _get(dsr, summary, key):
@@ -240,10 +278,16 @@ def test_walk_forward_benchmark_aware_sma_crossover_metrics_pinned_on_triple_rea
     assert summary["oos_sharpe"] > 0.0
     assert summary["total_oos_return"] <= summary["benchmark_total_return"]
     assert dsr["p_value"] >= DSR_PVALUE_THRESHOLD
-    assert summary["alpha_pvalue"] >= ALPHA_PVALUE_THRESHOLD
+    # The benchmark-alpha verdict is signed: a significant NEGATIVE alpha must
+    # also not satisfy the skill-vs-benchmark criterion. Pin NOT SUPPORTED.
+    assert not _benchmark_alpha_criterion_passes(summary), (
+        "Verdict flipped to SUPPORTED via a significant positive benchmark alpha; "
+        "do not tune to force SUPPORT"
+    )
 
 
 if __name__ == "__main__":
     test_walk_forward_benchmark_aware_sma_crossover_runs_on_triple_real_window()
     test_walk_forward_benchmark_aware_sma_crossover_metrics_pinned_on_triple_real_window()
+    test_benchmark_alpha_criterion_requires_positive_alpha()
     print("OK")
