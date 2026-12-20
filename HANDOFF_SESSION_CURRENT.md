@@ -20,7 +20,16 @@ Nothing in source. The assigned task — execute `NEXT_DIRECTION_PREREGISTRATION
 
 ## What remains unresolved
 
-- **No regression test pins the commodity TSMOM regime verdict** — `skills/quantitative-backtesting/tests/` has no `test_commodity_tsmom_regime_hypothesis.py`, unlike every other hypothesis script. A silent code change could flip the NOT SUPPORTED verdict undetected.
+- **V36 futures CSMR benchmark-alpha criterion directionality (newest blocker,
+  measured this session).** `tests/test_walk_forward_csmr_benchmark_aware_futures_real.py`
+  still uses a p-value-only alpha criterion with a significant NEGATIVE alpha:
+  `alpha = -0.11626826258784859`, `alpha_pvalue = 0.030046213650938965`.
+  As coded that is 1/4 criteria PASS; with a signed alpha criterion it is 0/4.
+  The verdict stays NOT SUPPORTED either way, but the criteria count and the
+  guard are wrong. See `HANDOFF_SESSION_321.md` for the exact fix.
+- The five remaining commodity_real siblings still use the p-value-only criterion,
+  but all have `alpha_pvalue > 0.05`, so they are verdict-neutral today
+  (defense-in-depth only).
 - **Resolution-floor provenance gap** (accepted, not fixable in-repo): Oct-era commits absent from shallow clone; HEAD captures diverged from Oct captures; DIVERGED gate stands.
 - Falsification tally stays 64/64 NOT SUPPORTED; no V65; `QUANT_ALLOW_HELDOUT` unset.
 
@@ -29,32 +38,56 @@ Nothing in source. The assigned task — execute `NEXT_DIRECTION_PREREGISTRATION
 - Re-running the full multi-hour cost sweep — prohibited until cause isolated (resolution floor); not done.
 - Re-opening the 64/64 falsification tally, authoring V65, or re-opening §8.5 crypto funding — classification intentional, chronology-locked; not done.
 - Flipping `panel_warmup=True`, moving thresholds/pins/fixtures/CLI defaults, weakening validation — not done.
+- Re-adding the commodity TSMOM test (exists in HEAD `0ccd889d`, passes) or re-doing the CSMR commodity signed-alpha fix (exists in HEAD `a30f2ae1`, 5 passed) — do not duplicate.
 - No commits unless explicitly asked.
 
 ## One precise next task for the next agent
 
-**Add a pinned regression test `skills/quantitative-backtesting/tests/test_commodity_tsmom_regime_hypothesis.py`** that guards the just-completed commodity TSMOM regime NOT SUPPORTED verdict.
+**Fix the V36 futures CSMR p-value-only alpha criterion in
+`skills/quantitative-backtesting/tests/test_walk_forward_csmr_benchmark_aware_futures_real.py`,
+mirroring the CSMR commodity commit `a30f2ae1`, without changing its NOT SUPPORTED verdict.**
 
-Follow the pattern of `tests/test_time_series_momentum_hypothesis_real_aapl.py`:
-- Add `skills/quantitative-backtesting/examples` to `sys.path`, import `run_hypothesis_test` from `commodity_tsmom_regime_hypothesis`, call it with no args (it loads the committed commodity panel internally), capture stdout.
-- Assert `result["verdict"] == "NOT SUPPORTED"`, `result["all_pass"] is False`, `len(result["criteria"]) == 6`.
-- Assert each criterion pass/fail matches the committed result:
-  - regime_tsmom_oos_sharpe_gt_zero: True
-  - regime_tsmom_oos_total_return_gt_zero: False
-  - regime_tsmom_deflated_sharpe_pvalue_lt_0.10: False
-  - regime_beats_unconditional_sharpe: True
-  - regime_beats_unconditional_return: True
-  - regime_concentration_not_fragile: False
-- Pin metrics with relative tolerance 1e-6 (from committed `results/commodity_tsmom_regime_hypothesis.json`):
-  - walk_forward_regime_conditioned.oos_sharpe ≈ 0.015043585257570772
-  - walk_forward_regime_conditioned.oos_total_return ≈ -0.014632496543988016
-  - walk_forward_unconditional.oos_sharpe ≈ -0.2937776089926213
-  - walk_forward_unconditional.oos_total_return ≈ -0.23096261747986335
-  - deflated_sharpe.p_value ≈ 0.9683566841813469
-  - deflated_sharpe.deflated_sharpe_ratio ≈ 0.03164331581865315
-  - walk_forward_regime_conditioned.n_periods == 9, oos_observations == 1310
-  - both walk-forward runs: pit_passed == True
-- Assert stdout contains "VERDICT:" and "NOT SUPPORTED".
-- Constraints: offline, committed commodity_real fixtures only, no live network, `QUANT_ALLOW_HELDOUT` unset, no V65 / no chain extension, do not weaken validation or flip panel_warmup, real data only, no profitability claim, do not commit unless explicitly asked. Test is slow (full hypothesis ≈ several minutes); run under `/tmp/quantenv` with the same pip pins (numpy 2.5.4, pandas 3.1.1, scipy 1.18.1, scikit-learn 1.10.0, hmmlearn 0.3.3, pytest 9.2.0). The script rewrites `results/commodity_tsmom_regime_hypothesis.json` with byte-identical content (verified), so no tracked-file drift.
+Measured on unmodified code (one `_run()`): `alpha = -0.11626826258784859`,
+`alpha_pvalue = 0.030046213650938965` (significant negative). As coded the criteria
+are 1/4 PASS; with a signed criterion they are 0/4. Other criteria fail:
+`oos_sharpe` -0.7388957737325557, `total_oos_return` -0.44830473955988903 vs
+benchmark -0.005636714254514175, DSR p 1.0.
 
-Deliverable: the test file, plus confirmation it passes under `/tmp/quantenv`. Do not commit unless explicitly asked.
+1. Add `_benchmark_alpha_criterion_passes(summary)` returning
+   `alpha is not None and pval is not None and float(alpha) > 0.0 and float(pval) < ALPHA_PVALUE_THRESHOLD`,
+   and a `_falsification_criteria(summary, dsr)` helper using it. Use both in the
+   criteria test and in the metrics test's final verdict conjunction.
+2. Update the pinned comment to:
+   "Honest verdict: NOT SUPPORTED (0/4 criteria: OOS Sharpe -0.7389 FAIL;
+   Total OOS Return -0.4483 vs Benchmark -0.0056 FAIL; DSR p=1.0 FAIL;
+   Alpha p=0.0300 would pass p-value-only, but alpha=-0.1163 is negative, so the
+   signed criterion FAILS; verdict remains NOT SUPPORTED (0/4))."
+3. Add `test_benchmark_alpha_criterion_requires_positive_alpha()` mirroring the
+   CSMR commodity guard: assert `summary["alpha"] < 0`,
+   `summary["alpha_pvalue"] < ALPHA_PVALUE_THRESHOLD`,
+   `criteria["benchmark_alpha_pvalue_lt_0.05"] is False`, and
+   `not all(criteria.values())`; add it to `__main__`.
+4. Do not change `_EXPECTED` (`alpha` and `alpha_pvalue` are already pinned at
+   -0.11626826258784859 / 0.030046213650938965, tolerances 1e-3 / 5e-4), thresholds,
+   fixtures, CLI defaults, or the V36 label. Do not edit `scripts/walk_forward.py`.
+   Do not retune to force SUPPORT.
+5. Run `pytest tests/test_walk_forward_csmr_benchmark_aware_futures_real.py -q`
+   under `/tmp/quantenv` (expect ~2-4 min; 4 -> 5 passed), confirm `git diff` shows
+   only intended test edits and no tracked JSON drift. Commit only if explicitly asked.
+
+Follow-ups (do not bundle): apply the same signed helper to the 5 commodity_real
+siblings and the other 8 `futures_real` benchmark-aware tests (verdict-neutral
+today), then audit the remaining ~255 benchmark-aware tests in bounded family
+batches; document the two-sided pattern in `examples/falsifiable_hypothesis_example.py:103`
+only after checking for example tests. Keep the 64/64 tally, V65, and held-out
+evaluation closed.
+
+Constraints: offline, committed fixtures only, no live network,
+`QUANT_ALLOW_HELDOUT` unset, no V65, no `results/resolution_floor/` edits,
+no threshold/bound/pin/CLI-default changes, no weakened validation, no
+commits unless explicitly asked.
+
+Relevant files:
+- `skills/quantitative-backtesting/tests/test_walk_forward_csmr_benchmark_aware_futures_real.py:238-270` (criteria), `:276-357` (comment/_EXPECTED/metrics).
+- `skills/quantitative-backtesting/tests/test_walk_forward_csmr_benchmark_aware_commodity_real.py:238-409` (reference implementation from `a30f2ae1`).
+- `HANDOFF_SESSION_321.md` (full evidence and next-task spec).
