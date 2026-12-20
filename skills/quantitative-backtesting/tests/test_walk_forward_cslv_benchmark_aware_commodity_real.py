@@ -221,6 +221,29 @@ def _get(dsr, summary, key):
     return summary.get(key)
 
 
+def _benchmark_alpha_criterion_passes(summary):
+    """Signed benchmark-alpha criterion: positive alpha AND significant p-value.
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    passing. Skill vs the benchmark requires alpha > 0 as well as p < 0.05.
+    """
+    alpha = summary.get("alpha")
+    pval = summary.get("alpha_pvalue")
+    return alpha is not None and pval is not None and float(alpha) > 0.0 and float(pval) < ALPHA_PVALUE_THRESHOLD
+
+
+def _falsification_criteria(summary, dsr):
+    """All four pre-registered falsification criteria, with signed alpha."""
+    return {
+        "oos_sharpe_gt_0.50": summary.get("oos_sharpe", 0.0) > OOS_SHARPE_THRESHOLD,
+        "oos_total_return_gt_benchmark": (
+            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
+        ),
+        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
+        "benchmark_alpha_pvalue_lt_0.05": _benchmark_alpha_criterion_passes(summary),
+    }
+
+
 def test_walk_forward_benchmark_aware_cslv_commodity_real_falsification_criteria():
     """Falsification criteria test: evaluate all four pre-registered criteria.
 
@@ -228,20 +251,13 @@ def test_walk_forward_benchmark_aware_cslv_commodity_real_falsification_criteria
     1. OOS Sharpe Ratio > 0.50
     2. Total OOS Return > Benchmark total return
     3. Deflated Sharpe Ratio (DSR) p-value < 0.10
-    4. Benchmark Alpha p-value < 0.05
+    4. Benchmark Alpha p-value < 0.05 with POSITIVE alpha
     """
     result, _ = _run()
     summary = result["summary"]
     dsr = summary["deflated_sharpe"]
 
-    criteria = {
-        "oos_sharpe_gt_0.50": summary.get("oos_sharpe", 0.0) > OOS_SHARPE_THRESHOLD,
-        "oos_total_return_gt_benchmark": (
-            summary.get("total_oos_return", 0.0) > summary.get("benchmark_total_return", 0.0)
-        ),
-        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
-        "benchmark_alpha_pvalue_lt_0.05": summary.get("alpha_pvalue", 1.0) < ALPHA_PVALUE_THRESHOLD,
-    }
+    criteria = _falsification_criteria(summary, dsr)
 
     print("\n=== V32 Commodity ETF Cross-Sectional Low-Volatility Falsification Criteria ===")
     for name, passed in criteria.items():
@@ -253,6 +269,7 @@ def test_walk_forward_benchmark_aware_cslv_commodity_real_falsification_criteria
     print(f"  Benchmark Total Return: {summary.get('benchmark_total_return', 0.0):.4f}")
     print(f"  DSR p-value: {dsr.get('p_value', 1.0):.4f}")
     print(f"  Alpha p-value: {summary.get('alpha_pvalue', 1.0):.4f}")
+    print(f"  Alpha: {summary.get('alpha', 0.0):.6f}")
     print(f"  n_trials (DSR): {dsr.get('n_trials', 0)}")
     print(f"  n_periods: {summary.get('n_periods', 0)}")
     print(f"  periods_with_position: {summary.get('periods_with_position', 0)}")
@@ -269,7 +286,7 @@ def test_walk_forward_benchmark_aware_cslv_commodity_real_falsification_criteria
 # Relative tolerance only, never exact equality.
 # Honest verdict: NOT SUPPORTED (0/4 criteria: OOS Sharpe -0.1981 FAIL (> 0.50);
 # Total OOS Return -0.0347 vs Benchmark 0.1734 FAIL; DSR p=0.8339 FAIL;
-# Alpha p=0.5486 FAIL).
+# Alpha p=0.5486 FAIL (non-significant; signed criterion also FAILS)).
 _EXPECTED = {
     "oos_sharpe": -0.19805423361404295,
     "oos_volatility": 0.10382994131929923,
@@ -333,12 +350,44 @@ def test_walk_forward_benchmark_aware_cslv_commodity_real_metrics_pinned():
 
     # Honest verdict, recorded explicitly: NOT SUPPORTED, never SUPPORTED.
     # All four criteria must pass for SUPPORTED; any failure -> NOT SUPPORTED.
+    # Criterion 4 is the signed benchmark-alpha criterion (alpha > 0 AND
+    # p < 0.05); a p-value-only rule would wrongly count a negative alpha.
     assert not (
         summary["oos_sharpe"] > OOS_SHARPE_THRESHOLD
         and summary["total_oos_return"] > summary["benchmark_total_return"]
         and dsr["p_value"] < DSR_PVALUE_THRESHOLD
-        and summary["alpha_pvalue"] < ALPHA_PVALUE_THRESHOLD
+        and _benchmark_alpha_criterion_passes(summary)
     ), "V32 verdict flipped to SUPPORTED; do not tune to force SUPPORT"
+
+
+
+
+def test_benchmark_alpha_criterion_requires_positive_alpha():
+    """Guard: a non-significant alpha must NOT pass the benchmark criterion.
+
+    The CSLV run measures alpha = 0.0176 (p = 0.5486, non-significant). The
+    signed criterion requires alpha > 0 AND p < 0.05, so it FAILS on a
+    non-significant alpha regardless of sign. This pins the regression that a
+    p-value-only rule would have miscounted.
+    """
+    result, _ = _run()
+    summary = result["summary"]
+    dsr = summary["deflated_sharpe"]
+
+    # Non-significant alpha: skill vs benchmark is absent.
+    assert summary["alpha_pvalue"] >= ALPHA_PVALUE_THRESHOLD, (
+        f"alpha p-value should be non-significant, got {summary['alpha_pvalue']}"
+    )
+
+    criteria = _falsification_criteria(summary, dsr)
+    assert criteria["benchmark_alpha_pvalue_lt_0.05"] is False, (
+        "signed alpha criterion must FAIL on non-significant alpha"
+    )
+    # No criterion passes on this run, so the verdict stays NOT SUPPORTED.
+    assert not all(criteria.values()), (
+        "CSLV must remain NOT SUPPORTED (0/4): "
+        f"criteria={criteria}"
+    )
 
 
 if __name__ == "__main__":
@@ -346,4 +395,5 @@ if __name__ == "__main__":
     test_walk_forward_benchmark_aware_cslv_commodity_real_held_out_excluded()
     test_walk_forward_benchmark_aware_cslv_commodity_real_falsification_criteria()
     test_walk_forward_benchmark_aware_cslv_commodity_real_metrics_pinned()
+    test_benchmark_alpha_criterion_requires_positive_alpha()
     print("\nOK - V32 commodity ETF cross-sectional low-volatility walk-forward test completed")
