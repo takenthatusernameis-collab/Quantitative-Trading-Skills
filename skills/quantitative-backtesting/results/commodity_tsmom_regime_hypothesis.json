@@ -1,0 +1,271 @@
+{
+  "hypothesis": "A regime-conditioned time-series momentum strategy on the committed commodity futures panel (DBA, DBC, GLD, SLV, UNG, USO) produces positive out-of-sample risk-adjusted returns (Sharpe > 0) and positive total return net of 3 bps round-trip trading costs on the held-out test split, AND the regime-conditioned signal outperforms the unconditional TSMOM baseline on the same panel.",
+  "verdict": "NOT SUPPORTED",
+  "all_pass": false,
+  "criteria": [
+    {
+      "name": "regime_tsmom_oos_sharpe_gt_zero",
+      "description": "Regime-conditioned TSMOM: walk-forward pooled OOS Sharpe > 0 (net of costs)",
+      "passed": true
+    },
+    {
+      "name": "regime_tsmom_oos_total_return_gt_zero",
+      "description": "Regime-conditioned TSMOM: walk-forward pooled OOS total return > 0 (net of costs)",
+      "passed": false
+    },
+    {
+      "name": "regime_tsmom_deflated_sharpe_pvalue_lt_0.10",
+      "description": "Regime-conditioned TSMOM: Deflated Sharpe Ratio p-value < 0.10 across pre-registered grid",
+      "passed": false
+    },
+    {
+      "name": "regime_beats_unconditional_sharpe",
+      "description": "Regime-conditioned TSMOM beats unconditional TSMOM on pooled OOS Sharpe",
+      "passed": true
+    },
+    {
+      "name": "regime_beats_unconditional_return",
+      "description": "Regime-conditioned TSMOM beats unconditional TSMOM on pooled OOS total return",
+      "passed": true
+    },
+    {
+      "name": "regime_concentration_not_fragile",
+      "description": "HMM regime concentration diagnostic != 'fragile'",
+      "passed": false
+    }
+  ],
+  "data": {
+    "path": "/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/assets/example_data/real_market_data/commodity_real",
+    "symbols": [
+      "DBA.csv",
+      "DBC.csv",
+      "GLD.csv",
+      "SLV.csv",
+      "UNG.csv",
+      "USO.csv"
+    ],
+    "n_assets": 6,
+    "common_start": "2015-01-02 00:00:00",
+    "common_end": "2025-12-30 00:00:00"
+  },
+  "strategy": {
+    "name": "time_series_momentum (regime-conditioned)",
+    "param_grid": {
+      "lookback": [
+        63,
+        126,
+        252
+      ],
+      "allow_short": [
+        true,
+        false
+      ]
+    },
+    "n_trials": 6,
+    "commission": 0.0002,
+    "slippage": 0.0001,
+    "impact_coefficient": 0.1,
+    "borrow_cost": 0.03,
+    "funding_cost": 0.03,
+    "panel_pricing": "book"
+  },
+  "walk_forward_unconditional": {
+    "train_months": 12,
+    "test_months": 12,
+    "step_months": 12,
+    "n_periods": 9,
+    "oos_observations": 1310,
+    "oos_sharpe": -0.2937776089926213,
+    "oos_total_return": -0.23096261747986335,
+    "pit_passed": true
+  },
+  "walk_forward_regime_conditioned": {
+    "train_months": 12,
+    "test_months": 12,
+    "step_months": 12,
+    "n_periods": 9,
+    "oos_observations": 1310,
+    "oos_sharpe": 0.015043585257570772,
+    "oos_total_return": -0.014632496543988016,
+    "pit_passed": true
+  },
+  "hmm_regime_analysis": {
+    "config": {
+      "n_states": 3,
+      "n_iter": 100,
+      "tol": 0.0001,
+      "covariance_type": "diag",
+      "refit_window": null,
+      "train_frac": 0.7,
+      "min_regime_length": 21,
+      "feature_names": [
+        "returns",
+        "volatility"
+      ],
+      "point_in_time_note": "Filtered probabilities use forward filtering P(state_t|obs_1..obs_t). State-to-label mapping is post-hoc from fitted state mean returns."
+    },
+    "model": {
+      "log_likelihood": 4675.290366538361,
+      "n_iter": 15,
+      "converged": true,
+      "bull_state_label": "bull"
+    },
+    "regime_distribution": {
+      "sideways": 893,
+      "bull": 396,
+      "bear": 21
+    },
+    "regime_performance": {
+      "sideways": {
+        "n_observations": 893,
+        "total_return": -0.2778083270337206,
+        "annualized_return": -0.08775297231813173,
+        "annualized_volatility": 0.11710989450259622,
+        "sharpe_ratio": -0.7493215896986939,
+        "max_drawdown": -0.27795937314476044,
+        "win_rate": 0.48040313549832026,
+        "skewness": -0.03968952811224092,
+        "kurtosis": 0.8071559990156365
+      },
+      "bull": {
+        "n_observations": 396,
+        "total_return": -0.014632496543988016,
+        "annualized_return": -0.00933652797022555,
+        "annualized_volatility": 0.16687217333498536,
+        "sharpe_ratio": -0.055950179012069674,
+        "max_drawdown": -0.1473022857178662,
+        "win_rate": 0.5151515151515151,
+        "skewness": -0.5261953092015803,
+        "kurtosis": 1.8428189815975526
+      },
+      "bear": {
+        "n_observations": 21,
+        "total_return": 0.08067906662545954,
+        "annualized_return": 1.53723601961951,
+        "annualized_volatility": 0.31438422603504523,
+        "sharpe_ratio": 4.889672866246636,
+        "max_drawdown": -0.03603084728366679,
+        "win_rate": 0.5238095238095238,
+        "skewness": 0.7771641628075064,
+        "kurtosis": 2.986939988232989
+      }
+    },
+    "regime_concentration": {
+      "regime_robustness": "fragile",
+      "is_regime_concentrated": true,
+      "n_regimes_traded": 3,
+      "n_regimes_positive": 1,
+      "n_regimes_negative": 2,
+      "best_regime": "bear",
+      "best_sharpe": 4.889672866246636,
+      "worst_regime": "sideways",
+      "worst_sharpe": -0.7493215896986939,
+      "sharpe_spread": 5.63899445594533,
+      "regime_sharpes": {
+        "sideways": -0.7493215896986939,
+        "bull": -0.055950179012069674,
+        "bear": 4.889672866246636
+      },
+      "regime_observations": {
+        "sideways": 893,
+        "bull": 396,
+        "bear": 21
+      },
+      "dominant_regime": "sideways",
+      "message": "The edge is concentrated in a single regime (bear); performance is regime-dependent and may not survive a regime change."
+    },
+    "bull_regime": {
+      "n_observations": 396,
+      "state_label": "bull"
+    }
+  },
+  "cpcv_diagnostic": {
+    "n_splits": 5,
+    "test_size": 0.2,
+    "n_folds": 5,
+    "oos_sharpe": -0.3636041008340306,
+    "oos_total_return": null,
+    "note": "Secondary robustness diagnostic only; does not affect pre-registered verdict."
+  },
+  "cost_sensitivity_sweep": [
+    {
+      "commission": 0.0,
+      "slippage": 0.0,
+      "commission_bps": 0.0,
+      "slippage_bps": 0.0,
+      "sharpe_ratio": 0.03959390462128925,
+      "total_return": -0.0030376522067738776
+    },
+    {
+      "commission": 0.0001,
+      "slippage": 0.0,
+      "commission_bps": 1.0,
+      "slippage_bps": 0.0,
+      "sharpe_ratio": 0.03141094103754325,
+      "total_return": -0.006917494969861715
+    },
+    {
+      "commission": 0.0002,
+      "slippage": 0.0001,
+      "commission_bps": 2.0,
+      "slippage_bps": 1.0,
+      "sharpe_ratio": 0.015043585257570772,
+      "total_return": -0.014632496543988016
+    },
+    {
+      "commission": 0.0005,
+      "slippage": 0.00025,
+      "commission_bps": 5.0,
+      "slippage_bps": 2.5,
+      "sharpe_ratio": 0.17839829069726842,
+      "total_return": 0.06057594752434503
+    },
+    {
+      "commission": 0.001,
+      "slippage": 0.0005,
+      "commission_bps": 10.0,
+      "slippage_bps": 5.0,
+      "sharpe_ratio": 0.11614112957516834,
+      "total_return": 0.03196398168756165
+    }
+  ],
+  "borrow_funding_sensitivity_sweep": [
+    {
+      "borrow_cost": 0.0,
+      "funding_cost": 0.0,
+      "borrow_cost_bps_per_year": 0.0,
+      "funding_cost_bps_per_year": 0.0,
+      "sharpe_ratio": 0.15940426669702631,
+      "total_return": 0.051927945324034
+    },
+    {
+      "borrow_cost": 0.01,
+      "funding_cost": 0.01,
+      "borrow_cost_bps_per_year": 100.0,
+      "funding_cost_bps_per_year": 100.0,
+      "sharpe_ratio": 0.14086133170962406,
+      "total_return": 0.043356137502485126
+    },
+    {
+      "borrow_cost": 0.03,
+      "funding_cost": 0.03,
+      "borrow_cost_bps_per_year": 300.0,
+      "funding_cost_bps_per_year": 300.0,
+      "sharpe_ratio": 0.015043585257570772,
+      "total_return": -0.014632496543988016
+    },
+    {
+      "borrow_cost": 0.05,
+      "funding_cost": 0.05,
+      "borrow_cost_bps_per_year": 500.0,
+      "funding_cost_bps_per_year": 500.0,
+      "sharpe_ratio": 0.004902572948186937,
+      "total_return": -0.018829917846332256
+    }
+  ],
+  "deflated_sharpe": {
+    "p_value": 0.9683566841813469,
+    "n_trials": 6,
+    "deflated_sharpe_ratio": 0.03164331581865315
+  }
+}

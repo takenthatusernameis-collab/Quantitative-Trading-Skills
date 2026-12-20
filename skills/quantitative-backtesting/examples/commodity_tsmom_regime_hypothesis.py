@@ -537,7 +537,7 @@ def run_hypothesis_test() -> dict:
             "oos_observations": int(len(oos_returns_uncond.dropna())),
             "oos_sharpe": float(uncond_sharpe) if uncond_sharpe is not None else None,
             "oos_total_return": float(uncond_total) if uncond_total is not None else None,
-            "pit_passed": (wf_uncond.get("summary") or {}).get("point_in_time_validation", {}).get("passed"),
+            "pit_passed": (wf_uncond.get("point_in_time_validation") or {}).get("passed"),
         },
         "walk_forward_regime_conditioned": {
             "train_months": WF_TRAIN_MONTHS,
@@ -547,7 +547,7 @@ def run_hypothesis_test() -> dict:
             "oos_observations": int(len(oos_returns_regime.dropna())),
             "oos_sharpe": float(regime_sharpe) if regime_sharpe is not None else None,
             "oos_total_return": float(regime_total) if regime_total is not None else None,
-            "pit_passed": (wf_regime.get("summary") or {}).get("point_in_time_validation", {}).get("passed"),
+            "pit_passed": (wf_regime.get("point_in_time_validation") or {}).get("passed"),
         },
         "hmm_regime_analysis": hmm_report,
         "cpcv_diagnostic": {
