@@ -1,4 +1,4 @@
-# Handoff — Session 333 (current): REGENERATION_PLAN executed (18 stale TSMOM artifact dirs → normalized book) + regression baseline re-verified green. Working tree dirty (~56 files), NOT committed. Full record: HANDOFF_SESSION_333.md.
+# Handoff — Session 333 (current): REGENERATION_PLAN executed (18 stale TSMOM artifact dirs → normalized book) + regression baseline re-verified green. Working tree CLEAN, nothing pending to commit. Full record: HANDOFF_SESSION_333.md. This session additionally verified: committed-artifact guards (7 passed), look-ahead strict CLI guard (4 passed), trading-costs robustness example reproducible (6 passed), real-data cost sensitivity on AAPL/GOOGL/MSFT (all pass), and HEAD resolution_floor WF-sweep determinism (re-capture identical to `results/resolution_floor_HEAD_20261218/wf_window_sweep_real_504.json` modulo timestamp/script_commit).
 
 ## What changed
 Completed the signed benchmark-alpha guard across the full benchmark-aware walk-forward family batch. The prior sector_etf 3 files were patched earlier; session 326 patched the remaining 3 files (all under `skills/quantitative-backtesting/tests/`). Per file: added `_benchmark_alpha_criterion_passes(summary)` (signed: alpha>0 AND p<0.05) and `_falsification_criteria(summary, dsr)` (each file's original `oos_sharpe_gt_*` key preserved), replaced the inline p-value-only `benchmark_alpha_pvalue_lt_0.05` criterion with the helper call, routed the `metrics_pinned` verdict through `_benchmark_alpha_criterion_passes(summary)`, added the synthetic unit guard (`test_benchmark_alpha_criterion_requires_positive_alpha`) and wired it into `__main__`.
@@ -41,15 +41,17 @@ The resolution_floor HEAD recapture pre-registration and execution assigned as t
 
 ## One precise next task
 
-See `HANDOFF_SESSION_333.md` (this session's full record). The single next step is:
+The REGENERATION_PLAN commit task is COMPLETE (tree clean, artifacts normalized, regression green) — nothing pending from session 333.
 
-**Review and commit the uncommitted REGENERATION_PLAN diff (~56 files: 18 normalized TSMOM artifact dirs + annotated docs/handoffs), then re-run the focused regression slice to confirm the baseline is still green.**
+The one live but blocked thread is the **resolution_floor code triage**: classify the metric-moving changes between the October captures and HEAD in `walk_forward.py` / `measure_resolution_vs_sample_size.py` via `git diff 6415fba1 40c48c2b` (and `42e7ebda` for cost). **Blocked:** the October commits are unreachable in this single-commit checkout (`git log --all` = one commit; `git fsck --unreachable` empty — objects squashed away), so that diff cannot be performed in-repo. numpy/pandas ARE now available (system python3 3.14.4 / numpy 2.5.5 / pandas 3.1.2), so the measurement tool runs; this session confirmed HEAD WF-sweep determinism (re-capture identical to the dated recapture), but the cost sweep was not separately re-captured/bisected.
 
-This requires explicit commit authorization (constraint: no commits unless explicitly asked). If not authorized, leave the tree dirty and select a new bounded methodological gap (honesty/robustness/reproducibility, not another falsification test) — e.g. unblocking the resolution_floor triage requires obtaining the absent October commits from upstream first.
-
-Regression slice command (expect green, ~5 min total):
+**Next task:** obtain the October commits (`6415fba1`, `40c48c2b`, `42e7ebda`) from the upstream fork or a fuller clone, then run:
 ```
-python3 -m pytest skills/quantitative-backtesting/tests/test_cpcv_records_regime_analysis.py skills/quantitative-backtesting/tests/test_cpcv_sma_crossover_real_aapl.py skills/quantitative-backtesting/tests/test_reporting.py skills/quantitative-backtesting/tests/test_walk_forward.py test_root_simple_momentum_real_aapl.py test_root_scripts_pit_bias_controls.py skills/quantitative-backtesting/tests/test_resolution_floor_head_regression.py -q -p no:cacheprovider --tb=short
+git diff 6415fba1 40c48c2b -- skills/quantitative-backtesting/scripts/walk_forward.py skills/quantitative-backtesting/scripts/measure_resolution_vs_sample_size.py
+git diff <oct> 42e7ebda -- skills/quantitative-backtesting/scripts/measure_resolution_vs_sample_size.py   # cost-sweep plumbing
 ```
+using current HEAD as the measurement-identical head; classify each metric-moving change (intentional / bug fix / regression) with mechanism; if a regression is found, implement the smallest restore in a separate change with its own pre-registration and focused tests. Do NOT modify committed captures under `results/resolution_floor/`.
 
-(End of file)
+If the October commits are unobtainable (offline / squashed), the line of work is at terminal state: HEAD captures are deterministic & reproducible (this session confirmed WF sweep; optional confirmation: re-capture the cost sweep with `capture_resolution_floor.py --sizes 2500,5000,10000 --seeds 7,1,2024 --cost-regimes ... --series both --json` and diff against `results/resolution_floor_HEAD_20261218/cost_sweep_2500_5000_10000.json`), the Oct captures remain the historical reference, and no regeneration decision can be made without the Oct-era code.
+
+Constraints preserved: `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network; no V65; falsification tally 64/64; no threshold/bound/pin/fixture/CLI-default changes; no `panel_warmup` flip; no validation weakened; no commit unless explicitly asked.
