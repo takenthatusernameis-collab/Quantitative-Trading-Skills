@@ -55,6 +55,18 @@ def _benchmark_alpha_criterion_passes(observed):
     return alpha is not None and pval is not None and float(alpha) > 0.0 and float(pval) < ALPHA_PVALUE_THRESHOLD
 
 
+def _falsification_criteria(observed):
+    """All four pre-registered falsification criteria, with signed alpha."""
+    return {
+        "oos_sharpe_gt_zero": observed.get("sharpe_ratio", 0.0) > 0.0,
+        "oos_total_return_gt_benchmark": (
+            observed.get("total_return", 0.0) > observed.get("benchmark_total_return", 0.0)
+        ),
+        "deflated_sharpe_pvalue_lt_0.10": observed.get("deflated_sharpe_pvalue", 1.0) < DSR_PVALUE_THRESHOLD,
+        "benchmark_alpha_pvalue_lt_0.05": _benchmark_alpha_criterion_passes(observed),
+    }
+
+
 def test_benchmark_aware_bollinger_bands_runs_on_aapl_real_window():
     assert (SRC / "AAPL.csv").exists()
 
@@ -128,6 +140,15 @@ def test_benchmark_aware_metrics_pinned_on_aapl_real_window():
     assert not _benchmark_alpha_criterion_passes(observed), (
         "benchmark-alpha criterion flipped to PASS; do not tune to force SUPPORT"
     )
+
+    # Cross-check the framework criteria against the independently recomputed
+    # pre-registered set (signed alpha), so the pinned verdict cannot drift.
+    criteria = _falsification_criteria(observed)
+    assert criteria == expected_criteria, (
+        f"recomputed criteria {criteria} disagree with framework "
+        f"criteria {expected_criteria}"
+    )
+    assert criteria["benchmark_alpha_pvalue_lt_0.05"] == _benchmark_alpha_criterion_passes(observed)
 
     EXPECTED = {
         "sharpe_ratio": -0.1439393233148262,
