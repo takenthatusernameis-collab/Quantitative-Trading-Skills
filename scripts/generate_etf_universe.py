@@ -20,6 +20,7 @@ import pandas as pd
 from pathlib import Path
 import hashlib
 import json
+import zlib
 from datetime import datetime, UTC
 
 
@@ -151,7 +152,7 @@ def generate_ohlcv_from_returns(symbol_spec, returns, dates):
 
     # Generate realistic intraday ranges
     daily_vol = np.abs(returns) * 2 + 0.005  # Base spread + volatility scaling
-    rng = np.random.default_rng(hash(symbol_spec["symbol"]) % 2**32)
+    rng = np.random.default_rng(zlib.crc32(symbol_spec["symbol"].encode("utf-8")) & 0xFFFFFFFF)
 
     open_prices = prices * rng.uniform(0.997, 1.003, n)
     high_prices = np.maximum(prices, open_prices) * (1 + daily_vol * rng.uniform(0.5, 1.5, n))
