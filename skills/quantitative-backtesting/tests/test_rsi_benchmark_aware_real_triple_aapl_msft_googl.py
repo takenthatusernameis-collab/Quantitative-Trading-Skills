@@ -10,10 +10,10 @@ two-criterion test was already run. Verdicts are falsification outcomes,
 never profitability claims.
 
 METHODOLOGICAL FINDING (committed fixtures only, not evidence about any market):
-RSI mean reversion loses about 32% net of 3bp round-trip costs on the held-out
-window while buy-and-hold MSFT returns about 90%, the benchmark alpha is not
-statistically significant (raw p = 0.60), and the Deflated Sharpe p-value is
-not significant (p = 0.98 across 5 trials). Benchmark-aware verdict: NOT
+RSI mean reversion loses 5.57% net of 3bp round-trip costs on the held-out
+window while buy-and-hold MSFT returns 17.11%, the benchmark alpha is not
+statistically significant (raw p = 0.5958), and the Deflated Sharpe p-value is
+not significant (p = 0.9798 across 5 trials). Benchmark-aware verdict: NOT
 SUPPORTED.
 
 This test pins the observed strategy + benchmark metrics (net of costs) as
