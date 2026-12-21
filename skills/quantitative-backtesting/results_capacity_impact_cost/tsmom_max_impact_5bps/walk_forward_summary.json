@@ -601,14 +601,14 @@
     "n_periods": 9,
     "n_valid_periods": 9,
     "param_stability": {
-      "allow_short": {
-        "unique_values": 2,
-        "most_common": false,
-        "stability_ratio": 0.7777777777777778
-      },
       "lookback": {
         "unique_values": 2,
         "most_common": 120,
+        "stability_ratio": 0.7777777777777778
+      },
+      "allow_short": {
+        "unique_values": 2,
+        "most_common": false,
         "stability_ratio": 0.7777777777777778
       }
     },

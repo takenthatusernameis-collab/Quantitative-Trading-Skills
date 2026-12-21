@@ -19,7 +19,7 @@
 |----------|-----------:|-----------:|----------------:|--------------:|------------------------:|--------------:|
 | cross_sectional_momentum | -1.84% | -1.4631 | 0.0000 | $11,200,065 | $2,983,344 | 98.2% |
 | dual_momentum | -3.97% | -0.3519 | 0.0006 | $4,989,708 | $1,761,972 | 33.3% |
-| time_series_momentum | +22.5385% | +0.898909 | 0.180550 | $9,547,472 | $4,056,402 | 74.8% | (current; pre-normalization +77.20% / 1.0883 / $3,182,491 / $1,352,134)
+| time_series_momentum | +22.5385% | +0.898909 | 0.180550 | $9,547,472 | $4,056,402 | 74.8% | (current; pre-normalization +77.20% / 1.0883 / $3,182,491 / $1,352,134) [STALE — see REGENERATION_PLAN.md]
 
 *Source: `results_capacity/capacity_sensitivity.json` (coeff=1.0 rows)*
 
@@ -31,7 +31,7 @@
 |----------|-----------:|-----------:|----------------:|--------------:|------------------------:|----------------------------:|
 | cross_sectional_momentum | -1.84% | -1.4631 | ~0.0000 | $11,200,065 | $2,983,344 | 0.00048 |
 | dual_momentum | -3.97% | -0.3519 | 0.0006 | $4,989,708 | $1,761,972 | 0.00088 |
-| time_series_momentum | +22.5385% | +0.898909 | 0.180550 | $9,547,472 | $4,056,402 | 0.00097 | (current; max-impact not binding; pre-normalization +77.20% / $3,182,491)
+| time_series_momentum | +22.5385% | +0.898909 | 0.180550 | $9,547,472 | $4,056,402 | 0.00097 | (current; max-impact not binding; pre-normalization +77.20% / $3,182,491) [STALE — see REGENERATION_PLAN.md]
 
 **Key finding**: Returns are **identical to baseline** (to 4+ decimal places). The `--max-impact 0.0005` constraint **never binds** because the actual per-trade market impact is ~0.0003–0.005 bps, far below the 5 bps (0.0005) threshold. The capacity figures are unchanged from baseline.
 
@@ -43,7 +43,7 @@
 |----------|-----------:|-----------:|----------------:|--------------:|------------------------:|----------------------------:|
 | cross_sectional_momentum | -1.84% | -1.4628 | ~0.0000 | $13,704,463 | $4,056,402 | 0.00048 |
 | dual_momentum | -3.97% | -0.3518 | 0.0006 | $6,105,434 | $2,769,497 | 0.00088 |
-| time_series_momentum | +22.5412% | +0.899026 | 0.180729 | $11,682,341 | $4,056,402 | ≤0.00097 | (current; regime coefficients ≤1.0 so impact never exceeds baseline 0.00097 bps; pre-normalization +77.21% / $3,894,114)
+| time_series_momentum | +22.5412% | +0.899026 | 0.180729 | $11,682,341 | $4,056,402 | ≤0.00097 | (current; regime coefficients ≤1.0 so impact never exceeds baseline 0.00097 bps; pre-normalization +77.21% / $3,894,114) [STALE — see REGENERATION_PLAN.md]
 
 **Key findings**:
 - Returns are **identical to baseline** (differences < 0.001% in return, < 0.0002 in Sharpe).
@@ -59,7 +59,7 @@
 |----------|----------------:|------------------:|---------------------:|---------------:|------------------:|----------------:|------------------:|---------------------:|
 | cross_sectional_momentum | -1.8435% | -1.8435% | -1.8418% | 0.0000% | +0.0017% | -1.4631 | -1.4631 | -1.4628 |
 | dual_momentum | -3.9744% | -3.9744% | -3.9716% | 0.0000% | +0.0028% | -0.3519 | -0.3519 | -0.3518 |
-| time_series_momentum | +22.5385% | +22.5385% | +22.5412% | 0.0000% | +0.0027% | +0.898909 | +0.898909 | +0.899026 | (current; pre-normalization +77.1991% / +77.2106% / 1.0883 / 1.0884)
+| time_series_momentum | +22.5385% | +22.5385% | +22.5412% | 0.0000% | +0.0027% | +0.898909 | +0.898909 | +0.899026 | (current; pre-normalization +77.1991% / +77.2106% / 1.0883 / 1.0884) [STALE — see REGENERATION_PLAN.md]
 
 **No strategy's edge is reduced by realistic impact modeling at these parameter settings.** The impact cost is negligible (< 0.01 bps/period) relative to the strategy's gross returns.
 

@@ -1,4 +1,4 @@
-# Handoff — Session 326: benchmark-aware batch complete (sector_etf + index_etf + real_pair + positive_control; 27/27 green); resolution_floor HEAD recapture pre-registration ALREADY COMPLETE
+# Handoff — Session 333 (current): REGENERATION_PLAN executed (18 stale TSMOM artifact dirs → normalized book) + regression baseline re-verified green. Working tree dirty (~56 files), NOT committed. Full record: HANDOFF_SESSION_333.md.
 
 ## What changed
 Completed the signed benchmark-alpha guard across the full benchmark-aware walk-forward family batch. The prior sector_etf 3 files were patched earlier; session 326 patched the remaining 3 files (all under `skills/quantitative-backtesting/tests/`). Per file: added `_benchmark_alpha_criterion_passes(summary)` (signed: alpha>0 AND p<0.05) and `_falsification_criteria(summary, dsr)` (each file's original `oos_sharpe_gt_*` key preserved), replaced the inline p-value-only `benchmark_alpha_pvalue_lt_0.05` criterion with the helper call, routed the `metrics_pinned` verdict through `_benchmark_alpha_criterion_passes(summary)`, added the synthetic unit guard (`test_benchmark_alpha_criterion_requires_positive_alpha`) and wired it into `__main__`.
@@ -40,12 +40,16 @@ The resolution_floor HEAD recapture pre-registration and execution assigned as t
 - No commits unless explicitly asked.
 
 ## One precise next task
-Run a focused regression slice to lock the baseline, then select the next bounded methodological gap (prefer honesty/robustness/reproducibility improvements, not another strategy falsification test):
 
+See `HANDOFF_SESSION_333.md` (this session's full record). The single next step is:
+
+**Review and commit the uncommitted REGENERATION_PLAN diff (~56 files: 18 normalized TSMOM artifact dirs + annotated docs/handoffs), then re-run the focused regression slice to confirm the baseline is still green.**
+
+This requires explicit commit authorization (constraint: no commits unless explicitly asked). If not authorized, leave the tree dirty and select a new bounded methodological gap (honesty/robustness/reproducibility, not another falsification test) — e.g. unblocking the resolution_floor triage requires obtaining the absent October commits from upstream first.
+
+Regression slice command (expect green, ~5 min total):
 ```
 python3 -m pytest skills/quantitative-backtesting/tests/test_cpcv_records_regime_analysis.py skills/quantitative-backtesting/tests/test_cpcv_sma_crossover_real_aapl.py skills/quantitative-backtesting/tests/test_reporting.py skills/quantitative-backtesting/tests/test_walk_forward.py test_root_simple_momentum_real_aapl.py test_root_scripts_pit_bias_controls.py skills/quantitative-backtesting/tests/test_resolution_floor_head_regression.py -q -p no:cacheprovider --tb=short
 ```
-
-Expect green. Do not commit unless explicitly asked.
 
 (End of file)

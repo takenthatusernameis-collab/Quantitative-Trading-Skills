@@ -31,7 +31,7 @@ figures are *reported bounds*, not a return drag.
 |----------|--------------:|-----------------:|---------------------:|--------------:|-----------:|-----------:|----------------:|
 | cross_sectional_momentum | $11,200,065 | $2,983,344 | $14,609,278 | 98.2% | -1.84% | -1.4631 | 0.0000 |
 | dual_momentum            |  $4,989,708 | $1,761,972 | $14,609,278 | 33.3% | -3.97% | -0.3519 | 0.0006 |
-| time_series_momentum     |  $9,547,472 | $4,056,402 | $14,609,278 | 74.8% | +22.5385% | +0.898909 | 0.180550 | (current — pre-normalization was +77.20% / 1.0883 / $3,182,491; see note below)
+| time_series_momentum     |  $9,547,472 | $4,056,402 | $14,609,278 | 74.8% | +22.5385% | +0.898909 | 0.180550 | (current — pre-normalization was +77.20% / 1.0883 / $3,182,491; see note below) [STALE — see REGENERATION_PLAN.md]
 
 > **Current vs historical (normalization).** The committed `results_capacity/time_series_momentum/` artifact was re-normalized to gross book exposure 1.0 (per-period max gross_book 0.157203), so TSMOM's headline figures changed from the pre-normalization +77.20% / Sharpe 1.0883 / book capacity $3,182,491 to the current +22.5385% / Sharpe 0.898909 / book capacity $9,547,472 (worst window $4,056,402; DSR 0.180550, p=0.819450; min detectable Sharpe ~2.3537). CSMOM and dual momentum are unchanged because they already ran at ~1× gross exposure. The basket impact-only capacity ($14.61M) and participation (74.8%) are unaffected. The c=1.0 capacity row now reads $19,094,944 / $9,547,472 / $4,773,736 / $1,909,494 across c = 0.5/1/2/5, matching `results_capacity/capacity_sensitivity.json`. All remaining figures below reflect the current committed artifacts.
 
@@ -51,7 +51,7 @@ table above is a lookup: halve the assumed coefficient → double the capacity.
 
 | Strategy | c=0.5 | c=1.0 | c=2.0 | c=5.0 |
 |----------|------:|------:|------:|------:|
-| cross_sectional_momentum | 22,400,130 | 11,200,065 | 5,600,032 | 2,240,013 |
+| cross_sectional_momentum | 22,400,130 | 11,200,065 | 5,600,032 | 2,240,013 | [STALE — see REGENERATION_PLAN.md]
 | dual_momentum            |  9,979,415 |  4,989,708 | 2,494,854 |   997,942 |
 | time_series_momentum     | 19,094,944 |  9,547,472 | 4,773,736 | 1,909,494 | (current — pre-normalization $3,182,491 at c=1.0; see note below)
 

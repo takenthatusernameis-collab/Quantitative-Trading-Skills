@@ -12,7 +12,7 @@
 |---|---:|---:|---:|---:|---:|---|
 | cross_sectional_momentum | -1.8435% | -1.4631 | 6.25e-07 (p=1.0000) | $11,200,065 | $2,983,344 | lookback[20,60,120], top_q[0.4], bottom_q[0.2] |
 | dual_momentum | -3.9651% | -0.3516 | 0.00063 (p=0.9994) | $4,989,708 | $1,761,972 | lookback[20,60,120], top_q[0.2,0.3], rf[0.0] |
-| time_series_momentum | +22.5385% | +0.898909 | 0.180550 (p=0.819450) | $9,547,472 | $4,056,402 | lookback[20,60,120], allow_short[true,false] | (current; pre-normalization +77.2315% / 1.0886 / $3,182,491 / $1,352,134)
+| time_series_momentum | +22.5385% | +0.898909 | 0.180550 (p=0.819450) | $9,547,472 | $4,056,402 | lookback[20,60,120], allow_short[true,false] | (current; pre-normalization +77.2315% / 1.0886 / $3,182,491 / $1,352,134) [STALE — see REGENERATION_PLAN.md]
 
 Exact cross_sectional_momentum values:
 - `total_oos_return`: -0.018434935888151482

@@ -24,9 +24,9 @@ All numbers below were produced in this session and are reproducible from the co
 
 | Strategy | Config | OOS Return | OOS Sharpe | Deflated Sharpe | Book Capacity | Worst OOS Window |
 |----------|--------|-----------:|-----------:|----------------:|--------------:|-----------------:|
-| **time_series_momentum** | baseline (measurement-only) | +22.5385% | +0.898909 | 0.180550 | $9,547,472 | $4,056,402 | (current — pre-normalization +77.20% / 1.0883 / $3,182,491; see note below)
-| | `--max-impact 0.0005` | +22.5385% | +0.898909 | 0.180550 | $9,547,472 | $4,056,402 | (current — max-impact not binding; identical to baseline)
-| | `--regime-impact-coefficients` | +22.5412% | +0.899026 | 0.180729 | $11,682,341 | $4,056,402 | (current — pre-normalization +77.21% / 1.0884 / $3,894,114; regime capacity $11,682,341)
+| **time_series_momentum** | baseline (measurement-only) | +22.5385% | +0.898909 | 0.180550 | $9,547,472 | $4,056,402 | (current — pre-normalization +77.20% / 1.0883 / $3,182,491; see note below) [STALE — see REGENERATION_PLAN.md]
+| | `--max-impact 0.0005` | +22.5385% | +0.898909 | 0.180550 | $9,547,472 | $4,056,402 | (current — max-impact not binding; identical to baseline) [STALE — see REGENERATION_PLAN.md]
+| | `--regime-impact-coefficients` | +22.5412% | +0.899026 | 0.180729 | $11,682,341 | $4,056,402 | (current — pre-normalization +77.21% / 1.0884 / $3,894,114; regime capacity $11,682,341) [STALE — see REGENERATION_PLAN.md]
 | **dual_momentum** | baseline (measurement-only) | -3.97% | -0.3519 | 0.0006 | $4,989,708 | $1,761,972 |
 | | `--max-impact 0.0005` | -3.97% | -0.3519 | 0.0006 | $4,989,708 | $1,761,972 |
 | | `--regime-impact-coefficients` | -3.97% | -0.3518 | 0.0006 | $6,105,434 | $2,769,497 |
@@ -145,6 +145,6 @@ The fundamental question — **whether any strategy's edge survives realistic ma
 
 2. **Or increase impact coefficient**: Run with a higher `impact_coefficient` (e.g., 10.0 or 100.0) to model worse liquidity, which will charge impact as a cost even at $100K capital.
 
-3. **Compare net-of-impact returns**: Record OOS return/Sharpe/DSR at capacity and state whether TSMOM's +22.54% edge survives. (current; pre-normalization +77%)
+3. **Compare net-of-impact returns**: Record OOS return/Sharpe/DSR at capacity and state whether TSMOM's +22.54% edge survives. (current; pre-normalization +77%) [STALE — see REGENERATION_PLAN.md]
 
 Do not change defaults or pinned tests; preserve a clean working tree. Evidence: this `README.md` and the six run directories under `results_capacity_impact_cost/`.

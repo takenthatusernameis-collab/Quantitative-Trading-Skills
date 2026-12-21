@@ -92,3 +92,4 @@ results_capacity_impact_cost/comparison.md,
 results_capacity_impact_cost/REGIME_AWARE_IMPACT_AUDIT.md}`. No secrets/caches.
 Next agent: inspect `git status` before checkpointing.
  [STALE — TSMOM figures pre-normalization; see REGENERATION_PLAN.md]
+ [STALE — TSMOM figures pre-normalization; see REGENERATION_PLAN.md]
