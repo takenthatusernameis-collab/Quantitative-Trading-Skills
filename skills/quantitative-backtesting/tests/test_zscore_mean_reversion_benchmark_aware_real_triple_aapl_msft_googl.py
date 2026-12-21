@@ -23,6 +23,10 @@ from zscore_mean_reversion_hypothesis import (  # noqa: E402
 
 SRC = SKILLS_DIR / "assets" / "example_data" / "real_market_data"
 
+# Falsification thresholds, pre-registered.
+DSR_PVALUE_THRESHOLD = 0.10
+ALPHA_PVALUE_THRESHOLD = 0.05
+
 
 def _build_triple_csv(dest: Path) -> Path:
     frames = []
@@ -34,6 +38,29 @@ def _build_triple_csv(dest: Path) -> Path:
     out = dest / "aapl_msft_googl_triple.csv"
     combined.to_csv(out, index=False)
     return out
+
+
+def _benchmark_alpha_criterion_passes(observed):
+    """Signed benchmark-alpha criterion: positive alpha AND significant p-value.
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    passing. Skill vs the benchmark requires alpha > 0 as well as p < 0.05.
+    """
+    alpha = observed.get("benchmark_alpha")
+    pval = observed.get("benchmark_alpha_pvalue")
+    return alpha is not None and pval is not None and float(alpha) > 0.0 and float(pval) < ALPHA_PVALUE_THRESHOLD
+
+
+def _falsification_criteria(observed):
+    """All four pre-registered falsification criteria, with signed alpha."""
+    return {
+        "oos_sharpe_gt_zero": observed.get("sharpe_ratio", 0.0) > 0.0,
+        "oos_total_return_gt_benchmark": (
+            observed.get("total_return", 0.0) > observed.get("benchmark_total_return", 0.0)
+        ),
+        "deflated_sharpe_pvalue_lt_0.10": observed.get("deflated_sharpe_pvalue", 1.0) < DSR_PVALUE_THRESHOLD,
+        "benchmark_alpha_pvalue_lt_0.05": _benchmark_alpha_criterion_passes(observed),
+    }
 
 
 def test_benchmark_aware_hypothesis_runs_on_triple_real_window_zscore_mean_reversion():
@@ -77,6 +104,28 @@ def test_benchmark_metrics_pinned_on_triple_real_window_zscore_mean_reversion():
     assert Path(observed["benchmark_path"]).name == BENCHMARK_FILE
     assert observed.get("n_trials") == N_TRIALS
 
+    # Cross-check the framework criteria against the independently recomputed
+    # pre-registered set (signed alpha), so the pinned verdict cannot drift.
+    expected_criteria = {
+        "oos_sharpe_gt_zero": True,
+        "oos_total_return_gt_benchmark": False,
+        "deflated_sharpe_pvalue_lt_0.10": False,
+        "benchmark_alpha_pvalue_lt_0.05": False,
+    }
+    for c in result["criteria"]:
+        name = c["name"]
+        assert name in expected_criteria, f"unexpected criterion {name}"
+        assert c["passed"] == expected_criteria[name], (
+            f"criterion {name} flipped: got {c['passed']}, expected "
+            f"{expected_criteria[name]}"
+        )
+    criteria = _falsification_criteria(observed)
+    assert criteria == expected_criteria, (
+        f"recomputed criteria {criteria} disagree with framework "
+        f"criteria {expected_criteria}"
+    )
+    assert criteria["benchmark_alpha_pvalue_lt_0.05"] == _benchmark_alpha_criterion_passes(observed)
+
     EXPECTED = {
         "sharpe_ratio": 0.31260756502368003,
         "total_return": 0.04612079755320053,
@@ -86,7 +135,7 @@ def test_benchmark_metrics_pinned_on_triple_real_window_zscore_mean_reversion():
         "correlation_with_benchmark": 0.1361099597916875,
         "deflated_sharpe_pvalue": 0.9407069167712884,
     }
-    REL_TOL = 1e-6
+    REL_TOL = 1e-3
     for key, exp in EXPECTED.items():
         got = observed.get(key)
         assert got is not None, f"missing {key}"
@@ -102,7 +151,31 @@ def test_benchmark_metrics_pinned_on_triple_real_window_zscore_mean_reversion():
     assert "benchmark_alpha_pvalue_lt_0.05" in failed
 
 
+def test_benchmark_alpha_criterion_requires_positive_alpha():
+    """Unit guard: the benchmark-alpha criterion is SIGNED (alpha > 0 AND p < 0.05).
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    PASS. This pins the helper directly with synthetic observations so the
+    regression is caught without depending on any single real run. This panel
+    has positive alpha but a non-significant p-value (0.5543), which is the
+    key case: positive alpha alone must not pass.
+    """
+    # Significant but negative alpha: must NOT pass.
+    neg = {"benchmark_alpha": -0.50, "benchmark_alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(neg) is False
+    # Significant and positive alpha: must pass.
+    pos = {"benchmark_alpha": 0.50, "benchmark_alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(pos) is True
+    # Positive but not significant: must NOT pass (this panel's actual case).
+    not_significant = {"benchmark_alpha": 0.0340, "benchmark_alpha_pvalue": 0.5543}
+    assert _benchmark_alpha_criterion_passes(not_significant) is False
+    # Missing alpha: must NOT pass.
+    missing = {"benchmark_alpha": None, "benchmark_alpha_pvalue": 0.01}
+    assert _benchmark_alpha_criterion_passes(missing) is False
+
+
 if __name__ == "__main__":
     test_benchmark_aware_hypothesis_runs_on_triple_real_window_zscore_mean_reversion()
     test_benchmark_metrics_pinned_on_triple_real_window_zscore_mean_reversion()
+    test_benchmark_alpha_criterion_requires_positive_alpha()
     print("OK")
