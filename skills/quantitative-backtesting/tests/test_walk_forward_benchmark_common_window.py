@@ -989,6 +989,8 @@ def test_wf_list_real_split_benchmark_common_recomputes_from_helper():
     assert per_bench[0]["benchmark_total_return_common_window"] != pytest.approx(
         per_bench[1]["benchmark_total_return_common_window"], rel=1e-9, abs=1e-9
     )
+    assert s["multiple_benchmarks"] is True
+    assert s["benchmark_count"] == 2
 
     # (c) Paired (list-branch benchmark_metrics) recomputes via splits/plain.
     # Probed construction: helper n=196 (= len(intended); intended starts
@@ -1111,6 +1113,8 @@ def test_cpcv_list_real_split_benchmark_common_recomputes_from_helper():
     assert per_bench[0]["benchmark_total_return_common_window"] != pytest.approx(
         per_bench[1]["benchmark_total_return_common_window"], rel=1e-9, abs=1e-9
     )
+    assert s["multiple_benchmarks"] is True
+    assert s["benchmark_count"] == 2
 
     # (c) Paired (list-branch benchmark_metrics) recomputes via splits/plain.
     # Probed construction: helper n=259 (intended 260 dates at positions

@@ -1444,6 +1444,8 @@ def walk_forward_analysis(
                 benchmark_cost_is_periodic=benchmark_cost_is_periodic,
             )
             summary["benchmark_metrics"] = correction["per_benchmark"]
+            summary["multiple_benchmarks"] = True
+            summary["benchmark_count"] = len(benchmark)
             # Common-window diagnostic next to the paired per-benchmark
             # numbers: compounded over the intended OOS calendar (union
             # of test windows), so it is comparable across strategies
@@ -6133,6 +6135,8 @@ def cpcv_analysis(
                 benchmark_cost_is_periodic=benchmark_cost_is_periodic,
             )
             summary["benchmark_metrics"] = correction["per_benchmark"]
+            summary["multiple_benchmarks"] = True
+            summary["benchmark_count"] = len(benchmark)
             # Common-window diagnostic next to the paired per-benchmark
             # numbers (mirrors walk_forward_analysis): compounded over the
             # intended OOS calendar (union of fold test windows), so it is
