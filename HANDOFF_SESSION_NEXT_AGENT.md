@@ -1,36 +1,43 @@
-# Handoff — next agent task: NORMALIZED-BOOK REGRESSION GUARD (bounded, honesty/robustness)
+# Handoff — next agent task: COMMIT + VERIFY the new capacity_sensitivity guard, then pick the next bounded gap
 
 ## State of play (this session)
 
-The session-333 assigned task — "Review and commit the uncommitted REGENERATION_PLAN diff (~56 files) then re-run the focused regression slice" — is **already complete**: the working tree is **clean**, all 18 TSMOM capacity artifact dirs + `capacity_sensitivity.json` + doc/handoff annotations are committed and normalized.
+The previous agent's assigned task — the normalized-book TSMOM regression guard (`test_normalized_book_tsmom_artifacts_regression.py`) — is **complete and committed** (HEAD `755faac`, tree was clean at session start).
 
-### What was verified (evidence)
-- Focused regression slice: `test_cpcv_records_regime_analysis.py`, `test_cpcv_sma_crossover_real_aapl.py`, `test_reporting.py`, `test_root_simple_momentum_real_aapl.py`, `test_root_scripts_pit_bias_controls.py`, `test_resolution_floor_head_regression.py`, `test_committed_json_artifacts_strict.py`, `test_panel_book_normalization_regression.py` → **105 passed, 11 skipped** (green, 18.36s).
-- Durability scan of every committed `*tsmom*/walk_forward_summary.json` + `*time_series_momentum*/walk_forward_summary.json`: all carry **normalized-book** values, matching `REGENERATION_PLAN.md` §9 exactly (coeff≤5: capacity_book 9,547,472.26 / sharpe 0.8989; regime: 11,682,341.15 / 0.8990; coeff 100: 95,474.72 / 0.8662; coeff 1000: 14,969.12 / **−0.1899** sign change; impact=0 `results_tsmom`: sharpe 0.8992, capacity_book None as expected). **No stale raw-unit values** (≈3.18M capacity / ≈1.0883 sharpe) remain.
-- `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network; no commits made this session (nothing to commit).
+This session added a second, bounded regression guard:
+- **NEW (uncommitted):** `skills/quantitative-backtesting/tests/test_capacity_sensitivity_normalized_regression.py`
+  - Locks `results_capacity/capacity_sensitivity.json` against a return to stale raw-unit TSMOM values (capacity_book ≈ 3,182,491 / oos_sharpe ≈ 1.0883), mirroring the existing normalized-book guard.
+  - 4 tests: file structure, no stale capacity_book, no stale oos_sharpe, all-points-normalized positive assertion.
+  - Detector sanity-checked: catches `3,182,491.0` / `1.0883`, does not flag normalized values (e.g. 9,547,472.26 / 0.8989).
+
+## What was actually verified (evidence)
+
+- `python3 test_capacity_sensitivity_normalized_regression.py`: 4/4 passed.
+- `python3 test_normalized_book_tsmom_artifacts_regression.py`: 4/4 passed.
+- `python3 -m pytest <both guard files> -q`: 8 passed in 0.10s (pytest-compatible).
+- Focused regression slice: 83 passed, 11 skipped in 15.34s (green).
+- `git status`: clean EXCEPT 1 new untracked file (`test_capacity_sensitivity_normalized_regression.py`). Nothing committed this session.
+- `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network; no threshold/pin/fixture/CLI-default changes; no `panel_warmup` flip; no validation weakened.
 
 ## What remains unresolved
-- No assigned task is pending. Chronology-locked / blocked items (do NOT reopen): resolution_floor code triage (absent October commits `6415fba1`, `40c48c2b`, `42e7ebda` — see `HANDOFF_SESSION_BLOCKED.md`); §8.5 crypto funding-rate limitation; held-out `test_heldout_evaluation_top2_families.py` (gated, `QUANT_ALLOW_HELDOUT` unset); no V65; falsification tally 64/64 NOT SUPPORTED.
+
+- The new guard file is **untracked and uncommitted** (constraint: no commits unless explicitly asked). It is not durable until committed.
+- Chronology-locked / blocked (do NOT reopen): resolution_floor code triage (absent October commits, no numpy/pandas — see `HANDOFF_SESSION_BLOCKED.md`); §8.5 crypto funding-rate limitation; held-out `test_heldout_evaluation_top2_families.py` (gated); no V65; falsification tally 64/64 NOT SUPPORTED.
 
 ## One precise next task
 
-**Add a regression guard test that locks in the normalized-book regeneration as an executable invariant**, so a future overwrite/regeneration cannot silently reintroduce stale raw-unit TSMOM capacity artifacts.
+**If explicitly authorized to commit:**
+1. `git add skills/quantitative-backtesting/tests/test_capacity_sensitivity_normalized_regression.py`
+2. `git commit -m "test(quant): regression guard for normalized capacity_sensitivity.json"`
+3. Re-run both guards + focused slice to confirm green:
+   `python3 -m pytest skills/quantitative-backtesting/tests/test_capacity_sensitivity_normalized_regression.py skills/quantitative-backtesting/tests/test_normalized_book_tsmom_artifacts_regression.py skills/quantitative-backtesting/tests/test_cpcv_records_regime_analysis.py skills/quantitative-backtesting/tests/test_cpcv_sma_crossover_real_aapl.py skills/quantitative-backtesting/tests/test_reporting.py test_root_simple_momentum_real_aapl.py test_root_scripts_pit_bias_controls.py skills/quantitative-backtesting/tests/test_resolution_floor_head_regression.py -q -p no:cacheprovider --tb=short`
 
-Create `skills/quantitative-backtesting/tests/test_normalized_book_tsmom_artifacts_regression.py` that:
-1. Discovers every committed `*tsmom*/walk_forward_summary.json` and `*time_series_momentum*/walk_forward_summary.json` under `skills/quantitative-backtesting/`.
-2. For each, reads `summary.capacity_book` and `summary.oos_sharpe`.
-3. FAILS if any `capacity_book` is in the stale raw-unit range (≈3,182,491 × any integer scale, i.e. ≥ 3,000,000) OR any `oos_sharpe` ≈ 1.0883 (stale raw-unit), since normalized values are ≤ ~11.7M capacity and ≤ ~0.90 sharpe for coeff ≤1000 (high-coeff dirs are legitimately smaller, e.g. coeff 1000 → 14,969 / −0.1899).
-4. Passes when all artifacts are normalized (current committed state must pass).
-
-Run it with the focused slice and confirm green. Do NOT change thresholds, pins, fixtures, CLI defaults, or `panel_warmup`; do not weaken validation; `QUANT_ALLOW_HELDOUT` stays unset; no commits unless explicitly asked.
-
-### Constraints (preserve)
-- `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network; no V65; no new falsification test; tally 64/64.
-- Do not weaken validation, flip `panel_warmup`, move thresholds/pins/fixtures/CLI defaults.
-- All regression guards must remain green; regression slice command in `HANDOFF_SESSION_CURRENT.md` / `HANDOFF_SESSION_NEXT.md`.
+**If NOT authorized to commit:** leave the tree with the 1 untracked guard file and select a new bounded methodological gap (honesty/robustness/reproducibility, not another strategy falsification test). Do NOT reopen resolution_floor / held-out / §8.5 / V65.
 
 ## Approaches already failed / avoided (do not repeat)
+
 - Re-doing the 47-file benchmark_aware_real reproducibility sweep (complete, all green).
 - Adding another strategy falsification test (batch complete, 64/64 NOT SUPPORTED, no V65).
 - Re-opening resolution_floor triage / §8.5 / held-out (chronology-locked or gated).
 - Speculative edits to `walk_forward.py` / `measure_resolution_vs_sample_size.py`.
+- Flipping `panel_warmup`, moving thresholds/pins/fixtures/CLI defaults, weakening validation.
