@@ -14,6 +14,11 @@ This guard fails if any committed results artifact regresses into the stale
 raw-unit band, so a future overwrite or regeneration cannot silently reintroduce
 stale raw-unit capacity figures into any results directory.
 
+Discovery covers every results_*/**/walk_forward_summary.json artifact (nested
+directories included), which is the full set of 42 capacity-bearing artifacts
+listed in the REGENERATION_PLAN coverage audit. The count is pinned at 42 so a
+silently-missed directory fails this guard rather than an incomplete glob.
+
 Run with: python3 skills/quantitative-backtesting/tests/test_capacity_normalization_all_artifacts_regression.py
 """
 
@@ -51,9 +56,12 @@ def _is_stale_oos_sharpe(value):
                         rel_tol=REL_TOL, abs_tol=1e-6)
 
 
+EXPECTED_ARTIFACT_COUNT = 42
+
+
 def _discovered_artifacts():
     found = []
-    for path in SKILLS_DIR.rglob("results_*/walk_forward_summary.json"):
+    for path in SKILLS_DIR.rglob("results_*/**/walk_forward_summary.json"):
         found.append(path)
     return sorted(set(found))
 
@@ -70,8 +78,10 @@ def _load_summary(path):
 
 def test_artifacts_discovered():
     artifacts = _discovered_artifacts()
-    assert len(artifacts) > 0, (
-        "no results_*/walk_forward_summary.json artifacts discovered"
+    assert len(artifacts) == EXPECTED_ARTIFACT_COUNT, (
+        f"expected {EXPECTED_ARTIFACT_COUNT} results_*/**/walk_forward_summary.json "
+        f"artifacts, discovered {len(artifacts)}: "
+        + "\n".join(f"  {p.relative_to(SKILLS_DIR)}" for p in artifacts)
     )
 
 
