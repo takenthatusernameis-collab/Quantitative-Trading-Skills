@@ -978,6 +978,7 @@ def run_commission_slippage_sweeps(data_df, factory, impact_model=DEFAULT_IMPACT
             n_simulations=MC_N_SIMULATIONS,
             confidence_levels=MC_CONFIDENCE_LEVELS,
             block_size=MC_BLOCK_SIZE,
+            seed=MC_SEED,
         )
         summ = mc.get("summary") or {}
         mean_sharpe = _safe_float((summ.get("sharpe_ratio") or {}).get("mean"))
