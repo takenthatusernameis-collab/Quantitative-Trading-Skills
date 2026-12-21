@@ -1392,33 +1392,33 @@
         "label": "baseline",
         "commission_bps": 0.0,
         "slippage_bps": 0.0,
-        "mean_sharpe": -0.1603650901941974,
-        "mean_total_return": -0.0323797417728904,
-        "probability_of_ruin": 0.015
+        "mean_sharpe": -0.2515960115137197,
+        "mean_total_return": -0.0722948441557729,
+        "probability_of_ruin": 0.06
       },
       {
         "label": "commission=10bp",
         "commission_bps": 10.0,
         "slippage_bps": 0.0,
-        "mean_sharpe": -0.2546811560450168,
-        "mean_total_return": -0.07845308080337647,
+        "mean_sharpe": -0.2920855634440425,
+        "mean_total_return": -0.08816980592955756,
         "probability_of_ruin": 0.045
       },
       {
         "label": "slippage=5bp",
         "commission_bps": 0.0,
         "slippage_bps": 5.0,
-        "mean_sharpe": -0.2536300474929017,
-        "mean_total_return": -0.07319068489941424,
-        "probability_of_ruin": 0.05
+        "mean_sharpe": -0.1981389768244047,
+        "mean_total_return": -0.05326114133568483,
+        "probability_of_ruin": 0.03
       },
       {
         "label": "combined=15bp",
         "commission_bps": 10.0,
         "slippage_bps": 5.0,
-        "mean_sharpe": -0.2839217985716482,
-        "mean_total_return": -0.08979925695637933,
-        "probability_of_ruin": 0.06
+        "mean_sharpe": -0.23441668625258366,
+        "mean_total_return": -0.06190243955591521,
+        "probability_of_ruin": 0.04
       }
     ]
   }
