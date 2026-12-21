@@ -236,13 +236,6 @@ def test_walk_forward_benchmark_aware_metrics_pinned_on_pair_real_window_rsi_mr(
     ), "real_pair RSI mean reversion verdict flipped to SUPPORTED; do not tune to force SUPPORT"
 
 
-if __name__ == "__main__":
-    test_walk_forward_benchmark_aware_runs_on_pair_real_window_rsi_mr()
-    test_walk_forward_benchmark_aware_metrics_pinned_on_pair_real_window_rsi_mr()
-    test_benchmark_alpha_criterion_requires_positive_alpha()
-    print("OK")
-
-
 def test_benchmark_alpha_criterion_requires_positive_alpha():
     """Unit guard: the benchmark-alpha criterion is SIGNED (alpha > 0 AND p < 0.05).
 
@@ -263,3 +256,10 @@ def test_benchmark_alpha_criterion_requires_positive_alpha():
     # Missing alpha: must NOT pass.
     missing = {"alpha": None, "alpha_pvalue": 0.01}
     assert _benchmark_alpha_criterion_passes(missing) is False
+
+
+if __name__ == "__main__":
+    test_walk_forward_benchmark_aware_runs_on_pair_real_window_rsi_mr()
+    test_walk_forward_benchmark_aware_metrics_pinned_on_pair_real_window_rsi_mr()
+    test_benchmark_alpha_criterion_requires_positive_alpha()
+    print("OK")

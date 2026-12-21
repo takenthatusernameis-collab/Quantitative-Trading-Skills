@@ -237,6 +237,7 @@ def run_hypothesis_test(data_path, label, benchmark_path=None, n_trials=None):
         observed = {
             "sharpe_ratio": sharpe, "total_return": ret,
             "benchmark_total_return": bench_ret,
+            "benchmark_alpha": metrics.get("alpha"),
             "benchmark_alpha_pvalue": alpha_pvalue,
             "deflated_sharpe_pvalue": dsr_pvalue,
             "n_trials": n_trials,
