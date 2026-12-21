@@ -146,6 +146,7 @@ OOS_VALIDATION_METHOD = "walk_forward"
 MC_N_SIMULATIONS = 200
 MC_CONFIDENCE_LEVELS = [0.90, 0.95, 0.99]
 MC_BLOCK_SIZE = None
+MC_SEED = 42
 
 # Degraded-strategy benchmark drag levels (annualized).  The strategy's SMA
 
