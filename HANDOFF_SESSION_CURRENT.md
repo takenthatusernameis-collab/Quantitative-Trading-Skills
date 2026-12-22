@@ -139,3 +139,52 @@ Resume the **full serial quant gate** from `test_mean_reversion_benchmark_aware_
 - The old `/tmp/quant_gate_340` resume manifest is not durable; re-run from the documented resume point or write a persistent manifest first.
 - Do not edit stale §8.3 intermediate lines without verifying the authoritative last bullet (handoff 338 warning).
 - Do not claim any `SUPPORTED` as out-of-sample evidence; the per-combo record is in-sample selection only.
+
+---
+
+## Session 346 Addendum (2026-12-22): focused regression slice executed; green baseline locked
+
+### Assignment executed (this file's "One precise next task")
+
+**Fast skills slice (~1s): green.** `test_capacity_normalization_all_artifacts_regression.py` + `test_capacity_sensitivity_normalized_regression.py` + `test_normalized_book_tsmom_artifacts_regression.py` + `test_reporting.py` + `test_resolution_floor_head_regression.py` → **80 passed, 11 skipped in 0.96s**, exit 0 (expected: 80 passed, 11 skipped).
+
+**Slow real-data files separately (shell `timeout` = per-file limit + 60s headroom; pytest `--timeout` unavailable; not run under `-n 4`):**
+- `skills/quantitative-backtesting/tests/test_walk_forward.py`: **269 passed in 647.55s**, exit 0.
+- `skills/quantitative-backtesting/tests/test_cpcv_sma_crossover_real_aapl.py`: **2 passed in 1.67s**, exit 0.
+- `test_root_simple_momentum_real_aapl.py`: **2 passed in 13.88s**, exit 0.
+- `test_root_scripts_pit_bias_controls.py`: **10 passed in 10.82s**, exit 0.
+- `skills/quantitative-backtesting/tests/test_cpcv_records_regime_analysis.py`: **1 passed in 1.04s**, exit 0.
+- Slow subtotal: **284 passed, 0 failures/errors/skips.**
+
+**Combined: 364 passed, 11 skipped, 0 failures/errors across this session.** Committed artifacts untouched (no byte changes); `git status --porcelain=v1` empty; `QUANT_ALLOW_HELDOUT` unset; no code, threshold, pin, fixture, or CLI-default changes; no validation weakened. Left **uncommitted** (repo convention: no commits unless authorized).
+
+### What remains unresolved
+
+- **The full serial quant gate is still incomplete.** Session 340 ran 131 files (0 failures, 2 skipped) and left ~405; sessions 341–346 greened only the walk-forward block (~72 files, incl. this session's slice). That leaves **~333 files outside the green walk-forward block** unverified after the session-339/344 additive diff.
+- Safe resume point: `test_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py` (line 132 of 536 skills test files). The `/tmp/quant_gate_340` resume manifest does not persist; re-run from the documented resume point or write a persistent manifest first.
+
+### One precise next task (for the next agent)
+
+Resume the **full serial quant gate** from `test_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py`, time-boxed to a **60–90 minute wall budget**:
+
+1. Serial per-file `python3 -m pytest <file> -q -p no:cacheprovider --junitxml=<file>.py.xml`; per-file `timeout 240` default (600/900 for the five known slow files), subprocess headroom `timeout + 60s`. Monolithic `-n 4` is forbidden (xdist deadlock).
+2. Record exact totals (files/tests/failures/skips) from junit plus a new resume filename; do not attempt to finish all ~333 files in one session.
+3. Any failure: inspect cause vs the session-339 diff before changing anything; do not silence; do not edit pins/thresholds/fixtures/CLI defaults.
+4. Append a dated line to `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.4 **only if** the full gate completes (not for a partial run). Leave the tree clean/uncommitted unless explicitly authorized.
+
+### Constraints / do not repeat
+
+- Offline/committed fixtures only; `QUANT_ALLOW_HELDOUT` unset; no live network; no V65; no validation weakened; no `panel_warmup=True` flip; no threshold/pin/fixture/CLI-default moves; real data only for evaluations.
+- Monolithic `pytest ... -n 4`: xdist deadlock (~15 min) — serial per-file only.
+- Subprocess outer timeout equal to pytest timeout kills slow files — always `timeout + 60s` headroom and a larger wall budget.
+- 300s per-file bound too short for slow real-data files (e.g. `test_walk_forward_sector_etf_cross_sectional_momentum_benchmark_aware.py` = 310s) — use 600s.
+- pytest on script-style NOHELPER files (no `def test_`, has `__main__`) gives rc=5 — detect and run with `python3 <file>`.
+- Do not claim any `SUPPORTED` as out-of-sample evidence; the per-combo record is in-sample selection only.
+
+### Approaches already failed / do not repeat
+
+- Monolithic `pytest ... -n 4`: xdist deadlock (~15 min). Serial per-file only.
+- pytest `--timeout=`: unavailable (plugin not installed) — use shell `timeout`.
+- 300s per-file bound: too short for some slow files — use 600s.
+- pytest on script-style files: rc=5 "no tests collected" — detect via `__main__`/no `def test_` and run with `python3`.
+- Whole-file single run of slow real-data files inside a tight outer bound: killed at the boundary — `timeout + 60s` headroom.
