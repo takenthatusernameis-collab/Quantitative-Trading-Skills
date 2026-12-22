@@ -42,3 +42,44 @@ Run the focused slice `test_capacity_normalization_all_artifacts_regression.py` 
 - Monolithic `pytest ... -n 4`: xdist deadlock (~15 min). Serial per-file only.
 - Subprocess outer timeout equal to the pytest timeout: slow files killed at the boundary; always `timeout + 60s` headroom and a larger wall budget.
 - Do not modify code to silence failures; inspect cause first.
+
+---
+
+## Session 344 Addendum (2026-12-22): session-342 gate — item 1 complete; item 2 bounded slice 1–32/71 green
+
+### Assignment executed (this file's §Revised next task)
+
+1. **Item 1 — `test_walk_forward_multi_pair_zscore_benchmark_aware_futures_real.py`: COMPLETE, 5/5 pass.**
+   - Whole file is ~1250s (5 test functions; each calls `_run()` once and each `_run()` ≈ 250s on the 17-futures / 1088-trial panel), so it cannot finish inside the 660s outer bound in one invocation. Ran in batches: tests 1–2 passed in the first 660s run (killed during test 3, exit 124); test 3 passed alone in 253s; tests 4–5 passed together in 500s. All 5 test functions green (EXIT=0 on the completing invocations). No code change.
+   - Environment: `pytest-timeout` and `xdist` are NOT installed (pytest.ini confirms). `--timeout=N` is unusable → used shell `timeout <N>` as the outer bound instead. No per-test timeout possible without installing the plugin (offline constraint).
+
+2. **Item 2 — bounded serial slice over the 71-file range** (`test_walk_forward_parameter_selection_data_mining_bias_real_triple_aapl_msft_googl.py` … `test_walk_forward_tsmom_benchmark_aware_index_etf_real.py`, exclusive of `test_walk_forward_tsmom_commodity_capacity_real.py`), stopped on a 780s wall budget at file 32/71. Result: **32/32 files green.**
+   - pytest-style PASS: files 1–19 and 23–32 (29 files; 89 test functions). File 20 (`sector_etf_cross_sectional_momentum_benchmark_aware.py`) needs 600s per-file — actual 310s, so the 300s bound killed it; re-ran with 600s → 5 passed, EXIT=0. (30 pytest-style files green incl. file 20; 94 test functions total.)
+   - Script-style (no `def test_`, has `__main__`): files 21 (`sector_etf_time_series_momentum_benchmark_aware.py`, 5s, exit 0) and 22 (`sector_etf_volatility_managed_momentum_benchmark_aware.py`, 11s, exit 0). pytest rc=5 "no tests collected" is an invocation-method mismatch, NOT a failure; re-ran with `python3 <file>` → both exit 0, verdict NOT SUPPORTED.
+   - All verdicts NOT SUPPORTED where expected; no SUPPORTED introduced, no tuning.
+
+### Totals / resume
+- Slice: files 1–32 of 71 attempted, all green (30 pytest-style incl. file-20 re-run + 2 script-style via `python3`).
+- **Next resume (file 33): `test_walk_forward_sma_crossover_benchmark_aware_fx_real.py`.**
+- Remaining: files 33–71 (39 files) + the full-range §8.4 append.
+
+### Harness fixes discovered (for the runner)
+- `pytest-timeout`/`xdist` not installed → use shell `timeout`; never pass pytest `--timeout`.
+- Detect script-style files (no `^def test_` but has `__main__`) → invoke `python3 <file>`, not pytest (2 such files: idx 21, 22).
+- Per-file bound: 600s for slow real-data files (file 20 = 310s); 300s is too tight for some.
+- The runner's resume computation was off-by-one (`tail -2|head -1`); authoritative next resume is file 33 per the ordered list, not the runner output.
+
+### What was NOT done / constraints preserved
+- Full 71-file range NOT complete (32/71). Per handoff item 4, the §8.4 dated line is NOT appended because the full range is not green.
+- No code, threshold, pin, fixture, or CLI-default changes. `QUANT_ALLOW_HELDOUT` unset throughout. No validation weakened.
+- Working tree: no tracked-file modifications from the runs (scratch logs/junit in `/tmp/quant_gate_343/`). This addendum is intentionally uncommitted (repo pattern: no commits unless authorized).
+
+### Approaches already failed / do not repeat
+- Monolithic `pytest ... -n 4`: xdist deadlock (~15 min). Serial per-file only.
+- pytest `--timeout=`: unavailable (plugin not installed) — use shell `timeout`.
+- 300s per-file bound: too short for file 20 (310s) — use 600s for slow real-data files.
+- pytest on script-style files (idx 21/22): rc=5 — detect via `__main__`/no `def test_` and run with `python3`.
+- Whole-file single run of the futures multi-pair test inside 660s: impossible (~1250s) — batch by test function.
+
+### One precise next task
+Continue the serial gate from file 33 (`test_walk_forward_sma_crossover_benchmark_aware_fx_real.py`) through file 71 (`test_walk_forward_tsmom_benchmark_aware_index_etf_real.py`, exclusive of `test_walk_forward_tsmom_commodity_capacity_real.py`), with a corrected runner: detect script-style files → `python3`, per-file 600s for slow files, junit XML at `/tmp/quant_gate_343/junit/<stem>.xml`, record exact totals (files/tests/failures/skips) and next resume filename, stopping on wall budget. When all 71/71 are green, append ONE dated line to `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.4 (append-only). On any failure, inspect cause vs the session-339 diff before changing code; do not silence. Leave the tree uncommitted unless explicitly authorized.
