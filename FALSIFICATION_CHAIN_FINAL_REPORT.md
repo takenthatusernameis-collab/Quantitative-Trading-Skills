@@ -755,8 +755,27 @@ Per `AUDIT_BORROW_COST_REALISM.md` and `BENCHMARK_TOTAL_RETURN_ALIGNMENT_NOTE.md
   single-run paired total) and `1.01^250 - 1 = 11.0321557683` (`[1]`),
   pinned by
   `test_cpcv_list_real_split_benchmark_common_recomputes_from_helper`.
-  The list-branch real-split pin for `out_of_sample_validation`
-  remains the follow-on.
+  **Aggregate-path real-split pin for the `out_of_sample_validation`
+  multi-benchmark list branch (2026-12-12, session 248):** the
+  real-split construction is additionally pinned through the OOS list
+  branch (`[bench_split, bench_plain]` on `data.index`,
+  `close = 100 * 1.01^k`, `splits=2.0` at bar 468, the median intended
+  position derived in-test from `train_val_test_split`, strictly
+  interior to the 104-date window at positions 416–519):
+  `per_benchmark[0]` recomputes from the split helper at
+  `2 * 1.01^104 - 1 = 4.6292802344` (`n=104` — intended starts at bar
+  416, so no series-head `pct_change` drop) and equals the
+  single-benchmark OOS common total, `per_benchmark[1]` at
+  `1.01^104 - 1 = 1.8146401172`; paired `benchmark_metrics` totals
+  over the realized `test_performance.test_returns` (102 bars spanning
+  bar 468) recompute at `2 * 1.01^102 - 1 = 4.5183611748` (`[0]`,
+  equal to the single-run paired total) and `1.01^102 - 1 =
+  1.7591805874` (`[1]`), pinned by
+  `test_oos_list_real_split_benchmark_common_recomputes_from_helper`.
+  With sessions 246–248, all three aggregate paths
+  (`out_of_sample_validation`, `walk_forward_analysis`, `cpcv_analysis`)
+  now carry both single-benchmark and multi-benchmark list-branch
+  real-split pins; the §8.5 aggregate-pin series is complete.
 
 ### 8.6 `crypto_real_expanded` Search Space Exhausted (V64 complete)
 V64 (`cross_sectional_mean_reversion` on `crypto_real_expanded`) was executed and verified NOT SUPPORTED 0/4 (OOS Sharpe −0.0605, total +4.08% vs benchmark +64.08%, DSR p 0.9777, alpha p 0.3936), following the V24–V63 cadence: pre-registration (`NEXT_DIRECTION_PREREGISTRATION_V64.md`) before measurement, locked grid adopted unchanged from the pre-existing csmr source tests (V29 crypto_real, V45 commodity_real), held-out excluded in code, pinned `_EXPECTED`, verdict table, and `V64_COMPLETION_RECORD.md`. Pre-registration preceded measurement; no tuning was performed (V63's orphan-commit chronology at `8ac250d` was not repeated). **Correction (2026-12-10, session 225; see §14):** "(V29 crypto_real, V45 commodity_real)" should read "(V29 crypto_real, commodity_real CSMR source guard (unregistered; formerly mislabelled V45))" — provenance only; the locked grid, V64 metrics, and verdict are unchanged.
