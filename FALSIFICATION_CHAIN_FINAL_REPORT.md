@@ -681,6 +681,14 @@ Extend walk-forward to report falsification criteria **conditional on market reg
   collect 0 items under pytest (expected exit=5, no `test_*` functions). junit XML under
   `/tmp/quant_gate_343/junit/` (72 files). Tree clean, no code/threshold/pin/fixture/CLI-default
   changes; `QUANT_ALLOW_HELDOUT` unset. Append uncommitted (no commit authorization).
+- **Serial walk-forward gate completed (2026-12-22, session 344):** range files 33–71
+  (`test_walk_forward_sma_crossover_benchmark_aware_fx_real.py` through
+  `test_walk_forward_tsmom_benchmark_aware_index_etf_real.py`, exclusive of
+  `test_walk_forward_tsmom_commodity_capacity_real.py`): 39 pytest test files passed,
+  117 tests, 0 failures, 0 errors, 0 skips (~449s). Combined with session 343's files
+  1–32, the full 71-file serial walk-forward gate is green (71/71, 0 failures).
+  `QUANT_ALLOW_HELDOUT` unset; no code/threshold/pin/fixture/CLI-default changes.
+  junit XML under /tmp/quant_gate_343/junit/. Tree uncommitted (no commit authorization).
 
 ### 8.5 Cost Realism Audit (Medium Priority)
 Per `AUDIT_BORROW_COST_REALISM.md` and `BENCHMARK_TOTAL_RETURN_ALIGNMENT_NOTE.md`:
