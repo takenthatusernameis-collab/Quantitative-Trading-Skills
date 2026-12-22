@@ -1842,6 +1842,11 @@ def walk_forward_analysis(
     }
 
 
+def _combo_params_key(params: Dict[str, Any]) -> str:
+    """Stable, JSON-safe key for a parameter combination in a report."""
+    return json.dumps(params, sort_keys=True, default=str)
+
+
 def parameter_optimization(
     data: Union[pd.DataFrame, dict],
     strategy_factory: Callable,
@@ -1877,6 +1882,7 @@ def parameter_optimization(
     short_exposure: float = 0.0,
     inert_grid_report: Optional[Dict[str, Any]] = None,
     regime_report: Optional[Dict[str, Any]] = None,
+    regime_conditioned_falsification_report: Optional[Dict[str, Any]] = None,
     **kwargs,
 ) -> List[Dict[str, Any]]:
     """
@@ -2002,6 +2008,19 @@ def parameter_optimization(
             disclosure is explicitly labelled as descriptive of that in-sample
             choice and not as out-of-sample evidence; it changes no ranking
             number and never makes a cost sweep repeat the analysis.
+        regime_conditioned_falsification_report: Optional dict that receives a
+            per-combo regime-conditioned falsification measurement (§8.4),
+            keyed by a stable params serialization. Each entry carries the
+            combination's params, the ``regime_conditioned_falsification``
+            record computed on that combination's full-sample returns against
+            the first benchmark's gross buy-and-hold returns and causal
+            first-asset trend labels, and any error. The measurement is
+            explicitly labelled ``in_sample_parameter_selection`` and is not
+            out-of-sample evidence. It is a separate record: the returned
+            ranking list and its existing keys are unchanged, and with the
+            argument ``None`` (the default) nothing is computed and no key is
+            added. Applies to the single-run path only; sweep callers should
+            not rely on it.
 
     Returns:
         List of result dictionaries sorted by Sharpe ratio (descending)
@@ -2070,6 +2089,84 @@ def parameter_optimization(
     # matching the stable descending sort below.
     best_returns = None
     best_sharpe = -np.inf
+
+    # Optional §8.4 per-combo measurement. Both series are computed ONCE,
+    # before the combo loop, and are used read-only inside each combo's
+    # nested try. With the report disabled (default) neither is computed and
+    # every result is byte-identical to the previous behavior. The regime
+    # series is causal and uses the first asset's close (the same convention
+    # as the existing regime disclosure); the benchmark leg is the first
+    # benchmark's gross buy-and-hold (or total-return series when enabled),
+    # matching per-combo benchmark_metrics[0].
+    _rcf_report = regime_conditioned_falsification_report
+    _rcf_regime_series = None
+    _rcf_benchmark_returns = None
+    if _rcf_report is not None:
+        _rcf_report.setdefault(
+            "scope",
+            "in_sample_parameter_selection",
+        )
+        _rcf_report.setdefault(
+            "message",
+            (
+                "Per-combo regime-conditioned falsification measured on each "
+                "combination's full-sample (in-sample selection) strategy "
+                "returns against first-benchmark gross buy-and-hold returns "
+                "and causal first-asset trend labels. Descriptive of each "
+                "in-sample fit; not out-of-sample evidence. Measurement "
+                "only: the ranking, selected parameters, and all published "
+                "numbers are unchanged."
+            ),
+        )
+        _rcf_report.setdefault(
+            "config",
+            {
+                "min_regime_length": 21,
+                "min_regimes_won": 2,
+                "regime_detector": (
+                    "detect_trend_regime(MA50/MA200, threshold 0.02)"
+                ),
+                "unknown_regimes_excluded": True,
+                "benchmark_leg": (
+                    "first benchmark gross buy-and-hold close pct_change "
+                    "(or total-return series when enabled)"
+                ),
+                "strategy_leg": "combination returns net of run costs",
+            },
+        )
+        _rcf_report.setdefault("combinations", {})
+        try:
+            _rcf_frame = _regime_panel_data(data)
+            if isinstance(_rcf_frame, dict):
+                _rcf_first_symbol = next(iter(_rcf_frame))
+                _rcf_close = _rcf_frame[_rcf_first_symbol]["close"]
+            else:
+                _rcf_close = _rcf_frame["close"]
+            if isinstance(_rcf_close, pd.Series) and len(_rcf_close) > 0:
+                _rcf_cfg = RegimeConfig()
+                _rcf_regime_series = detect_trend_regime(
+                    _rcf_close,
+                    _rcf_cfg.trend_ma_short,
+                    _rcf_cfg.trend_ma_long,
+                    _rcf_cfg.trend_threshold,
+                )
+        except Exception:
+            _rcf_regime_series = None
+        if benchmark is not None:
+            try:
+                _rcf_bench = (
+                    benchmark[0]
+                    if isinstance(benchmark, list) and len(benchmark) > 0
+                    else benchmark
+                )
+                if total_return_benchmark:
+                    _rcf_benchmark_returns = _compute_benchmark_total_return(
+                        _rcf_bench,
+                    )
+                else:
+                    _rcf_benchmark_returns = _rcf_bench["close"].pct_change()
+            except Exception:
+                _rcf_benchmark_returns = None
 
     # Causal full-history regime series for the regime participation-cap
     # mapping (§17, mirroring CPCV §15 / out-of-sample §16). Optimize prices
@@ -2242,6 +2339,38 @@ def parameter_optimization(
                         result.update(bench_stats)
 
                 results.append(result)
+                if _rcf_report is not None:
+                    # Nested try: a measurement failure must never skip the
+                    # combination or alter its ranking entry.
+                    _rcf_entry = {
+                        "params": params,
+                        "regime_conditioned_falsification": None,
+                        "error": None,
+                    }
+                    if _rcf_regime_series is None:
+                        _rcf_entry["error"] = (
+                            "no causal first-asset regime series available"
+                        )
+                    elif _rcf_benchmark_returns is None:
+                        _rcf_entry["error"] = (
+                            "no first-benchmark return series available"
+                        )
+                    elif len(returns) == 0:
+                        _rcf_entry["error"] = "no strategy return observations"
+                    else:
+                        try:
+                            _rcf_entry[
+                                "regime_conditioned_falsification"
+                            ] = regime_conditioned_falsification(
+                                returns,
+                                _rcf_benchmark_returns,
+                                _rcf_regime_series,
+                            )
+                        except Exception as exc:
+                            _rcf_entry["error"] = f"{type(exc).__name__}: {exc}"
+                    _rcf_report["combinations"][_combo_params_key(params)] = (
+                        _rcf_entry
+                    )
                 if apply_deflation:
                     # Transient key: the return series is consumed by
                     # the deflation step below and never returned.
@@ -2260,6 +2389,25 @@ def parameter_optimization(
         inert_grid_report.update(inert_report)
 
     results.sort(key=lambda x: x["sharpe_ratio"], reverse=True)
+
+    if _rcf_report is not None:
+        _rcf_report["n_combinations"] = len(results)
+        _rcf_report["top_params"] = (
+            results[0]["params"] if results else None
+        )
+        _rcf_report["top_sharpe_ratio"] = (
+            float(results[0]["sharpe_ratio"]) if results else None
+        )
+        _top_key = _combo_params_key(results[0]["params"]) if results else None
+        _top_entry = (
+            _rcf_report["combinations"].get(_top_key, {})
+            if _top_key is not None
+            else {}
+        )
+        _rcf_report["top_regime_conditioned_falsification"] = (
+            _top_entry.get("regime_conditioned_falsification")
+        )
+        _rcf_report["top_error"] = _top_entry.get("error")
 
     # Multiple-testing correction: deflate every combination's Sharpe
     # by the number of ranked trials, using the cross-sectional
@@ -12048,6 +12196,27 @@ def run_walk_forward(args) -> int:
 
 def run_parameter_optimization(args) -> int:
     """Run parameter optimization from CLI args."""
+    if getattr(args, "regime_conditioned_falsification", False):
+        _sweep_active = any(
+            len(getattr(args, _name, None) or []) > 1
+            for _name in (
+                "impact_coefficients",
+                "borrow_costs",
+                "funding_costs",
+                "max_borrow_costs",
+                "max_funding_costs",
+                "latencies",
+                "fill_rates",
+                "commissions",
+                "slippages",
+            )
+        )
+        if _sweep_active:
+            print(
+                "WARNING: --regime-conditioned-falsification applies to the "
+                "single-run optimize path only; sweep artifacts will not "
+                "include the per-combo record."
+            )
     print(f"Loading data from {args.data}...")
     data, pit_results, survivorship = _load_and_validate_data(
         args.data, args.symbol, args.start, args.end,
@@ -12343,6 +12512,9 @@ def run_parameter_optimization(args) -> int:
     # the ranking artifact can record it. The function itself never prints.
     inert_report: Dict[str, Any] = {}
     regime_report: Dict[str, Any] = {}
+    regime_conditioned_falsification_report: Dict[str, Any] = {}
+    if getattr(args, "regime_conditioned_falsification", False):
+        regime_conditioned_falsification_report["combinations"] = {}
     results = parameter_optimization(
         data=data,
         strategy_factory=strategy_factory,
@@ -12366,6 +12538,11 @@ def run_parameter_optimization(args) -> int:
         impact_aggregation=getattr(args, "impact_aggregation", "panel"),
         inert_grid_report=inert_report,
         regime_report=regime_report,
+        regime_conditioned_falsification_report=(
+            regime_conditioned_falsification_report
+            if regime_conditioned_falsification_report
+            else None
+        ),
         regime_impact_coefficients=regime_impact_coefficients,
         regime_cost_multipliers=regime_cost_multipliers,
         max_participation_rate=max_participation_rate,
@@ -12512,6 +12689,23 @@ def run_parameter_optimization(args) -> int:
         with open(regime_path, "w") as f:
             json.dump(regime_report, f, indent=2, default=str)
         print(f"Regime record saved to: {regime_path}")
+
+    # Separate measurement record for the §8.4 per-combo extension. Written
+    # only when explicitly enabled, so the default run's artifact set and the
+    # ranked list are unchanged; the record itself is labelled in-sample.
+    if regime_conditioned_falsification_report:
+        rcf_path = (
+            output_dir
+            / "parameter_optimization_regime_conditioned_falsification.json"
+        )
+        with open(rcf_path, "w") as f:
+            json.dump(
+                regime_conditioned_falsification_report,
+                f,
+                indent=2,
+                default=str,
+            )
+        print(f"Per-combo regime-conditioned falsification record saved to: {rcf_path}")
 
     # Persist PIT validation results alongside the optimization artifact
     # so the data-integrity baseline is reproducible with the search.
@@ -14523,6 +14717,7 @@ def main():
     opt_parser.add_argument("--max-borrow-costs", type=float, nargs="+", default=None, help="Sweep over multiple max borrow cost drag limits; overrides --max-borrow-cost when given (e.g. --max-borrow-costs 0.02 0.05 0.10).")
     opt_parser.add_argument("--max-funding-costs", type=float, nargs="+", default=None, help="Sweep over multiple max funding cost drag limits; overrides --max-funding-cost when given (e.g. --max-funding-costs 0.01 0.03 0.05).")
     opt_parser.add_argument("--regime-participation-rates", type=str, default=None, help="JSON mapping of regime names to maximum participation rates (fractions of ADV, e.g., '{\"bear_low\": 0.02}'). Walk-forward, CPCV, out-of-sample, optimize, and Monte-Carlo only: when set and --impact-coefficient > 0, each combination's reported strategy capacity (and its capacity_detail) is capped period-by-period at the mapped rate for that bar's causal combined regime instead of the flat --max-participation-rate, falling back to --max-participation-rate for unmapped regimes (uncapped when that is also unset); on the optimize path the mapped rate also scales positions in each combination's return calculation itself when --impact-coefficient > 0 and volume is available. Opt-in; unset leaves every published number unchanged. Recorded per combination as regime_participation_rates.")
+    opt_parser.add_argument("--regime-conditioned-falsification", action="store_true", default=False, help="Opt-in measurement-only §8.4 extension: writes a separate parameter_optimization_regime_conditioned_falsification.json recording each combination's full-sample regime-conditioned verdict against first-benchmark gross buy-and-hold and causal first-asset trend labels. In-sample selection only; not out-of-sample evidence. Single-run optimize path only (sweep paths keep their existing artifacts). Default off; leaves the ranking and every existing number unchanged.")
     opt_parser.set_defaults(func=run_parameter_optimization)
 
     # Monte Carlo simulation

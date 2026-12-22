@@ -631,6 +631,47 @@ Extend walk-forward to report falsification criteria **conditional on market reg
   evaluation was run (`QUANT_ALLOW_HELDOUT` unset) and no existing
   number or CLI default changed.
 
+  **Parameter-optimization per-combo extension (2026-12-22, session 339):**
+  added the measurement-only per-combo record the §8.4 text omits. Scope
+  correction recorded in
+  `METHODOLOGICAL_PREREGISTRATION_REGIME_CONDITIONED_FALSIFICATION_V2.md`:
+  `parameter_optimization` is a full-sample in-sample selection (its
+  documented `n_splits` is unused and there is no pooled OOS record), so the
+  comparison baseline is the top-ranked combination's existing in-sample
+  `regime_report`, not a pooled OOS verdict; the new record is labelled
+  `in_sample_parameter_selection` and is not out-of-sample evidence.
+  Library API: optional `regime_conditioned_falsification_report` dict on
+  `parameter_optimization`; CLI: opt-in `--regime-conditioned-falsification`
+  on the single-run `optimize` path. It writes a separate
+  `parameter_optimization_regime_conditioned_falsification.json`, keyed by a
+  stable params serialization, with each combo's params, the
+  `regime_conditioned_falsification` record on that combo's full-sample
+  returns against the first benchmark's gross buy-and-hold and causal
+  first-asset `detect_trend_regime` labels, and any error. It reuses the
+  locked V1 definitions (min regime length 21, >= 2 won/evaluable, unknown
+  excluded, strict Sharpe comparison). The per-combo computation is in a
+  nested try, so a measurement failure never skips a combo or alters its
+  ranking entry; with the report `None`/flag off, no series is computed, no
+  key is added, and the ranking and artifact set are unchanged (verified).
+  Sweep paths print a warning and keep their existing artifacts. The
+  measurement is single-run path only and introduces no cost or benchmark
+  assumption beyond the run's configured costs and the first-benchmark
+  gross buy-and-hold convention. Pinned by
+  `tests/test_optimize_per_combo_regime_conditioned_falsification.py`
+  (4 tests: default parity, per-combo independent recomputation for every
+  evaluated combo, CLI opt-in artifact plus default parity, and the
+  no-benchmark explicit-unavailable state). Focused verification: new file
+  4 passed; regime-conditioned guard 11 passed; optimize CLI regime
+  disclosure/ranking-plain-list tests 5 passed (combined 20 passed);
+  collection/inert guards 31 passed; reporting/test-resolution 102 passed,
+  11 skipped; falsification inventory/report-resolution guards 6 passed.
+  Probe: a 4-combo synthetic grid was 4/4 SUPPORTED (3/3 regimes won each),
+  so H1 heterogeneity was not observed there; the committed-fixture CLI run
+  produced 4 combos, 2 evaluable regimes, all NOT SUPPORTED (won counts
+  0/1/1/0). Remaining limitations: in-sample only, first-benchmark
+  convention, single-run path only, no OOS claim, no full quant gate re-run,
+  and the worktree diff is uncommitted (no commit authorization).
+
 ### 8.5 Cost Realism Audit (Medium Priority)
 Per `AUDIT_BORROW_COST_REALISM.md` and `BENCHMARK_TOTAL_RETURN_ALIGNMENT_NOTE.md`:
 - Audit borrow/cost assumptions across asset classes
