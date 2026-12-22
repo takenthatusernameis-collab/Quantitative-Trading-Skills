@@ -98,6 +98,22 @@ def test_root_simple_momentum_metrics_pinned_on_real_googl_window():
     assert DATA.exists(), f"missing committed fixture {DATA}"
 
     result = smh.run_hypothesis_test(DATA)
+
+    # Non-vacuity pin: criterion 5's failure (walk-forward OOS Sharpe <= 0) must
+    # be an honest falsification -- positions were taken across OOS windows --
+    # not a vacuity artifact (zero positions, which the walk-forward guard at
+    # simple_momentum_hypothesis.py:551 raises on). A SUPPORTED verdict is never
+    # assumed here; only that the measurement is genuine.
+    wf = result["walk_forward"]
+    assert isinstance(wf, dict)
+    assert int(wf.get("n_periods") or 0) > 0, "walk-forward produced zero OOS periods"
+    assert int(wf.get("periods_with_position") or 0) > 0, (
+        "walk-forward took no OOS positions: criterion 5 is vacuous"
+    )
+    assert wf.get("genuine_oos_activity") is True, (
+        "walk-forward OOS activity is vacuous: criterion 5 cannot falsify"
+    )
+
     metrics = result["metrics"]
 
     EXPECTED = {
