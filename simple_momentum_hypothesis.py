@@ -548,6 +548,14 @@ def run_walk_forward_robustness(data_path, benchmark_path=None,
     sharpe_ci = summary.get("sharpe_ci") or {}
     partial_diag = summary.get("partial_selection_diagnosis")
 
+    if int(n_periods or 0) > 0 and int(periods_with_position or 0) == 0:
+        raise RuntimeError(
+            "walk-forward produced no out-of-sample positions across any "
+            "window; criterion 5 (walk-forward OOS Sharpe > 0) is vacuous. "
+            "Shorten indicator lookbacks, lengthen the test window, or add "
+            "more history before re-running."
+        )
+
     print("\n1. WALK-FORWARD OUT-OF-SAMPLE PERFORMANCE (net of costs)")
     print(f"  Windows: {n_periods} (periods with a position: "
           f"{periods_with_position})")
@@ -576,6 +584,7 @@ def run_walk_forward_robustness(data_path, benchmark_path=None,
         "oos_volatility": summary.get("oos_volatility"),
         "n_periods": n_periods,
         "periods_with_position": periods_with_position,
+        "genuine_oos_activity": bool(int(n_periods or 0) > 0 and int(periods_with_position or 0) > 0),
         "win_rate_periods": win_rate,
         "sharpe_ci": sharpe_ci,
         "partial_selection_diagnosis": partial_diag,
