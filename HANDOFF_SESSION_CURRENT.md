@@ -1,4 +1,4 @@
-# Handoff — trading_costs_sensitivity reproducibility guards verified
+# Handoff — trading_costs_sensitivity reproducibility guards verified (Chain tally: 64/64 NOT SUPPORTED)
 
 ## What changed
 - No code changes this session. The latent reproducibility defect flagged in the prior handoff is already covered by two existing guards, both of which pass:
