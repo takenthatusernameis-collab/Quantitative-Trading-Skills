@@ -91,3 +91,51 @@ Run the focused regression slice to lock the green baseline after all completed 
   `python3 -m pytest skills/quantitative-backtesting/tests/test_capacity_normalization_all_artifacts_regression.py skills/quantitative-backtesting/tests/test_capacity_sensitivity_normalized_regression.py skills/quantitative-backtesting/tests/test_normalized_book_tsmom_artifacts_regression.py skills/quantitative-backtesting/tests/test_reporting.py skills/quantitative-backtesting/tests/test_resolution_floor_head_regression.py -q -p no:cacheprovider --tb=short`  → expect green (just verified: 80 passed, 11 skipped).
 - Then the slow real-data files separately with a raised timeout (≥ 600s per file, outer +60s headroom; shell `timeout`, not pytest `--timeout` — plugin absent), e.g. `skills/quantitative-backtesting/tests/test_walk_forward.py`, `skills/quantitative-backtesting/tests/test_cpcv_sma_crossover_real_aapl.py`, `test_root_simple_momentum_real_aapl.py`, `test_root_scripts_pit_bias_controls.py`, `skills/quantitative-backtesting/tests/test_cpcv_records_regime_analysis.py` — expect green (~95 passed, 11 skipped baseline).
 Record exact totals (files/tests/failures/skips). Any failure: inspect cause vs the session-339 diff before changing code; do not silence. Leave the tree uncommitted unless explicitly authorized.
+
+
+## Session 345 Addendum (2026-12-22): prior assignment complete; full serial gate still open
+
+### Assignment executed (this file's §One precise next task)
+
+- Fast skills slice: **80 passed, 11 skipped in 1.07s**, exit 0 (the five guards named in §One precise next task).
+- `skills/quantitative-backtesting/tests/test_walk_forward.py`: **269 passed in 642.37s**, exit 0.
+- Slow real-data files, run separately with shell `timeout` (no pytest `--timeout`; plugin absent):
+  - `test_cpcv_sma_crossover_real_aapl.py` — 2 passed / 1.69s
+  - `test_root_simple_momentum_real_aapl.py` — 2 passed / 14.01s
+  - `test_root_scripts_pit_bias_controls.py` — 10 passed / 11.14s
+  - `test_cpcv_records_regime_analysis.py` — 1 passed / 1.06s
+  - **15 passed total, 0 failures/errors/skips.**
+- Newest work (session 339 per-combo extension + §8.4 + participation caps): the three guard files together — **107 passed in 76.64s**, exit 0 (per-file counts not itemized here).
+- Environment unchanged (`QUANT_ALLOW_HELDOUT` unset); no code, threshold, pin, fixture, or CLI-default changes; tree clean before this addendum. No commit (repo convention / no authorization).
+
+### Independent re-verification (new evidence, not from the prior run)
+
+- Re-ran `python3 audit_cross_asset_borrow_cost_realism.py --output /tmp/repro_check_next.json`: **24 rows**; **0 non-timing diffs** vs the committed `results/cross_asset_borrow_cost_realism.json`; criteria and `selection_changed_classes` identical (`["commodity"]`).
+- Committed commodity selection confirms the mechanism: fold index 3 is lookback 126 at 0.00 and lookback 63 at ≥0.01; Sharpe `[-0.283425, -0.275137, -0.343533, -0.411919]`.
+- The commodity fixed-selection task is **closed** (session 309): `FIXED_SELECTION_ALL_CLASSES.md` records fixed commodity Sharpe `[-0.283425, -0.319151, -0.390592, -0.462018]` (monotone; c1 flips false→true). Do not re-open it.
+
+### What remains unresolved
+
+- **The full serial quant gate is still incomplete.** Session 340 ran 131 files (0 failures, 2 skipped) and left ~405; sessions 341–344 greened only the 71–72-file walk-forward block (`test_walk_forward_dual_momentum_benchmark_aware_index_etf_real.py` plus the 71 files from `test_walk_forward_parameter_selection_data_mining_bias_real_triple_aapl_msft_googl.py` through `test_walk_forward_tsmom_benchmark_aware_index_etf_real.py`, exclusive of `test_walk_forward_tsmom_commodity_capacity_real.py`). That leaves **~333 files outside the green walk-forward block** unverified after the session-339/344 additive diff.
+- Session 340's `/tmp/quant_gate_340` evidence does not persist in this environment, so the safe resume point is the documented `test_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py` (line 132 of 536 skills test files), not a partial manifest.
+- The 71-file walk-forward block is green (71/71, 117 tests, 0 failures; the futures multi-pair file 5/5 in ~1266s), but it is a subset, not the full gate.
+
+### One precise next task
+
+Resume the **full serial quant gate** from `test_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py`, using the session-340 harness, time-boxed to a **60–90 minute wall budget**:
+
+1. Serial per-file `python3 -m pytest <file> -q -p no:cacheprovider --junitxml=<file>.py.xml`; per-file `timeout 240` default (600/900 for the five known slow files), subprocess headroom `timeout + 60s`. Monolithic `-n 4` is forbidden (xdist deadlock).
+2. Record exact totals (files/tests/failures/skips) from junit plus a new resume filename; do not attempt to finish all ~333 files in one session.
+3. Any failure: inspect cause vs the session-339 diff before changing anything; do not silence; do not edit pins/thresholds/fixtures/CLI defaults.
+4. Leave the tree clean/uncommitted unless explicitly authorized. Append a dated line to `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.4 only if the full gate completes (not for a partial run).
+
+### Constraints / do not repeat
+
+- Offline/committed fixtures only; `QUANT_ALLOW_HELDOUT` unset; no live network; no V65; no validation weakened; no `panel_warmup=True` flip; no threshold/pin/fixture/CLI-default moves; real data only for evaluations.
+- Monolithic `pytest ... -n 4`: xdist deadlock (~15 min) — serial per-file only.
+- Subprocess outer timeout equal to pytest timeout kills slow files — always `timeout + 60s` headroom and a larger wall budget.
+- 300s per-file bound is too short for slow real-data files (e.g., `test_walk_forward_sector_etf_cross_sectional_momentum_benchmark_aware.py` = 310s) — use 600s.
+- pytest on script-style NOHELPER files (no `def test_`, has `__main__`) gives rc=5 "no tests collected" — detect and run with `python3 <file>` (files 21/22 in the 71-file list).
+- The old `/tmp/quant_gate_340` resume manifest is not durable; re-run from the documented resume point or write a persistent manifest first.
+- Do not edit stale §8.3 intermediate lines without verifying the authoritative last bullet (handoff 338 warning).
+- Do not claim any `SUPPORTED` as out-of-sample evidence; the per-combo record is in-sample selection only.
