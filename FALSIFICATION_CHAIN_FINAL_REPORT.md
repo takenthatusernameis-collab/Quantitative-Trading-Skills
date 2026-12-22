@@ -668,9 +668,19 @@ Extend walk-forward to report falsification criteria **conditional on market reg
   Probe: a 4-combo synthetic grid was 4/4 SUPPORTED (3/3 regimes won each),
   so H1 heterogeneity was not observed there; the committed-fixture CLI run
   produced 4 combos, 2 evaluable regimes, all NOT SUPPORTED (won counts
-  0/1/1/0). Remaining limitations: in-sample only, first-benchmark
+  0/1/1/0).   Remaining limitations: in-sample only, first-benchmark
   convention, single-run path only, no OOS claim, no full quant gate re-run,
   and the worktree diff is uncommitted (no commit authorization).
+- **Serial walk-forward gate from session-340 resume point green (2026-12-22, session 343):**
+  `test_walk_forward_multi_pair_zscore_benchmark_aware_futures_real.py` 5 passed (EXIT=0, 1265.79s).
+  Range `test_walk_forward_parameter_selection_data_mining_bias_real_triple_aapl_msft_googl.py`
+  through `test_walk_forward_tsmom_commodity_capacity_real.py` (exclusive): 70 pytest test files
+  passed, 0 failures. `test_walk_forward_sector_etf_cross_sectional_momentum_benchmark_aware.py`
+  required 900s timeout (known slow file; passed in 310s). 2 script-only `__main__`-only files
+  (`sector_etf_time_series_momentum_benchmark_aware.py`, `sector_etf_volatility_managed_momentum_benchmark_aware.py`)
+  collect 0 items under pytest (expected exit=5, no `test_*` functions). junit XML under
+  `/tmp/quant_gate_343/junit/` (72 files). Tree clean, no code/threshold/pin/fixture/CLI-default
+  changes; `QUANT_ALLOW_HELDOUT` unset. Append uncommitted (no commit authorization).
 
 ### 8.5 Cost Realism Audit (Medium Priority)
 Per `AUDIT_BORROW_COST_REALISM.md` and `BENCHMARK_TOTAL_RETURN_ALIGNMENT_NOTE.md`:
