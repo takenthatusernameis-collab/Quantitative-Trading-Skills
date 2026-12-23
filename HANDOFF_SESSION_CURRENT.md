@@ -728,3 +728,38 @@ alias rather than rejected or left implicit.
 ### Approaches already failed / do not repeat
 - Treating the bare MultiIndex `"carry"` alias as implicit/dead legacy: it is documented, so lock it explicitly rather than remove it without the schema/doc/call-site search (done: documented, unused in committed fixtures/tests, now enforced consistently).
 - Do not make `generate_target_weights` return `None` for missing MultiIndex carry while `generate_signals` raises — keep both consistent (both raise).
+
+---
+
+## Session 359 Addendum (2026-12-23): carry enforcement committed; gate green; next task is carry data sourcing
+
+### What changed
+- Committed the staged carry-enforcement work at `441c8fc`:
+  - `skills/quantitative-backtesting/scripts/strategy_builder.py` — `_carry_series` raises by default without `annualized_carry`; `allow_momentum_proxy=true` is an explicit opt-in (warning); `_resolve_multiindex_carry` locks the documented MultiIndex `carry` alias as true carry, used consistently by `generate_signals` and `generate_target_weights` (both raise on missing carry).
+  - New `tests/test_carry_strategy_requires_explicit_carry.py` (9 tests).
+  - `tests/test_etf_carry_not_implemented.py` — assertion updated for the renamed "Carry strategy data-blocked … annualized_carry" message.
+  - `tests/test_run_backtest.py` — carry audit case opts into `allow_momentum_proxy=true` explicitly.
+  - New evidence `results/carry_data_gap_356/` (probe.py, manifest.tsv 125 rows, SOURCING_PLAN.md, SUMMARY.md).
+  - `HANDOFF_SESSION_CURRENT.md` (this addendum chain).
+- Tree clean after commit; `git status --porcelain=v1` empty. `QUANT_ALLOW_HELDOUT` unset; no threshold/pin/fixture/CLI-default moves; no validation weakened; no fabricated results.
+
+### What was actually verified
+- `test_carry_strategy_requires_explicit_carry.py` + `test_etf_carry_not_implemented.py` + `test_run_backtest.py`: **146 passed in 24.25s** (pre- and post-commit).
+- Fast focused slice (5 guards): 80 passed, 11 skipped (green, from prior sessions; unchanged).
+- Probe re-run twice: exit 0, byte-identical — 125 CSV fixtures, 74 real-market / 51 synthetic, **0 real-market files** with `annualized_carry`/`carry`/dividend/roll_yield; 27 synthetic FX/futures carry files (inadmissible for ETF verdict). Core ETFs (index_etf_real 7, sector_etf 9, commodity_real 6) are OHLCV-only, no carry.
+- Fresh full gate `results/gate_serial_354/manifest.tsv`: 537/537 rows, all rc=0 (536 pre-existing + new carry test file), 0 failures/errors.
+
+### What remains unresolved
+- Real carry data remains DATA-BLOCKED: the repository is offline and no real-market dividend/roll-yield fixture exists (probe: 0/74). The ETF carry stub `test_walk_forward_etf_carry_benchmark_aware.py` stays NOT IMPLEMENTED/DATA-BLOCKED; it must not be converted without sourced data and provenance per `results/carry_data_gap_356/SOURCING_PLAN.md`.
+
+### One precise next task (for the next agent)
+- Source real per-ETF dividend/roll-yield data with provenance and evaluate conversion of `test_walk_forward_etf_carry_benchmark_aware.py` only against `results/carry_data_gap_356/SOURCING_PLAN.md` acceptance criteria:
+  1. Re-run `results/carry_data_gap_356/probe.py` (expect exit 0, 0 real-market carry columns) to re-confirm the gap before any sourcing work.
+  2. If sourced data meets the acceptance criteria (provenance, point-in-time correctness, no look-ahead, real-market ETF coverage), convert the ETF carry stub to a real verdict and add a regression test; otherwise keep it DATA-BLOCKED and record the blocker with evidence.
+  3. Do not fabricate carry from OHLCV; do not use synthetic FX/futures carry for a real ETF verdict; do not present a price-return/momentum proxy as a true carry verdict.
+  4. Do not re-open the session-350 `...000846` MC claim (unsupported on this machine; trading-costs guards pass consistently).
+  5. Commit only with explicit authorization; leave the tree clean/uncommitted otherwise.
+
+### Constraints / do not repeat
+- `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network; no V65; no validation weakened; no threshold/pin/fixture/CLI-default moves; no commits without explicit authorization.
+- Background processes die silently between turns — foreground bash with raised timeout. Monolithic `-n 4` deadlocks (xdist); serial per-file only. pytest `--timeout` unavailable (plugin absent) — use shell `timeout`/runner bounds.
