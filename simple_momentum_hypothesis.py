@@ -596,22 +596,6 @@ def run_walk_forward_robustness(data_path, benchmark_path=None,
         "param_grid": WF_PARAM_GRID,
         "raw_summary": summary,
     }
-    """Pull the primary-benchmark alpha / total return out of a metrics dict.
-
-    With multiple benchmarks the framework keys metrics per benchmark
-    (benchmark_0_alpha, benchmark_1_...) and leaves the aggregate
-    benchmark_total_return / alpha fields as None. Reporting the aggregate
-    there therefore prints "Alpha=N/A" even though the run is fully valid.
-    Prefer benchmark_0 (the strategy's own universe, listed first) and fall
-    back to the aggregate fields for single-benchmark runs.
-    """
-    alpha = metrics.get("benchmark_0_alpha")
-    if alpha is None:
-        alpha = metrics.get("alpha")
-    bench_return = metrics.get("benchmark_0_benchmark_total_return")
-    if bench_return is None:
-        bench_return = metrics.get("benchmark_total_return")
-    return alpha, bench_return
 
 
 def run_cost_sweep(data_path, benchmark_path=None):
