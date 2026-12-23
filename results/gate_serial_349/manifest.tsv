@@ -365,3 +365,46 @@ test_zscore_param_sensitivity_real_aapl_msft.py	pytest	0	1	0	0	0	7.00
 test_zscore_param_sensitivity_real_msft_googl.py	pytest	0	1	0	0	0	7.03
 test_zscore_param_sensitivity_real_pair_multi_pair_aapl_googl.py	pytest	0	1	0	0	0	7.05
 test_zscore_param_sensitivity_real_triple_aapl_msft_googl.py	pytest	0	1	0	0	0	7.30
+test_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py	pytest	0	3	0	0	0	11.26	results/gate_serial_349/junit/test_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py.xml
+test_mean_reversion_elevated_cost_real_aapl.py	pytest	0	1	0	0	0	4.56	results/gate_serial_349/junit/test_mean_reversion_elevated_cost_real_aapl.py.xml
+test_mean_reversion_hypothesis.py	pytest	0	6	0	0	0	20.48	results/gate_serial_349/junit/test_mean_reversion_hypothesis.py.xml
+test_mean_reversion_hypothesis_real_aapl.py	pytest	0	2	0	0	0	10.88	results/gate_serial_349/junit/test_mean_reversion_hypothesis_real_aapl.py.xml
+test_mean_reversion_param_sensitivity_real_aapl.py	pytest	0	1	0	0	0	6.60	results/gate_serial_349/junit/test_mean_reversion_param_sensitivity_real_aapl.py.xml
+test_monte_carlo.py	pytest	0	29	0	0	0	3.01	results/gate_serial_349/junit/test_monte_carlo.py.xml
+test_monte_carlo_records_regime_robustness.py	pytest	0	1	0	0	0	1.54	results/gate_serial_349/junit/test_monte_carlo_records_regime_robustness.py.xml
+test_multi_pair_zscore_mean_reversion_hypothesis_real_triple_aapl_msft_googl.py	pytest	0	3	0	0	0	4.52	results/gate_serial_349/junit/test_multi_pair_zscore_mean_reversion_hypothesis_real_triple_aapl_msft_googl.py.xml
+test_multi_symbol_adjust_splits_cli.py	pytest	0	2	0	0	0	2.34	results/gate_serial_349/junit/test_multi_symbol_adjust_splits_cli.py.xml
+test_multi_symbol_loader_normalizes_and_drops_invalid_symbols_real_panel.py	pytest	0	2	0	0	0	0.52	results/gate_serial_349/junit/test_multi_symbol_loader_normalizes_and_drops_invalid_symbols_real_panel.py.xml
+test_multi_symbol_pit_strict_abort_structural_violation_real_panel.py	pytest	0	3	0	0	0	1.01	results/gate_serial_349/junit/test_multi_symbol_pit_strict_abort_structural_violation_real_panel.py.xml
+test_multi_symbol_pit_survivorship_real_panel.py	pytest	0	3	0	0	0	4.20	results/gate_serial_349/junit/test_multi_symbol_pit_survivorship_real_panel.py.xml
+test_no_selection_diagnosis.py	pytest	0	34	0	0	0	23.01	results/gate_serial_349/junit/test_no_selection_diagnosis.py.xml
+test_normalized_book_tsmom_artifacts_regression.py	pytest	0	4	0	0	0	0.30	results/gate_serial_349/junit/test_normalized_book_tsmom_artifacts_regression.py.xml
+test_optimize_cli_records_regime_analysis_in_artifact.py	pytest	0	5	0	0	0	4.27	results/gate_serial_349/junit/test_optimize_cli_records_regime_analysis_in_artifact.py.xml
+test_optimize_per_combo_regime_conditioned_falsification.py	pytest	0	4	0	0	0	4.38	results/gate_serial_349/junit/test_optimize_per_combo_regime_conditioned_falsification.py.xml
+test_out_of_sample_cpcv_time_series_momentum_real_triple_aapl_msft_googl.py	pytest	0	1	0	0	0	1.69	results/gate_serial_349/junit/test_out_of_sample_cpcv_time_series_momentum_real_triple_aapl_msft_googl.py.xml
+test_out_of_sample_records_regime_analysis.py	pytest	0	2	0	0	0	2.66	results/gate_serial_349/junit/test_out_of_sample_records_regime_analysis.py.xml
+test_out_of_sample_time_series_momentum_real_triple_aapl_msft_googl.py	pytest	0	1	0	0	0	1.68	results/gate_serial_349/junit/test_out_of_sample_time_series_momentum_real_triple_aapl_msft_googl.py.xml
+test_out_of_sample_window.py	pytest	0	12	0	0	0	4.88	results/gate_serial_349/junit/test_out_of_sample_window.py.xml
+test_panel_book_normalization_regression.py	pytest	0	19	0	0	0	2.59	results/gate_serial_349/junit/test_panel_book_normalization_regression.py.xml
+test_panel_composition_benchmark_aware_flip.py	pytest	0	1	0	0	0	17.40	results/gate_serial_349/junit/test_panel_composition_benchmark_aware_flip.py.xml
+test_panel_composition_benchmark_aware_flip.py	pytest	0	1	0	0	0	17.28	results/gate_serial_349/junit/test_panel_composition_benchmark_aware_flip.py.xml
+test_panel_composition_borrow_funding_sweep_flip.py	pytest	0	1	0	0	0	11.21	results/gate_serial_349/junit/test_panel_composition_borrow_funding_sweep_flip.py.xml
+test_panel_composition_cost_sweep_flip.py	pytest	0	1	0	0	0	16.53	results/gate_serial_349/junit/test_panel_composition_cost_sweep_flip.py.xml
+test_panel_composition_elevated_cost_flip.py	pytest	0	1	0	0	0	11.17	results/gate_serial_349/junit/test_panel_composition_elevated_cost_flip.py.xml
+test_panel_composition_param_sweep_flip.py	pytest	0	1	0	0	0	16.41	results/gate_serial_349/junit/test_panel_composition_param_sweep_flip.py.xml
+test_panel_composition_verdict_flip.py	pytest	0	1	0	0	0	16.52	results/gate_serial_349/junit/test_panel_composition_verdict_flip.py.xml
+test_panel_reference_pinned.py	pytest	0	2	0	0	0	2.27	results/gate_serial_349/junit/test_panel_reference_pinned.py.xml
+test_panel_warmup_asymmetry_reference_regression.py	pytest	0	5	0	0	0	0.26	results/gate_serial_349/junit/test_panel_warmup_asymmetry_reference_regression.py.xml
+test_panel_warmup_default_locked.py	pytest	0	3	0	0	0	33.01	results/gate_serial_349/junit/test_panel_warmup_default_locked.py.xml
+test_panel_warmup_default_locked_regression.py	pytest	0	3	0	0	0	22.45	results/gate_serial_349/junit/test_panel_warmup_default_locked_regression.py.xml
+test_pbo_cscv.py	pytest	0	7	0	0	0	1.03	results/gate_serial_349/junit/test_pbo_cscv.py.xml
+test_pbo_overfitting_example.py	pytest	0	1	0	0	0	1.96	results/gate_serial_349/junit/test_pbo_overfitting_example.py.xml
+test_performance.py	pytest	0	37	0	0	0	6.62	results/gate_serial_349/junit/test_performance.py.xml
+test_performance_metrics_reproducibility.py	pytest	0	6	0	0	0	2.96	results/gate_serial_349/junit/test_performance_metrics_reproducibility.py.xml
+test_pin_criteria_consistency.py	pytest	0	5	0	0	0	0.80	results/gate_serial_349/junit/test_pin_criteria_consistency.py.xml
+test_pit_below_threshold_inflates_oos_synthetic.py	pytest	0	4	0	0	0	1.74	results/gate_serial_349/junit/test_pit_below_threshold_inflates_oos_synthetic.py.xml
+test_pit_threshold_boundary_synthetic.py	pytest	0	4	0	0	0	1.12	results/gate_serial_349/junit/test_pit_threshold_boundary_synthetic.py.xml
+test_pit_violation_sensitivity_synthetic.py	pytest	0	5	0	0	0	2.90	results/gate_serial_349/junit/test_pit_violation_sensitivity_synthetic.py.xml
+verify_crypto_common_window_benchmark_parity.py	script	0	-1	-1	-1	-1	17.25	results/gate_serial_349/junit/verify_crypto_common_window_benchmark_parity.py.xml
+verify_etf_common_window_benchmark_parity.py	script	0	-1	-1	-1	-1	107.70	results/gate_serial_349/junit/verify_etf_common_window_benchmark_parity.py.xml
+verify_futures_common_window_benchmark_parity.py	script	0	-1	-1	-1	-1	256.83	results/gate_serial_349/junit/verify_futures_common_window_benchmark_parity.py.xml

@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="16.243" timestamp="2026-12-23T09:32:55.547828+00:00" hostname="runnervmee2he"><testcase classname="tests.test_panel_composition_verdict_flip" name="test_panel_composition_flips_verdict" time="16.029" /></testsuite></testsuites>
