@@ -326,3 +326,30 @@ Resume from `test_walk_forward_dual_momentum_benchmark_aware_crypto_real_expande
 
 - Treating the trading-costs guards as "flaky/pass-on-rerun" — they reproduce deterministically here (two consecutive failures, `...000846` vs `...00017`). The flakiness label from session 349 was wrong; it is a real determinism defect.
 - Re-running the guards without changing code expecting a different result.
+
+---
+
+## Session 351 Addendum (2026-12-23): MC determinism investigated — defect does not reproduce; both guards green ×2
+
+### Assignment executed (HANDOFF_SESSION_CURRENT.md §One precise next task)
+Investigated the seeded Monte Carlo float-nondeterminism in `skills/quantitative-backtesting/examples/trading_costs_robustness_example.py`.
+
+### What changed
+- Nothing. No code, threshold, pin, fixture, CLI-default, or committed-artifact changes. `git status --porcelain=v1` empty. `QUANT_ALLOW_HELDOUT` unset throughout.
+
+### What was actually verified
+- `test_trading_costs_sensitivity_json_whole_artifact_determinism.py`: 1 passed, byte-identical regeneration, run 1 (51.7s) and run 2 (52.0s) — both green.
+- `test_trading_costs_sensitivity_json_reproducible.py`: 2/2 passed, run 1 (1.00s) and run 2 (1.01s) — both green.
+- Direct CLI regeneration to /tmp vs committed artifact: all 4 MC rows' `mean_total_return` equal; byte-identical True.
+
+### Defect does not reproduce
+- Session 350's handoff claimed committed `mean_total_return` `...000846` vs regenerated `...00017` (two consecutive failures). Actual committed `combined=15bp` `mean_total_return` = `-0.04481429699700017` (`...00017`), identical to fresh regeneration on two consecutive runs. The `...000846` committed value does not exist in the committed file; the prior handoff's defect claim is not supported on this machine/environment (Python 3.14.4, numpy 2.5.5, pandas 3.1.2).
+- Seeded RNG (`np.random.default_rng(42)`) in `monte_carlo_simulation` is deterministic; `generate_multi_asset_data(seed=42)` deterministic; no threading/hash-order nondeterminism observed under current environment defaults.
+- No fix applied (no defect found). Per reliability rules, no speculative change to silence a non-reproducing failure.
+
+### What remains unresolved
+- The full serial quant gate remains incomplete (~333 files outside the green walk-forward block). Safe resume point: `test_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py` (line 132 of 536 skills test files). Harness: serial per-file, shell `timeout` + 60s headroom, per-file bound 240s default (600/900s for known slow files), no `-n 4` (xdist deadlock), no pytest `--timeout` (plugin absent), script-style NOHELPER files via `python3 <file>`. See HANDOFF_SESSION_CURRENT.md §Sessions 346–348 for full harness notes and `results/gate_serial_349/` manifest convention.
+
+### One precise next task (for the next agent)
+- Resume the full serial quant gate from `test_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py`, time-boxed 60–90 min wall budget, serial per-file, per-file bound 240s default (600/900s for known slow files), shell `timeout` + 60s headroom, append rows to `results/gate_serial_349/manifest.tsv` (schema `file,mode,rc,tests,failed,errors,skipped,file_seconds,junit`) and rewrite `RESUME.txt` after each file. Do not attempt all ~333 files in one session; stop on budget. Any failure: inspect cause vs the session-339 diff before changing code; do not silence; do not edit pins/thresholds/fixtures/CLI defaults. Leave the tree uncommitted unless explicitly authorized.
+- Optional fast sanity check first: the 5-guard fast skills slice (~1s) → expect 80 passed, 11 skipped (already green this session).
