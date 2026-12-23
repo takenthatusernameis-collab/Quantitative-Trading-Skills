@@ -494,3 +494,44 @@ test_walk_forward_panel_warmup_optin.py	pytest	0	6	0	0	0	46.38	junit/test_walk_f
 test_walk_forward_end_to_end_determinism_cross_sectional_train24_test12_seed_sensitivity.py	pytest	0	3	0	0	0	50.47	junit/test_walk_forward_end_to_end_determinism_cross_sectional_train24_test12_seed_sensitivity.py.py.xml
 test_walk_forward_dual_momentum_protocol_sensitivity_real_triple_aapl_msft_googl.py	pytest	0	4	0	0	0	50.11	junit/test_walk_forward_dual_momentum_protocol_sensitivity_real_triple_aapl_msft_googl.py.py.xml
 test_walk_forward_dual_momentum_benchmark_aware_index_etf_real.py	pytest	0	5	0	0	0	50.32	junit/test_walk_forward_dual_momentum_benchmark_aware_index_etf_real.py.py.xml
+test_walk_forward_dual_momentum_benchmark_aware_futures_real.py	pytest	0	5	0	0	0	55.25	junit/test_walk_forward_dual_momentum_benchmark_aware_futures_real.py.py.xml
+test_walk_forward_dual_momentum_benchmark_aware_sector_etf_real.py	pytest	0	5	0	0	0	54.49	junit/test_walk_forward_dual_momentum_benchmark_aware_sector_etf_real.py.py.xml
+test_trading_costs_robustness_example.py	pytest	0	6	0	0	0	60.37	junit/test_trading_costs_robustness_example.py.py.xml
+test_walk_forward_dual_momentum_benchmark_aware_commodity_real.py	pytest	0	5	0	0	0	65.11	junit/test_walk_forward_dual_momentum_benchmark_aware_commodity_real.py.py.xml
+test_walk_forward_dual_momentum_benchmark_aware_fx_real.py	pytest	0	5	0	0	0	65.30	junit/test_walk_forward_dual_momentum_benchmark_aware_fx_real.py.py.xml
+test_walk_forward_csmr_benchmark_aware_crypto_real.py	pytest	0	5	0	0	0	69.99	junit/test_walk_forward_csmr_benchmark_aware_crypto_real.py.py.xml
+test_walk_forward_csmr_benchmark_aware_futures_real.py	pytest	0	5	0	0	0	71.49	junit/test_walk_forward_csmr_benchmark_aware_futures_real.py.py.xml
+test_walk_forward_csmr_benchmark_aware_index_etf_real.py	pytest	0	5	0	0	0	72.75	junit/test_walk_forward_csmr_benchmark_aware_index_etf_real.py.py.xml
+test_walk_forward_index_etf_cross_sectional_low_volatility_benchmark_aware.py	pytest	0	5	0	0	0	73.18	junit/test_walk_forward_index_etf_cross_sectional_low_volatility_benchmark_aware.py.py.xml
+test_walk_forward_largecap_single_name_cross_sectional_momentum_benchmark_aware.py	pytest	0	5	0	0	0	75.43	junit/test_walk_forward_largecap_single_name_cross_sectional_momentum_benchmark_aware.py.py.xml
+test_walk_forward_csm_benchmark_aware_index_etf_real.py	pytest	0	5	0	0	0	72.91	junit/test_walk_forward_csm_benchmark_aware_index_etf_real.py.py.xml
+test_walk_forward_cslv_benchmark_aware_futures_real.py	pytest	0	5	0	0	0	69.59	junit/test_walk_forward_cslv_benchmark_aware_futures_real.py.py.xml
+test_walk_forward_csm_benchmark_aware_sector_etf.py	pytest	0	5	0	0	0	72.30	junit/test_walk_forward_csm_benchmark_aware_sector_etf.py.py.xml
+test_walk_forward_sector_etf_cross_sectional_mean_reversion_benchmark_aware.py	pytest	0	5	0	0	0	74.58	junit/test_walk_forward_sector_etf_cross_sectional_mean_reversion_benchmark_aware.py.py.xml
+test_walk_forward_largecap_single_name_cross_sectional_low_volatility_benchmark_aware.py	pytest	0	5	0	0	0	73.89	junit/test_walk_forward_largecap_single_name_cross_sectional_low_volatility_benchmark_aware.py.py.xml
+test_walk_forward_csm_benchmark_aware_futures_real.py	pytest	0	5	0	0	0	73.67	junit/test_walk_forward_csm_benchmark_aware_futures_real.py.py.xml
+test_walk_forward_cslv_benchmark_aware_sector_etf_real.py	pytest	0	5	0	0	0	73.02	junit/test_walk_forward_cslv_benchmark_aware_sector_etf_real.py.py.xml
+test_walk_forward_cross_sectional_low_volatility_benchmark_aware_index_etf_real.py	pytest	0	5	0	0	0	74.98	junit/test_walk_forward_cross_sectional_low_volatility_benchmark_aware_index_etf_real.py.py.xml
+test_walk_forward_cross_sectional_momentum_benchmark_aware_largecap_single_name_real.py	pytest	0	5	0	0	0	75.84	junit/test_walk_forward_cross_sectional_momentum_benchmark_aware_largecap_single_name_real.py.py.xml
+test_warmup_asymmetry_documented_numbers.py	pytest	0	4	0	0	0	87.34	junit/test_warmup_asymmetry_documented_numbers.py.py.xml
+test_walk_forward_csmr_benchmark_aware_fx_real.py	pytest	0	5	0	0	0	86.87	junit/test_walk_forward_csmr_benchmark_aware_fx_real.py.py.xml
+test_walk_forward_csm_benchmark_aware_fx_real.py	pytest	0	5	0	0	0	90.67	junit/test_walk_forward_csm_benchmark_aware_fx_real.py.py.xml
+test_walk_forward_largecap_single_name_cross_sectional_mean_reversion_benchmark_aware.py	pytest	0	5	0	0	0	93.59	junit/test_walk_forward_largecap_single_name_cross_sectional_mean_reversion_benchmark_aware.py.py.xml
+test_walk_forward_csmr_benchmark_aware_commodity_real.py	pytest	0	5	0	0	0	91.26	junit/test_walk_forward_csmr_benchmark_aware_commodity_real.py.py.xml
+test_walk_forward_csm_benchmark_aware_commodity_real.py	pytest	0	5	0	0	0	94.09	junit/test_walk_forward_csm_benchmark_aware_commodity_real.py.py.xml
+test_walk_forward_cross_sectional_mean_reversion_benchmark_aware_largecap_single_name_real.py	pytest	0	5	0	0	0	93.25	junit/test_walk_forward_cross_sectional_mean_reversion_benchmark_aware_largecap_single_name_real.py.py.xml
+test_walk_forward_largecap_single_name_dual_momentum_benchmark_aware.py	pytest	0	5	0	0	0	99.31	junit/test_walk_forward_largecap_single_name_dual_momentum_benchmark_aware.py.py.xml
+test_walk_forward_dual_momentum_benchmark_aware_largecap_single_name_real.py	pytest	0	5	0	0	0	100.27	junit/test_walk_forward_dual_momentum_benchmark_aware_largecap_single_name_real.py.py.xml
+test_walk_forward_cslv_benchmark_aware_commodity_real.py	pytest	0	5	0	0	0	94.02	junit/test_walk_forward_cslv_benchmark_aware_commodity_real.py.py.xml
+test_walk_forward_fx_cross_sectional_momentum_benchmark_aware.py	script	0	-1	-1	-1	-1	101.91
+test_walk_forward_cslv_benchmark_aware_fx_real.py	pytest	0	5	0	0	0	110.08	junit/test_walk_forward_cslv_benchmark_aware_fx_real.py.py.xml
+test_walk_forward_etf_cross_sectional_momentum_benchmark_aware.py	script	0	-1	-1	-1	-1	69.88
+test_walk_forward_sector_etf_cross_sectional_momentum_benchmark_aware.py	pytest	0	5	0	0	0	128.84	junit/test_walk_forward_sector_etf_cross_sectional_momentum_benchmark_aware.py.py.xml
+test_walk_forward_csmom_benchmark_aware_futures_real.py	pytest	0	4	0	0	0	128.51	junit/test_walk_forward_csmom_benchmark_aware_futures_real.py.py.xml
+test_walk_forward_cross_sectional_momentum_protocol_sensitivity_real_triple.py	pytest	0	5	0	0	0	137.95	junit/test_walk_forward_cross_sectional_momentum_protocol_sensitivity_real_triple.py.py.xml
+test_walk_forward_futures_cross_sectional_momentum_benchmark_aware.py	script	0	-1	-1	-1	-1	149.42
+test_falsifiable_hypothesis_example.py	pytest	0	40	0	0	0	146.07	junit/test_falsifiable_hypothesis_example.py.py.xml
+test_walk_forward.py	pytest	0	269	0	0	0	292.69	junit/test_walk_forward.py.py.xml
+test_examples_coverage.py	pytest	0	65	0	0	0	249.99	junit/test_examples_coverage.py.py.xml
+test_walk_forward_multi_pair_zscore_benchmark_aware_futures_real.py	pytest	0	5	0	0	0	502.20	junit/test_walk_forward_multi_pair_zscore_benchmark_aware_futures_real.py.py.xml
+test_resolution_vs_sample_size.py	pytest	0	79	0	0	0	548.27	junit/test_resolution_vs_sample_size.py.py.xml

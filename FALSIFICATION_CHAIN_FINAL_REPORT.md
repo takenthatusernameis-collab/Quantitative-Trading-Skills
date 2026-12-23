@@ -689,6 +689,30 @@ Extend walk-forward to report falsification criteria **conditional on market reg
   1–32, the full 71-file serial walk-forward gate is green (71/71, 0 failures).
   `QUANT_ALLOW_HELDOUT` unset; no code/threshold/pin/fixture/CLI-default changes.
   junit XML under /tmp/quant_gate_343/junit/. Tree uncommitted (no commit authorization).
+- **Fresh single-harness full serial gate: 536/536 green (2026-12-23, session 355):**
+  Clean runner `results/gate_serial_354/run_gate.py`, foreground chunks, serial per-file,
+  pytest + JUnit with a script-style (`__main__`-only) fallback via `python3`, prior-based
+  per-file bounds and a budget guard, no `-n 4`, no pytest `--timeout` (plugin absent).
+  Final manifest `results/gate_serial_354/manifest.tsv`: 536/536 rows, 536 unique, all
+  rc=0 (514 pytest + 22 script-style). Every pytest row has JUnit XML on disk and the XML
+  counts match the manifest row (0 mismatches); aggregate 2719 tests, 0 failures,
+  0 errors, 13 skipped. The 22 script rows have no JUnit by design (21 NOT SUPPORTED,
+  1 NOT IMPLEMENTED — `test_walk_forward_etf_carry_benchmark_aware.py` exits 0 by design
+  because the carry strategy is absent from `strategy_builder.py`). Fresh coverage is
+  536/536 and `RESUME.txt` is COMPLETE. The 19 script rows carrying the legacy
+  8-column schema were normalized to the declared 9-column schema with an empty
+  `junit` field (values unchanged). Per-file runtimes: top 4 were
+  `test_resolution_vs_sample_size.py` 548.3s (prior 770.5),
+  `test_walk_forward_multi_pair_zscore_benchmark_aware_futures_real.py` 502.2s
+  (prior 704.2), `test_examples_coverage.py` 250.0s (prior 572.1),
+  `test_walk_forward.py` 292.7s (prior 416.2); the other 37 finished at ~73–149s.
+  `QUANT_ALLOW_HELDOUT` unset; no code/threshold/pin/fixture/CLI-default changes;
+  tree uncommitted (no commit authorization). Four tracked timestamp-only byproducts
+  (`results/simple_momentum_hypothesis.json`, example `data_provenance.json`,
+  `tear_sheet.html`, `tear_sheet_summary.json`) may reappear with new
+  `generated_at`/`load_timestamp` if tests rerun; revert before committing. This is
+  the first fresh 536/536 run; the earlier merged evidence (349/350/353) is superseded
+  for the full-scope record.
 
 ### 8.5 Cost Realism Audit (Medium Priority)
 Per `AUDIT_BORROW_COST_REALISM.md` and `BENCHMARK_TOTAL_RETURN_ALIGNMENT_NOTE.md`:

@@ -506,3 +506,34 @@ Finish the fresh gate for the remaining 41, then append the §8.4 line only when
 - `--limit` RESUME bug — fixed to use `all_files`.
 - Background gate processes — die silently; use foreground chunks.
 - Monolithic `-n 4` — xdist deadlock.
+
+## Session 355 Addendum (2026-12-23): fresh serial gate completed 536/536, §8.4 line appended
+
+### Assignment executed (session 354 "One precise next task": finish fresh gate for remaining 41, append §8.4 when 536/536)
+Ran `results/gate_serial_354/run_gate.py` in foreground chunks (serial per-file; pytest+JUnit, script-style fallback via `python3`; prior-based per-file bounds; budget guard; no `-n 4`, no pytest `--timeout`). Finished the last 41 files: chunked fast-first + dedicated chunks for `test_resolution_vs_sample_size.py` (548.3s), `test_walk_forward_multi_pair_zscore_benchmark_aware_futures_real.py` (502.2s), `test_examples_coverage.py` (250.0s), `test_walk_forward.py` (292.7s).
+
+### What changed
+- `results/gate_serial_354/manifest.tsv`: fresh 536/536 run, 536 unique rows, 514 pytest + 22 script-style, all rc=0; every pytest row has matching JUnit XML (0 count mismatches); aggregate 2719 tests, 0 failures, 0 errors, 13 skipped; 22 script rows rc=0 by design (21 NOT SUPPORTED, 1 NOT IMPLEMENTED). `RESUME.txt` = COMPLETE. Normalized 19 legacy 8-column script rows to the declared 9-column schema (empty `junit` field; values unchanged).
+- `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.4: appended dated session-355 bullet recording the fresh manifest path and totals.
+- No tracked source-code changes; `git status` clean except evidence (`results/gate_serial_354/` manifest/RESUME/junit/logs untracked/modified). No commit (repo convention: no commits without explicit authorization). `QUANT_ALLOW_HELDOUT` unset throughout; no threshold/pin/fixture/CLI-default moves; no validation weakened.
+
+### What was actually verified
+- Fresh manifest 536/536, all rc=0, cross-checked row-by-row against JUnit XMLs on disk (514 XMLs; counts match exactly).
+- Fast focused slice (5 guards): 80 passed, 11 skipped in 0.55s.
+- Gate summary: `results/gate_serial_354/SESSION_354_SUMMARY.md` still valid as runner docs; totals superseded by the 536/536 manifest.
+
+### What remains unresolved
+- Tree left uncommitted (no authorization): the §8.4 bullet, manifest normalization, and fresh junit/logs evidence are uncommitted. Next agent must obtain authorization before committing.
+- Trading-costs reproducibility guards pass consistently (two green runs in session 351, included in the fresh run); the session-350 `...000846` "defect" is unsupported on this machine — do not re-open.
+- Known design items, not failures: 22 script-style files have no JUnit by design (21 NOT SUPPORTED, 1 NOT IMPLEMENTED `test_walk_forward_etf_carry_benchmark_aware.py` — carry strategy in `strategy_builder.py` needs `annualized_carry` yield/dividend panel data not present in committed fixtures).
+
+### One precise next task (for the next agent)
+- Obtain commit authorization, then commit: `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.4 bullet, `results/gate_serial_354/manifest.tsv` + `RESUME.txt` normalization, and fresh `junit/`/`logs/` evidence (revert any regenerated timestamp-only byproducts first: `results/simple_momentum_hypothesis.json`, `skills/quantitative-backtesting/examples/example_reproducible_output/data_provenance.json`, `tear_sheet.html`, `tear_sheet_summary.json`).
+- Then (or instead, if not committing), the next bounded methodological task is the carry-strategy gap: verify whether any committed fixture supplies `annualized_carry`/`carry` panel data for `strategy_builder.py`'s carry strategy; if none, document the data gap and a sourcing plan for `test_walk_forward_etf_carry_benchmark_aware.py` (NOT IMPLEMENTED) so it can convert to a real verdict; do not fabricate results.
+
+### Constraints / do not repeat
+- Background processes die silently between turns — foreground bash with raised timeout per chunk.
+- Monolithic `pytest ... -n 4`: xdist deadlock — serial per-file only.
+- pytest `--timeout`: plugin absent — shell `timeout`/runner bounds.
+- pytest on script-style NOHELPER files: rc=5 — not a failure; run `python3 <file>`.
+- Do not append further §8.4 lines unless a fresh full gate completes; do not modify thresholds/pins/fixtures/CLI defaults or weaken validation.

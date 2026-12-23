@@ -1,0 +1,12 @@
+.....                                                                    [100%]
+=============================== warnings summary ===============================
+tests/test_walk_forward_multi_pair_zscore_benchmark_aware_futures_real.py: 85 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2723: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    return super().generate_signals(data)
+
+tests/test_walk_forward_multi_pair_zscore_benchmark_aware_futures_real.py: 215 warnings
+  /tmp/quant_venv/lib/python3.14/site-packages/pandas/core/arraylike.py:438: RuntimeWarning: invalid value encountered in log
+    result = getattr(ufunc, method)(*inputs, **kwargs)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 300 warnings in 501.91s (0:08:21)
