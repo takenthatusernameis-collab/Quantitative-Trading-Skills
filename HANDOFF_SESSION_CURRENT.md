@@ -188,3 +188,70 @@ Resume the **full serial quant gate** from `test_mean_reversion_benchmark_aware_
 - 300s per-file bound: too short for some slow files — use 600s.
 - pytest on script-style files: rc=5 "no tests collected" — detect via `__main__`/no `def test_` and run with `python3`.
 - Whole-file single run of slow real-data files inside a tight outer bound: killed at the boundary — `timeout + 60s` headroom.
+
+---
+
+## Session 347 Addendum (2026-12-22 23:30Z): isolated serial gate — 39 files green, 0 failures; full gate still open
+
+### Assignment executed (session 346 "One precise next task": resume the full serial quant gate from `test_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py`, serial per-file, time-boxed 60–90 min)
+
+1. **Isolation was required.** A concurrent runner (`python3 /tmp/gate347/run.py --start-line 132 --minutes 4`, pid 11151) was appending to `results/gate_serial_347/manifest.tsv` but passed only basenames to pytest from the repo root. Result: 184 spurious rc=4 rows (0.3s) plus 3 real script-style rows. That manifest is invalid; it is preserved as `results/gate_serial_347/manifest.conflicted_rc4.tsv`, and the tracked `results/gate_serial_347/manifest.tsv`/`RESUME.txt` were restored to HEAD afterward. The live gate uses `results/gate_serial_347_s47/`.
+
+2. **Harness findings.**
+   - Background processes die silently between turns in this environment: the first background runner stopped after 20 files with no summary and no traceback. The productive run was foreground (`GATE_WALL_BUDGET=780 python3 /tmp/gate347.py`) with a budget guard that refuses to start a file needing more time than remains.
+   - Manifest schema: `file, mode, rc, tests, failed, errors, skipped, file_seconds, junit`, one row per file flushed immediately. `summary.md` is generated from the manifest via `/tmp/gate347/make_summary.py <manifest> <summary>`.
+   - Skips: 72 known-green walk-forward files (the futures multi-pair file plus `test_walk_forward_parameter_selection_data_mining_bias_real_triple_aapl_msft_googl.py` .. `test_walk_forward_tsmom_benchmark_aware_index_etf_real.py` inclusive) and any manifest rc=0 row.
+
+3. **Verified results (final foreground run).**
+   - 39 files attempted, 39 rc=0, 0 failures/errors/skips; 226 pytest tests aggregated (script-style rows report -1). The final invocation appended 17 rows; the preceding 22 were already green (2 seeded at session start plus 20 from the earlier background run, whose content matches the committed 22-row baseline — `git diff` vs HEAD shows exactly the 17 additions).
+   - Final invocation: 17 new files in 269.1s, all green — `test_panel_composition_*` (5 files, 22–34s each), `test_panel_warmup_default_locked` (56s), `test_performance.py` (37 tests), `test_pit_*` synthetic (4/4/5), plus fast regression files.
+   - It stopped before `test_point_in_time_lookahead_guard_real_aapl.py` (needs ~660s; 511s remained). That file is the next resume.
+   - The earlier background run produced 20 green rows but no summary; its rows are retained in the manifest.
+
+4. **What remains unresolved.**
+   - Full serial gate NOT complete: 297 planned files remain after the 39 done and 72 known-green skips (408 files from the resume point total).
+   - The next file is slow (~660s) and was not run.
+   - No code, threshold, pin, fixture, or CLI-default changes; `QUANT_ALLOW_HELDOUT` unset; no validation weakened. Uncommitted: the `_s47/manifest.tsv` append (17 lines) and untracked evidence (`summary.md`, conflicted copies). Tracked `347/manifest.tsv` and `RESUME.txt` match HEAD.
+   - A concurrent session-348 gate is writing `results/gate_serial_348/` (19 green rows at 23:28Z, resume `test_cpcv.py`, schema without junit). Do not duplicate its range or append to a shared manifest without coordinating.
+
+5. **One precise next task.**
+   - Resume the serial gate from `test_point_in_time_lookahead_guard_real_aapl.py` in the foreground (background processes die between turns), per-file bound 660s, with a wall budget that accounts for it. Append rows to `results/gate_serial_347_s47/manifest.tsv` and regenerate `summary.md`. Skip the 39 rc=0 rows and the 72 green walk-forward files. If the budget ends before a file starts, leave the manifest intact and take the next resume from it. Do not modify code or thresholds; inspect any failure against the session-339 diff before changing anything.
+
+6. **Approaches already failed / do not repeat.**
+   - Background process across turns: dies silently after ~20 files with no summary — use foreground bash with a raised timeout.
+   - Shared `/tmp/gate347` + `results/gate_serial_347` with a concurrent runner: spurious rc=4 rows and schema confusion — isolate paths per session/agent.
+   - Monolithic `pytest ... -n 4`: xdist deadlock — serial only.
+   - pytest `--timeout`: plugin absent — use the runner subprocess bound or shell `timeout`.
+   - 300s per-file bound: too short for some slow real-data files (e.g., 310s) — use 600s.
+   - pytest on script-style NOHELPER files (no `def test_`, has `__main__`): rc=5 — run with `python3`.
+
+---
+
+## Session 348 Addendum (2026-12-22): real serial gate slice, contiguous indices 0–169 green
+
+### What changed
+- New untracked evidence directory `results/gate_serial_348/` (not committed; no authorization):
+  - `manifest.tsv` — 136 files (alphabetical indices 0–135), schema `file,mode,rc,tests,failed,errors,skipped,file_seconds`, flushed per file.
+  - `RESUME.txt` — `test_monte_carlo.py` (this slice's internal stop; superseded by the union below).
+- No code, threshold, pin, fixture, or CLI-default changes. `QUANT_ALLOW_HELDOUT` unset; no validation weakened. Working tree otherwise clean.
+
+### What was actually verified (real runs, not the invalid rc=4 placeholder manifest)
+- `gate_serial_348` slice: 136 files, indices 0–135, all rc=0 → **586 tests, 0 failed, 0 errors, 2 skipped**. Three files initially hit the 300s boundary (`test_etf_consolidated_verdicts_regression`, `test_etf_parity_gate_cli`, `test_examples_coverage`) and passed on re-run with a 600s limit (558.75s, 372.60s, 572.11s).
+- Combined with `results/gate_serial_347_s47/manifest.tsv` (session 347's valid run), the **contiguous verified run is indices 0–169 = 170 files, 799 tests, 0 failed, 0 errors, 2 skipped**, last file `test_pit_violation_sensitivity_synthetic.py`. All rc=0.
+- Script-style files (no `def test_`, has `__main__`) run via `python3 <file>` (pytest gives rc=5). Slow real-data files need 600s limit + 60s shell headroom.
+
+### What remains unresolved
+- Full serial gate NOT complete: first unverified file is `test_point_in_time_lookahead_guard_real_aapl.py` (index 170; ~660s, needs raised limit). ~365 files remain after it.
+- `results/gate_serial_347/manifest.tsv` (session 347's committed copy) contains invalid rc=4 placeholder rows and no junit files — do not cite as evidence; the valid session-347 record is `gate_serial_347_s47/`.
+- `results/gate_serial_348/` is untracked and uncommitted.
+
+### One precise next task (for the next agent)
+- Resume the serial gate from `test_point_in_time_lookahead_guard_real_aapl.py` (index 170), foreground only (background processes die between turns), per-file bound 660s with shell `timeout + 60s` headroom, 60–90 min wall budget. Append rows to `results/gate_serial_348/manifest.tsv` and rewrite `RESUME.txt` with the next file after each one. Do not append to a shared manifest without coordinating ranges. Stop on budget; leave the tree uncommitted. Any failure: inspect cause vs the session-339 diff before changing code; do not silence; do not edit pins/thresholds/fixtures/CLI defaults.
+
+### Approaches already failed / do not repeat
+- Background process across turns: dies silently with no summary — foreground bash with raised timeout.
+- Monolithic `pytest ... -n 4`: xdist deadlock — serial only.
+- pytest `--timeout=`: plugin absent — shell `timeout`.
+- 300s per-file bound: too short for slow real-data files — use 600s.
+- pytest on script-style NOHELPER files: rc=5 — run with `python3`.
+- Do not duplicate an already-covered range or append to a shared manifest without coordinating (347_s47 and 348 overlap at indices 130–135).
