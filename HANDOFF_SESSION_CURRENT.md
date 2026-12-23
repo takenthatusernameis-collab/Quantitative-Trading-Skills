@@ -353,3 +353,10 @@ Investigated the seeded Monte Carlo float-nondeterminism in `skills/quantitative
 ### One precise next task (for the next agent)
 - Resume the full serial quant gate from `test_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py`, time-boxed 60–90 min wall budget, serial per-file, per-file bound 240s default (600/900s for known slow files), shell `timeout` + 60s headroom, append rows to `results/gate_serial_349/manifest.tsv` (schema `file,mode,rc,tests,failed,errors,skipped,file_seconds,junit`) and rewrite `RESUME.txt` after each file. Do not attempt all ~333 files in one session; stop on budget. Any failure: inspect cause vs the session-339 diff before changing code; do not silence; do not edit pins/thresholds/fixtures/CLI defaults. Leave the tree uncommitted unless explicitly authorized.
 - Optional fast sanity check first: the 5-guard fast skills slice (~1s) → expect 80 passed, 11 skipped (already green this session).
+
+## Session 352 Addendum (2026-12-23): resume file verified green
+
+- Fast skills slice: 80 passed, 11 skipped in 0.70s, exit 0.
+- `test_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py`: 3 passed in 10.87s, exit 0.
+- No code, threshold, pin, fixture, or CLI-default changes. `QUANT_ALLOW_HELDOUT` unset. Tree clean.
+- Next resume: continue serial gate from the file after `test_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py` in alphabetical order; time-boxed 60-90 min; per-file bound 240s default (600/900s for known slow files); shell `timeout` + 60s headroom; serial per-file only; no `-n 4`; no pytest `--timeout`. Append rows to `results/gate_serial_349/manifest.tsv`. Do not append §8.4 line unless full gate completes. Leave tree uncommitted unless authorized.
