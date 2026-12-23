@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="2" time="1.067" timestamp="2026-12-23T04:23:43.321035+00:00" hostname="runnervmee2he"><testcase classname="tests.test_trading_costs_sensitivity_json_reproducible" name="test_committed_trading_costs_monte_carlo_matches_seeded_recomputation" time="0.397"><failure message="AssertionError: committed trading_costs_sensitivity.json Monte Carlo block does not match a fresh seeded recomputation with the recorded metadata&#10;assert [{'label': 'b...5431602, ...}] == [{'label': 'b...5431724, ...}]&#10;  &#10;[+61 more lines; full report in element text]">skills/quantitative-backtesting/tests/test_trading_costs_sensitivity_json_reproducible.py:83: in test_committed_trading_costs_monte_carlo_matches_seeded_recomputation
+    assert fresh == recorded, (
+E   AssertionError: committed trading_costs_sensitivity.json Monte Carlo block does not match a fresh seeded recomputation with the recorded metadata
+E   assert [{'label': 'b...5431602, ...}] == [{'label': 'b...5431724, ...}]
+E
+E     At index 0 diff: {'label': 'baseline', 'commission_bps': 0.0, 'slippage_bps': 0.0, 'mean_sharpe': -0.11778190223295365, 'mean_total_return': -8.14299790895867e-06, 'probability_of_ruin': 0.05} != {'label': 'baseline', 'commission_bps': 0.0, 'slippage_bps': 0.0, 'mean_sharpe': -0.11778190223295489, 'mean_total_return': -8.142997909468264e-06, 'probability_of_ruin': 0.05}
+E
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       [
+E           {
+E               'label': 'baseline',
+E               'commission_bps': 0.0,
+E               'slippage_bps': 0.0,
+E     -         'mean_sharpe': -0.11778190223295489,
+E     ?                                         ^^^
+E     +         'mean_sharpe': -0.11778190223295365,
+E     ?                                         ^^^
+E     -         'mean_total_return': -8.142997909468264e-06,
+E     ?                                          ^ ^^^^
+E     +         'mean_total_return': -8.14299790895867e-06,
+E     ?                                         + ^^ ^
+E               'probability_of_ruin': 0.05,
+E           },
+E           {
+E               'label': 'commission=10bp',
+E               'commission_bps': 10.0,
+E               'slippage_bps': 0.0,
+E     -         'mean_sharpe': -0.17476910906234214,
+E     ?                                         ^^^
+E     +         'mean_sharpe': -0.1747691090623409,
+E     ?                                         ^^
+E     -         'mean_total_return': -0.030107786566705964,
+E     ?                                                ^^^
+E     +         'mean_total_return': -0.030107786566705385,
+E     ?                                                ^^^
+E               'probability_of_ruin': 0.06,
+E           },
+E           {
+E               'label': 'slippage=5bp',
+E               'commission_bps': 0.0,
+E               'slippage_bps': 5.0,
+E     -         'mean_sharpe': -0.14626347693441258,
+E     ?                                         ^^^
+E     +         'mean_sharpe': -0.14626347693441136,
+E     ?                                         ^^^
+E     -         'mean_total_return': -0.015173583341649843,
+E     ?                                                ^^^
+E     +         'mean_total_return': -0.01517358334164929,
+E     ?                                                ^^
+E               'probability_of_ruin': 0.055,
+E           },
+E           {
+E               'label': 'combined=15bp',
+E               'commission_bps': 10.0,
+E               'slippage_bps': 5.0,
+E     -         'mean_sharpe': -0.20329210665431724,
+E     ?                                         ^ -
+E     +         'mean_sharpe': -0.20329210665431602,
+E     ?                                         ^^
+E     -         'mean_total_return': -0.044814296997000846,
+E     ?                                                ^^^
+E     +         'mean_total_return': -0.04481429699700017,
+E     ?                                                ^^
+E               'probability_of_ruin': 0.065,
+E           },
+E       ]</failure></testcase><testcase classname="tests.test_trading_costs_sensitivity_json_reproducible" name="test_committed_metadata_matches_example_cli_defaults" time="0.001" /></testsuite></testsuites>

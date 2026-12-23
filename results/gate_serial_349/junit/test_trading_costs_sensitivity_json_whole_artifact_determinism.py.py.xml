@@ -1,0 +1,1775 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="52.859" timestamp="2026-12-23T04:23:44.770418+00:00" hostname="runnervmee2he"><testcase classname="tests.test_trading_costs_sensitivity_json_whole_artifact_determinism" name="test_whole_artifact_matches_committed_regeneration" time="52.797"><failure message="AssertionError: regenerated trading_costs_sensitivity.json is not byte-identical to the committed artifact; regenerate the committed file with the seeded example or the example changed without regenerating&#10;assert b'{\n  &quot;metad...    ]\n  }\n}' == b'{\n  &quot;metad...    ]\n  }\n}'&#10;  &#10;  At index 857 diff: b'1' != b'3'&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    (b'{\n  &quot;metadata&quot;: {\n    &quot;description&quot;: &quot;Trading costs &amp; robustness sensiti'&#10;[+1766 more lines; full report in element text]">skills/quantitative-backtesting/tests/test_trading_costs_sensitivity_json_whole_artifact_determinism.py:64: in test_whole_artifact_matches_committed_regeneration
+    assert regenerated_bytes == committed_bytes, (
+E   AssertionError: regenerated trading_costs_sensitivity.json is not byte-identical to the committed artifact; regenerate the committed file with the seeded example or the example changed without regenerating
+E   assert b'{\n  "metad...    ]\n  }\n}' == b'{\n  "metad...    ]\n  }\n}'
+E
+E     At index 857 diff: b'1' != b'3'
+E
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       (b'{\n  "metadata": {\n    "description": "Trading costs &amp; robustness sensiti'
+E        b'vity analysis",\n    "data_source": "synthetic (generate_multi_asset_data'
+E        b')",\n    "n_assets": 8,\n    "n_periods": 756,\n    "strategy": "sma_crosso'
+E        b'ver",\n    "strategy_params": {\n      "fast_period": 10,\n      "slow_peri'
+E        b'od": 30\n    },\n    "initial_capital": 100000.0,\n    "impact_model": "lin'
+E        b'ear",\n    "impact_coefficient": 0.5,\n    "regime_aware": false,\n    "reg'
+E        b'ime_impact_coefficients": null,\n    "positive_alpha_scenario": {\n      "'
+E        b'benchmark_type": "degraded_strategy",\n      "primary_drag_annual": -0.3,'
+E        b'\n      "secondary_drag_annual": -0.6\n    }\n  },\n  "strategy_cost_sweep":'
+E        b' [\n    {\n      "commission_bps": 0.0,\n      "slippage_bps": 0.0,\n      "'
+E        b'borrow_cost_annual_pct": 0.0,\n      "funding_cost_annual_pct": 0.0,\n    '
+E     -  b'  "total_cost_bps": 0.0,\n      "total_return": -0.09709498710713838,\n   '
+E     ?                                                                      ^^
+E     +  b'  "total_cost_bps": 0.0,\n      "total_return": -0.09709498710713815,\n   '
+E     ?                                                                      ^^
+E     -  b'   "annualized_return": -0.033560212221526275,\n      "annualized_volatil'
+E     ?                                              ^^^
+E     +  b'   "annualized_return": -0.033560212221526164,\n      "annualized_volatil'
+E     ?                                              ^^^
+E     -  b'ity": 0.17880483441131959,\n      "sharpe_ratio": -0.21342452464630787,\n '
+E     ?                                                                       ^ ^
+E     +  b'ity": 0.17880483441131959,\n      "sharpe_ratio": -0.21342452464630682,\n '
+E     ?                                                                       ^ ^
+E        b'     "max_drawdown": -0.4168461884015764,\n      "calmar_ratio": 0.080509'
+E     -  b'82150086361\n    },\n    {\n      "commission_bps": 0.0,\n      "slippage_bp'
+E     ?             ^^
+E     +  b'82150086333\n    },\n    {\n      "commission_bps": 0.0,\n      "slippage_bp'
+E     ?             ^^
+E        b's": 0.0,\n      "borrow_cost_annual_pct": 0.0,\n      "funding_cost_annual'
+E        b'_pct": 2.0,\n      "total_cost_bps": 0.0,\n      "total_return": -0.097094'
+E     -  b'98710713838,\n      "annualized_return": -0.033560212221526275,\n      "an'
+E     ?             ^^                                                ^^^
+E     +  b'98710713815,\n      "annualized_return": -0.033560212221526164,\n      "an'
+E     ?             ^^                                                ^^^
+E        b'nualized_volatility": 0.17880483441131959,\n      "sharpe_ratio": -0.2134'
+E     -  b'2452464630787,\n      "max_drawdown": -0.4168461884015764,\n      "calmar_'
+E     ?              ^ ^
+E     +  b'2452464630682,\n      "max_drawdown": -0.4168461884015764,\n      "calmar_'
+E     ?              ^ ^
+E     -  b'ratio": 0.08050982150086361\n    },\n    {\n      "commission_bps": 0.0,\n  '
+E     ?                             ^^
+E     +  b'ratio": 0.08050982150086333\n    },\n    {\n      "commission_bps": 0.0,\n  '
+E     ?                             ^^
+E        b'    "slippage_bps": 0.0,\n      "borrow_cost_annual_pct": 3.0,\n      "fun'
+E        b'ding_cost_annual_pct": 0.0,\n      "total_cost_bps": 0.0,\n      "total_re'
+E     -  b'turn": -0.09709498710713838,\n      "annualized_return": -0.0335602122215'
+E     ?                             ^^
+E     +  b'turn": -0.09709498710713815,\n      "annualized_return": -0.0335602122215'
+E     ?                             ^^
+E     -  b'26275,\n      "annualized_volatility": 0.17880483441131959,\n      "sharpe'
+E     ?      ^^^
+E     +  b'26164,\n      "annualized_volatility": 0.17880483441131959,\n      "sharpe'
+E     ?      ^^^
+E     -  b'_ratio": -0.21342452464630787,\n      "max_drawdown": -0.4168461884015764'
+E     ?                              ^ ^
+E     +  b'_ratio": -0.21342452464630682,\n      "max_drawdown": -0.4168461884015764'
+E     ?                              ^ ^
+E     -  b',\n      "calmar_ratio": 0.08050982150086361\n    },\n    {\n      "commissi'
+E     ?                                              ^^
+E     +  b',\n      "calmar_ratio": 0.08050982150086333\n    },\n    {\n      "commissi'
+E     ?                                              ^^
+E        b'on_bps": 0.0,\n      "slippage_bps": 0.0,\n      "borrow_cost_annual_pct":'
+E        b' 3.0,\n      "funding_cost_annual_pct": 2.0,\n      "total_cost_bps": 0.0,'
+E     -  b'\n      "total_return": -0.09709498710713838,\n      "annualized_return": '
+E     ?                                              ^^
+E     +  b'\n      "total_return": -0.09709498710713815,\n      "annualized_return": '
+E     ?                                              ^^
+E     -  b'-0.033560212221526275,\n      "annualized_volatility": 0.1788048344113195'
+E     ?                      ^^^
+E     +  b'-0.033560212221526164,\n      "annualized_volatility": 0.1788048344113195'
+E     ?                      ^^^
+E     -  b'9,\n      "sharpe_ratio": -0.21342452464630787,\n      "max_drawdown": -0.'
+E     ?                                               ^ ^
+E     +  b'9,\n      "sharpe_ratio": -0.21342452464630682,\n      "max_drawdown": -0.'
+E     ?                                               ^ ^
+E     -  b'4168461884015764,\n      "calmar_ratio": 0.08050982150086361\n    },\n    {'
+E     ?                                                              ^^
+E     +  b'4168461884015764,\n      "calmar_ratio": 0.08050982150086333\n    },\n    {'
+E     ?                                                              ^^
+E        b'\n      "commission_bps": 0.0,\n      "slippage_bps": 1.0,\n      "borrow_c'
+E        b'ost_annual_pct": 0.0,\n      "funding_cost_annual_pct": 0.0,\n      "total'
+E     -  b'_cost_bps": 1.0,\n      "total_return": -0.09987892764441797,\n      "annu'
+E     ?                                                              ^^
+E     +  b'_cost_bps": 1.0,\n      "total_return": -0.09987892764441741,\n      "annu'
+E     ?                                                              ^^
+E     -  b'alized_return": -0.03455715030320683,\n      "annualized_volatility": 0.1'
+E     ?                                      ^^
+E     +  b'alized_return": -0.03455715030320661,\n      "annualized_volatility": 0.1'
+E     ?                                      ^^
+E     -  b'7878129585778677,\n      "sharpe_ratio": -0.21924782942861462,\n      "max'
+E     ?                                                               --
+E     +  b'7878129585778677,\n      "sharpe_ratio": -0.21924782942861354,\n      "max'
+E     ?                                                              ++
+E     -  b'_drawdown": -0.41789299216225423,\n      "calmar_ratio": 0.08269377795593'
+E     ?                                  --
+E     +  b'_drawdown": -0.41789299216225384,\n      "calmar_ratio": 0.08269377795593'
+E     ?                                 ++
+E     -  b'522\n    },\n    {\n      "commission_bps": 0.0,\n      "slippage_bps": 1.0,'
+E     ?    ^^^
+E     +  b'477\n    },\n    {\n      "commission_bps": 0.0,\n      "slippage_bps": 1.0,'
+E     ?    ^^^
+E        b'\n      "borrow_cost_annual_pct": 0.0,\n      "funding_cost_annual_pct": 2'
+E        b'.0,\n      "total_cost_bps": 1.0,\n      "total_return": -0.09987892764441'
+E     -  b'797,\n      "annualized_return": -0.03455715030320683,\n      "annualized_'
+E     ?     ^^                                                ^^
+E     +  b'741,\n      "annualized_return": -0.03455715030320661,\n      "annualized_'
+E     ?     ^^                                                ^^
+E        b'volatility": 0.17878129585778677,\n      "sharpe_ratio": -0.2192478294286'
+E     -  b'1462,\n      "max_drawdown": -0.41789299216225423,\n      "calmar_ratio": '
+E     ?      --                                           --
+E     +  b'1354,\n      "max_drawdown": -0.41789299216225384,\n      "calmar_ratio": '
+E     ?     ++                                           ++
+E     -  b'0.08269377795593522\n    },\n    {\n      "commission_bps": 0.0,\n      "sli'
+E     ?                    ^^^
+E     +  b'0.08269377795593477\n    },\n    {\n      "commission_bps": 0.0,\n      "sli'
+E     ?                    ^^^
+E        b'ppage_bps": 1.0,\n      "borrow_cost_annual_pct": 3.0,\n      "funding_cos'
+E        b't_annual_pct": 0.0,\n      "total_cost_bps": 1.0,\n      "total_return": -'
+E     -  b'0.09987892764441797,\n      "annualized_return": -0.03455715030320683,\n  '
+E     ?                     ^^                                                ^^
+E     +  b'0.09987892764441741,\n      "annualized_return": -0.03455715030320661,\n  '
+E     ?                     ^^                                                ^^
+E        b'    "annualized_volatility": 0.17878129585778677,\n      "sharpe_ratio": '
+E     -  b'-0.21924782942861462,\n      "max_drawdown": -0.41789299216225423,\n      '
+E     ?                      --                                           --
+E     +  b'-0.21924782942861354,\n      "max_drawdown": -0.41789299216225384,\n      '
+E     ?                     ++                                           ++
+E     -  b'"calmar_ratio": 0.08269377795593522\n    },\n    {\n      "commission_bps":'
+E     ?                                    ^^^
+E     +  b'"calmar_ratio": 0.08269377795593477\n    },\n    {\n      "commission_bps":'
+E     ?                                    ^^^
+E        b' 0.0,\n      "slippage_bps": 1.0,\n      "borrow_cost_annual_pct": 3.0,\n  '
+E        b'    "funding_cost_annual_pct": 2.0,\n      "total_cost_bps": 1.0,\n      "'
+E     -  b'total_return": -0.09987892764441797,\n      "annualized_return": -0.03455'
+E     ?                                     ^^
+E     +  b'total_return": -0.09987892764441741,\n      "annualized_return": -0.03455'
+E     ?                                     ^^
+E     -  b'715030320683,\n      "annualized_volatility": 0.17878129585778677,\n      '
+E     ?              ^^
+E     +  b'715030320661,\n      "annualized_volatility": 0.17878129585778677,\n      '
+E     ?              ^^
+E     -  b'"sharpe_ratio": -0.21924782942861462,\n      "max_drawdown": -0.417892992'
+E     ?                                      --
+E     +  b'"sharpe_ratio": -0.21924782942861354,\n      "max_drawdown": -0.417892992'
+E     ?                                     ++
+E     -  b'16225423,\n      "calmar_ratio": 0.08269377795593522\n    },\n    {\n      "'
+E     ?          --                                         ^^^
+E     +  b'16225384,\n      "calmar_ratio": 0.08269377795593477\n    },\n    {\n      "'
+E     ?         ++                                          ^^^
+E        b'commission_bps": 0.0,\n      "slippage_bps": 5.0,\n      "borrow_cost_annu'
+E        b'al_pct": 0.0,\n      "funding_cost_annual_pct": 0.0,\n      "total_cost_bp'
+E     -  b's": 5.0,\n      "total_return": -0.11093185249722892,\n      "annualized_r'
+E     ?                                                      ^^
+E     +  b's": 5.0,\n      "total_return": -0.1109318524972287,\n      "annualized_re'
+E     ?                                                      ^                      +
+E     -  b'eturn": -0.03853561816030482,\n      "annualized_volatility": 0.178692677'
+E     ?    -
+E     +  b'turn": -0.03853561816030482,\n      "annualized_volatility": 0.1786926778'
+E     ?                                                                            +
+E     -  b'80279105,\n      "sharpe_ratio": -0.2425488759495542,\n      "max_drawdown'
+E     ?    -                                                 ^^
+E     +  b'0279105,\n      "sharpe_ratio": -0.24254887594955318,\n      "max_drawdown'
+E     ?                                                     ^^^
+E        b'": -0.4220624868737819,\n      "calmar_ratio": 0.09130311117137715\n    },'
+E        b'\n    {\n      "commission_bps": 0.0,\n      "slippage_bps": 5.0,\n      "bo'
+E        b'rrow_cost_annual_pct": 0.0,\n      "funding_cost_annual_pct": 2.0,\n      '
+E     -  b'"total_cost_bps": 5.0,\n      "total_return": -0.11093185249722892,\n     '
+E     ?                                                                    ^^
+E     +  b'"total_cost_bps": 5.0,\n      "total_return": -0.1109318524972287,\n      '
+E     ?                                                                    ^        +
+E     -  b' "annualized_return": -0.03853561816030482,\n      "annualized_volatility'
+E     ?    -
+E     +  b'"annualized_return": -0.03853561816030482,\n      "annualized_volatility"'
+E     ?                                                                            +
+E     -  b'": 0.17869267780279105,\n      "sharpe_ratio": -0.2425488759495542,\n     '
+E     ?    -                                                               ^^
+E     +  b': 0.17869267780279105,\n      "sharpe_ratio": -0.24254887594955318,\n     '
+E     ?                                                                   ^^^
+E        b' "max_drawdown": -0.4220624868737819,\n      "calmar_ratio": 0.0913031111'
+E        b'7137715\n    },\n    {\n      "commission_bps": 0.0,\n      "slippage_bps": '
+E        b'5.0,\n      "borrow_cost_annual_pct": 3.0,\n      "funding_cost_annual_pct'
+E        b'": 0.0,\n      "total_cost_bps": 5.0,\n      "total_return": -0.1109318524'
+E     -  b'9722892,\n      "annualized_return": -0.03853561816030482,\n      "annuali'
+E     ?         ^^
+E     +  b'972287,\n      "annualized_return": -0.03853561816030482,\n      "annualiz'
+E     ?         ^                                                                   +
+E     -  b'zed_volatility": 0.17869267780279105,\n      "sharpe_ratio": -0.242548875'
+E     ?    -
+E     +  b'ed_volatility": 0.17869267780279105,\n      "sharpe_ratio": -0.2425488759'
+E     ?                                                                            +
+E     -  b'9495542,\n      "max_drawdown": -0.4220624868737819,\n      "calmar_ratio"'
+E     ?    -    ^^
+E     +  b'4955318,\n      "max_drawdown": -0.4220624868737819,\n      "calmar_ratio"'
+E     ?        ^^^
+E        b': 0.09130311117137715\n    },\n    {\n      "commission_bps": 0.0,\n      "s'
+E        b'lippage_bps": 5.0,\n      "borrow_cost_annual_pct": 3.0,\n      "funding_c'
+E        b'ost_annual_pct": 2.0,\n      "total_cost_bps": 5.0,\n      "total_return":'
+E     -  b' -0.11093185249722892,\n      "annualized_return": -0.03853561816030482,\n'
+E     ?                       ^^
+E     +  b' -0.1109318524972287,\n      "annualized_return": -0.03853561816030482,\n '
+E     ?                       ^                                                     +
+E     -  b'      "annualized_volatility": 0.17869267780279105,\n      "sharpe_ratio"'
+E     ?    -
+E     +  b'     "annualized_volatility": 0.17869267780279105,\n      "sharpe_ratio":'
+E     ?                                                                            +
+E     -  b': -0.2425488759495542,\n      "max_drawdown": -0.4220624868737819,\n      '
+E     ?    -                  ^^
+E     +  b' -0.24254887594955318,\n      "max_drawdown": -0.4220624868737819,\n      '
+E     ?                      ^^^
+E        b'"calmar_ratio": 0.09130311117137715\n    },\n    {\n      "commission_bps":'
+E        b' 1.0,\n      "slippage_bps": 0.0,\n      "borrow_cost_annual_pct": 0.0,\n  '
+E        b'    "funding_cost_annual_pct": 0.0,\n      "total_cost_bps": 1.0,\n      "'
+E     -  b'total_return": -0.09987892764441797,\n      "annualized_return": -0.03455'
+E     ?                                     ^^
+E     +  b'total_return": -0.09987892764441741,\n      "annualized_return": -0.03455'
+E     ?                                     ^^
+E     -  b'715030320683,\n      "annualized_volatility": 0.17878129585778677,\n      '
+E     ?              ^^
+E     +  b'715030320661,\n      "annualized_volatility": 0.17878129585778677,\n      '
+E     ?              ^^
+E     -  b'"sharpe_ratio": -0.21924782942861462,\n      "max_drawdown": -0.417892992'
+E     ?                                      --
+E     +  b'"sharpe_ratio": -0.21924782942861354,\n      "max_drawdown": -0.417892992'
+E     ?                                     ++
+E     -  b'16225423,\n      "calmar_ratio": 0.08269377795593522\n    },\n    {\n      "'
+E     ?          --                                         ^^^
+E     +  b'16225384,\n      "calmar_ratio": 0.08269377795593477\n    },\n    {\n      "'
+E     ?         ++                                          ^^^
+E        b'commission_bps": 1.0,\n      "slippage_bps": 0.0,\n      "borrow_cost_annu'
+E        b'al_pct": 0.0,\n      "funding_cost_annual_pct": 2.0,\n      "total_cost_bp'
+E     -  b's": 1.0,\n      "total_return": -0.09987892764441797,\n      "annualized_r'
+E     ?                                                      ^^
+E     +  b's": 1.0,\n      "total_return": -0.09987892764441741,\n      "annualized_r'
+E     ?                                                      ^^
+E     -  b'eturn": -0.03455715030320683,\n      "annualized_volatility": 0.178781295'
+E     ?                              ^^
+E     +  b'eturn": -0.03455715030320661,\n      "annualized_volatility": 0.178781295'
+E     ?                              ^^
+E     -  b'85778677,\n      "sharpe_ratio": -0.21924782942861462,\n      "max_drawdow'
+E     ?                                                       --
+E     +  b'85778677,\n      "sharpe_ratio": -0.21924782942861354,\n      "max_drawdow'
+E     ?                                                      ++
+E     -  b'n": -0.41789299216225423,\n      "calmar_ratio": 0.08269377795593522\n    '
+E     ?                          --                                         ^^^
+E     +  b'n": -0.41789299216225384,\n      "calmar_ratio": 0.08269377795593477\n    '
+E     ?                         ++                                          ^^^
+E        b'},\n    {\n      "commission_bps": 1.0,\n      "slippage_bps": 0.0,\n      "'
+E        b'borrow_cost_annual_pct": 3.0,\n      "funding_cost_annual_pct": 0.0,\n    '
+E     -  b'  "total_cost_bps": 1.0,\n      "total_return": -0.09987892764441797,\n   '
+E     ?                                                                      ^^
+E     +  b'  "total_cost_bps": 1.0,\n      "total_return": -0.09987892764441741,\n   '
+E     ?                                                                      ^^
+E     -  b'   "annualized_return": -0.03455715030320683,\n      "annualized_volatili'
+E     ?                                              ^^
+E     +  b'   "annualized_return": -0.03455715030320661,\n      "annualized_volatili'
+E     ?                                              ^^
+E     -  b'ty": 0.17878129585778677,\n      "sharpe_ratio": -0.21924782942861462,\n  '
+E     ?                                                                       --
+E     +  b'ty": 0.17878129585778677,\n      "sharpe_ratio": -0.21924782942861354,\n  '
+E     ?                                                                      ++
+E     -  b'    "max_drawdown": -0.41789299216225423,\n      "calmar_ratio": 0.082693'
+E     ?                                          --
+E     +  b'    "max_drawdown": -0.41789299216225384,\n      "calmar_ratio": 0.082693'
+E     ?                                         ++
+E     -  b'77795593522\n    },\n    {\n      "commission_bps": 1.0,\n      "slippage_bp'
+E     ?            ^^^
+E     +  b'77795593477\n    },\n    {\n      "commission_bps": 1.0,\n      "slippage_bp'
+E     ?            ^^^
+E        b's": 0.0,\n      "borrow_cost_annual_pct": 3.0,\n      "funding_cost_annual'
+E        b'_pct": 2.0,\n      "total_cost_bps": 1.0,\n      "total_return": -0.099878'
+E     -  b'92764441797,\n      "annualized_return": -0.03455715030320683,\n      "ann'
+E     ?             ^^                                                ^^
+E     +  b'92764441741,\n      "annualized_return": -0.03455715030320661,\n      "ann'
+E     ?             ^^                                                ^^
+E        b'ualized_volatility": 0.17878129585778677,\n      "sharpe_ratio": -0.21924'
+E     -  b'782942861462,\n      "max_drawdown": -0.41789299216225423,\n      "calmar_'
+E     ?              --                                           --
+E     +  b'782942861354,\n      "max_drawdown": -0.41789299216225384,\n      "calmar_'
+E     ?             ++                                           ++
+E     -  b'ratio": 0.08269377795593522\n    },\n    {\n      "commission_bps": 1.0,\n  '
+E     ?                            ^^^
+E     +  b'ratio": 0.08269377795593477\n    },\n    {\n      "commission_bps": 1.0,\n  '
+E     ?                            ^^^
+E        b'    "slippage_bps": 1.0,\n      "borrow_cost_annual_pct": 0.0,\n      "fun'
+E        b'ding_cost_annual_pct": 0.0,\n      "total_cost_bps": 2.0,\n      "total_re'
+E     -  b'turn": -0.10265456051829935,\n      "annualized_return": -0.0355531591645'
+E     ?                            ^^^
+E     +  b'turn": -0.1026545605182978,\n      "annualized_return": -0.03555315916456'
+E     ?                            ^^                                              +
+E     -  b'637,\n      "annualized_volatility": 0.1787583107091857,\n      "sharpe_ra'
+E     ?    - ^
+E     +  b'303,\n      "annualized_volatility": 0.1787583107091857,\n      "sharpe_ra'
+E     ?     ^^
+E     -  b'tio": -0.22507197103280913,\n      "max_drawdown": -0.4189380210593868,\n '
+E     ?                           ^ -                                           ^
+E     +  b'tio": -0.2250719710328081,\n      "max_drawdown": -0.4189380210593865,\n  '
+E     ?                           ^                                            ^    +
+E     -  b'     "calmar_ratio": 0.08486496182575856\n    },\n    {\n      "commission_'
+E     ?    -                                    ^^^
+E     +  b'    "calmar_ratio": 0.08486496182575703\n    },\n    {\n      "commission_b'
+E     ?                                        ^^^                                   +
+E     -  b'bps": 1.0,\n      "slippage_bps": 1.0,\n      "borrow_cost_annual_pct": 0.'
+E     ?    -
+E     +  b'ps": 1.0,\n      "slippage_bps": 1.0,\n      "borrow_cost_annual_pct": 0.0'
+E     ?                                                                             +
+E     -  b'0,\n      "funding_cost_annual_pct": 2.0,\n      "total_cost_bps": 2.0,\n  '
+E     ?    -
+E     +  b',\n      "funding_cost_annual_pct": 2.0,\n      "total_cost_bps": 2.0,\n   '
+E     ?                                                                              +
+E     -  b'    "total_return": -0.10265456051829935,\n      "annualized_return": -0.'
+E     ?    -                                    ^^^
+E     +  b'   "total_return": -0.1026545605182978,\n      "annualized_return": -0.03'
+E     ?                                        ^^                                 ++
+E     -  b'0355531591645637,\n      "annualized_volatility": 0.1787583107091857,\n   '
+E     ?    --             ^
+E     +  b'555315916456303,\n      "annualized_volatility": 0.1787583107091857,\n    '
+E     ?                 ^^                                                          +
+E     -  b'   "sharpe_ratio": -0.22507197103280913,\n      "max_drawdown": -0.418938'
+E     ?    -                                   ^ -
+E     +  b'  "sharpe_ratio": -0.2250719710328081,\n      "max_drawdown": -0.41893802'
+E     ?                                       ^                                   ++
+E     -  b'0210593868,\n      "calmar_ratio": 0.08486496182575856\n    },\n    {\n     '
+E     ?    --       ^                                         ^^^
+E     +  b'10593865,\n      "calmar_ratio": 0.08486496182575703\n    },\n    {\n      "'
+E     ?           ^                                         ^^^                      ++
+E     -  b' "commission_bps": 1.0,\n      "slippage_bps": 1.0,\n      "borrow_cost_an'
+E     ?    --
+E     +  b'commission_bps": 1.0,\n      "slippage_bps": 1.0,\n      "borrow_cost_annu'
+E     ?                                                                            ++
+E     -  b'nual_pct": 3.0,\n      "funding_cost_annual_pct": 0.0,\n      "total_cost_'
+E     ?    --
+E     +  b'al_pct": 3.0,\n      "funding_cost_annual_pct": 0.0,\n      "total_cost_bp'
+E     ?                                                                            ++
+E     -  b'bps": 2.0,\n      "total_return": -0.10265456051829935,\n      "annualized'
+E     ?    --                                                 ^^^
+E     +  b's": 2.0,\n      "total_return": -0.1026545605182978,\n      "annualized_re'
+E     ?                                                     ^^                    +++
+E     -  b'_return": -0.0355531591645637,\n      "annualized_volatility": 0.17875831'
+E     ?    ---                         ^
+E     +  b'turn": -0.03555315916456303,\n      "annualized_volatility": 0.1787583107'
+E     ?                             ^^                                            ++
+E     -  b'07091857,\n      "sharpe_ratio": -0.22507197103280913,\n      "max_drawdow'
+E     ?    --                                                ^ -
+E     +  b'091857,\n      "sharpe_ratio": -0.2250719710328081,\n      "max_drawdown":'
+E     ?                                                    ^                      +++
+E     -  b'n": -0.4189380210593868,\n      "calmar_ratio": 0.08486496182575856\n    }'
+E     ?    ---                   ^                                         ^^^
+E     +  b' -0.4189380210593865,\n      "calmar_ratio": 0.08486496182575703\n    },\n '
+E     ?                       ^                                         ^^^       ++++
+E     -  b',\n    {\n      "commission_bps": 1.0,\n      "slippage_bps": 1.0,\n      "b'
+E     ?    ----
+E     +  b'   {\n      "commission_bps": 1.0,\n      "slippage_bps": 1.0,\n      "borr'
+E     ?                                                                            +++
+E     -  b'orrow_cost_annual_pct": 3.0,\n      "funding_cost_annual_pct": 2.0,\n     '
+E     ?    ---
+E     +  b'ow_cost_annual_pct": 3.0,\n      "funding_cost_annual_pct": 2.0,\n      "t'
+E     ?                                                                           +++
+E     -  b' "total_cost_bps": 2.0,\n      "total_return": -0.10265456051829935,\n    '
+E     ?    ---                                                             ^^^
+E     +  b'otal_cost_bps": 2.0,\n      "total_return": -0.1026545605182978,\n      "a'
+E     ?                                                                 ^^       ++++
+E     -  b'  "annualized_return": -0.0355531591645637,\n      "annualized_volatility'
+E     ?    ----                                     ^
+E     +  b'nnualized_return": -0.03555315916456303,\n      "annualized_volatility": '
+E     ?                                         ^^                               +++
+E     -  b'": 0.1787583107091857,\n      "sharpe_ratio": -0.22507197103280913,\n     '
+E     ?    ---                                                            ^ -
+E     +  b'0.1787583107091857,\n      "sharpe_ratio": -0.2250719710328081,\n      "ma'
+E     ?                                                                ^         ++++
+E     -  b' "max_drawdown": -0.4189380210593868,\n      "calmar_ratio": 0.0848649618'
+E     ?    ----                               ^
+E     +  b'x_drawdown": -0.4189380210593865,\n      "calmar_ratio": 0.08486496182575'
+E     ?                                   ^                                     ++++
+E     -  b'2575856\n    },\n    {\n      "commission_bps": 1.0,\n      "slippage_bps": '
+E     ?    -- ^^^^
+E     +  b'703\n    },\n    {\n      "commission_bps": 1.0,\n      "slippage_bps": 5.0,'
+E     ?     ^^                                                                     ++++
+E     -  b'5.0,\n      "borrow_cost_annual_pct": 0.0,\n      "funding_cost_annual_pct'
+E     ?    ----
+E     +  b'\n      "borrow_cost_annual_pct": 0.0,\n      "funding_cost_annual_pct": 0'
+E     ?                                                                          ++++
+E     -  b'": 0.0,\n      "total_cost_bps": 6.000000000000001,\n      "total_return":'
+E     ?    ----
+E     +  b'.0,\n      "total_cost_bps": 6.000000000000001,\n      "total_return": -0.'
+E     ?                                                                          ++++
+E     -  b' -0.11367449372207383,\n      "annualized_return": -0.039527917871143736,'
+E     ?    ----              ^^^                                                ^^^
+E     +  b'11367449372207272,\n      "annualized_return": -0.03952791787114329,\n    '
+E     ?                  ^^^                                                ^^ ++++++
+E     -  b'\n      "annualized_volatility": 0.1786719083585143,\n      "sharpe_ratio"'
+E     ?    ------
+E     +  b'  "annualized_volatility": 0.1786719083585143,\n      "sharpe_ratio": -0.'
+E     ?                                                                        +++++
+E     -  b': -0.24837582370807598,\n      "max_drawdown": -0.4231004445998325,\n     '
+E     ?    -----              ^ ^                                           ^
+E     +  b'24837582370807493,\n      "max_drawdown": -0.4231004445998323,\n      "cal'
+E     ?                  ^ ^                                           ^        +++++
+E     -  b' "calmar_ratio": 0.09342443000391824\n    },\n    {\n      "commission_bps"'
+E     ?    -----                            ^ ^
+E     +  b'mar_ratio": 0.09342443000391723\n    },\n    {\n      "commission_bps": 1.0'
+E     ?                                ^ ^                                       +++++
+E     -  b': 1.0,\n      "slippage_bps": 5.0,\n      "borrow_cost_annual_pct": 0.0,\n '
+E     ?    -----
+E     +  b',\n      "slippage_bps": 5.0,\n      "borrow_cost_annual_pct": 0.0,\n      '
+E     ?                                                                          +++++
+E     -  b'     "funding_cost_annual_pct": 2.0,\n      "total_cost_bps": 6.000000000'
+E     ?    -----
+E     +  b'"funding_cost_annual_pct": 2.0,\n      "total_cost_bps": 6.00000000000000'
+E     ?                                                                        +++++
+E     -  b'000001,\n      "total_return": -0.11367449372207383,\n      "annualized_re'
+E     ?    -----                                           ^^^
+E     +  b'1,\n      "total_return": -0.11367449372207272,\n      "annualized_return"'
+E     ?                                               ^^^                       +++++
+E     -  b'turn": -0.039527917871143736,\n      "annualized_volatility": 0.178671908'
+E     ?    -----                    ^^^
+E     +  b': -0.03952791787114329,\n      "annualized_volatility": 0.178671908358514'
+E     ?                        ^^                                             ++++++
+E     -  b'3585143,\n      "sharpe_ratio": -0.24837582370807598,\n      "max_drawdown'
+E     ?    ------                                           ^ ^
+E     +  b'3,\n      "sharpe_ratio": -0.24837582370807493,\n      "max_drawdown": -0.'
+E     ?                                               ^ ^                      ++++++
+E     -  b'": -0.4231004445998325,\n      "calmar_ratio": 0.09342443000391824\n    },'
+E     ?    ------               ^                                         ^ ^
+E     +  b'4231004445998323,\n      "calmar_ratio": 0.09342443000391723\n    },\n    {'
+E     ?                   ^                                         ^ ^        +++++++
+E     -  b'\n    {\n      "commission_bps": 1.0,\n      "slippage_bps": 5.0,\n      "bo'
+E     ?      -------
+E     +  b'\n      "commission_bps": 1.0,\n      "slippage_bps": 5.0,\n      "borrow_c'
+E     ?                                                                         ++++++
+E     -  b'rrow_cost_annual_pct": 3.0,\n      "funding_cost_annual_pct": 0.0,\n      '
+E     ?    ------
+E     +  b'ost_annual_pct": 3.0,\n      "funding_cost_annual_pct": 0.0,\n      "total'
+E     ?                                                                        ++++++
+E     -  b'"total_cost_bps": 6.000000000000001,\n      "total_return": -0.1136744937'
+E     ?    ------
+E     +  b'_cost_bps": 6.000000000000001,\n      "total_return": -0.1136744937220727'
+E     ?                                                                       ++++++
+E     -  b'2207383,\n      "annualized_return": -0.039527917871143736,\n      "annual'
+E     ?     ------                                                ^^^
+E     +  b'2,\n      "annualized_return": -0.03952791787114329,\n      "annualized_vo'
+E     ?                                                     ^^                +++++++
+E     -  b'ized_volatility": 0.1786719083585143,\n      "sharpe_ratio": -0.248375823'
+E     ?    -------
+E     +  b'latility": 0.1786719083585143,\n      "sharpe_ratio": -0.2483758237080749'
+E     ?                                                                      +++++++
+E     -  b'70807598,\n      "max_drawdown": -0.4231004445998325,\n      "calmar_ratio'
+E     ?    ^^^^^^^^                                           ^
+E     +  b'3,\n      "max_drawdown": -0.4231004445998323,\n      "calmar_ratio": 0.09'
+E     ?    ^                                           ^                      +++++++
+E     -  b'": 0.09342443000391824\n    },\n    {\n      "commission_bps": 1.0,\n      "'
+E     ?    -------            ^ ^
+E     +  b'342443000391723\n    },\n    {\n      "commission_bps": 1.0,\n      "slippag'
+E     ?                ^ ^                                                      +++++++
+E     -  b'slippage_bps": 5.0,\n      "borrow_cost_annual_pct": 3.0,\n      "funding_'
+E     ?    -------
+E     +  b'e_bps": 5.0,\n      "borrow_cost_annual_pct": 3.0,\n      "funding_cost_an'
+E     ?                                                                       +++++++
+E     -  b'cost_annual_pct": 2.0,\n      "total_cost_bps": 6.000000000000001,\n      '
+E     ?    -------
+E     +  b'nual_pct": 2.0,\n      "total_cost_bps": 6.000000000000001,\n      "total_'
+E     ?                                                                       +++++++
+E     -  b'"total_return": -0.11367449372207383,\n      "annualized_return": -0.0395'
+E     ?    -------                          ^^^
+E     +  b'return": -0.11367449372207272,\n      "annualized_return": -0.03952791787'
+E     ?                              ^^^                                     +++++++
+E     -  b'27917871143736,\n      "annualized_volatility": 0.1786719083585143,\n     '
+E     ?    -------    ^^^
+E     +  b'114329,\n      "annualized_volatility": 0.1786719083585143,\n      "sharpe'
+E     ?        ^^                                                            ++++++++
+E     -  b' "sharpe_ratio": -0.24837582370807598,\n      "max_drawdown": -0.42310044'
+E     ?    --------                          ^ ^
+E     +  b'_ratio": -0.24837582370807493,\n      "max_drawdown": -0.4231004445998323'
+E     ?                              ^ ^                                    ++++++++
+E     -  b'45998325,\n      "calmar_ratio": 0.09342443000391824\n    },\n    {\n      "'
+E     ?    --------                                         ^ ^
+E     +  b',\n      "calmar_ratio": 0.09342443000391723\n    },\n    {\n      "commissi'
+E     ?                                             ^ ^                        ++++++++
+E     -  b'commission_bps": 5.0,\n      "slippage_bps": 0.0,\n      "borrow_cost_annu'
+E     ?    --------
+E     +  b'on_bps": 5.0,\n      "slippage_bps": 0.0,\n      "borrow_cost_annual_pct":'
+E     ?                                                                      ++++++++
+E     -  b'al_pct": 0.0,\n      "funding_cost_annual_pct": 0.0,\n      "total_cost_bp'
+E     ?    --------
+E     +  b' 0.0,\n      "funding_cost_annual_pct": 0.0,\n      "total_cost_bps": 5.0,'
+E     ?                                                                      ++++++++
+E     -  b's": 5.0,\n      "total_return": -0.11093185249722892,\n      "annualized_r'
+E     ?    --------                                          ^^
+E     +  b'\n      "total_return": -0.1109318524972287,\n      "annualized_return": -'
+E     ?                                              ^                      +++++++++
+E     -  b'eturn": -0.03853561816030482,\n      "annualized_volatility": 0.178692677'
+E     ?    ---------
+E     +  b'0.03853561816030482,\n      "annualized_volatility": 0.17869267780279105,'
+E     ?                                                                    +++++++++
+E     -  b'80279105,\n      "sharpe_ratio": -0.2425488759495542,\n      "max_drawdown'
+E     ?    ---------                                         ^^
+E     +  b'\n      "sharpe_ratio": -0.24254887594955318,\n      "max_drawdown": -0.42'
+E     ?                                             ^^^                      ++++++++
+E     -  b'": -0.4220624868737819,\n      "calmar_ratio": 0.09130311117137715\n    },'
+E     ?    --------
+E     +  b'20624868737819,\n      "calmar_ratio": 0.09130311117137715\n    },\n    {\n '
+E     ?                                                                      ++++++++++
+E     -  b'\n    {\n      "commission_bps": 5.0,\n      "slippage_bps": 0.0,\n      "bo'
+E     ?    ----------
+E     +  b'     "commission_bps": 5.0,\n      "slippage_bps": 0.0,\n      "borrow_cos'
+E     ?                                                                      ++++++++
+E     -  b'rrow_cost_annual_pct": 0.0,\n      "funding_cost_annual_pct": 2.0,\n      '
+E     ?    --------
+E     +  b't_annual_pct": 0.0,\n      "funding_cost_annual_pct": 2.0,\n      "total_c'
+E     ?                                                                      ++++++++
+E     -  b'"total_cost_bps": 5.0,\n      "total_return": -0.11093185249722892,\n     '
+E     ?    --------                                                        ^^
+E     +  b'ost_bps": 5.0,\n      "total_return": -0.1109318524972287,\n      "annuali'
+E     ?                                                            ^        +++++++++
+E     -  b' "annualized_return": -0.03853561816030482,\n      "annualized_volatility'
+E     ?    ---------
+E     +  b'zed_return": -0.03853561816030482,\n      "annualized_volatility": 0.1786'
+E     ?                                                                    +++++++++
+E     -  b'": 0.17869267780279105,\n      "sharpe_ratio": -0.2425488759495542,\n     '
+E     ?    ---------                                                       ^^
+E     +  b'9267780279105,\n      "sharpe_ratio": -0.24254887594955318,\n      "max_dr'
+E     ?                                                           ^^^        ++++++++
+E     -  b' "max_drawdown": -0.4220624868737819,\n      "calmar_ratio": 0.0913031111'
+E     ?    --------
+E     +  b'awdown": -0.4220624868737819,\n      "calmar_ratio": 0.09130311117137715\n'
+E     ?                                                                     +++++++++
+E     -  b'7137715\n    },\n    {\n      "commission_bps": 5.0,\n      "slippage_bps": '
+E     ?    ---------
+E     +  b'    },\n    {\n      "commission_bps": 5.0,\n      "slippage_bps": 0.0,\n   '
+E     ?                                                                       +++++++++
+E     -  b'0.0,\n      "borrow_cost_annual_pct": 3.0,\n      "funding_cost_annual_pct'
+E     ?    ---------
+E     +  b'   "borrow_cost_annual_pct": 3.0,\n      "funding_cost_annual_pct": 0.0,\n'
+E     ?                                                                     +++++++++
+E     -  b'": 0.0,\n      "total_cost_bps": 5.0,\n      "total_return": -0.1109318524'
+E     ?    ---------
+E     +  b'      "total_cost_bps": 5.0,\n      "total_return": -0.1109318524972287,\n'
+E     ?                                                                     +++++++++
+E     -  b'9722892,\n      "annualized_return": -0.03853561816030482,\n      "annuali'
+E     ?    ----------
+E     +  b'      "annualized_return": -0.03853561816030482,\n      "annualized_volat'
+E     ?                                                                    +++++++++
+E     -  b'zed_volatility": 0.17869267780279105,\n      "sharpe_ratio": -0.242548875'
+E     ?    ---------
+E     +  b'ility": 0.17869267780279105,\n      "sharpe_ratio": -0.24254887594955318,'
+E     ?                                                                    +++++++++
+E     -  b'9495542,\n      "max_drawdown": -0.4220624868737819,\n      "calmar_ratio"'
+E     ?    --------
+E     +  b'\n      "max_drawdown": -0.4220624868737819,\n      "calmar_ratio": 0.0913'
+E     ?                                                                      ++++++++
+E     -  b': 0.09130311117137715\n    },\n    {\n      "commission_bps": 5.0,\n      "s'
+E     ?    --------
+E     +  b'0311117137715\n    },\n    {\n      "commission_bps": 5.0,\n      "slippage_'
+E     ?                                                                        ++++++++
+E     -  b'lippage_bps": 0.0,\n      "borrow_cost_annual_pct": 3.0,\n      "funding_c'
+E     ?    --------
+E     +  b'bps": 0.0,\n      "borrow_cost_annual_pct": 3.0,\n      "funding_cost_annu'
+E     ?                                                                      ++++++++
+E     -  b'ost_annual_pct": 2.0,\n      "total_cost_bps": 5.0,\n      "total_return":'
+E     ?    --------
+E     +  b'al_pct": 2.0,\n      "total_cost_bps": 5.0,\n      "total_return": -0.1109'
+E     ?                                                                      ++++++++
+E     -  b' -0.11093185249722892,\n      "annualized_return": -0.03853561816030482,\n'
+E     ?    --------           ^^
+E     +  b'318524972287,\n      "annualized_return": -0.03853561816030482,\n      "an'
+E     ?               ^                                                     +++++++++
+E     -  b'      "annualized_volatility": 0.17869267780279105,\n      "sharpe_ratio"'
+E     ?    ---------
+E     +  b'nualized_volatility": 0.17869267780279105,\n      "sharpe_ratio": -0.2425'
+E     ?                                                                    +++++++++
+E     -  b': -0.2425488759495542,\n      "max_drawdown": -0.4220624868737819,\n      '
+E     ?    ---------          ^^
+E     +  b'4887594955318,\n      "max_drawdown": -0.4220624868737819,\n      "calmar_'
+E     ?              ^^^                                                     ++++++++
+E     -  b'"calmar_ratio": 0.09130311117137715\n    },\n    {\n      "commission_bps":'
+E     ?    --------
+E     +  b'ratio": 0.09130311117137715\n    },\n    {\n      "commission_bps": 5.0,\n  '
+E     ?                                                                       +++++++++
+E     -  b' 5.0,\n      "slippage_bps": 1.0,\n      "borrow_cost_annual_pct": 0.0,\n  '
+E     ?    ---------
+E     +  b'    "slippage_bps": 1.0,\n      "borrow_cost_annual_pct": 0.0,\n      "fun'
+E     ?                                                                      ++++++++
+E     -  b'    "funding_cost_annual_pct": 0.0,\n      "total_cost_bps": 6.0000000000'
+E     ?    --------
+E     +  b'ding_cost_annual_pct": 0.0,\n      "total_cost_bps": 6.000000000000001,\n '
+E     ?                                                                     +++++++++
+E     -  b'00001,\n      "total_return": -0.11367449372207383,\n      "annualized_ret'
+E     ?    ---------                                      ^^^
+E     +  b'     "total_return": -0.11367449372207272,\n      "annualized_return": -0'
+E     ?                                          ^^^                        ++++++++
+E     -  b'urn": -0.039527917871143736,\n      "annualized_volatility": 0.1786719083'
+E     ?    --------                ^^^
+E     +  b'.03952791787114329,\n      "annualized_volatility": 0.1786719083585143,\n '
+E     ?                    ^^                                              ++++++++++
+E     -  b'585143,\n      "sharpe_ratio": -0.24837582370807598,\n      "max_drawdown"'
+E     ?    ----------                                      ^ ^
+E     +  b'     "sharpe_ratio": -0.24837582370807493,\n      "max_drawdown": -0.4231'
+E     ?                                          ^ ^                       +++++++++
+E     -  b': -0.4231004445998325,\n      "calmar_ratio": 0.09342443000391824\n    },\n'
+E     ?    ---------           ^                                         ^ ^
+E     +  b'004445998323,\n      "calmar_ratio": 0.09342443000391723\n    },\n    {\n   '
+E     ?               ^                                         ^ ^          ++++++++++
+E     -  b'    {\n      "commission_bps": 5.0,\n      "slippage_bps": 1.0,\n      "bor'
+E     ?    ----------
+E     +  b'   "commission_bps": 5.0,\n      "slippage_bps": 1.0,\n      "borrow_cost_'
+E     ?                                                                     +++++++++
+E     -  b'row_cost_annual_pct": 0.0,\n      "funding_cost_annual_pct": 2.0,\n      "'
+E     ?    ---------
+E     +  b'annual_pct": 0.0,\n      "funding_cost_annual_pct": 2.0,\n      "total_cos'
+E     ?                                                                     +++++++++
+E     -  b'total_cost_bps": 6.000000000000001,\n      "total_return": -0.11367449372'
+E     ?    ---------
+E     +  b't_bps": 6.000000000000001,\n      "total_return": -0.11367449372207272,\n '
+E     ?                                                                    ++++++++++
+E     -  b'207383,\n      "annualized_return": -0.039527917871143736,\n      "annuali'
+E     ?    ----------                                            ^^^
+E     +  b'     "annualized_return": -0.03952791787114329,\n      "annualized_volati'
+E     ?                                                ^^                 ++++++++++
+E     -  b'zed_volatility": 0.1786719083585143,\n      "sharpe_ratio": -0.2483758237'
+E     ?    ----------
+E     +  b'lity": 0.1786719083585143,\n      "sharpe_ratio": -0.24837582370807493,\n '
+E     ?                                                                   +++++++++++
+E     -  b'0807598,\n      "max_drawdown": -0.4231004445998325,\n      "calmar_ratio"'
+E     ?    -----------                                       ^
+E     +  b'     "max_drawdown": -0.4231004445998323,\n      "calmar_ratio": 0.093424'
+E     ?                                           ^                       ++++++++++
+E     -  b': 0.09342443000391824\n    },\n    {\n      "commission_bps": 5.0,\n      "s'
+E     ?    ----------        ^ ^
+E     +  b'43000391723\n    },\n    {\n      "commission_bps": 5.0,\n      "slippage_bp'
+E     ?            ^ ^                                                       ++++++++++
+E     -  b'lippage_bps": 1.0,\n      "borrow_cost_annual_pct": 3.0,\n      "funding_c'
+E     ?    ----------
+E     +  b's": 1.0,\n      "borrow_cost_annual_pct": 3.0,\n      "funding_cost_annual'
+E     ?                                                                    ++++++++++
+E     -  b'ost_annual_pct": 0.0,\n      "total_cost_bps": 6.000000000000001,\n      "'
+E     ?    ----------
+E     +  b'_pct": 0.0,\n      "total_cost_bps": 6.000000000000001,\n      "total_retu'
+E     ?                                                                    ++++++++++
+E     -  b'total_return": -0.11367449372207383,\n      "annualized_return": -0.03952'
+E     ?    ----------                      ^^^
+E     +  b'rn": -0.11367449372207272,\n      "annualized_return": -0.039527917871143'
+E     ?                          ^^^                                      ++++++++++
+E     -  b'7917871143736,\n      "annualized_volatility": 0.1786719083585143,\n      '
+E     ?    ^ -----------
+E     +  b'29,\n      "annualized_volatility": 0.1786719083585143,\n      "sharpe_rat'
+E     ?    ^                                                              +++++++++++
+E     -  b'"sharpe_ratio": -0.24837582370807598,\n      "max_drawdown": -0.423100444'
+E     ?    -----------                      ^ ^
+E     +  b'io": -0.24837582370807493,\n      "max_drawdown": -0.4231004445998323,\n  '
+E     ?                          ^ ^                                     ++++++++++++
+E     -  b'5998325,\n      "calmar_ratio": 0.09342443000391824\n    },\n    {\n      "c'
+E     ?    ------------                                    ^ ^
+E     +  b'    "calmar_ratio": 0.09342443000391723\n    },\n    {\n      "commission_b'
+E     ?                                        ^ ^                         +++++++++++
+E     -  b'ommission_bps": 5.0,\n      "slippage_bps": 1.0,\n      "borrow_cost_annua'
+E     ?    -----------
+E     +  b'ps": 5.0,\n      "slippage_bps": 1.0,\n      "borrow_cost_annual_pct": 3.0'
+E     ?                                                                   +++++++++++
+E     -  b'l_pct": 3.0,\n      "funding_cost_annual_pct": 2.0,\n      "total_cost_bps'
+E     ?    -----------
+E     +  b',\n      "funding_cost_annual_pct": 2.0,\n      "total_cost_bps": 6.000000'
+E     ?                                                                   +++++++++++
+E     -  b'": 6.000000000000001,\n      "total_return": -0.11367449372207383,\n      '
+E     ?    -----------                                                   ^^^
+E     +  b'000000001,\n      "total_return": -0.11367449372207272,\n      "annualized'
+E     ?                                                       ^^^         +++++++++++
+E     -  b'"annualized_return": -0.039527917871143736,\n      "annualized_volatility'
+E     ?    -----------                            ^^^
+E     +  b'_return": -0.03952791787114329,\n      "annualized_volatility": 0.1786719'
+E     ?                                ^^                               ++++++++++++
+E     -  b'": 0.1786719083585143,\n      "sharpe_ratio": -0.24837582370807598,\n     '
+E     ?    ------------                                                   ^ ^
+E     +  b'083585143,\n      "sharpe_ratio": -0.24837582370807493,\n      "max_drawdo'
+E     ?                                                       ^ ^        ++++++++++++
+E     -  b' "max_drawdown": -0.4231004445998325,\n      "calmar_ratio": 0.0934244300'
+E     ?    ------------                       ^
+E     +  b'wn": -0.4231004445998323,\n      "calmar_ratio": 0.09342443000391723\n    '
+E     ?                           ^                                     +++++++++++++
+E     -  b'0391824\n    },\n    {\n      "commission_bps": 5.0,\n      "slippage_bps": '
+E     ?    -------------
+E     +  b'},\n    {\n      "commission_bps": 5.0,\n      "slippage_bps": 5.0,\n      "'
+E     ?                                                                   +++++++++++++
+E     -  b'5.0,\n      "borrow_cost_annual_pct": 0.0,\n      "funding_cost_annual_pct'
+E     ?    -------------
+E     +  b'borrow_cost_annual_pct": 0.0,\n      "funding_cost_annual_pct": 0.0,\n    '
+E     ?                                                                 +++++++++++++
+E     -  b'": 0.0,\n      "total_cost_bps": 10.0,\n      "total_return": -0.124563409'
+E     ?    -------------
+E     +  b'  "total_cost_bps": 10.0,\n      "total_return": -0.12456340970710988,\n  '
+E     ?                                                                 +++++++++++++
+E     -  b'70711033,\n      "annualized_return": -0.04348787084211714,\n      "annual'
+E     ?    -------------                                           ^^
+E     +  b'    "annualized_return": -0.04348787084211703,\n      "annualized_volatil'
+E     ?                                               ^^                ++++++++++++
+E     -  b'ized_volatility": 0.17859437665800293,\n      "sharpe_ratio": -0.27168873'
+E     ?    ------------                        -
+E     +  b'ity": 0.1785943766580029,\n      "sharpe_ratio": -0.27168873064343196,\n  '
+E     ?                                                                ++++++++++++++
+E     -  b'064343296,\n      "max_drawdown": -0.42723469616568444,\n      "calmar_rat'
+E     ?    --------------                                      ^^
+E     +  b'    "max_drawdown": -0.42723469616568427,\n      "calmar_ratio": 0.101789'
+E     ?                                          ^^                    +++++++++++++
+E     -  b'io": 0.10178918339827965\n    },\n    {\n      "commission_bps": 5.0,\n     '
+E     ?    -------------         ^^
+E     +  b'18339827943\n    },\n    {\n      "commission_bps": 5.0,\n      "slippage_bp'
+E     ?             ^^                                                    +++++++++++++
+E     -  b' "slippage_bps": 5.0,\n      "borrow_cost_annual_pct": 0.0,\n      "fundin'
+E     ?    -------------
+E     +  b's": 5.0,\n      "borrow_cost_annual_pct": 0.0,\n      "funding_cost_annual'
+E     ?                                                                 +++++++++++++
+E     -  b'g_cost_annual_pct": 2.0,\n      "total_cost_bps": 10.0,\n      "total_retu'
+E     ?    -------------
+E     +  b'_pct": 2.0,\n      "total_cost_bps": 10.0,\n      "total_return": -0.12456'
+E     ?                                                                 +++++++++++++
+E     -  b'rn": -0.12456340970711033,\n      "annualized_return": -0.043487870842117'
+E     ?    -------------        - ^^
+E     +  b'340970710988,\n      "annualized_return": -0.04348787084211703,\n      "an'
+E     ?             ^^^                                                ++++++++++++++
+E     -  b'14,\n      "annualized_volatility": 0.17859437665800293,\n      "sharpe_ra'
+E     ?    --------------                                        -
+E     +  b'nualized_volatility": 0.1785943766580029,\n      "sharpe_ratio": -0.27168'
+E     ?                                                               ++++++++++++++
+E     -  b'tio": -0.27168873064343296,\n      "max_drawdown": -0.42723469616568444,\n'
+E     ?    --------------         ^                                             ^^
+E     +  b'873064343196,\n      "max_drawdown": -0.42723469616568427,\n      "calmar_'
+E     ?             ^                                             ^^   ++++++++++++++
+E     -  b'      "calmar_ratio": 0.10178918339827965\n    },\n    {\n      "commission'
+E     ?    --------------                         ^^
+E     +  b'ratio": 0.10178918339827943\n    },\n    {\n      "commission_bps": 5.0,\n  '
+E     ?                             ^^                                  +++++++++++++++
+E     -  b'_bps": 5.0,\n      "slippage_bps": 5.0,\n      "borrow_cost_annual_pct": 3'
+E     ?    ---------------
+E     +  b'    "slippage_bps": 5.0,\n      "borrow_cost_annual_pct": 3.0,\n      "fun'
+E     ?                                                               +++++++++++++++
+E     -  b'.0,\n      "funding_cost_annual_pct": 0.0,\n      "total_cost_bps": 10.0,\n'
+E     ?    ---------------
+E     +  b'ding_cost_annual_pct": 0.0,\n      "total_cost_bps": 10.0,\n      "total_r'
+E     ?                                                                ++++++++++++++
+E     -  b'      "total_return": -0.12456340970711033,\n      "annualized_return": -'
+E     ?    --------------                        - ^^
+E     +  b'eturn": -0.12456340970710988,\n      "annualized_return": -0.043487870842'
+E     ?                             ^^^                               ++++++++++++++
+E     -  b'0.04348787084211714,\n      "annualized_volatility": 0.17859437665800293,'
+E     ?    --------------   ^^                                                    -
+E     +  b'11703,\n      "annualized_volatility": 0.1785943766580029,\n      "sharpe_'
+E     ?       ^^                                                     ++++++++++++++++
+E     -  b'\n      "sharpe_ratio": -0.27168873064343296,\n      "max_drawdown": -0.42'
+E     ?    ----------------                         ^
+E     +  b'ratio": -0.27168873064343196,\n      "max_drawdown": -0.42723469616568427'
+E     ?                             ^                                +++++++++++++++
+E     -  b'723469616568444,\n      "calmar_ratio": 0.10178918339827965\n    },\n    {\n'
+E     ?    ---------------                                          ^^
+E     +  b',\n      "calmar_ratio": 0.10178918339827943\n    },\n    {\n      "commissi'
+E     ?                                              ^^                 +++++++++++++++
+E     -  b'      "commission_bps": 5.0,\n      "slippage_bps": 5.0,\n      "borrow_co'
+E     ?    ---------------
+E     +  b'on_bps": 5.0,\n      "slippage_bps": 5.0,\n      "borrow_cost_annual_pct":'
+E     ?                                                               +++++++++++++++
+E     -  b'st_annual_pct": 3.0,\n      "funding_cost_annual_pct": 2.0,\n      "total_'
+E     ?    ---------------
+E     +  b' 3.0,\n      "funding_cost_annual_pct": 2.0,\n      "total_cost_bps": 10.0'
+E     ?                                                               +++++++++++++++
+E     -  b'cost_bps": 10.0,\n      "total_return": -0.12456340970711033,\n      "annu'
+E     ?    ---------------                                         - ^^
+E     +  b',\n      "total_return": -0.12456340970710988,\n      "annualized_return":'
+E     ?                                              ^^^              +++++++++++++++
+E     -  b'alized_return": -0.04348787084211714,\n      "annualized_volatility": 0.1'
+E     ?    ---------------                   ^^
+E     +  b' -0.04348787084211703,\n      "annualized_volatility": 0.1785943766580029'
+E     ?                       ^^                                     +++++++++++++++
+E     -  b'7859437665800293,\n      "sharpe_ratio": -0.27168873064343296,\n      "max'
+E     ?    ----------------                                          ^
+E     +  b',\n      "sharpe_ratio": -0.27168873064343196,\n      "max_drawdown": -0.4'
+E     ?                                              ^               ++++++++++++++++
+E     -  b'_drawdown": -0.42723469616568444,\n      "calmar_ratio": 0.10178918339827'
+E     ?    ----------------              ^^
+E     +  b'2723469616568427,\n      "calmar_ratio": 0.10178918339827943\n    },\n    {'
+E     ?                  ^^                                         ++++++++++++++++++
+E     -  b'965\n    },\n    {\n      "commission_bps": 10.0,\n      "slippage_bps": 0.0'
+E     ?    ---  ---------------
+E     +  b'\n      "commission_bps": 10.0,\n      "slippage_bps": 0.0,\n      "borrow_'
+E     ?                                                              +++++++++++++++++
+E     +  b'cost_annual_pct": 0.0,\n      "funding_cost_annual_pct": 0.0,\n      "tota'
+E     +  b'l_cost_bps": 10.0,\n      "total_return": -0.12456340970710988,\n      "an'
+E     +  b'nualized_return": -0.04348787084211703,\n      "annualized_volatility": 0'
+E     +  b'.1785943766580029,\n      "sharpe_ratio": -0.27168873064343196,\n      "ma'
+E     +  b'x_drawdown": -0.42723469616568427,\n      "calmar_ratio": 0.1017891833982'
+E     +  b'7943\n    },\n    {\n      "commission_bps": 10.0,\n      "slippage_bps": 0.'
+E     +  b'0,\n      "borrow_cost_annual_pct": 0.0,\n      "funding_cost_annual_pct":'
+E     +  b' 2.0,\n      "total_cost_bps": 10.0,\n      "total_return": -0.12456340970'
+E     +  b'710988,\n      "annualized_return": -0.04348787084211703,\n      "annualiz'
+E     +  b'ed_volatility": 0.1785943766580029,\n      "sharpe_ratio": -0.27168873064'
+E     +  b'343196,\n      "max_drawdown": -0.42723469616568427,\n      "calmar_ratio"'
+E     +  b': 0.10178918339827943\n    },\n    {\n      "commission_bps": 10.0,\n      "'
+E     +  b'slippage_bps": 0.0,\n      "borrow_cost_annual_pct": 3.0,\n      "funding_'
+E     +  b'cost_annual_pct": 0.0,\n      "total_cost_bps": 10.0,\n      "total_return'
+E     +  b'": -0.12456340970710988,\n      "annualized_return": -0.04348787084211703'
+E     +  b',\n      "annualized_volatility": 0.1785943766580029,\n      "sharpe_ratio'
+E     +  b'": -0.27168873064343196,\n      "max_drawdown": -0.42723469616568427,\n   '
+E     +  b'   "calmar_ratio": 0.10178918339827943\n    },\n    {\n      "commission_bp'
+E     +  b's": 10.0,\n      "slippage_bps": 0.0,\n      "borrow_cost_annual_pct": 3.0'
+E     +  b',\n      "funding_cost_annual_pct": 2.0,\n      "total_cost_bps": 10.0,\n  '
+E     +  b'    "total_return": -0.12456340970710988,\n      "annualized_return": -0.'
+E     +  b'04348787084211703,\n      "annualized_volatility": 0.1785943766580029,\n  '
+E     +  b'    "sharpe_ratio": -0.27168873064343196,\n      "max_drawdown": -0.42723'
+E     +  b'469616568427,\n      "calmar_ratio": 0.10178918339827943\n    },\n    {\n   '
+E     +  b'   "commission_bps": 10.0,\n      "slippage_bps": 1.0,\n      "borrow_cost'
+E     +  b'_annual_pct": 0.0,\n      "funding_cost_annual_pct": 0.0,\n      "total_co'
+E     +  b'st_bps": 11.0,\n      "total_return": -0.12726534415697732,\n      "annual'
+E     +  b'ized_return": -0.044475551466587326,\n      "annualized_volatility": 0.17'
+E     +  b'857638115499214,\n      "sharpe_ratio": -0.2775179642699316,\n      "max_d'
+E     +  b'rawdown": -0.42826387824808054,\n      "calmar_ratio": 0.1038508119071951'
+E     +  b'3\n    },\n    {\n      "commission_bps": 10.0,\n      "slippage_bps": 1'
+E     +  b'.0,\n      "borrow_cost_annual_pct": 0.0,\n      "funding_cost_annual_pct"'
+E     +  b': 2.0,\n      "total_cost_bps": 11.0,\n      "total_return": -0.1272653441'
+E     +  b'5697732,\n      "annualized_return": -0.044475551466587326,\n      "annual'
+E     +  b'ized_volatility": 0.17857638115499214,\n      "sharpe_ratio": -0.27751796'
+E     +  b'42699316,\n      "max_drawdown": -0.42826387824808054,\n      "calmar_rati'
+E     +  b'o": 0.10385081190719513\n    },\n    {\n      "commission_bps": 10.0,\n     '
+E     +  b' "slippage_bps": 1.0,\n      "borrow_cost_annual_pct": 3.0,\n      "fundin'
+E     +  b'g_cost_annual_pct": 0.0,\n      "total_cost_bps": 11.0,\n      "total_retu'
+E     +  b'rn": -0.12726534415697732,\n      "annualized_return": -0.044475551466587'
+E     +  b'326,\n      "annualized_volatility": 0.17857638115499214,\n      "sharpe_r'
+E     +  b'atio": -0.2775179642699316,\n      "max_drawdown": -0.42826387824808054,\n'
+E     +  b'      "calmar_ratio": 0.10385081190719513\n    },\n    {\n      "commission'
+E     +  b'_bps": 10.0,\n      "slippage_bps": 1.0,\n      "borrow_cost_annual_pct": '
+E     +  b'3.0,\n      "funding_cost_annual_pct": 2.0,\n      "total_cost_bps": 11.0,'
+E     +  b'\n      "total_return": -0.12726534415697732,\n      "annualized_return": '
+E     +  b'-0.044475551466587326,\n      "annualized_volatility": 0.1785763811549921'
+E     +  b'4,\n      "sharpe_ratio": -0.2775179642699316,\n      "max_drawdown": -0.4'
+E     +  b'2826387824808054,\n      "calmar_ratio": 0.10385081190719513\n    },\n    {'
+E     +  b'\n      "commission_bps": 10.0,\n      "slippage_bps": 5.0,\n      "borrow_'
+E     +  b'cost_annual_pct": 0.0,\n      "funding_cost_annual_pct": 0.0,\n      "tota'
+E     +  b'l_cost_bps": 15.0,\n      "total_return": -0.13799260495534915,\n      "an'
+E     +  b'nualized_return": -0.04841706654799405,\n      "annualized_volatility": 0'
+E     +  b'.17850995386657015,\n      "sharpe_ratio": -0.3008372904918995,\n      "ma'
+E     +  b'x_drawdown": -0.4323631671799267,\n      "calmar_ratio": 0.11198240327406'
+E     +  b'388\n    },\n    {\n      "commission_bps": 10.0,\n      "slippage_bps": 5.0'
+E        b',\n      "borrow_cost_annual_pct": 0.0,\n      "funding_cost_annual_pct": '
+E     -  b'0.0,\n      "total_cost_bps": 10.0,\n      "total_return": -0.124563409707'
+E     ?    ^                              ^                                  ^^^^^^^^
+E     +  b'2.0,\n      "total_cost_bps": 15.0,\n      "total_return": -0.137992604955'
+E     ?    ^                              ^                               ++++ ++ + ^
+E     -  b'11033,\n      "annualized_return": -0.04348787084211714,\n      "annualize'
+E     ?     ^^^^                                   ^ ^^^  ^ --- ^
+E     +  b'34915,\n      "annualized_return": -0.04841706654799405,\n      "annualize'
+E     ?    +++ ^                                   ^ ^  ^^^  ^^ ++
+E     -  b'd_volatility": 0.17859437665800293,\n      "sharpe_ratio": -0.27168873064'
+E     ?                          ^ ^   ^ ^^^^                            -------  ^
+E     +  b'd_volatility": 0.17850995386657015,\n      "sharpe_ratio": -0.30083729049'
+E     ?                         + ^^ ^   ^ ^^                              ^^^^^^^ +
+E     -  b'343296,\n      "max_drawdown": -0.42723469616568444,\n      "calmar_ratio"'
+E     ?    ^^^^ ^                             ^^  - ^^  ^ ^^^^
+E     +  b'18995,\n      "max_drawdown": -0.4323631671799267,\n      "calmar_ratio": '
+E     ?    ^^ ^^                             ^   ^  ^^^^^^ ^                       ++
+E     -  b': 0.10178918339827965\n    },\n    {\n      "commission_bps": 10.0,\n      "'
+E     ?    --   - --- ---    ^ ^
+E     +  b'0.11198240327406388\n    },\n    {\n      "commission_bps": 10.0,\n      "sl'
+E     ?            ++++ ^^ ^^^                                                       ++
+E     -  b'slippage_bps": 0.0,\n      "borrow_cost_annual_pct": 0.0,\n      "funding_'
+E     ?    --             ^                                     ^
+E     +  b'ippage_bps": 5.0,\n      "borrow_cost_annual_pct": 3.0,\n      "funding_co'
+E     ?                 ^                                     ^                    ++
+E     -  b'cost_annual_pct": 2.0,\n      "total_cost_bps": 10.0,\n      "total_return'
+E     ?    --                ^                              ^
+E     +  b'st_annual_pct": 0.0,\n      "total_cost_bps": 15.0,\n      "total_return":'
+E     ?                    ^                              ^                        ++
+E     -  b'": -0.12456340970711033,\n      "annualized_return": -0.04348787084211714'
+E     +  b' -0.13799260495534915,\n      "annualized_return": -0.04841706654799405,\n'
+E     -  b',\n      "annualized_volatility": 0.17859437665800293,\n      "sharpe_rati'
+E     ?    ---                                      ^ ^   ^ ^^^^
+E     +  b'      "annualized_volatility": 0.17850995386657015,\n      "sharpe_ratio"'
+E     ?                                         + ^^ ^   ^ ^^                     ++
+E     -  b'o": -0.27168873064343296,\n      "max_drawdown": -0.42723469616568444,\n  '
+E     +  b': -0.3008372904918995,\n      "max_drawdown": -0.4323631671799267,\n      '
+E     -  b'    "calmar_ratio": 0.10178918339827965\n    },\n    {\n      "commission_b'
+E     ?    ----                   - --- ---    ^ ^
+E     +  b'"calmar_ratio": 0.11198240327406388\n    },\n    {\n      "commission_bps":'
+E     ?                            ++++ ^^ ^^^                                    ++++
+E     -  b'ps": 10.0,\n      "slippage_bps": 0.0,\n      "borrow_cost_annual_pct": 3.'
+E     ?    ----                              ^
+E     +  b' 10.0,\n      "slippage_bps": 5.0,\n      "borrow_cost_annual_pct": 3.0,\n '
+E     ?                                  ^                                       +++++
+E     -  b'0,\n      "funding_cost_annual_pct": 0.0,\n      "total_cost_bps": 10.0,\n '
+E     ?    -----                                ^                              ^
+E     +  b'     "funding_cost_annual_pct": 2.0,\n      "total_cost_bps": 15.0,\n     '
+E     ?                                    ^                              ^      ++++
+E     -  b'     "total_return": -0.12456340970711033,\n      "annualized_return": -0'
+E     ?    ----                        ^  - --- ^^^^
+E     +  b' "total_return": -0.13799260495534915,\n      "annualized_return": -0.048'
+E     ?                         ++++ ++ + ^    ^                                ++++
+E     -  b'.04348787084211714,\n      "annualized_volatility": 0.17859437665800293,\n'
+E     ?    -- ^^^^^  ^ --- ^                                          ^ ^   ^ ^^^^
+E     +  b'41706654799405,\n      "annualized_volatility": 0.17850995386657015,\n    '
+E     ?     ^  ^^^  ^^ ++                                        + ^^ ^   ^ ^^   ++++
+E     -  b'      "sharpe_ratio": -0.27168873064343296,\n      "max_drawdown": -0.427'
+E     ?    ----                     -------  ^^ ^^  ^                              ^
+E     +  b'  "sharpe_ratio": -0.3008372904918995,\n      "max_drawdown": -0.43236316'
+E     ?                           ^^ ^  ^^^^^^^^                             + ^^^^^
+E     +  b'71799267,\n      "calmar_ratio": 0.11198240327406388\n    }\n  ],\n  "strate'
+E     +  b'gy_exposure_demonstrations": {\n    "short": {\n      "baseline_sharpe": -'
+E     +  b'0.29513262880881846,\n      "baseline_return": -0.23649320286773667,\n    '
+E     +  b'  "borrow_sharpe": -0.35755968743072003,\n      "borrow_return": -0.27262'
+E     +  b'62104077508,\n      "funding_sharpe": -0.29513262880881846,\n      "fundin'
+E     +  b'g_return": -0.23649320286773667\n    },\n    "levered": {\n      "baseline_'
+E     +  b'sharpe": -0.15749762516999763,\n      "baseline_return": -0.2592788443067'
+E     +  b'078,\n      "funding_sharpe": -0.18323341308448765,\n      "funding_return'
+E     +  b'": -0.27942858547360316\n    },\n    "market_neutral": {\n      "baseline_s'
+E     +  b'harpe": 0.5347370923147062,\n      "baseline_return": 0.4859370806554455,'
+E     +  b'\n      "both_sharpe": 0.47546460562751786,\n      "both_return": 0.412198'
+E     +  b'27053708724\n    },\n    "market_impact": {\n      "baseline_return": 0.490'
+E     +  b'42816287955504,\n      "high_coeff_return": 0.44611090288656174,\n      "r'
+E     +  b'ows": [\n        {\n          "coeff": 0.0,\n          "return": 0.49042816'
+E     +  b'287955504,\n          "sharpe": 0.5382581625339616\n        },\n        {\n '
+E     +  b'         "coeff": 0.1,\n          "return": 0.48952888115396753,\n        '
+E     +  b'  "sharpe": 0.5375539618435323\n        },\n        {\n          "coeff": 0'
+E     +  b'.5,\n          "return": 0.4859370806554455,\n          "sharpe": 0.534737'
+E     +  b'0923147062\n        },\n        {\n          "coeff": 1.0,\n          "retur'
+E     +  b'n": 0.481459291214267,\n          "sharpe": 0.5312158590433176\n        },'
+E     +  b'\n        {\n          "coeff": 2.0,\n          "return": 0.472543436255830'
+E     +  b'5,\n          "sharpe": 0.5241729291149866\n        },\n        {\n         '
+E     +  b' "coeff": 5.0,\n          "return": 0.44611090288656174,\n          "sharp'
+E     +  b'e": 0.5030408960961441\n        }\n      ]\n    }\n  },\n  "benchmark_cos'
+E     +  b't_sweep": [\n    {\n      "cost_mode": "round-trip",\n      "benchmark_cost'
+E     +  b'_is_periodic": false,\n      "expense_ratio": 0.0,\n      "bench_cost_bps"'
+E     +  b': 0.0,\n      "alpha": -0.030238247524795397,\n      "alpha_pvalue_origina'
+E     +  b'l": 0.7525224058894161,\n      "alpha_pvalue": 0.6708532961164471,\n      '
+E     +  b'"deflated_alpha_ratio": 0.32914670388355294,\n      "dar_pvalue": 0.67085'
+E     +  b'32961164471,\n      "n_benchmarks": 2,\n      "scenario": "original"\n    }'
+E     +  b',\n    {\n      "cost_mode": "round-trip",\n      "benchmark_cost_is_period'
+E     +  b'ic": false,\n      "expense_ratio": 0.0,\n      "bench_cost_bps": 5.0,\n   '
+E     +  b'   "alpha": -0.030238247524795397,\n      "alpha_pvalue_original": 0.7525'
+E     +  b'224058894161,\n      "alpha_pvalue": 0.6708532961164471,\n      "deflated_'
+E     +  b'alpha_ratio": 0.32914670388355294,\n      "dar_pvalue": 0.670853296116447'
+E     +  b'1,\n      "n_benchmarks": 2,\n      "scenario": "original"\n    },\n    '
+E     +  b'{\n      "cost_mode": "round-trip",\n      "benchmark_cost_is_periodic": f'
+E     +  b'alse,\n      "expense_ratio": 0.0,\n      "bench_cost_bps": 10.0,\n      "a'
+E     +  b'lpha": -0.030238247524795397,\n      "alpha_pvalue_original": 0.752522405'
+E     +  b'8894161,\n      "alpha_pvalue": 0.6708532961164471,\n      "deflated_alpha'
+E     +  b'_ratio": 0.32914670388355294,\n      "dar_pvalue": 0.6708532961164471,\n  '
+E     +  b'    "n_benchmarks": 2,\n      "scenario": "original"\n    },\n    {\n      "'
+E     +  b'cost_mode": "round-trip",\n      "benchmark_cost_is_periodic": false,\n   '
+E     +  b'   "expense_ratio": 0.005,\n      "bench_cost_bps": 0.0,\n      "alpha": -'
+E     +  b'0.02899423506493315,\n      "alpha_pvalue_original": 0.7623871421751209,\n'
+E     +  b'      "alpha_pvalue": 0.6650808354789679,\n      "deflated_alpha_ratio": '
+E     +  b'0.3349191645210321,\n      "dar_pvalue": 0.6650808354789679,\n      "n_ben'
+E     +  b'chmarks": 2,\n      "scenario": "original"\n    },\n    {\n      "cost_mode"'
+E     +  b': "round-trip",\n      "benchmark_cost_is_periodic": false,\n      "expens'
+E     +  b'e_ratio": 0.005,\n      "bench_cost_bps": 5.0,\n      "alpha": -0.02899423'
+E     +  b'506493315,\n      "alpha_pvalue_original": 0.7623871421751209,\n      "alp'
+E     +  b'ha_pvalue": 0.6650808354789679,\n      "deflated_alpha_ratio": 0.33491916'
+E     +  b'45210321,\n      "dar_pvalue": 0.6650808354789679,\n      "n_benchmarks": '
+E     +  b'2,\n      "scenario": "original"\n    },\n    {\n      "cost_mode": "round-t'
+E     +  b'rip",\n      "benchmark_cost_is_periodic": false,\n      "expense_ratio": '
+E     +  b'0.005,\n      "bench_cost_bps": 10.0,\n      "alpha": -0.02899423506493315'
+E     +  b',\n      "alpha_pvalue_original": 0.7623871421751209,\n      "alpha_pvalue'
+E     +  b'": 0.6650808354789679,\n      "deflated_alpha_ratio": 0.3349191645210321,'
+E     +  b'\n      "dar_pvalue": 0.6650808354789679,\n      "n_benchmarks": 2,\n      '
+E     -  b'23469616568444,\n      "calmar_ratio": 0.10178918339827965\n    },\n    {\n '
+E     -  b'     "commission_bps": 10.0,\n      "slippage_bps": 0.0,\n      "borrow_co'
+E     -  b'st_annual_pct": 3.0,\n      "funding_cost_annual_pct": 2.0,\n      "total_'
+E     -  b'cost_bps": 10.0,\n      "total_return": -0.12456340970711033,\n      "annu'
+E     -  b'alized_return": -0.04348787084211714,\n      "annualized_volatility": 0.1'
+E     -  b'7859437665800293,\n      "sharpe_ratio": -0.27168873064343296,\n      "max'
+E     -  b'_drawdown": -0.42723469616568444,\n      "calmar_ratio": 0.10178918339827'
+E     -  b'965\n    },\n    {\n      "commission_bps": 10.0,\n      "slippage_bps": 1.0'
+E     -  b',\n      "borrow_cost_annual_pct": 0.0,\n      "funding_cost_annual_pct": '
+E     -  b'0.0,\n      "total_cost_bps": 11.0,\n      "total_return": -0.127265344156'
+E     -  b'9792,\n      "annualized_return": -0.04447555146658799,\n      "annualized'
+E     -  b'_volatility": 0.17857638115499214,\n      "sharpe_ratio": -0.277517964269'
+E     -  b'93264,\n      "max_drawdown": -0.4282638782480812,\n      "calmar_ratio": '
+E     -  b'0.10385081190719651\n    },\n    {\n      "commission_bps": 10.0,\n      "sl'
+E     -  b'ippage_bps": 1.0,\n      "borrow_cost_annual_pct": 0.0,\n      "funding_co'
+E     -  b'st_annual_pct": 2.0,\n      "total_cost_bps": 11.0,\n      "total_return":'
+E     -  b' -0.1272653441569792,\n      "annualized_return": -0.04447555146658799,\n '
+E     -  b'     "annualized_volatility": 0.17857638115499214,\n      "sharpe_ratio":'
+E     -  b' -0.27751796426993264,\n      "max_drawdown": -0.4282638782480812,\n      '
+E     -  b'"calmar_ratio": 0.10385081190719651\n    },\n    {\n      "commission_bps":'
+E     -  b' 10.0,\n      "slippage_bps": 1.0,\n      "borrow_cost_annual_pct": 3.0,\n '
+E     -  b'     "funding_cost_annual_pct": 0.0,\n      "total_cost_bps": 11.0,\n     '
+E     -  b' "total_return": -0.1272653441569792,\n      "annualized_return": -0.0444'
+E     -  b'7555146658799,\n      "annualized_volatility": 0.17857638115499214,\n     '
+E     -  b' "sharpe_ratio": -0.27751796426993264,\n      "max_drawdown": -0.42826387'
+E     -  b'82480812,\n      "calmar_ratio": 0.10385081190719651\n    },\n    {\n      "'
+E     -  b'commission_bps": 10.0,\n      "slippage_bps": 1.0,\n      "borrow_cost_ann'
+E     -  b'ual_pct": 3.0,\n      "funding_cost_annual_pct": 2.0,\n      "total_cost_b'
+E     -  b'ps": 11.0,\n      "total_return": -0.1272653441569792,\n      "annualized_'
+E     -  b'return": -0.04447555146658799,\n      "annualized_volatility": 0.17857638'
+E     -  b'115499214,\n      "sharpe_ratio": -0.27751796426993264,\n      "max_drawdo'
+E     -  b'wn": -0.4282638782480812,\n      "calmar_ratio": 0.10385081190719651\n    '
+E     -  b'},\n    {\n      "commission_bps": 10.0,\n      "slippage_bps": 5.0,\n      '
+E     -  b'"borrow_cost_annual_pct": 0.0,\n      "funding_cost_annual_pct": 0.0,\n   '
+E     -  b'   "total_cost_bps": 15.0,\n      "total_return": -0.13799260495534937,\n '
+E     -  b'     "annualized_return": -0.04841706654799416,\n      "annualized_volati'
+E     -  b'lity": 0.17850995386657015,\n      "sharpe_ratio": -0.30083729049190056,\n'
+E     -  b'      "max_drawdown": -0.4323631671799267,\n      "calmar_ratio": 0.11198'
+E     -  b'240327406413\n    },\n    {\n      "commission_bps": 10.0,\n      "slippage_'
+E     -  b'bps": 5.0,\n      "borrow_cost_annual_pct": 0.0,\n      "funding_cost_annu'
+E     -  b'al_pct": 2.0,\n      "total_cost_bps": 15.0,\n      "total_return": -0.137'
+E     -  b'99260495534937,\n      "annualized_return": -0.04841706654799416,\n      "'
+E     -  b'annualized_volatility": 0.17850995386657015,\n      "sharpe_ratio": -0.30'
+E     -  b'083729049190056,\n      "max_drawdown": -0.4323631671799267,\n      "calma'
+E     -  b'r_ratio": 0.11198240327406413\n    },\n    {\n      "commission_bps": 10.0,'
+E     -  b'\n      "slippage_bps": 5.0,\n      "borrow_cost_annual_pct": 3.0,\n      "'
+E     -  b'funding_cost_annual_pct": 0.0,\n      "total_cost_bps": 15.0,\n      "tota'
+E     -  b'l_return": -0.13799260495534937,\n      "annualized_return": -0.048417066'
+E     -  b'54799416,\n      "annualized_volatility": 0.17850995386657015,\n      "sha'
+E     -  b'rpe_ratio": -0.30083729049190056,\n      "max_drawdown": -0.4323631671799'
+E     -  b'267,\n      "calmar_ratio": 0.11198240327406413\n    },\n    {\n      "commi'
+E     -  b'ssion_bps": 10.0,\n      "slippage_bps": 5.0,\n      "borrow_cost_annual_p'
+E     -  b'ct": 3.0,\n      "funding_cost_annual_pct": 2.0,\n      "total_cost_bps": '
+E     -  b'15.0,\n      "total_return": -0.13799260495534937,\n      "annualized_retu'
+E     -  b'rn": -0.04841706654799416,\n      "annualized_volatility": 0.178509953866'
+E     -  b'57015,\n      "sharpe_ratio": -0.30083729049190056,\n      "max_drawdown":'
+E     -  b' -0.4323631671799267,\n      "calmar_ratio": 0.11198240327406413\n    }\n  '
+E     -  b'],\n  "strategy_exposure_demonstrations": {\n    "short": {\n      "baselin'
+E     -  b'e_sharpe": -0.29513262880881985,\n      "baseline_return": -0.23649320286'
+E     -  b'773667,\n      "borrow_sharpe": -0.3575596874307214,\n      "borrow_return'
+E     -  b'": -0.2726262104077529,\n      "funding_sharpe": -0.29513262880881985,\n  '
+E     -  b'    "funding_return": -0.23649320286773667\n    },\n    "levered": {\n     '
+E     -  b' "baseline_sharpe": -0.15749762516999868,\n      "baseline_return": -0.25'
+E     -  b'92788443067081,\n      "funding_sharpe": -0.18323341308448865,\n      "fun'
+E     -  b'ding_return": -0.27942858547360394\n    },\n    "market_neutral": {\n      '
+E     -  b'"baseline_sharpe": 0.5347370923147069,\n      "baseline_return": 0.485937'
+E     -  b'08065544594,\n      "both_sharpe": 0.4754646056275186,\n      "both_return'
+E     -  b'": 0.4121982705370877\n    },\n    "market_impact": {\n      "baseline_retu'
+E     -  b'rn": 0.49042816287955415,\n      "high_coeff_return": 0.4461109028865613,'
+E     -  b'\n      "rows": [\n        {\n          "coeff": 0.0,\n          "return": 0'
+E     -  b'.49042816287955415,\n          "sharpe": 0.5382581625339623\n        },\n  '
+E     -  b'      {\n          "coeff": 0.1,\n          "return": 0.4895288811539673,\n'
+E     -  b'          "sharpe": 0.5375539618435329\n        },\n        {\n          "c'
+E     -  b'oeff": 0.5,\n          "return": 0.48593708065544594,\n          "sharpe":'
+E     -  b' 0.5347370923147069\n        },\n        {\n          "coeff": 1.0,\n       '
+E     -  b'   "return": 0.48145929121426767,\n          "sharpe": 0.5312158590433181'
+E     -  b'\n        },\n        {\n          "coeff": 2.0,\n          "return": 0.4725'
+E     -  b'434362558303,\n          "sharpe": 0.5241729291149871\n        },\n        '
+E     -  b'{\n          "coeff": 5.0,\n          "return": 0.4461109028865613,\n      '
+E     -  b'    "sharpe": 0.5030408960961448\n        }\n      ]\n    }\n  },\n  "ben'
+E     -  b'chmark_cost_sweep": [\n    {\n      "cost_mode": "round-trip",\n      "benc'
+E     -  b'hmark_cost_is_periodic": false,\n      "expense_ratio": 0.0,\n      "bench'
+E     -  b'_cost_bps": 0.0,\n      "alpha": -0.030238247524795495,\n      "alpha_pval'
+E     -  b'ue_original": 0.7525224058894161,\n      "alpha_pvalue": 0.67085329611644'
+E     -  b'75,\n      "deflated_alpha_ratio": 0.3291467038835525,\n      "dar_pvalue"'
+E     -  b': 0.6708532961164475,\n      "n_benchmarks": 2,\n      "scenario": "origin'
+E     -  b'al"\n    },\n    {\n      "cost_mode": "round-trip",\n      "benchmark_cost_'
+E     -  b'is_periodic": false,\n      "expense_ratio": 0.0,\n      "bench_cost_bps":'
+E     -  b' 5.0,\n      "alpha": -0.030238247524795495,\n      "alpha_pvalue_original'
+E     -  b'": 0.7525224058894161,\n      "alpha_pvalue": 0.6708532961164475,\n      "'
+E     -  b'deflated_alpha_ratio": 0.3291467038835525,\n      "dar_pvalue": 0.6708532'
+E     -  b'961164475,\n      "n_benchmarks": 2,\n      "scenario": "original"\n    },\n'
+E     -  b'    {\n      "cost_mode": "round-trip",\n      "benchmark_cost_is_periodic'
+E     -  b'": false,\n      "expense_ratio": 0.0,\n      "bench_cost_bps": 10.0,\n    '
+E     -  b'  "alpha": -0.030238247524795495,\n      "alpha_pvalue_original": 0.75252'
+E     -  b'24058894161,\n      "alpha_pvalue": 0.6708532961164475,\n      "deflated_a'
+E     -  b'lpha_ratio": 0.3291467038835525,\n      "dar_pvalue": 0.6708532961164475,'
+E     -  b'\n      "n_benchmarks": 2,\n      "scenario": "original"\n    },\n    {\n'
+E     -  b'      "cost_mode": "round-trip",\n      "benchmark_cost_is_periodic": fal'
+E     -  b'se,\n      "expense_ratio": 0.005,\n      "bench_cost_bps": 0.0,\n      "al'
+E     -  b'pha": -0.02899423506493325,\n      "alpha_pvalue_original": 0.76238714217'
+E     -  b'51209,\n      "alpha_pvalue": 0.6650808354789683,\n      "deflated_alpha_r'
+E     -  b'atio": 0.33491916452103165,\n      "dar_pvalue": 0.6650808354789683,\n    '
+E     -  b'  "n_benchmarks": 2,\n      "scenario": "original"\n    },\n    {\n      "co'
+E     -  b'st_mode": "round-trip",\n      "benchmark_cost_is_periodic": false,\n     '
+E     -  b' "expense_ratio": 0.005,\n      "bench_cost_bps": 5.0,\n      "alpha": -0.'
+E     -  b'02899423506493325,\n      "alpha_pvalue_original": 0.7623871421751209,\n  '
+E     -  b'    "alpha_pvalue": 0.6650808354789683,\n      "deflated_alpha_ratio": 0.'
+E     -  b'33491916452103165,\n      "dar_pvalue": 0.6650808354789683,\n      "n_benc'
+E     -  b'hmarks": 2,\n      "scenario": "original"\n    },\n    {\n      "cost_mode":'
+E     -  b' "round-trip",\n      "benchmark_cost_is_periodic": false,\n      "expense'
+E     -  b'_ratio": 0.005,\n      "bench_cost_bps": 10.0,\n      "alpha": -0.02899423'
+E     -  b'506493325,\n      "alpha_pvalue_original": 0.7623871421751209,\n      "alp'
+E     -  b'ha_pvalue": 0.6650808354789683,\n      "deflated_alpha_ratio": 0.33491916'
+E     -  b'452103165,\n      "dar_pvalue": 0.6650808354789683,\n      "n_benchmarks":'
+E     -  b' 2,\n      "scenario": "original"\n    },\n    {\n      "cost_mode": "round-'
+E     -  b'trip",\n      "benchmark_cost_is_periodic": false,\n      "expense_ratio":'
+E     -  b' 0.01,\n      "bench_cost_bps": 0.0,\n      "alpha": -0.027750222605070967'
+E     -  b',\n      "alpha_pvalue_original": 0.7722912586913319,\n      "alpha_pvalue'
+E     -  b'": 0.6592690469806852,\n      "deflated_alpha_ratio": 0.3407309530193147,'
+E     -  b'\n      "dar_pvalue": 0.6592690469806852,\n      "n_benchmarks": 2,\n      '
+E        b'"scenario": "original"\n    },\n    {\n      "cost_mode": "round-trip",\n   '
+E        b'   "benchmark_cost_is_periodic": false,\n      "expense_ratio": 0.01,\n   '
+E     -  b'   "bench_cost_bps": 5.0,\n      "alpha": -0.027750222605070967,\n      "a'
+E     ?                         ^                                      ^^
+E     +  b'   "bench_cost_bps": 0.0,\n      "alpha": -0.02775022260507087,\n      "al'
+E     ?                         ^                                      ^            +
+E     -  b'lpha_pvalue_original": 0.7722912586913319,\n      "alpha_pvalue": 0.65926'
+E     ?    -
+E     +  b'pha_pvalue_original": 0.7722912586913319,\n      "alpha_pvalue": 0.659269'
+E     ?                                                                            +
+E     -  b'90469806852,\n      "deflated_alpha_ratio": 0.3407309530193147,\n      "da'
+E     ?    -        ^^                                                 ^^
+E     +  b'0469806848,\n      "deflated_alpha_ratio": 0.34073095301931516,\n      "da'
+E     ?            ^^                                                 ^^^
+E     -  b'r_pvalue": 0.6592690469806852,\n      "n_benchmarks": 2,\n      "scenario"'
+E     ?                               ^^
+E     +  b'r_pvalue": 0.6592690469806848,\n      "n_benchmarks": 2,\n      "scenario"'
+E     ?                               ^^
+E        b': "original"\n    },\n    {\n      "cost_mode": "round-trip",\n      "benchm'
+E        b'ark_cost_is_periodic": false,\n      "expense_ratio": 0.01,\n      "bench_'
+E     -  b'cost_bps": 10.0,\n      "alpha": -0.027750222605070967,\n      "alpha_pval'
+E     ?               ^^                                      ^^
+E     +  b'cost_bps": 5.0,\n      "alpha": -0.02775022260507087,\n      "alpha_pvalue'
+E     ?               ^                                      ^                     ++
+E     -  b'ue_original": 0.7722912586913319,\n      "alpha_pvalue": 0.65926904698068'
+E     ?    --
+E     +  b'_original": 0.7722912586913319,\n      "alpha_pvalue": 0.6592690469806848'
+E     ?                                                                           ++
+E     -  b'52,\n      "deflated_alpha_ratio": 0.3407309530193147,\n      "dar_pvalue"'
+E     ?    --                                                 ^^
+E     +  b',\n      "deflated_alpha_ratio": 0.34073095301931516,\n      "dar_pvalue":'
+E     ?                                                     ^^^                     +
+E     -  b': 0.6592690469806852,\n      "n_benchmarks": 2,\n      "scenario": "origin'
+E     ?    -                 ^^
+E     +  b' 0.6592690469806848,\n      "n_benchmarks": 2,\n      "scenario": "origina'
+E     ?                     ^^                                                      +
+E     -  b'al"\n    },\n    {\n      "cost_mode": "periodic",\n      "benchmark_cost_is'
+E     ?    -                                       ^^  ^^^^                           -
+E     +  b'l"\n    },\n    {\n      "cost_mode": "round-trip",\n      "benchmark_cost_i'
+E     ?                                           ^^^^^^^  ^
+E     -  b'_periodic": true,\n      "expense_ratio": 0.0,\n      "bench_cost_bps": 0.'
+E     ?                ^^^                                                        ---
+E     +  b's_periodic": false,\n      "expense_ratio": 0.01,\n      "bench_cost_bps":'
+E     ?    +            ^^^^                              +
+E     -  b'0,\n      "alpha": -0.030238247524795495,\n      "alpha_pvalue_original": '
+E     ?                           ^  ^ -- ---------                               ---
+E     +  b' 10.0,\n      "alpha": -0.02775022260507087,\n      "alpha_pvalue_original'
+E     ?    ++++                       ^^^^  ^^^^^^^^
+E     -  b'0.7525224058894161,\n      "alpha_pvalue": 0.6708532961164475,\n      "def'
+E     +  b'": 0.7722912586913319,\n      "alpha_pvalue": 0.6592690469806848,\n      "'
+E     -  b'lated_alpha_ratio": 0.3291467038835525,\n      "dar_pvalue": 0.6708532961'
+E     ?                           ^  ^ ----------                          --- ^  --
+E     +  b'deflated_alpha_ratio": 0.34073095301931516,\n      "dar_pvalue": 0.659269'
+E     ?    +++                       ^^^^^ +++ ^^^^^                            ^ +
+E     -  b'164475,\n      "n_benchmarks": 2,\n      "scenario": "original"\n    },\n   '
+E     ?    ^  ^^^                                                                 -----
+E     +  b'0469806848,\n      "n_benchmarks": 2,\n      "scenario": "original"\n    },'
+E     ?    ^^ +++++ ^
+E     +  b'\n    {\n      "cost_mode": "periodic",\n      "benchmark_cost_is_periodic"'
+E     +  b': true,\n      "expense_ratio": 0.0,\n      "bench_cost_bps": 0.0,\n      "'
+E     +  b'alpha": -0.030238247524795397,\n      "alpha_pvalue_original": 0.75252240'
+E     +  b'58894161,\n      "alpha_pvalue": 0.6708532961164471,\n      "deflated_alph'
+E     +  b'a_ratio": 0.32914670388355294,\n      "dar_pvalue": 0.6708532961164471,\n '
+E     +  b'     "n_benchmarks": 2,\n      "scenario": "original"\n    },\n    {\n      '
+E     +  b'"cost_mode": "periodic",\n      "benchmark_cost_is_periodic": true,\n     '
+E     +  b' "expense_ratio": 0.0,\n      "bench_cost_bps": 5.0,\n      "alpha": -0.03'
+E     +  b'0113846278809107,\n      "alpha_pvalue_original": 0.7535070634600474,\n   '
+E     +  b'   "alpha_pvalue": 0.6702778538535508,\n      "deflated_alpha_ratio": 0.3'
+E     +  b'297221461464493,\n      "dar_pvalue": 0.6702778538535508,\n      "n_benchm'
+E     +  b'arks": 2,\n      "scenario": "original"\n    },\n    {\n      "cost_mode": "'
+E     +  b'periodic",\n      "benchmark_cost_is_periodic": true,\n      "expense_rati'
+E     +  b'o": 0.0,\n      "bench_cost_bps": 10.0,\n      "alpha": -0.029989445032822'
+E     +  b'91,\n      "alpha_pvalue_original": 0.7544921286867117,\n      "alpha_pval'
+E     +  b'ue": 0.6697020075944153,\n      "deflated_alpha_ratio": 0.330297992405584'
+E     +  b'7,\n      "dar_pvalue": 0.6697020075944153,\n      "n_benchmarks": 2,\n    '
+E     +  b'  "scenario": "original"\n    },\n    {\n      "cost_mode": "periodic",\n   '
+E     +  b'   "benchmark_cost_is_periodic": true,\n      "expense_ratio": 0.005,\n   '
+E     +  b'   "bench_cost_bps": 0.0,\n      "alpha": -0.02899423506493315,\n      "al'
+E     +  b'pha_pvalue_original": 0.7623871421751209,\n      "alpha_pvalue": 0.665080'
+E     +  b'8354789679,\n      "deflated_alpha_ratio": 0.3349191645210321,\n      "dar'
+E     +  b'_pvalue": 0.6650808354789679,\n      "n_benchmarks": 2,\n      "scenario":'
+E     +  b' "original"\n    },\n    {\n      "cost_mode": "periodic",\n      "benchmark'
+E     +  b'_cost_is_periodic": true,\n      "expense_ratio": 0.005,\n      "bench_cos'
+E     +  b't_bps": 5.0,\n      "alpha": -0.02886983381894691,\n      "alpha_pvalue_or'
+E     +  b'iginal": 0.7633758072436159,\n      "alpha_pvalue": 0.6645014065547368,\n '
+E     +  b'     "deflated_alpha_ratio": 0.33549859344526317,\n      "dar_pvalue": 0.'
+E     +  b'6645014065547368,\n      "n_benchmarks": 2,\n      "scenario": "original"\n'
+E     +  b'    },\n    {\n      "cost_mode": "periodic",\n      "benchmark_cost_is_per'
+E     +  b'iodic": true,\n      "expense_ratio": 0.005,\n      "bench_cost_bps": 10.0'
+E     +  b',\n      "alpha": -0.028745432572960698,\n      "alpha_pvalue_original": 0'
+E     +  b'.7643648645835099,\n      "alpha_pvalue": 0.6639215855311069,\n      "defl'
+E     +  b'ated_alpha_ratio": 0.33607841446889314,\n      "dar_pvalue": 0.6639215855'
+E     +  b'311069,\n      "n_benchmarks": 2,\n      "scenario": "original"\n    },\n   '
+E        b' {\n      "cost_mode": "periodic",\n      "benchmark_cost_is_periodic": tr'
+E     -  b'ue,\n      "expense_ratio": 0.0,\n      "bench_cost_bps": 5.0,\n      "alph'
+E     ?                                                              ^               -
+E     +  b'ue,\n      "expense_ratio": 0.01,\n      "bench_cost_bps": 0.0,\n      "alp'
+E     ?                                   +                           ^
+E     -  b'a": -0.030113846278809205,\n      "alpha_pvalue_original": 0.753507063460'
+E     +  b'ha": -0.02775022260507087,\n      "alpha_pvalue_original": 0.772291258691'
+E     -  b'0474,\n      "alpha_pvalue": 0.6702778538535511,\n      "deflated_alpha_ra'
+E     ?    ^^^^                            ^ ^^^ ^^ ^^^^^^
+E     +  b'3319,\n      "alpha_pvalue": 0.6592690469806848,\n      "deflated_alpha_ra'
+E     ?    ^^^^                            ^^^^^ ^^^ ^^ ^^
+E     -  b'tio": 0.3297221461464489,\n      "dar_pvalue": 0.6702778538535511,\n      '
+E     +  b'tio": 0.34073095301931516,\n      "dar_pvalue": 0.6592690469806848,\n     '
+E     -  b'"n_benchmarks": 2,\n      "scenario": "original"\n    },\n    {\n      "cost'
+E     ?                                                                               -
+E     +  b' "n_benchmarks": 2,\n      "scenario": "original"\n    },\n    {\n      "cos'
+E     ?    +
+E     -  b'_mode": "periodic",\n      "benchmark_cost_is_periodic": true,\n      "exp'
+E     ?                                                                             -
+E     +  b't_mode": "periodic",\n      "benchmark_cost_is_periodic": true,\n      "ex'
+E     ?    +
+E     -  b'ense_ratio": 0.0,\n      "bench_cost_bps": 10.0,\n      "alpha": -0.029989'
+E     ?                                               ^^                         ^^^^
+E     +  b'pense_ratio": 0.01,\n      "bench_cost_bps": 5.0,\n      "alpha": -0.02762'
+E     ?    +                +                           ^                         ^^^
+E     -  b'44503282301,\n      "alpha_pvalue_original": 0.7544921286867117,\n      "a'
+E     ?    -- ---    ^                                     ^^  ^^^^^^^^^           --
+E     +  b'5821359084635,\n      "alpha_pvalue_original": 0.7732837764991733,\n      '
+E     ?       + ++ ^^^^^                                     ^^^^^^^^  ^  ++
+E     -  b'lpha_pvalue": 0.6697020075944157,\n      "deflated_alpha_ratio": 0.330297'
+E     ?                      ^^^^^^   --- -                                     ----
+E     +  b'"alpha_pvalue": 0.6586857516335595,\n      "deflated_alpha_ratio": 0.3413'
+E     ?    ++                 ++ ^^  ++++++                                      ++
+E     -  b'99240558433,\n      "dar_pvalue": 0.6697020075944157,\n      "n_benchmarks'
+E     ?    ^^    ----                            ^^^^^^   --- -                    --
+E     +  b'1424836644053,\n      "dar_pvalue": 0.6586857516335595,\n      "n_benchmar'
+E     ?    ^^ ++++++                              ++ ^^  ++++++
+E     -  b'": 2,\n      "scenario": "original"\n    },\n    {\n      "cost_mode": "peri'
+E     ?                                                                              --
+E     +  b'ks": 2,\n      "scenario": "original"\n    },\n    {\n      "cost_mode": "pe'
+E     ?    ++
+E     -  b'odic",\n      "benchmark_cost_is_periodic": true,\n      "expense_ratio": '
+E     ?                                                                            --
+E     +  b'riodic",\n      "benchmark_cost_is_periodic": true,\n      "expense_ratio"'
+E     ?    ++
+E     -  b'0.005,\n      "bench_cost_bps": 0.0,\n      "alpha": -0.02899423506493325,'
+E     ?       ^^                                                     ^^^   - ^ ------
+E     +  b': 0.01,\n      "bench_cost_bps": 10.0,\n      "alpha": -0.0275014201130984'
+E     ?    ++   ^                           +                          ^^^^  +++  ^^
+E     -  b'\n      "alpha_pvalue_original": 0.7623871421751209,\n      "alpha_pvalue"'
+E     ?                                        ---- -  - ^^^                       --
+E     +  b'5,\n      "alpha_pvalue_original": 0.7742766709922696,\n      "alpha_pvalu'
+E     ?    ++                                        ^^^  ++++++
+E     -  b': 0.6650808354789683,\n      "deflated_alpha_ratio": 0.33491916452103165,'
+E     +  b'e": 0.6581020763647717,\n      "deflated_alpha_ratio": 0.3418979236352283'
+E     -  b'\n      "dar_pvalue": 0.6650808354789683,\n      "n_benchmarks": 2,\n      '
+E     ?                              ----- ^  ^^^^^                                  -
+E     +  b',\n      "dar_pvalue": 0.6581020763647717,\n      "n_benchmarks": 2,\n     '
+E     ?    +                         +++++++  ^  ^^^
+E     -  b'"scenario": "original"\n    },\n    {\n      "cost_mode": "periodic",\n     '
+E     ?                                                               ^^  ^^^^      ---
+E     +  b' "scenario": "original"\n    },\n    {\n      "cost_mode": "round-trip",\n  '
+E     ?    +                                                           ^^^^^^^  ^
+E     -  b' "benchmark_cost_is_periodic": true,\n      "expense_ratio": 0.005,\n     '
+E     ?                                   ^^^                              --      --
+E     +  b'    "benchmark_cost_is_periodic": false,\n      "expense_ratio": 0.0,\n   '
+E     ?    +++                               ^^^^
+E     -  b' "bench_cost_bps": 5.0,\n      "alpha": -0.028869833818947012,\n      "alp'
+E     ?                       ^                    -   ^ ^^^^^^  -------
+E     +  b'   "bench_cost_bps": 0.0,\n      "alpha": 0.11485920730048481,\n      "alp'
+E     ?    ++                   ^                      +++++++ ^^^^^ ^
+E     -  b'ha_pvalue_original": 0.7633758072436159,\n      "alpha_pvalue": 0.6645014'
+E     ?                           ^  ----  ^^^ ^^                            ---  --
+E     +  b'ha_pvalue_original": 0.12659830795609606,\n      "alpha_pvalue": 0.515520'
+E     ?                           ^^ +++   ^^ ^ +++                            ++++
+E     -  b'065547372,\n      "deflated_alpha_ratio": 0.3354985934452627,\n      "dar_'
+E     ?      ^^^ ^^^                                     ^^  ----------
+E     +  b'4907667019,\n      "deflated_alpha_ratio": 0.484479509233298,\n      "dar_'
+E     ?    ++ + ^ ^^^                                   ++++++++++  ^
+E     -  b'pvalue": 0.6645014065547372,\n      "n_benchmarks": 2,\n      "scenario": '
+E     ?                 ^^  ^^^^^^^^^^
+E     +  b'pvalue": 0.5155204907667019,\n      "n_benchmarks": 2,\n      "scenario": '
+E     ?               ++++++++++  ^  ^
+E     -  b'"original"\n    },\n    {\n      "cost_mode": "periodic",\n      "benchmark_'
+E     +  b'"degraded_strategy"\n    },\n    {\n      "cost_mode": "round-trip",\n      '
+E     -  b'cost_is_periodic": true,\n      "expense_ratio": 0.005,\n      "bench_cost'
+E     ?                       ^^^                              --          ----------
+E     +  b'"benchmark_cost_is_periodic": false,\n      "expense_ratio": 0.0,\n      "'
+E     ?    +++++++++++                   ^^^^
+E     -  b'_bps": 10.0,\n      "alpha": -0.02874543257296079,\n      "alpha_pvalue_or'
+E     -  b'iginal": 0.7643648645835099,\n      "alpha_pvalue": 0.6639215855311074,\n '
+E     +  b'bench_cost_bps": 5.0,\n      "alpha": 0.11485920730048481,\n      "alpha_p'
+E     +  b'value_original": 0.12659830795609606,\n      "alpha_pvalue": 0.5155204907'
+E     +  b'667019,\n      "deflated_alpha_ratio": 0.484479509233298,\n      "dar_pval'
+E     +  b'ue": 0.5155204907667019,\n      "n_benchmarks": 2,\n      "scenario": "deg'
+E     +  b'raded_strategy"\n    },\n    {\n      "cost_mode": "round-trip",\n      "ben'
+E     +  b'chmark_cost_is_periodic": false,\n      "expense_ratio": 0.0,\n      "benc'
+E     +  b'h_cost_bps": 10.0,\n      "alpha": 0.11485920730048481,\n      "alpha_pval'
+E     +  b'ue_original": 0.12659830795609606,\n      "alpha_pvalue": 0.5155204907667'
+E     -  b'     "deflated_alpha_ratio": 0.3360784144688927,\n      "dar_pvalue": 0.6'
+E     ?                                     ^^^ ----------                     -----
+E     +  b'019,\n      "deflated_alpha_ratio": 0.484479509233298,\n      "dar_pvalue"'
+E     ?    +++++++                               ++++++++++  ^^
+E     -  b'639215855311074,\n      "n_benchmarks": 2,\n      "scenario": "original"\n '
+E     ?    ^^^^  - ^^^^  ^                                                ^ ---- ^^^^^
+E     +  b': 0.5155204907667019,\n      "n_benchmarks": 2,\n      "scenario": "degrad'
+E     ?    ^^^^^   ^^^^  ^^^^^^                                                ^^^  ^
+E     +  b'ed_strategy"\n    },\n    {\n      "cost_mode": "round-trip",\n      "benchm'
+E     +  b'ark_cost_is_periodic": false,\n      "expense_ratio": 0.005,\n      "bench'
+E     +  b'_cost_bps": 0.0,\n      "alpha": 0.11723780600201301,\n      "alpha_pvalue'
+E     +  b'_original": 0.11897019947361698,\n      "alpha_pvalue": 0.506370845402920'
+E     +  b'8,\n      "deflated_alpha_ratio": 0.4936291545970793,\n      "dar_pvalue":'
+E     +  b' 0.5063708454029208,\n      "n_benchmarks": 2,\n      "scenario": "degrade'
+E     +  b'd_strategy"\n    },\n    {\n      "cost_mode": "round-trip",\n      "benchma'
+E     +  b'rk_cost_is_periodic": false,\n      "expense_ratio": 0.005,\n      "bench_'
+E     +  b'cost_bps": 5.0,\n      "alpha": 0.11723780600201301,\n      "alpha_pvalue_'
+E     +  b'original": 0.11897019947361698,\n      "alpha_pvalue": 0.5063708454029208'
+E     +  b',\n      "deflated_alpha_ratio": 0.4936291545970793,\n      "dar_pvalue": '
+E     +  b'0.5063708454029208,\n      "n_benchmarks": 2,\n      "scenario": "degraded'
+E     +  b'_strategy"\n    },\n    {\n      "cost_mode": "round-trip",\n      "benchmar'
+E     +  b'k_cost_is_periodic": false,\n      "expense_ratio": 0.005,\n      "bench_c'
+E     +  b'ost_bps": 10.0,\n      "alpha": 0.11723780600201301,\n      "alpha_pvalue_'
+E     +  b'original": 0.11897019947361698,\n      "alpha_pvalue": 0.5063708454029208'
+E     +  b',\n      "deflated_alpha_ratio": 0.4936291545970793,\n      "dar_pvalue": '
+E     +  b'0.5063708454029208,\n      "n_benchmarks": 2,\n      "scenario": "degraded'
+E     -  b'   },\n    {\n      "cost_mode": "periodic",\n      "benchmark_cost_is_peri'
+E     -  b'odic": true,\n      "expense_ratio": 0.01,\n      "bench_cost_bps": 0.0,\n '
+E     -  b'     "alpha": -0.027750222605070967,\n      "alpha_pvalue_original": 0.77'
+E     -  b'22912586913319,\n      "alpha_pvalue": 0.6592690469806852,\n      "deflate'
+E     -  b'd_alpha_ratio": 0.3407309530193147,\n      "dar_pvalue": 0.65926904698068'
+E     -  b'52,\n      "n_benchmarks": 2,\n      "scenario": "original"\n    },\n   '
+E     -  b' {\n      "cost_mode": "periodic",\n      "benchmark_cost_is_periodic": tr'
+E     -  b'ue,\n      "expense_ratio": 0.01,\n      "bench_cost_bps": 5.0,\n      "alp'
+E     -  b'ha": -0.02762582135908473,\n      "alpha_pvalue_original": 0.773283776499'
+E     -  b'1733,\n      "alpha_pvalue": 0.6586857516335599,\n      "deflated_alpha_ra'
+E     -  b'tio": 0.3413142483664401,\n      "dar_pvalue": 0.6586857516335599,\n      '
+E     -  b'"n_benchmarks": 2,\n      "scenario": "original"\n    },\n    {\n      "cost'
+E     -  b'_mode": "periodic",\n      "benchmark_cost_is_periodic": true,\n      "exp'
+E     -  b'ense_ratio": 0.01,\n      "bench_cost_bps": 10.0,\n      "alpha": -0.02750'
+E     -  b'142011309855,\n      "alpha_pvalue_original": 0.7742766709922696,\n      "'
+E     -  b'alpha_pvalue": 0.6581020763647721,\n      "deflated_alpha_ratio": 0.34189'
+E     -  b'792363522786,\n      "dar_pvalue": 0.6581020763647721,\n      "n_benchmark'
+E     -  b's": 2,\n      "scenario": "original"\n    },\n    {\n      "cost_mode": "rou'
+E     -  b'nd-trip",\n      "benchmark_cost_is_periodic": false,\n      "expense_rati'
+E     -  b'o": 0.0,\n      "bench_cost_bps": 0.0,\n      "alpha": 0.11485920730048446'
+E     -  b',\n      "alpha_pvalue_original": 0.12659830795609606,\n      "alpha_pvalu'
+E     -  b'e": 0.5155204907667035,\n      "deflated_alpha_ratio": 0.4844795092332966'
+E     -  b',\n      "dar_pvalue": 0.5155204907667035,\n      "n_benchmarks": 2,\n     '
+E     -  b' "scenario": "degraded_strategy"\n    },\n    {\n      "cost_mode": "round-'
+E     -  b'trip",\n      "benchmark_cost_is_periodic": false,\n      "expense_ratio":'
+E     -  b' 0.0,\n      "bench_cost_bps": 5.0,\n      "alpha": 0.11485920730048446,\n '
+E     -  b'     "alpha_pvalue_original": 0.12659830795609606,\n      "alpha_pvalue":'
+E     -  b' 0.5155204907667035,\n      "deflated_alpha_ratio": 0.4844795092332966,\n '
+E     -  b'     "dar_pvalue": 0.5155204907667035,\n      "n_benchmarks": 2,\n      "s'
+E     -  b'cenario": "degraded_strategy"\n    },\n    {\n      "cost_mode": "round-tri'
+E     ?    -------------------
+E     +  b'_strategy"\n    },\n    {\n      "cost_mode": "round-trip",\n      "benchmar'
+E     ?                                                            ++++++++++++++++++++
+E     -  b'p",\n      "benchmark_cost_is_periodic": false,\n      "expense_ratio": 0.'
+E     -  b'0,\n      "bench_cost_bps": 10.0,\n      "alpha": 0.11485920730048446,\n   '
+E     -  b'   "alpha_pvalue_original": 0.12659830795609606,\n      "alpha_pvalue": 0'
+E     -  b'.5155204907667035,\n      "deflated_alpha_ratio": 0.4844795092332966,\n   '
+E     -  b'   "dar_pvalue": 0.5155204907667035,\n      "n_benchmarks": 2,\n      "sce'
+E     +  b'k_cost_is_periodic": false,\n      "expense_ratio": 0.01,\n      "bench_co'
+E     +  b'st_bps": 0.0,\n      "alpha": 0.11961640470354139,\n      "alpha_pvalue_or'
+E     +  b'iginal": 0.11170953823526719,\n      "alpha_pvalue": 0.49721871213635216,'
+E     +  b'\n      "deflated_alpha_ratio": 0.5027812878636478,\n      "dar_pvalue": 0'
+E     +  b'.49721871213635216,\n      "n_benchmarks": 2,\n      "scenario": "degraded'
+E     -  b'nario": "degraded_strategy"\n    },\n    {\n      "cost_mode": "round-trip"'
+E     ?    -----------------
+E     +  b'_strategy"\n    },\n    {\n      "cost_mode": "round-trip",\n      "benchmar'
+E     ?                                                              ++++++++++++++++++
+E     -  b',\n      "benchmark_cost_is_periodic": false,\n      "expense_ratio": 0.00'
+E     ?    ------------------                                                       ^
+E     +  b'k_cost_is_periodic": false,\n      "expense_ratio": 0.01,\n      "bench_co'
+E     ?                                                           ^^^^^^^^^^^^^^^^^^^
+E     -  b'5,\n      "bench_cost_bps": 0.0,\n      "alpha": 0.11723780600201268,\n    '
+E     -  b'  "alpha_pvalue_original": 0.11897019947361698,\n      "alpha_pvalue": 0.'
+E     -  b'5063708454029221,\n      "deflated_alpha_ratio": 0.49362915459707785,\n   '
+E     -  b'   "dar_pvalue": 0.5063708454029221,\n      "n_benchmarks": 2,\n      "sce'
+E     +  b'st_bps": 5.0,\n      "alpha": 0.11961640470354139,\n      "alpha_pvalue_or'
+E     +  b'iginal": 0.11170953823526719,\n      "alpha_pvalue": 0.49721871213635216,'
+E     +  b'\n      "deflated_alpha_ratio": 0.5027812878636478,\n      "dar_pvalue": 0'
+E     +  b'.49721871213635216,\n      "n_benchmarks": 2,\n      "scenario": "degraded'
+E     -  b'nario": "degraded_strategy"\n    },\n    {\n      "cost_mode": "round-trip"'
+E     ?    -----------------
+E     +  b'_strategy"\n    },\n    {\n      "cost_mode": "round-trip",\n      "benchmar'
+E     ?                                                              ++++++++++++++++++
+E     -  b',\n      "benchmark_cost_is_periodic": false,\n      "expense_ratio": 0.00'
+E     ?    ------------------                                                       ^
+E     +  b'k_cost_is_periodic": false,\n      "expense_ratio": 0.01,\n      "bench_co'
+E     ?                                                           ^^^^^^^^^^^^^^^^^^^
+E     +  b'st_bps": 10.0,\n      "alpha": 0.11961640470354139,\n      "alpha_pvalue_o'
+E     +  b'riginal": 0.11170953823526719,\n      "alpha_pvalue": 0.49721871213635216'
+E     +  b',\n      "deflated_alpha_ratio": 0.5027812878636478,\n      "dar_pvalue": '
+E     +  b'0.49721871213635216,\n      "n_benchmarks": 2,\n      "scenario": "degrade'
+E     -  b'5,\n      "bench_cost_bps": 5.0,\n      "alpha": 0.11723780600201268,\n    '
+E     -  b'  "alpha_pvalue_original": 0.11897019947361698,\n      "alpha_pvalue": 0.'
+E     -  b'5063708454029221,\n      "deflated_alpha_ratio": 0.49362915459707785,\n   '
+E     -  b'   "dar_pvalue": 0.5063708454029221,\n      "n_benchmarks": 2,\n      "sce'
+E     -  b'nario": "degraded_strategy"\n    },\n    {\n      "cost_mode": "round-trip"'
+E     -  b',\n      "benchmark_cost_is_periodic": false,\n      "expense_ratio": 0.00'
+E     -  b'5,\n      "bench_cost_bps": 10.0,\n      "alpha": 0.11723780600201268,\n   '
+E     -  b'   "alpha_pvalue_original": 0.11897019947361698,\n      "alpha_pvalue": 0'
+E     -  b'.5063708454029221,\n      "deflated_alpha_ratio": 0.49362915459707785,\n  '
+E     -  b'    "dar_pvalue": 0.5063708454029221,\n      "n_benchmarks": 2,\n      "sc'
+E     -  b'enario": "degraded_strategy"\n    },\n    {\n      "cost_mode": "round-trip'
+E     -  b'",\n      "benchmark_cost_is_periodic": false,\n      "expense_ratio": 0.0'
+E     -  b'1,\n      "bench_cost_bps": 0.0,\n      "alpha": 0.11961640470354103,\n    '
+E     -  b'  "alpha_pvalue_original": 0.11170953823527296,\n      "alpha_pvalue": 0.'
+E     -  b'4972187121363536,\n      "deflated_alpha_ratio": 0.5027812878636464,\n    '
+E     -  b'  "dar_pvalue": 0.4972187121363536,\n      "n_benchmarks": 2,\n      "scen'
+E     -  b'ario": "degraded_strategy"\n    },\n    {\n      "cost_mode": "round-trip",'
+E     -  b'\n      "benchmark_cost_is_periodic": false,\n      "expense_ratio": 0.01,'
+E     -  b'\n      "bench_cost_bps": 5.0,\n      "alpha": 0.11961640470354103,\n      '
+E     -  b'"alpha_pvalue_original": 0.11170953823527296,\n      "alpha_pvalue": 0.49'
+E     -  b'72187121363536,\n      "deflated_alpha_ratio": 0.5027812878636464,\n      '
+E     -  b'"dar_pvalue": 0.4972187121363536,\n      "n_benchmarks": 2,\n      "scenar'
+E     -  b'io": "degraded_strategy"\n    },\n    {\n      "cost_mode": "round-trip",\n '
+E     -  b'     "benchmark_cost_is_periodic": false,\n      "expense_ratio": 0.01,\n '
+E     -  b'     "bench_cost_bps": 10.0,\n      "alpha": 0.11961640470354103,\n      "'
+E     -  b'alpha_pvalue_original": 0.11170953823527296,\n      "alpha_pvalue": 0.497'
+E     -  b'2187121363536,\n      "deflated_alpha_ratio": 0.5027812878636464,\n      "'
+E     -  b'dar_pvalue": 0.4972187121363536,\n      "n_benchmarks": 2,\n      "scenari'
+E     -  b'o": "degraded_strategy"\n    },\n    {\n      "cost_mode": "periodic",\n    '
+E     -  b'  "benchmark_cost_is_periodic": true,\n      "expense_ratio": 0.0,\n      '
+E     -  b'"bench_cost_bps": 0.0,\n      "alpha": 0.11485920730048446,\n      "alpha_'
+E     -  b'pvalue_original": 0.12659830795609606,\n      "alpha_pvalue": 0.515520490'
+E     -  b'7667035,\n      "deflated_alpha_ratio": 0.4844795092332966,\n      "dar_pv'
+E     -  b'alue": 0.5155204907667035,\n      "n_benchmarks": 2,\n      "scenario": "d'
+E     -  b'egraded_strategy"\n    },\n    {\n      "cost_mode": "periodic",\n      "ben'
+E     -  b'chmark_cost_is_periodic": true,\n      "expense_ratio": 0.0,\n      "bench'
+E     -  b'_cost_bps": 5.0,\n      "alpha": 0.11509706717063739,\n      "alpha_pvalue'
+E     -  b'_original": 0.12581865389560865,\n      "alpha_pvalue": 0.514605776083720'
+E     -  b'4,\n      "deflated_alpha_ratio": 0.4853942239162797,\n      "dar_pvalue":'
+E     -  b' 0.5146057760837204,\n      "n_benchmarks": 2,\n      "scenario": "degrade'
+E        b'd_strategy"\n    },\n    {\n      "cost_mode": "periodic",\n      "benchmark'
+E        b'_cost_is_periodic": true,\n      "expense_ratio": 0.0,\n      "bench_cost_'
+E     -  b'bps": 10.0,\n      "alpha": 0.11533492704079018,\n      "alpha_pvalue_orig'
+E     ?          -                          ---     ^^^^ -
+E     +  b'bps": 0.0,\n      "alpha": 0.11485920730048481,\n      "alpha_pvalue_origi'
+E     ?                                   ++   + ++  ^^^                            +
+E     -  b'inal": 0.12504277134862385,\n      "alpha_pvalue": 0.5136909929812982,\n  '
+E     +  b'nal": 0.12659830795609606,\n      "alpha_pvalue": 0.5155204907667019,\n   '
+E     -  b'    "deflated_alpha_ratio": 0.48630900701870183,\n      "dar_pvalue": 0.5'
+E     ?    -                               ^^  ^^^^^ -----
+E     +  b'   "deflated_alpha_ratio": 0.484479509233298,\n      "dar_pvalue": 0.5155'
+E     ?                                   ^^^^^  ^^^^^                           +++
+E     -  b'136909929812982,\n      "n_benchmarks": 2,\n      "scenario": "degraded_st'
+E     -  b'rategy"\n    },\n    {\n      "cost_mode": "periodic",\n      "benchmark_cos'
+E     -  b't_is_periodic": true,\n      "expense_ratio": 0.005,\n      "bench_cost_bp'
+E     -  b's": 0.0,\n      "alpha": 0.11723780600201268,\n      "alpha_pvalue_origina'
+E     -  b'l": 0.11897019947361698,\n      "alpha_pvalue": 0.5063708454029221,\n     '
+E     -  b' "deflated_alpha_ratio": 0.49362915459707785,\n      "dar_pvalue": 0.5063'
+E     -  b'708454029221,\n      "n_benchmarks": 2,\n      "scenario": "degraded_strat'
+E     ?      ^^^^^^ ---
+E     +  b'204907667019,\n      "n_benchmarks": 2,\n      "scenario": "degraded_strat'
+E     ?    ++++++++  ^
+E        b'egy"\n    },\n    {\n      "cost_mode": "periodic",\n      "benchmark_cost_i'
+E     -  b's_periodic": true,\n      "expense_ratio": 0.005,\n      "bench_cost_bps":'
+E     ?                                                  --
+E     +  b's_periodic": true,\n      "expense_ratio": 0.0,\n      "bench_cost_bps": 5'
+E     ?                                                                            ++
+E     -  b' 5.0,\n      "alpha": 0.11747566587216551,\n      "alpha_pvalue_original":'
+E     ?    --                         ^ ^ ^^^  -----
+E     +  b'.0,\n      "alpha": 0.11509706717063772,\n      "alpha_pvalue_original": 0'
+E     ?                            +++ ^^ ^^^ ^^                                   ++
+E     -  b' 0.1182277774146161,\n      "alpha_pvalue": 0.5054556641805832,\n      "de'
+E     +  b'.12581865389560865,\n      "alpha_pvalue": 0.5146057760837188,\n      "def'
+E     -  b'flated_alpha_ratio": 0.49454433581941676,\n      "dar_pvalue": 0.50545566'
+E     ?    -                         ^^^ ^^  -- ---                            ^^^ ^
+E     +  b'lated_alpha_ratio": 0.4853942239162811,\n      "dar_pvalue": 0.5146057760'
+E     ?                           +++  ^^ ^^^^                             +++  ^^ ^
+E     -  b'41805832,\n      "n_benchmarks": 2,\n      "scenario": "degraded_strategy"'
+E     -  b'\n    },\n    {\n      "cost_mode": "periodic",\n      "benchmark_cost_is_pe'
+E     -  b'riodic": true,\n      "expense_ratio": 0.005,\n      "bench_cost_bps": 10.'
+E     -  b'0,\n      "alpha": 0.11771352574231836,\n      "alpha_pvalue_original": 0.'
+E     -  b'11748901912049314,\n      "alpha_pvalue": 0.5045404629169931,\n      "defl'
+E     -  b'ated_alpha_ratio": 0.49545953708300694,\n      "dar_pvalue": 0.5045404629'
+E     -  b'169931,\n      "n_benchmarks": 2,\n      "scenario": "degraded_strategy"\n '
+E     ?     ^^^^^
+E     +  b'837188,\n      "n_benchmarks": 2,\n      "scenario": "degraded_strategy"\n '
+E     ?    +++ ^^
+E        b'   },\n    {\n      "cost_mode": "periodic",\n      "benchmark_cost_is_peri'
+E     -  b'odic": true,\n      "expense_ratio": 0.01,\n      "bench_cost_bps": 0.0,\n '
+E     ?                                            -
+E     +  b'odic": true,\n      "expense_ratio": 0.0,\n      "bench_cost_bps": 10.0,\n '
+E     ?                                                                       +
+E     -  b'     "alpha": 0.11961640470354103,\n      "alpha_pvalue_original": 0.1117'
+E     ?                       ^^^  -  - - --                                     ^^^
+E     +  b'     "alpha": 0.11533492704079051,\n      "alpha_pvalue_original": 0.1250'
+E     ?                      ++++ ^^^   +                                        ^^^
+E     -  b'0953823527296,\n      "alpha_pvalue": 0.4972187121363536,\n      "deflated'
+E     -  b'_alpha_ratio": 0.5027812878636464,\n      "dar_pvalue": 0.497218712136353'
+E     +  b'4277134862385,\n      "alpha_pvalue": 0.5136909929812966,\n      "deflated'
+E     +  b'_alpha_ratio": 0.4863090070187034,\n      "dar_pvalue": 0.513690992981296'
+E        b'6,\n      "n_benchmarks": 2,\n      "scenario": "degraded_strategy"\n    },'
+E        b'\n    {\n      "cost_mode": "periodic",\n      "benchmark_cost_is_periodic"'
+E     -  b': true,\n      "expense_ratio": 0.01,\n      "bench_cost_bps": 5.0,\n      '
+E     ?                                       ^                           ^          -
+E     +  b': true,\n      "expense_ratio": 0.005,\n      "bench_cost_bps": 0.0,\n     '
+E     ?                                       ^^                           ^
+E     -  b'"alpha": 0.11985426457369386,\n      "alpha_pvalue_original": 0.111003261'
+E     ?                 ^ ^^ ^^^^ ^^^^^                                       ^^^^^^
+E     +  b' "alpha": 0.11723780600201301,\n      "alpha_pvalue_original": 0.11897019'
+E     ?    +             ^^^^ ^^^^ ^^ ^^                                      ++++ ^
+E     -  b'83679432,\n      "alpha_pvalue": 0.4963035483017777,\n      "deflated_alph'
+E     ?    ^  ^ ^^^                           ^^   ^   -------                      -
+E     +  b'947361698,\n      "alpha_pvalue": 0.5063708454029208,\n      "deflated_alp'
+E     ?    ^^^  ^^ ^                           ^^  + ^^  +++++
+E     -  b'a_ratio": 0.5036964516982223,\n      "dar_pvalue": 0.4963035483017777,\n  '
+E     +  b'ha_ratio": 0.4936291545970793,\n      "dar_pvalue": 0.5063708454029208,\n '
+E     -  b'    "n_benchmarks": 2,\n      "scenario": "degraded_strategy"\n    },\n    '
+E     ?                                                                              -
+E     +  b'     "n_benchmarks": 2,\n      "scenario": "degraded_strategy"\n    },\n   '
+E     ?    +
+E     -  b'{\n      "cost_mode": "periodic",\n      "benchmark_cost_is_periodic": tru'
+E     ?                                                                             -
+E     +  b' {\n      "cost_mode": "periodic",\n      "benchmark_cost_is_periodic": tr'
+E     ?    +
+E     -  b'e,\n      "expense_ratio": 0.01,\n      "bench_cost_bps": 10.0,\n      "alp'
+E     ?                                  ^                           ^^              -
+E     +  b'ue,\n      "expense_ratio": 0.005,\n      "bench_cost_bps": 5.0,\n      "al'
+E     ?    +                              ^^                           ^
+E     -  b'ha": 0.12009212444384659,\n      "alpha_pvalue_original": 0.1103005395648'
+E     +  b'pha": 0.11747566587216592,\n      "alpha_pvalue_original": 0.118227777414'
+E     -  b'533,\n      "alpha_pvalue": 0.4953884128222473,\n      "deflated_alpha_rat'
+E     ?    ^^^                            - ^^^  - ^^^ --                           -
+E     +  b'6161,\n      "alpha_pvalue": 0.5054556641805814,\n      "deflated_alpha_ra'
+E     ?    ^^^^                           +++  ^^^   ^^^^
+E     -  b'io": 0.5046115871777527,\n      "dar_pvalue": 0.4953884128222473,\n      "'
+E     +  b'tio": 0.4945443358194186,\n      "dar_pvalue": 0.5054556641805814,\n      '
+E     -  b'n_benchmarks": 2,\n      "scenario": "degraded_strategy"\n    }\n  ],\n  "cp'
+E     ?                                                                   -----     ^^^
+E     +  b'"n_benchmarks": 2,\n      "scenario": "degraded_strategy"\n    },\n    {\n  '
+E     ?    +                                                                    ^^^^^^^
+E     -  b'cv_robustness": {\n    "low_cost": {\n      "total_oos_return": -0.0341278'
+E     -  b'1627831063,\n      "oos_sharpe": -0.35265252234856814,\n      "n_folds": 5'
+E     -  b',\n      "overfitting_risk": "low",\n      "deflated_alpha_ratio": 0.17390'
+E     -  b'92982432633,\n      "dar_pvalue": 0.8260907017567367,\n      "n_benchmarks'
+E     -  b'": 2,\n      "strategy_costs": {\n        "commission_bps": 0.0,\n        "'
+E     -  b'slippage_bps": 0.0,\n        "impact_coefficient": 0.0,\n        "impact_m'
+E     -  b'odel": "linear",\n        "regime_aware": false,\n        "borrow_cost_ann'
+E     -  b'ual": 0.0,\n        "funding_cost_annual": 0.0\n      }\n    },\n    "high_c'
+E     -  b'ost": {\n      "total_oos_return": -0.05342988868520737,\n      "oos_sharp'
+E     -  b'e": -0.5497844934813844,\n      "n_folds": 5,\n      "overfitting_risk": "'
+E     -  b'low",\n      "deflated_alpha_ratio": 0.14124428695370755,\n      "dar_pval'
+E     -  b'ue": 0.8587557130462924,\n      "n_benchmarks": 2,\n      "strategy_costs"'
+E     -  b': {\n        "commission_bps": 10.0,\n        "slippage_bps": 5.0,\n       '
+E     -  b' "impact_coefficient": 0.5,\n        "impact_model": "linear",\n        "r'
+E     -  b'egime_aware": false,\n        "borrow_cost_annual": 0.03,\n        "fundin'
+E     -  b'g_cost_annual": 0.02\n      }\n    }\n  },\n  "commission_slippage_sweeps": '
+E     -  b'{\n    "validation_sweeps": [\n      {\n        "mode": "walk_forward",\n   '
+E     -  b'     "cost_type": "baseline",\n        "cost_bps": 0.0,\n        "oos_retu'
+E     -  b'rn": -0.15818859158518517,\n        "oos_sharpe": -0.6378715992926239\n   '
+E     -  b'   },\n      {\n        "mode": "walk_forward",\n        "cost_type": "comm'
+E     -  b'ission",\n        "cost_bps": 5.0,\n        "oos_return": -0.1657837502784'
+E     -  b'517,\n        "oos_sharpe": -0.6682950332845657,\n        "baseline_return'
+E     -  b'": -0.15818859158518517,\n        "baseline_sharpe": -0.6378715992926239\n'
+E     -  b'      },\n      {\n        "mode": "walk_forward",\n        "cost_type": "c'
+E     -  b'ommission",\n        "cost_bps": 10.0,\n        "oos_return": -0.173314157'
+E     -  b'74989634,\n        "oos_sharpe": -0.6985811182404947,\n        "baseline_r'
+E     -  b'eturn": -0.15818859158518517,\n        "baseline_sharpe": -0.637871599292'
+E     -  b'6239\n      },\n      {\n        "mode": "walk_forward",\n        "cost_type'
+E     -  b'": "slippage",\n        "cost_bps": 2.5,\n        "oos_return": -0.1619942'
+E     -  b'9747618888,\n        "oos_sharpe": -0.6531000194708618,\n        "baseline'
+E     -  b'_return": -0.15818859158518517,\n        "baseline_sharpe": -0.6378715992'
+E     +  b'    "cost_mode": "periodic",\n      "benchmark_cost_is_periodic": true,\n '
+E     +  b'     "expense_ratio": 0.005,\n      "bench_cost_bps": 10.0,\n      "alpha"'
+E     +  b': 0.11771352574231872,\n      "alpha_pvalue_original": 0.1174890191204864'
+E     +  b'8,\n      "alpha_pvalue": 0.5045404629169916,\n      "deflated_alpha_ratio'
+E     +  b'": 0.4954595370830084,\n      "dar_pvalue": 0.5045404629169916,\n      "n_'
+E     +  b'benchmarks": 2,\n      "scenario": "degraded_strategy"\n    },\n    {\n     '
+E     +  b' "cost_mode": "periodic",\n      "benchmark_cost_is_periodic": true,\n    '
+E     +  b'  "expense_ratio": 0.01,\n      "bench_cost_bps": 0.0,\n      "alpha": 0.1'
+E     +  b'1961640470354139,\n      "alpha_pvalue_original": 0.11170953823526719,\n  '
+E     +  b'    "alpha_pvalue": 0.49721871213635216,\n      "deflated_alpha_ratio": 0'
+E     +  b'.5027812878636478,\n      "dar_pvalue": 0.49721871213635216,\n      "n_ben'
+E     +  b'chmarks": 2,\n      "scenario": "degraded_strategy"\n    },\n    {\n      "c'
+E     +  b'ost_mode": "periodic",\n      "benchmark_cost_is_periodic": true,\n      "'
+E     +  b'expense_ratio": 0.01,\n      "bench_cost_bps": 5.0,\n      "alpha": 0.1198'
+E     +  b'542645736942,\n      "alpha_pvalue_original": 0.11100326183679432,\n      '
+E     +  b'"alpha_pvalue": 0.4963035483017758,\n      "deflated_alpha_ratio": 0.5036'
+E     +  b'964516982242,\n      "dar_pvalue": 0.4963035483017758,\n      "n_benchmark'
+E     +  b's": 2,\n      "scenario": "degraded_strategy"\n    },\n    {\n      "cost_mo'
+E     +  b'de": "periodic",\n      "benchmark_cost_is_periodic": true,\n      "expens'
+E     +  b'e_ratio": 0.01,\n      "bench_cost_bps": 10.0,\n      "alpha": 0.120092124'
+E     +  b'44384695,\n      "alpha_pvalue_original": 0.1103005395648472,\n      "alph'
+E     +  b'a_pvalue": 0.4953884128222459,\n      "deflated_alpha_ratio": 0.504611587'
+E     +  b'1777541,\n      "dar_pvalue": 0.4953884128222459,\n      "n_benchmarks": 2'
+E     +  b',\n      "scenario": "degraded_strategy"\n    }\n  ],\n  "cpcv_robustness": '
+E     +  b'{\n    "low_cost": {\n      "total_oos_return": -0.03412781627831085,\n    '
+E     +  b'  "oos_sharpe": -0.35265252234856814,\n      "n_folds": 5,\n      "overfit'
+E     +  b'ting_risk": "low",\n      "deflated_alpha_ratio": 0.17390929824326318,\n  '
+E     +  b'    "dar_pvalue": 0.8260907017567368,\n      "n_benchmarks": 2,\n      "st'
+E     +  b'rategy_costs": {\n        "commission_bps": 0.0,\n        "slippage_bps": '
+E     +  b'0.0,\n        "impact_coefficient": 0.0,\n        "impact_model": "linear"'
+E     +  b',\n        "regime_aware": false,\n        "borrow_cost_annual": 0.0,\n    '
+E     +  b'    "funding_cost_annual": 0.0\n      }\n    },\n    "high_cost": {\n      "'
+E     +  b'total_oos_return": -0.05342988868520737,\n      "oos_sharpe": -0.54978449'
+E     +  b'34813844,\n      "n_folds": 5,\n      "overfitting_risk": "low",\n      "de'
+E     +  b'flated_alpha_ratio": 0.14124428695370744,\n      "dar_pvalue": 0.85875571'
+E     +  b'30462926,\n      "n_benchmarks": 2,\n      "strategy_costs": {\n        "co'
+E     +  b'mmission_bps": 10.0,\n        "slippage_bps": 5.0,\n        "impact_coeffi'
+E     +  b'cient": 0.5,\n        "impact_model": "linear",\n        "regime_aware": f'
+E     +  b'alse,\n        "borrow_cost_annual": 0.03,\n        "funding_cost_annual":'
+E     +  b' 0.02\n      }\n    }\n  },\n  "commission_slippage_sweeps": {\n    "vali'
+E     -  b'926239\n      },\n      {\n        "mode": "walk_forward",\n        "cost_ty'
+E     ?    ^^^^^^  ----------                                                        --
+E     +  b'dation_sweeps": [\n      {\n        "mode": "walk_forward",\n        "cost_'
+E     ?    ^^^^^^^^^^^^^^^^^
+E     -  b'pe": "slippage",\n        "cost_bps": 5.0,\n        "oos_return": -0.16578'
+E     ?             ^^^^                         ^                               - -
+E     +  b'type": "baseline",\n        "cost_bps": 0.0,\n        "oos_return": -0.158'
+E     ?    ++      ++ +  ^                         ^
+E     +  b'18859158518517,\n        "oos_sharpe": -0.6378715992926239\n      },\n     '
+E     -  b'37502784517,\n        "oos_sharpe": -0.6682950332845657,\n        "baselin'
+E     -  b'e_return": -0.15818859158518517,\n        "baseline_sharpe": -0.637871599'
+E     -  b'2926239\n      },\n      {\n        "mode": "optimize",\n        "cost_type"'
+E     -  b': "baseline",\n        "cost_bps": 0.0,\n        "oos_return": 0.014126726'
+E     -  b'014275004,\n        "oos_sharpe": 0.002608122796722599\n      },\n      {\n '
+E     -  b'       "mode": "optimize",\n        "cost_type": "commission",\n        "c'
+E     -  b'ost_bps": 5.0,\n        "oos_return": -0.003398011983867466,\n        "oos'
+E     -  b'_sharpe": -0.03030846478172446,\n        "baseline_return": 0.01412672601'
+E     -  b'4275004,\n        "baseline_sharpe": 0.002608122796722599\n      },\n      '
+E     -  b'{\n        "mode": "optimize",\n        "cost_type": "commission",\n       '
+E     ?                         ^^^^^^^                                          -----
+E     +  b' {\n        "mode": "walk_forward",\n        "cost_type": "commission",\n  '
+E     ?    +                    ++++++ ^^^^^
+E     -  b' "cost_bps": 10.0,\n        "oos_return": -0.020628420489688715,\n        '
+E     -  b'"oos_sharpe": -0.06326921483791002,\n        "baseline_return": 0.0141267'
+E     -  b'26014275004,\n        "baseline_sharpe": 0.002608122796722599\n      },\n  '
+E     -  b'    {\n        "mode": "optimize",\n        "cost_type": "slippage",\n     '
+E     -  b'   "cost_bps": 2.5,\n        "oos_return": 0.0053272628143816725,\n       '
+E     -  b' "oos_sharpe": -0.013844113623173443,\n        "baseline_return": 0.01412'
+E     -  b'6726014275004,\n        "baseline_sharpe": 0.002608122796722599\n      },\n'
+E     -  b'      {\n        "mode": "optimize",\n        "cost_type": "slippage",\n   '
+E     -  b'     "cost_bps": 5.0,\n        "oos_return": -0.003398011983867466,\n     '
+E     ?                                                    ------- ^^   ^ ---
+E     +  b'      "cost_bps": 5.0,\n        "oos_return": -0.1657837502784517,\n      '
+E     ?    +                                                 ^^^  +++++ ^^^         +
+E     -  b'   "oos_sharpe": -0.03030846478172446,\n        "baseline_return": 0.0141'
+E     ?    -                     - ^   ^ -------                                - ^
+E     +  b'  "oos_sharpe": -0.6682950332845657,\n        "baseline_return": -0.15818'
+E     ?                       ++++++   ^  + ^                               +   ^^ +
+E     -  b'26726014275004,\n        "baseline_sharpe": 0.002608122796722599\n      },'
+E     +  b'859158518517,\n        "baseline_sharpe": -0.6378715992926239\n      },\n  '
+E     +  b'    {\n        "mode": "walk_forward",\n        "cost_type": "commission",'
+E     +  b'\n        "cost_bps": 10.0,\n        "oos_return": -0.17331415774989634,\n '
+E     +  b'       "oos_sharpe": -0.6985811182404947,\n        "baseline_return": -0.'
+E     +  b'15818859158518517,\n        "baseline_sharpe": -0.6378715992926239\n      '
+E     -  b'\n      {\n        "mode": "cpcv",\n        "cost_type": "baseline",\n      '
+E     ?                                ^^^^                          -- -  ^^^^^^^^^^^^
+E     +  b'},\n      {\n        "mode": "walk_forward",\n        "cost_type": "slippag'
+E     ?    ++                            ^^^^^^^^^^^^                             ^^^^
+E     +  b'e",\n        "cost_bps": 2.5,\n        "oos_return": -0.16199429747618888,'
+E     +  b'\n        "oos_sharpe": -0.6531000194708618,\n        "baseline_return": -'
+E     +  b'0.15818859158518517,\n        "baseline_sharpe": -0.6378715992926239\n    '
+E     +  b'  },\n      {\n        "mode": "walk_forward",\n        "cost_type": "slipp'
+E     +  b'age",\n        "cost_bps": 5.0,\n        "oos_return": -0.1657837502784517'
+E     +  b',\n        "oos_sharpe": -0.6682950332845657,\n        "baseline_return": '
+E     +  b'-0.15818859158518517,\n        "baseline_sharpe": -0.6378715992926239\n   '
+E     +  b'   },\n      {\n        "mode": "optimize",\n        "cost_type": "baseline'
+E     -  b'  "cost_bps": 0.0,\n        "oos_return": 0.01963079205120266,\n        "o'
+E     -  b'os_sharpe": 0.17309776407000355\n      },\n      {\n        "mode": "cpcv",'
+E     -  b'\n        "cost_type": "commission",\n        "cost_bps": 5.0,\n        "oo'
+E     -  b's_return": 0.014551378205060583,\n        "oos_sharpe": 0.126117586117971'
+E     -  b'66,\n        "baseline_return": 0.01963079205120266,\n        "baseline_sh'
+E     -  b'arpe": 0.17309776407000355\n      },\n      {\n        "mode": "cpcv",\n    '
+E     -  b'    "cost_type": "commission",\n        "cost_bps": 10.0,\n        "oos_re'
+E     -  b'turn": 0.009494747919135182,\n        "oos_sharpe": 0.07909474182493599,\n'
+E     -  b'        "baseline_return": 0.01963079205120266,\n        "baseline_sharpe'
+E     -  b'": 0.17309776407000355\n      },\n      {\n        "mode": "cpcv",\n        '
+E     -  b'"cost_type": "slippage",\n        "cost_bps": 2.5,\n        "oos_return": '
+E     -  b'0.017088231490634875,\n        "oos_sharpe": 0.14961401706640892,\n       '
+E     -  b' "baseline_return": 0.01963079205120266,\n        "baseline_sharpe": 0.17'
+E     -  b'309776407000355\n      },\n      {\n        "mode": "cpcv",\n        "cost_t'
+E     -  b'ype": "slippage",\n        "cost_bps": 5.0,\n        "oos_return": 0.01455'
+E     ?    ---------------                        ^                                 ^
+E     +  b'",\n        "cost_bps": 0.0,\n        "oos_return": 0.014126726014275004,\n'
+E     ?                            ^                                +++++++++++ ^^^^^^
+E     -  b'1378205060583,\n        "oos_sharpe": 0.12611758611797166,\n        "basel'
+E     -  b'ine_return": 0.01963079205120266,\n        "baseline_sharpe": 0.173097764'
+E     +  b'        "oos_sharpe": 0.002608122796723434\n      },\n      {\n        "mod'
+E     +  b'e": "optimize",\n        "cost_type": "commission",\n        "cost_bps": 5'
+E     +  b'.0,\n        "oos_return": -0.003398011983867022,\n        "oos_sharpe": -'
+E     +  b'0.030308464781723627,\n        "baseline_return": 0.014126726014275004,\n '
+E     +  b'       "baseline_sharpe": 0.002608122796723434\n      },\n      {\n        '
+E     +  b'"mode": "optimize",\n        "cost_type": "commission",\n        "cost_bps'
+E     +  b'": 10.0,\n        "oos_return": -0.020628420489688715,\n        "oos_sharp'
+E     +  b'e": -0.0632692148379092,\n        "baseline_return": 0.014126726014275004'
+E     +  b',\n        "baseline_sharpe": 0.002608122796723434\n      },\n      {\n     '
+E     +  b'   "mode": "optimize",\n        "cost_type": "slippage",\n        "cost_bp'
+E     +  b's": 2.5,\n        "oos_return": 0.005327262814382339,\n        "oos_sharpe'
+E     +  b'": -0.013844113623172609,\n        "baseline_return": 0.01412672601427500'
+E     +  b'4,\n        "baseline_sharpe": 0.002608122796723434\n      },\n      {\n    '
+E     +  b'    "mode": "optimize",\n        "cost_type": "slippage",\n        "cost_b'
+E     +  b'ps": 5.0,\n        "oos_return": -0.003398011983867022,\n        "oos_shar'
+E     +  b'pe": -0.030308464781723627,\n        "baseline_return": 0.014126726014275'
+E     +  b'004,\n        "baseline_sharpe": 0.002608122796723434\n      },\n      {\n  '
+E     +  b'      "mode": "cpcv",\n        "cost_type": "baseline",\n        "cost_bps'
+E     +  b'": 0.0,\n        "oos_return": 0.019630792051202217,\n        "oos_sharpe"'
+E     -  b'07000355\n      },\n      {\n        "mode": "out_of_sample",\n        "cost'
+E     ?         ^^^                                      ^^^^^^^^^^ ^^             ----
+E     +  b': 0.17309776407000144\n      },\n      {\n        "mode": "cpcv",\n        "'
+E     ?    +++++++++++++     ^^^                                      ^ ^^
+E     -  b'_type": "baseline",\n        "cost_bps": 0.0,\n        "oos_return": -0.14'
+E     ?             ^^ ^^  -                        ^                          ------
+E     +  b'cost_type": "commission",\n        "cost_bps": 5.0,\n        "oos_return":'
+E     ?    ++++         ^^^^^ ^ +                         ^
+E     +  b' 0.014551378205060361,\n        "oos_sharpe": 0.12611758611796955,\n      '
+E     +  b'  "baseline_return": 0.019630792051202217,\n        "baseline_sharpe": 0.'
+E     +  b'17309776407000144\n      },\n      {\n        "mode": "cpcv",\n        "cost'
+E     -  b'79718599344444,\n        "oos_sharpe": -2.1306038386228283\n      },\n     '
+E     -  b' {\n        "mode": "out_of_sample",\n        "cost_type": "commission",\n '
+E     -  b'       "cost_bps": 5.0,\n        "oos_return": -0.15011098406980472,\n    '
+E     -  b'    "oos_sharpe": -2.1602041606889872,\n        "baseline_return": -0.147'
+E     -  b'9718599344444,\n        "baseline_sharpe": -2.1306038386228283\n      },\n '
+E     -  b'     {\n        "mode": "out_of_sample",\n        "cost_type": "commission'
+E     -  b'",\n        "cost_bps": 10.0,\n        "oos_return": -0.15224580964120482,'
+E     ?                                                         -  ------------------
+E     +  b'_type": "commission",\n        "cost_bps": 10.0,\n        "oos_return": 0.'
+E     ?    +++++++++++++++++++
+E     +  b'009494747919134738,\n        "oos_sharpe": 0.07909474182493388,\n        "'
+E     +  b'baseline_return": 0.019630792051202217,\n        "baseline_sharpe": 0.173'
+E     +  b'09776407000144\n      },\n      {\n        "mode": "cpcv",\n        "cost_ty'
+E     -  b'\n        "oos_sharpe": -2.189485812901351,\n        "baseline_return": -0'
+E     -  b'.1479718599344444,\n        "baseline_sharpe": -2.1306038386228283\n      '
+E     -  b'},\n      {\n        "mode": "out_of_sample",\n        "cost_type": "slippa'
+E     -  b'ge",\n        "cost_bps": 2.5,\n        "oos_return": -0.1490419597279795,'
+E     -  b'\n        "oos_sharpe": -2.145443308340376,\n        "baseline_return": -0'
+E     -  b'.1479718599344444,\n        "baseline_sharpe": -2.1306038386228283\n      '
+E     -  b'},\n      {\n        "mode": "out_of_sample",\n        "cost_type": "slippa'
+E     -  b'ge",\n        "cost_bps": 5.0,\n        "oos_return": -0.15011098406980472'
+E     ?                               --                         -  --  ^ - ---- ----
+E     +  b'pe": "slippage",\n        "cost_bps": 2.5,\n        "oos_return": 0.017088'
+E     ?    ++++++++++++                          ++                              ^
+E     +  b'23149063443,\n        "oos_sharpe": 0.14961401706640684,\n        "baselin'
+E     +  b'e_return": 0.019630792051202217,\n        "baseline_sharpe": 0.1730977640'
+E     +  b'7000144\n      },\n      {\n        "mode": "cpcv",\n        "cost_type": "s'
+E     +  b'lippage",\n        "cost_bps": 5.0,\n        "oos_return": 0.0145513782050'
+E     -  b',\n        "oos_sharpe": -2.1602041606889872,\n        "baseline_return": '
+E     ?                             ^^   ----  ^ -- ^^^                         -----
+E     +  b'60361,\n        "oos_sharpe": 0.12611758611796955,\n        "baseline_retu'
+E     ?    +++++                         ^  +  ++++ ^^^^  ^^
+E     -  b'-0.1479718599344444,\n        "baseline_sharpe": -2.1306038386228283\n    '
+E     -  b'  }\n    ],\n    "monte_carlo": [\n      {\n        "label": "baseline",'
+E     -  b'\n        "commission_bps": 0.0,\n        "slippage_bps": 0.0,\n        "me'
+E     -  b'an_sharpe": -0.11778190223295489,\n        "mean_total_return": -8.142997'
+E     -  b'909468264e-06,\n        "probability_of_ruin": 0.05\n      },\n      {\n    '
+E     -  b'    "label": "commission=10bp",\n        "commission_bps": 10.0,\n        '
+E     -  b'"slippage_bps": 0.0,\n        "mean_sharpe": -0.17476910906234214,\n      '
+E     -  b'  "mean_total_return": -0.030107786566705964,\n        "probability_of_ru'
+E     -  b'in": 0.06\n      },\n      {\n        "label": "slippage=5bp",\n        "com'
+E     -  b'mission_bps": 0.0,\n        "slippage_bps": 5.0,\n        "mean_sharpe": -'
+E     -  b'0.14626347693441258,\n        "mean_total_return": -0.015173583341649843,'
+E     -  b'\n        "probability_of_ruin": 0.055\n      },\n      {\n        "label": '
+E     -  b'"combined=15bp",\n        "commission_bps": 10.0,\n        "slippage_bps":'
+E     -  b' 5.0,\n        "mean_sharpe": -0.20329210665431724,\n        "mean_total_r'
+E     -  b'eturn": -0.044814296997000846,\n        "probability_of_ruin": 0.065\n    '
+E     -  b'  }\n    ]\n  }\n}')
+E     +  b'rn": 0.019630792051202217,\n        "baseline_sharpe": 0.1730977640700014'
+E     +  b'4\n      },\n      {\n        "mode": "out_of_sample",\n        "cost_type":'
+E     +  b' "baseline",\n        "cost_bps": 0.0,\n        "oos_return": -0.147971859'
+E     +  b'93444406,\n        "oos_sharpe": -2.1306038386228257\n      },\n      {\n   '
+E     +  b'     "mode": "out_of_sample",\n        "cost_type": "commission",\n       '
+E     +  b' "cost_bps": 5.0,\n        "oos_return": -0.15011098406980417,\n        "o'
+E     +  b'os_sharpe": -2.160204160688985,\n        "baseline_return": -0.1479718599'
+E     +  b'3444406,\n        "baseline_sharpe": -2.1306038386228257\n      },\n      {'
+E     +  b'\n        "mode": "out_of_sample",\n        "cost_type": "commission",\n   '
+E     +  b'     "cost_bps": 10.0,\n        "oos_return": -0.1522458096412046,\n      '
+E     +  b'  "oos_sharpe": -2.189485812901349,\n        "baseline_return": -0.147971'
+E     +  b'85993444406,\n        "baseline_sharpe": -2.1306038386228257\n      },\n   '
+E     +  b'   {\n        "mode": "out_of_sample",\n        "cost_type": "slippage",\n '
+E     +  b'       "cost_bps": 2.5,\n        "oos_return": -0.1490419597279793,\n     '
+E     +  b'   "oos_sharpe": -2.1454433083403748,\n        "baseline_return": -0.1479'
+E     +  b'7185993444406,\n        "baseline_sharpe": -2.1306038386228257\n      },\n '
+E     +  b'     {\n        "mode": "out_of_sample",\n        "cost_type": "slippage",'
+E     +  b'\n        "cost_bps": 5.0,\n        "oos_return": -0.15011098406980417,\n  '
+E     +  b'      "oos_sharpe": -2.160204160688985,\n        "baseline_return": -0.14'
+E     +  b'797185993444406,\n        "baseline_sharpe": -2.1306038386228257\n      }\n'
+E     +  b'    ],\n    "monte_carlo": [\n      {\n        "label": "baseline",\n       '
+E     +  b' "commission_bps": 0.0,\n        "slippage_bps": 0.0,\n        "mean_sharp'
+E     +  b'e": -0.11778190223295365,\n        "mean_total_return": -8.14299790895867'
+E     +  b'e-06,\n        "probability_of_ruin": 0.05\n      },\n      {\n        "labe'
+E     +  b'l": "commission=10bp",\n        "commission_bps": 10.0,\n        "slippage'
+E     +  b'_bps": 0.0,\n        "mean_sharpe": -0.1747691090623409,\n        "mean_to'
+E     +  b'tal_return": -0.030107786566705385,\n        "probability_of_ruin": 0.06\n'
+E     +  b'      },\n      {\n        "label": "slippage=5bp",\n        "commission_bp'
+E     +  b's": 0.0,\n        "slippage_bps": 5.0,\n        "mean_sharpe": -0.14626347'
+E     +  b'693441136,\n        "mean_total_return": -0.01517358334164929,\n        "p'
+E     +  b'robability_of_ruin": 0.055\n      },\n      {\n        "label": "combined=1'
+E     +  b'5bp",\n        "commission_bps": 10.0,\n        "slippage_bps": 5.0,\n     '
+E     +  b'   "mean_sharpe": -0.20329210665431602,\n        "mean_total_return": -0.'
+E     +  b'04481429699700017,\n        "probability_of_ruin": 0.065\n      }\n    ]\n  '
+E     +  b'}\n}')</failure></testcase></testsuite></testsuites>

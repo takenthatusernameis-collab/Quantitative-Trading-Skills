@@ -255,3 +255,35 @@ Resume the **full serial quant gate** from `test_mean_reversion_benchmark_aware_
 - 300s per-file bound: too short for slow real-data files — use 600s.
 - pytest on script-style NOHELPER files: rc=5 — run with `python3`.
 - Do not duplicate an already-covered range or append to a shared manifest without coordinating (347_s47 and 348 overlap at indices 130–135).
+
+---
+
+## Session 349 Addendum (2026-12-23): serial gate slice — 180 files, 178 green; 2 flaky trading-costs guards
+
+### Assignment executed (session 348 "One precise next task")
+Resumed the serial quant gate from `test_point_in_time_lookahead_guard_real_aapl.py` (the file named in the prior handoff; note: alphabetically it is index 182, not 170 — the prior handoff's index label was off by ~12; the named file and the verified-last file `test_pit_violation_sensitivity_synthetic.py` are consistent). Used a fresh self-consistent manifest `results/gate_serial_349/manifest.tsv` (plus `junit/` and `RESUME.txt`) to avoid inheriting the session-347/348 evidence gaps (136–169). Foreground only, serial per-file, 85-min wall budget.
+
+### What was actually verified
+- 180 files run, all from `test_point_in_time_lookahead_guard_real_aapl.py` through `test_walk_forward_dual_momentum_benchmark_aware_crypto_real.py` (alphabetical).
+- 178 rc=0 (green). 2 rc=1 are the trading-costs JSON guards, which are flaky (see below).
+- `test_resolution_vs_sample_size.py` needed a 900s bound (passes: 79 passed in 767.97s); all other files fit within 660s.
+- Combined slice totals: 1432 tests, 0 errors, 11 skipped, 2 failures (both in the flaky trading-costs guards only).
+- `QUANT_ALLOW_HELDOUT` unset; no code, threshold, pin, fixture, or CLI-default changes; no validation weakened. Tree otherwise clean.
+
+### Flaky finding (do not silence)
+- `test_trading_costs_sensitivity_json_reproducible.py` and `test_trading_costs_sensitivity_json_whole_artifact_determinism.py` failed once in the gate run (Monte Carlo block mismatch: 5431602 vs 5431724) but pass on immediate re-run (2 passed / 1 passed). This is the latent reproducibility defect flagged in sessions 341–343. It is environment/float-order sensitive; not a deterministic blocker, but it undermines the "byte-identical artifact" invariant. Investigate the seeded Monte Carlo recomputation vs. the committed artifact before claiming the reproducibility guard is locked. Do not alter thresholds/pins/fixtures to make it pass.
+
+### What remains unresolved
+- Full serial gate NOT complete. This slice advanced from `test_point_in_time_lookahead_guard_real_aapl.py` to `test_walk_forward_dual_momentum_benchmark_aware_crypto_real.py`; ~? files remain after it (resume file below). The prior sessions' 0–169 evidence has gaps (session 347 committed manifest invalid; 347_s47 + 348 combined claim 0–169 but 348's own manifest only covers 0–135). Do not cite those as authoritative; re-verify any contested file.
+- The two trading-costs guards are flaky; the committed artifact is not yet byte-stably reproducible across runs.
+
+### One precise next task
+Resume from `test_walk_forward_dual_momentum_benchmark_aware_crypto_real_expanded.py` (in `results/gate_serial_349/RESUME.txt`), foreground only, serial per-file, 60–90 min wall budget, per-file bound 660s (900s for slow files like `test_resolution_vs_sample_size.py`), subprocess headroom `timeout + 60s`, append to `results/gate_serial_349/manifest.tsv`, rewrite `RESUME.txt`. Do not duplicate already-covered ranges. Any failure: inspect cause vs. the session-339 diff before changing code; do not silence. Append a dated line to `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.4 only if the full gate completes. Leave the tree uncommitted unless authorized.
+
+### Approaches already failed / do not repeat
+- Background process across turns: dies silently — foreground bash with raised timeout.
+- Monolithic `pytest ... -n 4`: xdist deadlock — serial only.
+- pytest `--timeout=`: plugin absent — use shell `timeout`.
+- 300s per-file bound: too short for slow files — use 660s (900s for known slow).
+- pytest on script-style NOHELPER files (no `def test_`, has `__main__`): rc=5 — run with `python3`.
+- The trading-costs guards are flaky; do not re-open them as "fixed" without a stable re-run.

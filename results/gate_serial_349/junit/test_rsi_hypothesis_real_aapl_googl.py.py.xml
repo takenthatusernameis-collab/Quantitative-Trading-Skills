@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="6.613" timestamp="2026-12-23T04:15:52.358512+00:00" hostname="runnervmee2he"><testcase classname="tests.test_rsi_hypothesis_real_aapl_googl" name="test_hypothesis_runs_on_aapl_googl_real_window" time="6.562" /></testsuite></testsuites>
