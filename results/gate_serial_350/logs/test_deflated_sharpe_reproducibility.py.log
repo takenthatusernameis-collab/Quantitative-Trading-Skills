@@ -1,0 +1,13 @@
+..                                                                       [100%]
+=============================== warnings summary ===============================
+tests/test_deflated_sharpe_reproducibility.py::test_dsr_recompute_matches_engine
+tests/test_deflated_sharpe_reproducibility.py::test_dsr_recompute_matches_engine
+tests/test_deflated_sharpe_reproducibility.py::test_dsr_recompute_matches_engine
+tests/test_deflated_sharpe_reproducibility.py::test_dsr_guard_binds_not_merely_passes
+tests/test_deflated_sharpe_reproducibility.py::test_dsr_guard_binds_not_merely_passes
+tests/test_deflated_sharpe_reproducibility.py::test_dsr_guard_binds_not_merely_passes
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2723: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    return super().generate_signals(data)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 6 warnings in 3.56s
