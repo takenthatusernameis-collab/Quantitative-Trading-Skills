@@ -408,3 +408,7 @@ test_pit_violation_sensitivity_synthetic.py	pytest	0	5	0	0	0	2.90	results/gate_s
 verify_crypto_common_window_benchmark_parity.py	script	0	-1	-1	-1	-1	17.25	results/gate_serial_349/junit/verify_crypto_common_window_benchmark_parity.py.xml
 verify_etf_common_window_benchmark_parity.py	script	0	-1	-1	-1	-1	107.70	results/gate_serial_349/junit/verify_etf_common_window_benchmark_parity.py.xml
 verify_futures_common_window_benchmark_parity.py	script	0	-1	-1	-1	-1	256.83	results/gate_serial_349/junit/verify_futures_common_window_benchmark_parity.py.xml
+test_adjustment_integrity_guard.py	pytest	0	0	0	0	0	0.57
+test_anti_vacuous_collection_guard.py	pytest	0	0	0	0	0	2.09
+test_benjamini_hochberg_fdr.py	pytest	0	0	0	0	0	1.02
+test_bollinger_bands_benchmark_aware_real_aapl.py	pytest	0	0	0	0	0	11.08
