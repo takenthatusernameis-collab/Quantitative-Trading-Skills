@@ -780,3 +780,24 @@ Re-ran `results/carry_data_gap_356/probe.py` to re-confirm the gap before any so
 
 ### One precise next task (for the next agent)
 - Source real per-ETF dividend/roll-yield data with provenance and convert the stub only when `SOURCING_PLAN.md` acceptance criteria are met; otherwise keep it DATA-BLOCKED and re-run `results/carry_data_gap_356/probe.py`. Do not fabricate carry from OHLCV, do not use synthetic FX/futures carry for a real ETF verdict, and do not present a price-return/momentum proxy as a true carry verdict. Commit only with explicit authorization.
+
+---
+
+## Session 361 Addendum (2026-12-23): carry data sourcing BLOCKED offline — handoff only, no code change
+
+### What changed
+- Nothing code-related. The assigned session-360 task (source real ETF dividend/roll-yield data; convert `test_walk_forward_etf_carry_benchmark_aware.py` only against `results/carry_data_gap_356/SOURCING_PLAN.md` acceptance criteria) cannot be executed in this session: the environment is offline with no live network and no real-market dividend/roll-yield fixture. Fabricating carry from OHLCV is prohibited.
+- Re-ran `results/carry_data_gap_356/probe.py` to re-confirm the gap before any sourcing work: exit 0, `gap_confirmed: true` — 125 CSV fixtures, 74 real-market / 51 synthetic, **0 real-market files** with `annualized_carry`/`carry`/dividend/roll_yield; 27 synthetic FX/futures carry files (inadmissible for an ETF verdict). Core ETF panels remain OHLCV-only.
+- Reverted a probe-induced line-ending artifact on `results/carry_data_gap_356/manifest.tsv` so the tree stays clean.
+
+### What was actually verified
+- Probe exit 0, byte-identical gap confirmation (matches session 359/360): 0/74 real-market carry columns.
+- `test_carry_strategy_requires_explicit_carry.py` + `test_etf_carry_not_implemented.py`: 14 passed (0.56s) — unchanged, green.
+- `QUANT_ALLOW_HELDOUT` unset; no code, threshold, pin, fixture, or CLI-default changes; no validation weakened; no fabricated results. Tree clean (`git status --porcelain` empty) at HEAD `860adc1`.
+
+### What remains unresolved
+- Real carry data remains DATA-BLOCKED: offline, no network, no real-market dividend/roll-yield fixture. The ETF carry stub `test_walk_forward_etf_carry_benchmark_aware.py` stays NOT IMPLEMENTED/DATA-BLOCKED; it must not be converted without sourced data and provenance per `results/carry_data_gap_356/SOURCING_PLAN.md`.
+
+### Approaches already failed / do not repeat
+- Carry data sourcing in this session: prerequisites known missing (offline, no network, no real fixture) — do not blindly retry; per reliability rules, do not repeatedly retry an operation when its prerequisites are known to be missing.
+- Do not fabricate carry from OHLCV or use synthetic FX/futures carry for a real ETF verdict; do not re-open the session-350 `...000846` MC claim (unsupported on this machine; trading-costs guards pass consistently).
