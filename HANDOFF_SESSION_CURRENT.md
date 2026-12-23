@@ -763,3 +763,20 @@ alias rather than rejected or left implicit.
 ### Constraints / do not repeat
 - `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network; no V65; no validation weakened; no threshold/pin/fixture/CLI-default moves; no commits without explicit authorization.
 - Background processes die silently between turns — foreground bash with raised timeout. Monolithic `-n 4` deadlocks (xdist); serial per-file only. pytest `--timeout` unavailable (plugin absent) — use shell `timeout`/runner bounds.
+
+---
+
+## Session 360 Addendum (2026-12-23): carry data gap re-confirmed; remains DATA-BLOCKED
+
+### Assignment executed (session 359 "One precise next task")
+Re-ran `results/carry_data_gap_356/probe.py` to re-confirm the gap before any sourcing work, per the sourcing plan.
+
+### What was actually verified
+- Probe exit 0, byte-identical to the prior run: 125 CSV fixtures, 74 real-market, 51 synthetic, **0 real-market files** with `annualized_carry`/`carry`/dividend/roll-yield; 27 synthetic FX/futures carry files (inadmissible). Core ETF panels remain OHLCV-only.
+- `test_carry_strategy_requires_explicit_carry.py` + `test_etf_carry_not_implemented.py`: **14 passed** (0.56s). No code, threshold, pin, fixture, or CLI-default changes. `QUANT_ALLOW_HELDOUT` unset. Tree clean except untracked `results/`.
+
+### What remains unresolved
+- Real carry data remains DATA-BLOCKED: the environment is offline and no real-market dividend/roll-yield fixture exists. The ETF carry stub `test_walk_forward_etf_carry_benchmark_aware.py` stays NOT IMPLEMENTED/DATA-BLOCKED; it must not be converted without sourced data and provenance per `results/carry_data_gap_356/SOURCING_PLAN.md`.
+
+### One precise next task (for the next agent)
+- Source real per-ETF dividend/roll-yield data with provenance and convert the stub only when `SOURCING_PLAN.md` acceptance criteria are met; otherwise keep it DATA-BLOCKED and re-run `results/carry_data_gap_356/probe.py`. Do not fabricate carry from OHLCV, do not use synthetic FX/futures carry for a real ETF verdict, and do not present a price-return/momentum proxy as a true carry verdict. Commit only with explicit authorization.
