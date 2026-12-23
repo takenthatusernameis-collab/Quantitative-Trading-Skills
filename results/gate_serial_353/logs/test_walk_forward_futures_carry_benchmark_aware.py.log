@@ -1,0 +1,7 @@
+Carry futures test completed
+Verdict: NOT SUPPORTED
+OOS Sharpe: -0.1308052916690972
+Total OOS Return: 0.06575177914587749
+Benchmark Return: 0.19434728824338232
+DSR p-value: 0.9985064140451383
+Alpha p-value: 0.8003474599794946

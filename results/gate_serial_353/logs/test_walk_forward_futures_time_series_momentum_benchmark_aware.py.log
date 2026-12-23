@@ -1,0 +1,7 @@
+Time-Series Momentum futures test completed
+Verdict: NOT SUPPORTED
+OOS Sharpe: -0.5366132336400767
+Total OOS Return: 0.04292276197620404
+Benchmark Return: 0.5264370615535958
+DSR p-value: 0.9999960001631432
+Alpha p-value: 0.8896115559434812

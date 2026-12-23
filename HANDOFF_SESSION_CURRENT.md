@@ -360,3 +360,57 @@ Investigated the seeded Monte Carlo float-nondeterminism in `skills/quantitative
 - `test_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py`: 3 passed in 10.87s, exit 0.
 - No code, threshold, pin, fixture, or CLI-default changes. `QUANT_ALLOW_HELDOUT` unset. Tree clean.
 - Next resume: continue serial gate from the file after `test_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py` in alphabetical order; time-boxed 60-90 min; per-file bound 240s default (600/900s for known slow files); shell `timeout` + 60s headroom; serial per-file only; no `-n 4`; no pytest `--timeout`. Append rows to `results/gate_serial_349/manifest.tsv`. Do not append §8.4 line unless full gate completes. Leave tree uncommitted unless authorized.
+
+## Session 353 Addendum (2026-12-23): gate coverage audited; last 22 script-style evidence gaps closed; MC defect ruled out
+
+### Assignment executed (session 352 "One precise next task": continue the serial gate after the mean-reversion triple)
+
+The prior claim that ~333 files were unverified was stale. `results/gate_serial_349/manifest.tsv` actually contains a green row for **all 536** test files. What remained was evidence quality: 2 stale rc=1 rows and 211 green rows without junit paths, plus 22 script-style files with no junit by design.
+
+### What changed (evidence only; no tracked code/threshold/pin/fixture/CLI-default changes)
+
+- New `results/gate_serial_353/`:
+  - `manifest.tsv` — 22 script-style NOHELPER files run fresh with `python3 <file>`; all rc=0. Verdicts: 21 `NOT SUPPORTED`, 1 `NOT IMPLEMENTED` (`test_walk_forward_etf_carry_benchmark_aware.py`; exit 0 by design, carry strategy not in `strategy_builder.py`). Max runtime 210s (`..._futures_cross_sectional_momentum_benchmark_aware.py`); all others ≤144s.
+  - `logs/*.log` — full stdout/stderr per script.
+  - `authoritative_coverage.tsv` — 536 rows, 0 gaps: 514 junit + 22 script.
+  - `AUTHORITATIVE_GATE.md` — consolidated record and caveats.
+
+### What was actually verified
+
+- **All 536 test files have green evidence, 0 failures/errors:**
+  - 514 pytest-style files via JUnit XML in `results/gate_serial_349/junit/`: 2719 tests, 13 skipped, 0 failures, 0 errors.
+  - 22 script-style files freshly run in this session: 22/22 rc=0 (21 NOT SUPPORTED, 1 NOT IMPLEMENTED).
+- Merged 349 manifest: 738 data rows / 539 unique names, 736 rc=0, 2 rc=1. The two rc=1 rows (`test_trading_costs_sensitivity_json_reproducible.py`, `..._whole_artifact_determinism.py`) have no junit path and are superseded by green rc=0 rows with junit (2/2 and 1/1). They are stale, not current failures.
+- Trading-costs reproducibility does **not** reproduce in `/tmp/quant_venv` (Python 3.14.4, numpy 2.5.5, pandas 3.1.2, pytest 9.2.0):
+  - fast MC guard: 100/100 green;
+  - whole-artifact guard: 5/5 green (~52s each).
+- The `...000846` value from session 350 is a constant in `test_walk_forward_cross_family_reality_check_*`, not the MC artifact. Committed `combined=15bp` `mean_total_return` is `-0.04481429699700017`, matching fresh regeneration.
+- Fast focused slice: 80 passed, 11 skipped in 0.77s.
+- `git status`: no tracked-file modifications. Evidence is untracked under `results/`; no commit made.
+
+### What remains unresolved
+
+- There is no single authoritative merged manifest; the 349 file is stale/merged (2 rc=1 rows, 211 rows without junit paths, though the junit XMLs exist on disk). `results/gate_serial_353/authoritative_coverage.tsv` is the current per-file record.
+- `/tmp/quant_venv` is ephemeral and not persisted in the repo; recreate it if absent. The system `python3` lacks numpy/pytest.
+- No code fix was warranted; none was made.
+
+### One precise next task
+
+Run a clean, single-harness full serial gate from index 0 to replace the merged 349 manifest with one authoritative record:
+
+1. Serial per-file, foreground only (background processes die silently between turns). `pytest` + `--junitxml` for pytest-style files; `python3 <file>` for NOHELPER script-style files (no `def test_`, has `__main__`).
+2. Persistent manifest `results/gate_serial_354/manifest.tsv` with schema `file,mode,rc,tests,failed,errors,skipped,file_seconds,junit,verdict`, flushed per file; rewrite `RESUME.txt` after each file.
+3. Per-file bound 660s default (900s for known slow files such as `test_walk_forward_multi_pair_zscore_benchmark_aware_futures_real.py` and `test_resolution_vs_sample_size.py`), shell `timeout + 60s` headroom. 60–90 min wall budget; stop on budget and resume from `RESUME.txt`. Do not attempt all 536 in one session.
+4. Monolithic `-n 4` is forbidden (xdist deadlock). No pytest `--timeout` (plugin absent). No code/threshold/pin/fixture/CLI-default changes; `QUANT_ALLOW_HELDOUT` unset; no validation weakened.
+5. Append a dated line to `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.4 only when the fresh manifest covers 536/536 with 0 failures/errors. Leave the tree uncommitted unless explicitly authorized.
+
+### Constraints / do not repeat
+
+- Background processes die silently between turns — use foreground bash with a raised timeout.
+- Monolithic `pytest ... -n 4`: xdist deadlock (~15 min) — serial only.
+- pytest `--timeout`: plugin absent — use shell `timeout`.
+- 300s per-file bound is too short for slow real-data files (e.g. 310s, 704s) — use 600/900s.
+- pytest on script-style NOHELPER files: rc=5 "no tests collected" — detect via `__main__`/no `def test_` and run `python3 <file>`.
+- The merged `results/gate_serial_349/manifest.tsv` is not authoritative (2 stale rc=1 rows, mixed 8/9-column schema, 211 rows without junit paths).
+- The `...000846` MC-defect claim is not supported; it is a walk-forward test constant.
+- Do not claim any `SUPPORTED` as out-of-sample evidence; the per-combo record is in-sample selection only.
