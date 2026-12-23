@@ -10,6 +10,7 @@ import json
 from typing import Dict, Any, Optional, Callable
 from dataclasses import dataclass, field
 from abc import ABC, abstractmethod
+import warnings
 import pandas as pd
 import numpy as np
 
@@ -2963,6 +2964,9 @@ class CarryStrategy(StrategyBase):
             to 15% target) (default: "carry_weighted")
         vol_lookback: Lookback for vol targeting when position_sizing="vol_targeted"
         target_vol: Target volatility for vol_targeted sizing (default: 0.15)
+        allow_momentum_proxy: If True, use the documented 12-month price-return
+            proxy when 'annualized_carry' is missing (default: False). The proxy
+            conflates carry with momentum; it is an explicit opt-in, not a default.
 
     For multi-asset panel data (dict or MultiIndex columns), the strategy
     computes the carry signal per asset and returns the weighted mean
@@ -3015,6 +3019,42 @@ class CarryStrategy(StrategyBase):
         else:  # equal_weight
             return base_signal
 
+    def _carry_series(self, df: pd.DataFrame, symbol: Optional[str] = None) -> pd.Series:
+        if "annualized_carry" in df.columns:
+            return df["annualized_carry"]
+        where = f" for {symbol}" if symbol is not None else ""
+        if self.parameters.get("allow_momentum_proxy", False):
+            warnings.warn(
+                f"CarryStrategy{where} missing 'annualized_carry'; using the explicit "
+                "12-month price-return proxy. This conflates carry with momentum.",
+                UserWarning,
+                stacklevel=3,
+            )
+            return df["close"].pct_change(252)
+        raise ValueError(
+            f"CarryStrategy requires an 'annualized_carry' column{where}; pass "
+            "allow_momentum_proxy=true explicitly to use the documented 12-month "
+            "price-return proxy, which conflates carry with momentum."
+        )
+
+    def _resolve_multiindex_carry(self, data: pd.DataFrame) -> pd.DataFrame:
+        """Resolve the per-asset carry DataFrame from a MultiIndex panel.
+
+        ``annualized_carry`` is the canonical carry field; ``carry`` is the
+        documented MultiIndex alias for it (true carry, never the momentum
+        proxy). Exactly one must be present; neither triggers the proxy and
+        neither is silently substituted.
+        """
+        level0 = data.columns.get_level_values(0)
+        if "annualized_carry" in level0:
+            return data["annualized_carry"]
+        if "carry" in level0:
+            return data["carry"]
+        raise ValueError(
+            "MultiIndex data must have 'annualized_carry' or 'carry' as a first "
+            "level column for CarryStrategy"
+        )
+
     def _panel_positions(self, data: dict) -> pd.DataFrame:
         """Per-asset carry positions for a panel dict."""
         common_index = None
@@ -3034,18 +3074,7 @@ class CarryStrategy(StrategyBase):
 
         for symbol, df in data.items():
             df_aligned = df.reindex(common_index)
-            if "annualized_carry" in df_aligned.columns:
-                carry = df_aligned["annualized_carry"]
-            else:
-                # Fallback: estimate carry from price momentum (not true carry)
-                import warnings
-                warnings.warn(
-                    f"CarryStrategy: {symbol} missing 'annualized_carry' column; "
-                    "falling back to price momentum proxy. This conflates carry with momentum.",
-                    UserWarning,
-                    stacklevel=3,
-                )
-                carry = df_aligned["close"].pct_change(252)  # 12m return as proxy
+            carry = self._carry_series(df_aligned, symbol)
             close = df_aligned["close"]
             positions[symbol] = self._carry_position_series(carry, close)
 
@@ -3059,17 +3088,7 @@ class CarryStrategy(StrategyBase):
             return panel.mean(axis=1)
 
         if isinstance(data.columns, pd.MultiIndex):
-            if "carry" not in data.columns.get_level_values(0):
-                # Check for annualized_carry in second level
-                try:
-                    carry_data = data["annualized_carry"]
-                except KeyError:
-                    raise ValueError(
-                        "MultiIndex data must have 'carry' or 'annualized_carry' as first level column "
-                        "for CarryStrategy"
-                    )
-            else:
-                carry_data = data["carry"]
+            carry_data = self._resolve_multiindex_carry(data)
 
             if "close" not in data.columns.get_level_values(0):
                 raise ValueError("MultiIndex data must have 'close' as first level column")
@@ -3082,18 +3101,8 @@ class CarryStrategy(StrategyBase):
                 positions[symbol] = self._carry_position_series(carry_data[symbol], close_data[symbol])
             return positions.mean(axis=1)
 
-        # Single-asset fallback
-        if "annualized_carry" in data.columns:
-            carry = data["annualized_carry"]
-        else:
-            import warnings
-            warnings.warn(
-                "CarryStrategy used with single-asset data missing 'annualized_carry'; "
-                "falling back to price momentum proxy. This conflates carry with momentum.",
-                UserWarning,
-                stacklevel=2,
-            )
-            carry = data["close"].pct_change(252)
+        # Single-asset path
+        carry = self._carry_series(data)
         return self._carry_position_series(carry, data["close"])
 
     def generate_target_weights(self, data) -> Optional[pd.DataFrame]:
@@ -3102,13 +3111,7 @@ class CarryStrategy(StrategyBase):
             return self._equal_weighted_portfolio_book(self._panel_positions(data))
 
         if isinstance(data.columns, pd.MultiIndex):
-            if "carry" not in data.columns.get_level_values(0):
-                try:
-                    carry_data = data["annualized_carry"]
-                except KeyError:
-                    return None
-            else:
-                carry_data = data["carry"]
+            carry_data = self._resolve_multiindex_carry(data)
 
             if "close" not in data.columns.get_level_values(0):
                 return None

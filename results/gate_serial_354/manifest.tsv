@@ -465,7 +465,7 @@ test_panel_composition_benchmark_aware_flip.py	pytest	0	1	0	0	0	13.35	junit/test
 test_hmm_regime_hypothesis_example.py	pytest	0	3	0	0	0	13.63	junit/test_hmm_regime_hypothesis_example.py.py.xml
 test_walk_forward_cross_sectional_real_msft_googl.py	pytest	0	2	0	0	0	23.08	junit/test_walk_forward_cross_sectional_real_msft_googl.py.py.xml
 test_panel_composition_cost_sweep_flip.py	pytest	0	1	0	0	0	13.83	junit/test_panel_composition_cost_sweep_flip.py.py.xml
-test_run_backtest.py	pytest	0	132	0	0	0	24.81	junit/test_run_backtest.py.py.xml
+test_run_backtest.py	pytest	0	132	0	0	0	24.75	junit/test_run_backtest.py.py.xml
 test_walk_forward_cross_sectional_real_aapl_googl.py	pytest	0	2	0	0	0	24.38	junit/test_walk_forward_cross_sectional_real_aapl_googl.py.py.xml
 test_walk_forward_end_to_end_determinism_cross_sectional_train24_test12_real_triple_aapl_msft_googl.py	pytest	0	2	0	0	0	26.00	junit/test_walk_forward_end_to_end_determinism_cross_sectional_train24_test12_real_triple_aapl_msft_googl.py.py.xml
 test_walk_forward_cross_sectional_momentum_parameter_selection_data_mining_bias_real_triple_aapl_msft_googl.py	pytest	0	2	0	0	0	25.05	junit/test_walk_forward_cross_sectional_momentum_parameter_selection_data_mining_bias_real_triple_aapl_msft_googl.py.py.xml
@@ -535,3 +535,4 @@ test_walk_forward.py	pytest	0	269	0	0	0	292.69	junit/test_walk_forward.py.py.xml
 test_examples_coverage.py	pytest	0	65	0	0	0	249.99	junit/test_examples_coverage.py.py.xml
 test_walk_forward_multi_pair_zscore_benchmark_aware_futures_real.py	pytest	0	5	0	0	0	502.20	junit/test_walk_forward_multi_pair_zscore_benchmark_aware_futures_real.py.py.xml
 test_resolution_vs_sample_size.py	pytest	0	79	0	0	0	548.27	junit/test_resolution_vs_sample_size.py.py.xml
+test_carry_strategy_requires_explicit_carry.py	pytest	0	5	0	0	0	0.87	junit/test_carry_strategy_requires_explicit_carry.py.py.xml

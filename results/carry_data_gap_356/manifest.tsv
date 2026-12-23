@@ -1,0 +1,126 @@
+path	asset_class	rows	first_date	last_date	n_columns	carry_columns	synthetic	provenance_json
+AAPL.csv	root	1507	2020-01-02	2025-12-30	6		yes	PROVENANCE.json|PROVENANCE_ETF.json
+DBC.csv	root	2608	2015-01-02	2024-12-31	6		yes	PROVENANCE.json|PROVENANCE_ETF.json
+EEM.csv	root	2608	2015-01-02	2024-12-31	6		yes	PROVENANCE.json|PROVENANCE_ETF.json
+EFA.csv	root	2608	2015-01-02	2024-12-31	6		yes	PROVENANCE.json|PROVENANCE_ETF.json
+GLD.csv	root	2608	2015-01-02	2024-12-31	6		yes	PROVENANCE.json|PROVENANCE_ETF.json
+GOOGL.csv	root	1507	2020-01-02	2025-12-30	6		yes	PROVENANCE.json|PROVENANCE_ETF.json
+IWM.csv	root	2608	2015-01-02	2024-12-31	6		yes	PROVENANCE.json|PROVENANCE_ETF.json
+MSFT.csv	root	1507	2020-01-02	2025-12-30	6		yes	PROVENANCE.json|PROVENANCE_ETF.json
+QQQ.csv	root	2608	2015-01-02	2024-12-31	6		yes	PROVENANCE.json|PROVENANCE_ETF.json
+SPY.csv	root	2608	2015-01-02	2024-12-31	6		yes	PROVENANCE.json|PROVENANCE_ETF.json
+TLT.csv	root	2608	2015-01-02	2024-12-31	6		yes	PROVENANCE.json|PROVENANCE_ETF.json
+commodity_real/COMMON_DATE_INDEX.csv	commodity_real	2765	2015-01-02	2025-12-30	1		no	PROVENANCE_COMMODITY_REAL.json
+commodity_real/DBA.csv	commodity_real	2765	2015-01-02	2025-12-30	6		no	PROVENANCE_COMMODITY_REAL.json
+commodity_real/DBC.csv	commodity_real	2765	2015-01-02	2025-12-30	6		no	PROVENANCE_COMMODITY_REAL.json
+commodity_real/GLD.csv	commodity_real	2765	2015-01-02	2025-12-30	6		no	PROVENANCE_COMMODITY_REAL.json
+commodity_real/SLV.csv	commodity_real	2765	2015-01-02	2025-12-30	6		no	PROVENANCE_COMMODITY_REAL.json
+commodity_real/UNG.csv	commodity_real	2765	2015-01-02	2025-12-30	6		no	PROVENANCE_COMMODITY_REAL.json
+commodity_real/USO.csv	commodity_real	2765	2015-01-02	2025-12-30	6		no	PROVENANCE_COMMODITY_REAL.json
+crypto/ADA.csv	crypto	1304	2020-01-02	2024-12-31	7		yes	PROVENANCE_CRYPTO.json
+crypto/AVAX.csv	crypto	1304	2020-01-02	2024-12-31	7		yes	PROVENANCE_CRYPTO.json
+crypto/BNB.csv	crypto	1304	2020-01-02	2024-12-31	7		yes	PROVENANCE_CRYPTO.json
+crypto/BTC.csv	crypto	1304	2020-01-02	2024-12-31	7		yes	PROVENANCE_CRYPTO.json
+crypto/DOGE.csv	crypto	1304	2020-01-02	2024-12-31	7		yes	PROVENANCE_CRYPTO.json
+crypto/ETH.csv	crypto	1304	2020-01-02	2024-12-31	7		yes	PROVENANCE_CRYPTO.json
+crypto/LINK.csv	crypto	1304	2020-01-02	2024-12-31	7		yes	PROVENANCE_CRYPTO.json
+crypto/MATIC.csv	crypto	1304	2020-01-02	2024-12-31	7		yes	PROVENANCE_CRYPTO.json
+crypto/SOL.csv	crypto	1304	2020-01-02	2024-12-31	7		yes	PROVENANCE_CRYPTO.json
+crypto/XRP.csv	crypto	1304	2020-01-02	2024-12-31	7		yes	PROVENANCE_CRYPTO.json
+crypto_real/BTC-USD.csv	crypto_real	4018	2015-01-01	2025-12-31	7		no	PROVENANCE_CRYPTO_REAL.json
+crypto_real/ETH-USD.csv	crypto_real	2975	2017-11-09	2025-12-31	7		no	PROVENANCE_CRYPTO_REAL.json
+crypto_real_expanded/ADA-USD.csv	crypto_real_expanded	2922	2018-01-01	2025-12-31	7		no	PROVENANCE_CRYPTO_REAL_EXPANDED.json
+crypto_real_expanded/ATOM-USD.csv	crypto_real_expanded	2485	2019-03-14	2025-12-31	7		no	PROVENANCE_CRYPTO_REAL_EXPANDED.json
+crypto_real_expanded/AVAX-USD.csv	crypto_real_expanded	1929	2020-07-13	2025-12-31	7		no	PROVENANCE_CRYPTO_REAL_EXPANDED.json
+crypto_real_expanded/BTC-USD.csv	crypto_real_expanded	2922	2018-01-01	2025-12-31	7		no	PROVENANCE_CRYPTO_REAL_EXPANDED.json
+crypto_real_expanded/COMMON_DATE_INDEX.csv	crypto_real_expanded	1927	2020-09-22	2025-12-31	1		no	PROVENANCE_CRYPTO_REAL_EXPANDED.json
+crypto_real_expanded/DOGE-USD.csv	crypto_real_expanded	2922	2018-01-01	2025-12-31	7		no	PROVENANCE_CRYPTO_REAL_EXPANDED.json
+crypto_real_expanded/DOT-USD.csv	crypto_real_expanded	1960	2020-08-20	2025-12-31	7		no	PROVENANCE_CRYPTO_REAL_EXPANDED.json
+crypto_real_expanded/ETH-USD.csv	crypto_real_expanded	2922	2018-01-01	2025-12-31	7		no	PROVENANCE_CRYPTO_REAL_EXPANDED.json
+crypto_real_expanded/LINK-USD.csv	crypto_real_expanded	2922	2018-01-01	2025-12-31	7		no	PROVENANCE_CRYPTO_REAL_EXPANDED.json
+crypto_real_expanded/LTC-USD.csv	crypto_real_expanded	2922	2018-01-01	2025-12-31	7		no	PROVENANCE_CRYPTO_REAL_EXPANDED.json
+crypto_real_expanded/SOL-USD.csv	crypto_real_expanded	2092	2020-04-10	2025-12-31	7		no	PROVENANCE_CRYPTO_REAL_EXPANDED.json
+crypto_real_expanded/combined_panel.csv	crypto_real_expanded	25998	2018-01-01	2025-12-31	8		no	PROVENANCE_CRYPTO_REAL_EXPANDED.json
+futures/6B.csv	futures	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FUTURES.json
+futures/6E.csv	futures	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FUTURES.json
+futures/6J.csv	futures	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FUTURES.json
+futures/CL.csv	futures	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FUTURES.json
+futures/ES.csv	futures	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FUTURES.json
+futures/GC.csv	futures	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FUTURES.json
+futures/HG.csv	futures	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FUTURES.json
+futures/NG.csv	futures	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FUTURES.json
+futures/NQ.csv	futures	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FUTURES.json
+futures/RTY.csv	futures	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FUTURES.json
+futures/SI.csv	futures	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FUTURES.json
+futures/ZB.csv	futures	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FUTURES.json
+futures/ZC.csv	futures	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FUTURES.json
+futures/ZF.csv	futures	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FUTURES.json
+futures/ZN.csv	futures	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FUTURES.json
+futures/ZS.csv	futures	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FUTURES.json
+futures/ZW.csv	futures	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FUTURES.json
+futures_real/6B.csv	futures_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_FUTURES_REAL.json
+futures_real/6E.csv	futures_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_FUTURES_REAL.json
+futures_real/6J.csv	futures_real	2766	2015-01-02	2025-12-30	7		no	PROVENANCE_FUTURES_REAL.json
+futures_real/CL.csv	futures_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_FUTURES_REAL.json
+futures_real/COMMON_DATE_INDEX.csv	futures_real	2130	2017-07-10	2025-12-30	1		no	PROVENANCE_FUTURES_REAL.json
+futures_real/ES.csv	futures_real	2766	2015-01-02	2025-12-30	7		no	PROVENANCE_FUTURES_REAL.json
+futures_real/GC.csv	futures_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_FUTURES_REAL.json
+futures_real/HG.csv	futures_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_FUTURES_REAL.json
+futures_real/NG.csv	futures_real	2766	2015-01-02	2025-12-30	7		no	PROVENANCE_FUTURES_REAL.json
+futures_real/NQ.csv	futures_real	2766	2015-01-02	2025-12-30	7		no	PROVENANCE_FUTURES_REAL.json
+futures_real/RTY.csv	futures_real	2135	2017-07-10	2025-12-30	7		no	PROVENANCE_FUTURES_REAL.json
+futures_real/SI.csv	futures_real	2764	2015-01-02	2025-12-30	7		no	PROVENANCE_FUTURES_REAL.json
+futures_real/ZB.csv	futures_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_FUTURES_REAL.json
+futures_real/ZC.csv	futures_real	2762	2015-01-02	2025-12-30	7		no	PROVENANCE_FUTURES_REAL.json
+futures_real/ZF.csv	futures_real	2766	2015-01-02	2025-12-30	7		no	PROVENANCE_FUTURES_REAL.json
+futures_real/ZN.csv	futures_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_FUTURES_REAL.json
+futures_real/ZS.csv	futures_real	2764	2015-01-02	2025-12-30	7		no	PROVENANCE_FUTURES_REAL.json
+futures_real/ZW.csv	futures_real	2764	2015-01-02	2025-12-30	7		no	PROVENANCE_FUTURES_REAL.json
+fx/AUDJPY.csv	fx	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FX.json
+fx/AUDUSD.csv	fx	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FX.json
+fx/EURGBP.csv	fx	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FX.json
+fx/EURJPY.csv	fx	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FX.json
+fx/EURUSD.csv	fx	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FX.json
+fx/GBPUSD.csv	fx	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FX.json
+fx/USDCAD.csv	fx	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FX.json
+fx/USDCHF.csv	fx	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FX.json
+fx/USDCNY.csv	fx	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FX.json
+fx/USDJPY.csv	fx	2608	2015-01-02	2024-12-31	7	annualized_carry	yes	PROVENANCE_FX.json
+fx_real/AUDJPY.csv	fx_real	2865	2015-01-01	2025-12-31	7		no	PROVENANCE_FX_REAL.json
+fx_real/AUDUSD.csv	fx_real	2863	2015-01-01	2025-12-31	7		no	PROVENANCE_FX_REAL.json
+fx_real/EURGBP.csv	fx_real	2864	2015-01-01	2025-12-31	7		no	PROVENANCE_FX_REAL.json
+fx_real/EURJPY.csv	fx_real	2864	2015-01-01	2025-12-31	7		no	PROVENANCE_FX_REAL.json
+fx_real/EURUSD.csv	fx_real	2863	2015-01-01	2025-12-31	7		no	PROVENANCE_FX_REAL.json
+fx_real/GBPUSD.csv	fx_real	2863	2015-01-01	2025-12-31	7		no	PROVENANCE_FX_REAL.json
+fx_real/NZDUSD.csv	fx_real	2863	2015-01-01	2025-12-31	7		no	PROVENANCE_FX_REAL.json
+fx_real/USDCAD.csv	fx_real	2863	2015-01-01	2025-12-31	7		no	PROVENANCE_FX_REAL.json
+fx_real/USDCHF.csv	fx_real	2863	2015-01-01	2025-12-31	7		no	PROVENANCE_FX_REAL.json
+fx_real/USDJPY.csv	fx_real	2863	2015-01-01	2025-12-31	7		no	PROVENANCE_FX_REAL.json
+index_etf_real/EEM.csv	index_etf_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_INDEX_ETF_REAL.json
+index_etf_real/EFA.csv	index_etf_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_INDEX_ETF_REAL.json
+index_etf_real/IWM.csv	index_etf_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_INDEX_ETF_REAL.json
+index_etf_real/QQQ.csv	index_etf_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_INDEX_ETF_REAL.json
+index_etf_real/SPY.csv	index_etf_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_INDEX_ETF_REAL.json
+index_etf_real/VNQ.csv	index_etf_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_INDEX_ETF_REAL.json
+largecap_single_name_real/AMZN.csv	largecap_single_name_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_LARGE_CAP_SINGLE_NAME_REAL.json
+largecap_single_name_real/HD.csv	largecap_single_name_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_LARGE_CAP_SINGLE_NAME_REAL.json
+largecap_single_name_real/JNJ.csv	largecap_single_name_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_LARGE_CAP_SINGLE_NAME_REAL.json
+largecap_single_name_real/JPM.csv	largecap_single_name_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_LARGE_CAP_SINGLE_NAME_REAL.json
+largecap_single_name_real/META.csv	largecap_single_name_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_LARGE_CAP_SINGLE_NAME_REAL.json
+largecap_single_name_real/NVDA.csv	largecap_single_name_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_LARGE_CAP_SINGLE_NAME_REAL.json
+largecap_single_name_real/PG.csv	largecap_single_name_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_LARGE_CAP_SINGLE_NAME_REAL.json
+largecap_single_name_real/TSLA.csv	largecap_single_name_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_LARGE_CAP_SINGLE_NAME_REAL.json
+largecap_single_name_real/UNH.csv	largecap_single_name_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_LARGE_CAP_SINGLE_NAME_REAL.json
+largecap_single_name_real/XOM.csv	largecap_single_name_real	2765	2015-01-02	2025-12-30	7		no	PROVENANCE_LARGE_CAP_SINGLE_NAME_REAL.json
+sample_benchmark.csv	root	1507	2020-01-02	2025-12-30	6		yes	PROVENANCE.json|PROVENANCE_ETF.json
+sample_ohlcv.csv	root	1507	2020-01-02	2025-12-30	6		yes	PROVENANCE.json|PROVENANCE_ETF.json
+sector_etf/XLB.csv	sector_etf	2765	2015-01-02	2025-12-30	6		no	PROVENANCE_SECTOR_ETF.json
+sector_etf/XLE.csv	sector_etf	2765	2015-01-02	2025-12-30	6		no	PROVENANCE_SECTOR_ETF.json
+sector_etf/XLF.csv	sector_etf	2765	2015-01-02	2025-12-30	6		no	PROVENANCE_SECTOR_ETF.json
+sector_etf/XLI.csv	sector_etf	2765	2015-01-02	2025-12-30	6		no	PROVENANCE_SECTOR_ETF.json
+sector_etf/XLK.csv	sector_etf	2765	2015-01-02	2025-12-30	6		no	PROVENANCE_SECTOR_ETF.json
+sector_etf/XLP.csv	sector_etf	2765	2015-01-02	2025-12-30	6		no	PROVENANCE_SECTOR_ETF.json
+sector_etf/XLU.csv	sector_etf	2765	2015-01-02	2025-12-30	6		no	PROVENANCE_SECTOR_ETF.json
+sector_etf/XLV.csv	sector_etf	2765	2015-01-02	2025-12-30	6		no	PROVENANCE_SECTOR_ETF.json
+sector_etf/XLY.csv	sector_etf	2765	2015-01-02	2025-12-30	6		no	PROVENANCE_SECTOR_ETF.json
+triple_panel.csv	root	4521	2020-01-02	2025-12-30	7		yes	PROVENANCE.json|PROVENANCE_ETF.json

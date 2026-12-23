@@ -541,3 +541,190 @@ Ran `results/gate_serial_354/run_gate.py` in foreground chunks (serial per-file;
 ## Session 345 Addendum (2026-12-23): bounded slice files 33-40
 
 Files 33-34 and 36 green (8 tests). Files 35,37-40 are script-style (no `def test_`, rc=5 invocation mismatch) — need `python3 <file>` verification; not yet run. File 41 (cslv commodity) hit 120s wall timeout; needs 600s. Resume from file 41 onward, running script-style files with `python3` and slow files with timeout+60s headroom. No code changes.
+
+## Session 356 Addendum (2026-12-23): carry data gap verified; stale NOT IMPLEMENTED guard fixed; sourcing plan written
+
+### Assignment executed (session 355 "One precise next task", carry-gap branch; no commit authorization was available)
+
+- Verified whether any committed fixture supplies `annualized_carry`/carry/dividend/roll-yield data for `strategy_builder.py`'s carry strategy.
+- Wrote a durable data-gap/sourcing artifact and fixed the one stale guard the verification exposed.
+
+### What changed
+
+- `skills/quantitative-backtesting/tests/test_etf_carry_not_implemented.py` (tracked, **uncommitted**): commit `3a11ba4` (18:32Z) renamed the stub message to "Carry strategy data-blocked: ... lack annualized_carry" but the guard still asserted the old "Carry strategy not implemented" string. Updated the assertion to the current message and added a check that it names `annualized_carry`. All substantive assertions unchanged (`not_implemented is True`, all metrics `None`, DSR `n_trials == 0`, runner classification, mutation check). This is test maintenance for an intentional rename, not silencing: the failure reproduced before the fix (1 failed / 3 passed).
+- New evidence directory `results/carry_data_gap_356/`:
+  - `probe.py` — reproducible scan of every committed CSV fixture (exit 0 = gap confirmed).
+  - `manifest.tsv` — 125 rows: path, asset class, rows, first/last date, column count, carry columns, synthetic flag, provenance JSON.
+  - `SOURCING_PLAN.md` — data requirements, conversion checklist, acceptance criteria, explicit non-goals.
+  - `SUMMARY.md` — this session's evidence.
+- No strategy, threshold, pin, fixture, or CLI-default changes. `QUANT_ALLOW_HELDOUT` unset; no validation weakened; no fabricated results.
+
+### What was actually verified
+
+- Probe exit 0, run twice with identical output:
+  - 125 CSV fixtures: 74 real-market, 51 synthetic.
+  - **0** real-market files with `annualized_carry`/`carry`/`dividend_yield`/`dividend`/`roll_yield`.
+  - 27 synthetic FX/futures files with `annualized_carry` (inadmissible).
+  - Core ETFs: 2,608 rows, 2015-01-02..2024-12-31, 6 columns, no carry. `index_etf_real` (7), `sector_etf` (9), `commodity_real` (6) are real-market OHLCV-only.
+- `test_etf_carry_not_implemented.py`: **4/4 passed** after the fix (0.03s); before the fix, 1 failed / 3 passed with the stale-string assertion as the only failure.
+- `git diff --stat`: only the guard test (5 insertions, 2 deletions). Tree otherwise clean except untracked `results/carry_data_gap_356/`.
+
+### What remains unresolved
+
+- No real-market carry data exists in the repository; the ETF carry test remains DATA-BLOCKED. Conversion requires sourced real dividend/roll-yield data with provenance and the `SOURCING_PLAN.md` acceptance criteria.
+- The fresh `results/gate_serial_354/manifest.tsv` row for `test_etf_carry_not_implemented.py` predates commit `3a11ba4` and the message rename; the test now passes 4/4, but that manifest row is not refreshed. Re-run the single file if a strict fresh-manifest claim is needed.
+- No new full 536/536 run was attempted; the prior fresh gate is otherwise unaffected.
+
+### One precise next task
+
+- If commit authorization is granted: commit the guard fix and `results/carry_data_gap_356/` (revert any regenerated timestamp-only byproducts first), then re-run `test_etf_carry_not_implemented.py` and record the post-commit result.
+- If not: the next bounded task is to source real per-ETF dividend/roll-yield data with provenance and convert the stub only when the `SOURCING_PLAN.md` acceptance criteria are met; otherwise keep it DATA-BLOCKED and re-run the probe. Do not fabricate carry or report the momentum-proxy test as a true carry verdict.
+
+### Constraints / do not repeat
+
+- `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network; no V65; no validation weakened; no threshold/pin/fixture/CLI-default moves; no commits without explicit authorization.
+- Do not fabricate carry from OHLCV; do not use synthetic FX/futures carry for a real ETF verdict; do not present the price-return proxy test as a true carry verdict.
+- Do not append a `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.4 line unless a fresh full 536/536 gate completes with 0 failures/errors.
+- Background processes die silently between turns — foreground bash with raised timeout. Monolithic `-n 4` deadlocks (xdist); serial per-file only. pytest `--timeout` unavailable (plugin absent) — use shell `timeout`/runner bounds.
+- The session-350 `...000846` MC "defect" is unsupported on this machine; the trading-costs guards pass consistently. Do not re-open or regenerate the artifact to silence a non-reproducing failure.
+- The stale `test_etf_carry_not_implemented.py` failure was caused by the intentional message rename in `3a11ba4`; fix the expectation (as done) rather than reverting the message or weakening the stub.
+
+
+## Session 357 Addendum (2026-12-23): staged carry enforcement verified; manifest 537/537; last proxy surface identified
+
+### Assignment executed (session 356 "One precise next task")
+The session-356 assignment was: commit if authorized, otherwise source real carry
+data and convert the stub, or keep it DATA-BLOCKED. No commit authorization was
+granted, and the environment is offline with no real dividend/roll-yield fixture
+(probe: 0/74 real-market files carry a carry column), so sourcing was not
+attempted. Instead this session verified the staged carry work end-to-end,
+refreshed the gate evidence for the touched files, and identified the last
+uncovered enforcement surface (bare MultiIndex `"carry"` alias). No new source
+changes were made this session.
+
+### What changed
+- No new tracked code. The staged carry fix from the prior work remains staged
+  and uncommitted: `strategy_builder.py` (`_carry_series` raises by default,
+  explicit `allow_momentum_proxy=true` opt-in with warning), new
+  `test_carry_strategy_requires_explicit_carry.py` (5 tests), and
+  `test_run_backtest.py` (carry audit case opts into the proxy explicitly).
+- `results/carry_data_gap_356/SUMMARY.md` corrected: it now accurately records
+  the staged `strategy_builder.py`/test changes (the prior text said "no code,
+  strategy" changes, which was stale), plus this session's verification.
+- `results/gate_serial_354/manifest.tsv` refreshed for the 3 touched/new files
+  and extended with the new test file: **537 unique rows, 537 rc=0, 0 nonzero**.
+  Rows: `test_run_backtest.py` 132 tests, `test_carry_strategy_requires_explicit_carry.py`
+  5 tests, `test_etf_carry_not_implemented.py` 4 tests. The other 534 rows are
+  from the pre-change 536-file fresh run.
+- `results/carry_data_gap_356/probe.py` re-run twice: exit 0, byte-identical
+  output (125 fixtures, 0 real-market carry columns, 27 synthetic).
+
+### What was actually verified
+- New guard: `test_carry_strategy_requires_explicit_carry.py` **5 passed** (0.87s).
+- `test_etf_carry_not_implemented.py` **4 passed** (0.18s) after the stale-string fix.
+- Full `test_run_backtest.py` **132 passed in 24.75s** (carry audit case uses the
+  explicit opt-in; no default-proxy behavior re-introduced).
+- All `-k carry` skills tests: **29 passed, 2695 deselected** (35.92s).
+- Fast focused slice (5 guards): **80 passed, 11 skipped in 0.64s**.
+- `git diff --cached --stat`: 9 files, +602/−29 (strategy_builder 49 lines,
+  2 test updates, 1 new test, 4 evidence files). `git status` shows these staged
+  plus `HANDOFF_SESSION_CURRENT.md` modified; no commit.
+- `QUANT_ALLOW_HELDOUT` unset; no threshold/pin/fixture/CLI-default moves; no
+  validation weakened; no committed artifacts regenerated.
+
+### What remains unresolved
+- **Last proxy bypass:** `CarryStrategy.generate_signals`/`generate_target_weights`
+  still accept a bare MultiIndex first-level column `"carry"` and use it directly
+  without the `annualized_carry`/opt-in check (strategy_builder.py:3073-3084 and
+  3106-3115). No test, docstring, or schema defines this alias, and no test
+  passes a bare `"carry"` column. It is either dead legacy code or an undocumented
+  true-carry input; it must be resolved explicitly (reject with a regression test,
+  or document/lock as a true-carry alias) rather than left implicit.
+- The full 537-file fresh gate was not re-executed after the strategy change;
+  only the 3 affected/new files were refreshed. The other 534 rows are from the
+  pre-change 536 run.
+- Commit authorization is still outstanding. Real carry data remains
+  DATA-BLOCKED (offline, no fixture); the ETF stub must not be converted without
+  sourced data and provenance.
+
+### One precise next task
+1. Resolve the bare MultiIndex `"carry"` alias: grep schemas/docs/call sites for a
+   first-level `"carry"` column; if undocumented and unused, reject it in both
+   `generate_signals` and `generate_target_weights` and add a regression test that
+   MultiIndex input without `annualized_carry` raises; if it is a real true-carry
+   input, document it and add an opt-in/explicit test. Record the decision and
+   evidence; do not remove a consumer-dependent alias without the search.
+2. If commit authorization is granted: commit the staged carry fix, tests, guard
+   fix, and `results/carry_data_gap_356/` after reverting timestamp-only
+   byproducts, then re-run `test_etf_carry_not_implemented.py` and record the
+   post-commit result. If not: refresh the full 537-file gate (or the
+   carry-selected subset plus `test_run_backtest.py`) after any further change
+   and keep the ETF test DATA-BLOCKED.
+3. Do not fabricate carry from OHLCV, do not use synthetic FX/futures carry for
+   a real ETF verdict, and do not re-open the session-350 `...000846` MC defect
+   (unsupported on this machine).
+
+### Constraints / do not repeat
+- `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network;
+  no V65; no validation weakened; no threshold/pin/fixture/CLI-default moves
+  unless justified by a determinism/behavior fix and recorded; no commits without
+  explicit authorization.
+- Background processes die silently between turns — foreground bash with raised
+  timeout. Monolithic `pytest ... -n 4` deadlocks (xdist); serial per-file only.
+  pytest `--timeout` unavailable (plugin absent) — use shell `timeout`/runner bounds.
+- The session-350 `...000846` MC "defect" is unsupported; the trading-costs guards
+  pass consistently. Do not re-open or regenerate the artifact to silence a
+  non-reproducing failure.
+- The stale `test_etf_carry_not_implemented.py` failure was caused by the
+  intentional message rename in `3a11ba4`; the expectation fix (as done) is
+  correct. Do not revert the message or weaken the stub.
+
+---
+
+## Session 358 Addendum (2026-12-23): bare MultiIndex `"carry"` alias resolved
+
+### Assignment executed (session 357 "One precise next task", item 1)
+Resolved the bare MultiIndex `"carry"` alias in `CarryStrategy`. The alias is
+documented in the class docstring (strategy_builder.py:2954-2955) as the
+MultiIndex equivalent of `annualized_carry`, so it was locked as a true-carry
+alias rather than rejected or left implicit.
+
+### What changed (staged, uncommitted; no commit authorization obtained)
+- `skills/quantitative-backtesting/scripts/strategy_builder.py`:
+  - Added `CarryStrategy._resolve_multiindex_carry` (strategy_builder.py:3040):
+    resolves `annualized_carry` first, then the documented `carry` first-level
+    MultiIndex alias (true carry, never the momentum proxy), raises `ValueError`
+    when neither is present.
+  - `generate_signals` and `generate_target_weights` MultiIndex paths now both
+    route through `_resolve_multiindex_carry` and raise consistently
+    (previously `generate_signals` raised but `generate_target_weights`
+    returned `None`; neither path falls back to the momentum proxy).
+- `skills/quantitative-backtesting/tests/test_carry_strategy_requires_explicit_carry.py`:
+  - Added 4 regression tests:
+    `test_multiindex_annualized_carry_panel_generates_signals`,
+    `test_multiindex_carry_alias_is_true_carry_not_proxy`,
+    `test_multiindex_carry_alias_generates_target_weights`,
+    `test_multiindex_missing_carry_raises_in_signals`,
+    `test_multiindex_missing_carry_raises_in_target_weights`.
+
+### What was actually verified
+- `test_carry_strategy_requires_explicit_carry.py` + `test_etf_carry_not_implemented.py`: **14 passed in 0.56s** (9 carry strategy incl. 4 new MultiIndex tests, 4 ETF stub tests).
+- Fast focused slice (5 guards): **80 passed, 11 skipped in 0.60s**.
+- `test_run_backtest_trade_ledger_valid_for_all_registered_strategies` (carry audit case opts into `allow_momentum_proxy=true` explicitly): **1 passed**.
+- `git diff --cached --stat`: 9 files, +602/−29 (unchanged from prior staging plus this session's edits). Tree left staged, **uncommitted** (no commit authorization). `QUANT_ALLOW_HELDOUT` unset; no threshold/pin/fixture/CLI-default moves; no validation weakened; no committed artifacts regenerated.
+
+### What remains unresolved
+- Commit authorization is still outstanding: commit the staged carry fix, tests, guard fix, and `results/carry_data_gap_356/` after reverting any regenerated timestamp-only byproducts.
+- Real carry data remains DATA-BLOCKED (offline, no fixture); the ETF carry stub (`test_walk_forward_etf_carry_benchmark_aware.py`, NOT IMPLEMENTED) must not be converted without sourced dividend/roll-yield data and provenance per `results/carry_data_gap_356/SOURCING_PLAN.md`.
+
+### One precise next task (for the next agent)
+1. Obtain commit authorization, then commit: `strategy_builder.py`, `test_carry_strategy_requires_explicit_carry.py`, `test_etf_carry_not_implemented.py`, `test_run_backtest.py`, `HANDOFF_SESSION_CURRENT.md`, and `results/carry_data_gap_356/` (revert any regenerated timestamp-only byproducts first:
+   `results/simple_momentum_hypothesis.json`,
+   `skills/quantitative-backtesting/examples/example_reproducible_output/data_provenance.json`,
+   `tear_sheet.html`, `tear_sheet_summary.json`). Re-run `test_etf_carry_not_implemented.py` post-commit and record the result.
+2. If authorization is not granted: keep the tree staged/uncommitted; the next bounded methodological task is to source real per-ETF dividend/roll-yield data with provenance and convert the stub only when `SOURCING_PLAN.md` acceptance criteria are met; otherwise keep it DATA-BLOCKED and re-run `results/carry_data_gap_356/probe.py`.
+3. Do not fabricate carry from OHLCV, do not use synthetic FX/futures carry for a real ETF verdict, and do not re-open the session-350 `...000846` MC defect (unsupported on this machine).
+
+### Approaches already failed / do not repeat
+- Treating the bare MultiIndex `"carry"` alias as implicit/dead legacy: it is documented, so lock it explicitly rather than remove it without the schema/doc/call-site search (done: documented, unused in committed fixtures/tests, now enforced consistently).
+- Do not make `generate_target_weights` return `None` for missing MultiIndex carry while `generate_signals` raises — keep both consistent (both raise).

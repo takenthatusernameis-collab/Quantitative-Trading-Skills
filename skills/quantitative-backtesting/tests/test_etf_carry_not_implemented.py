@@ -44,8 +44,11 @@ def test_carry_stub_has_not_implemented_marker():
     assert dsr.get("p_value") is None, "deflated_sharpe.p_value should be None for not implemented"
     assert dsr.get("n_trials") == 0, "deflated_sharpe.n_trials should be 0 for not implemented"
 
-    # The warning message should still be present in stdout
-    assert "Carry strategy not implemented" in stdout, "Warning message should be present in stdout"
+    # The stub must explicitly report that it is blocked by the missing real
+    # carry field, not a generic "not implemented". Commit 3a11ba4 renamed the
+    # message after the strategy was implemented; the data gap remains.
+    assert "Carry strategy data-blocked" in stdout, "Warning message should be present in stdout"
+    assert "annualized_carry" in stdout, "Data-blocked message must name the missing field"
 
 
 def test_runner_classifies_not_implemented():

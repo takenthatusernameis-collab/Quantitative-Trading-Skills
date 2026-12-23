@@ -585,7 +585,7 @@ _AUDIT_PARAMS = {
     "macd": None,
     "multi_pair_zscore_mean_reversion": None,
     "volatility_targeting": '{"target_vol": 0.15, "lookback": 63}',
-    "carry": '{"carry_lookback": 21, "carry_threshold": 0.0, "allow_short": false, "position_sizing": "equal_weight"}',
+    "carry": '{"carry_lookback": 21, "carry_threshold": 0.0, "allow_short": false, "position_sizing": "equal_weight", "allow_momentum_proxy": true}',
     "fx_carry_mean_reversion": '{"carry_lookback": 21, "zscore_lookback": 20, "zscore_entry": 1.0, "zscore_exit": 0.5, "allow_short": true, "position_sizing": "carry_weighted"}',
     "kelly_criterion": '{"lookback": 63, "fraction": 0.5, "max_leverage": 2.0}',
     "regime_conditioned_tsmom": '{"default_params": {"lookback": 60, "allow_short": false}, "regime_params": {"bull_high": {"lookback": 60, "allow_short": false}, "bull_low": {"lookback": 60, "allow_short": false}, "bear_high": {"lookback": 60, "allow_short": true}, "bear_low": {"lookback": 60, "allow_short": true}, "sideways_high": {"lookback": 1000, "allow_short": false}, "sideways_low": {"lookback": 1000, "allow_short": false}}, "regime_config": {"trend_ma_short": 50, "trend_ma_long": 200, "trend_threshold": 0.02, "vol_window": 63, "vol_quantile_high": 0.75, "vol_quantile_low": 0.25}}',
@@ -603,8 +603,9 @@ def test_run_backtest_trade_ledger_valid_for_all_registered_strategies():
     recomputed independently from the strategy's own shifted signals,
     so a sign error in the extractor cannot pass by coincidence.
     """
-    # Use 500 periods so CarryStrategy's 252-bar carry proxy fallback
-    # produces non-NaN values (pct_change(252) needs >252 bars).
+    # Use 500 periods so the carry strategy's explicit 252-bar price-return
+    # proxy has non-NaN values (pct_change(252) needs >252 bars); the proxy is
+    # opted into explicitly rather than defaulted.
     data = _make_data(periods=500)
     from strategy_builder import STRATEGY_REGISTRY
 
