@@ -4,10 +4,50 @@ Carry strategy on the committed ETF universe
 (SPY / QQQ / IWM / EFA / EEM / TLT / GLD / DBC) vs the equal-weight
 buy-and-hold benchmark.
 
-NOTE: Carry strategy is NOT YET IMPLEMENTED in strategy_builder.py.
-This test is a placeholder that returns an explicit NOT IMPLEMENTED marker
-until the carry strategy is implemented with yield/dividend data and its
-own pre-registration.
+STATUS: DATA-BLOCKED (was NOT IMPLEMENTED).
+
+The CarryStrategy itself IS implemented in strategy_builder.py
+(strategy_builder.py:2946, registered as "carry" at strategy_builder.py:3305).
+It requires each asset's DataFrame to carry an ``annualized_carry`` column
+(term-structure carry / roll yield / dividend yield), or a MultiIndex panel
+with a ``carry`` field.
+
+DATA GAP (verified against committed fixtures):
+- No committed ETF fixture in assets/example_data/real_market_data/ supplies
+  ``annualized_carry``. The canonical schema is
+  ["date", "open", "high", "low", "close", "volume"]
+  (PROVENANCE_ETF.json, generate_etf_universe.py:242). This holds for all of
+  SPY, QQQ, IWM, EFA, EEM, TLT, GLD, DBC (2608 rows, 2015-01-02 to 2024-12-31).
+- ``annualized_carry`` exists only in the synthetic FX and futures fixtures
+  (real_market_data/fx/*.csv, real_market_data/futures/*.csv), which are
+  documented as SYNTHETIC, NOT real-market data, and NOT evidence of strategy
+  performance (PROVENANCE_FX.json / PROVENANCE_FUTURES.json).
+- Therefore CarryStrategy on the committed ETF panel would take the
+  momentum-proxy fallback (strategy_builder.py:3043-3048: 12-month price
+  return as carry), which "conflates carry with momentum". A test labeled
+  "carry" using that fallback would be methodologically invalid and must not
+  be run as a carry verdict.
+
+SOURCING PLAN (to convert this placeholder into a real verdict):
+1. Obtain real carry data per ETF, aligned to the committed date index
+   (2015-01-02..2024-12-31, business days):
+   - Equity ETFs (SPY/QQQ/IWM/EFA/EEM): dividend yield (annualized dividends
+     / price) or a documented carry proxy, sourced from the data vendor, not
+     fabricated.
+   - Bond/commodity ETFs (TLT/GLD/DBC): roll yield / term-structure slope or
+     the instrument's carry, likewise from a real source.
+2. Add an ``annualized_carry`` column to each ETF CSV (schema becomes
+   ["date","open","high","low","close","volume","annualized_carry"]) and
+   record provenance in PROVENANCE_ETF.json, flagging the source and whether
+   it is real or synthetic. Synthetic carry is inadmissible for a real-market
+   carry verdict.
+3. Update this file's ``_factory`` to build CarryStrategy from
+   strategy_builder.registry (PARAM_GRID below) instead of raising
+   NotImplementedError, then re-run under Protocol C (24m train / 12m test /
+   12m step, net of 3 bps commission + 1 bps slippage) with the pre-registered
+   falsification thresholds.
+4. Do not fabricate results and do not tune to force SUPPORT; a null/NOT
+   SUPPORTED verdict is a valid outcome.
 
 Pre-registered grid from NEXT_DIRECTION_PREREGISTRATION.md Appendix C:
 PARAM_GRID = {
@@ -16,7 +56,11 @@ PARAM_GRID = {
     "rebalance_freq": ["M"],
 }
 
-Offline, committed fixtures only; no live network; no tuning to force SUPPORT.
+Protocol C: 24m train / 12m test / 12m step
+
+Falsification thresholds, pre-registered.
+DSR_PVALUE_THRESHOLD = 0.10
+ALPHA_PVALUE_THRESHOLD = 0.05
 """
 import sys
 from pathlib import Path
@@ -70,12 +114,16 @@ def _build_benchmark():
 
 
 def _factory(params):
-    # Carry strategy not implemented - raise NotImplementedError
-    raise NotImplementedError("Carry strategy not implemented in strategy_builder.py")
+    # CarryStrategy IS implemented in strategy_builder.py, but this test remains
+    # data-blocked: no committed ETF fixture supplies annualized_carry, and the
+    # momentum-proxy fallback would conflate carry with momentum. Do not wire
+    # CarryStrategy into _factory until real carry data is committed (see the
+    # SOURCING PLAN in this file's docstring).
+    raise NotImplementedError("Carry strategy data-blocked: committed ETF fixtures lack annualized_carry")
 
 
 def _run():
-    """Run the test - returns explicit NOT IMPLEMENTED marker for missing strategy."""
+    """Run the test - returns explicit not-implemented/data-blocked marker."""
     # Return a structured result with explicit not_implemented marker
     return {
         "summary": {
@@ -90,7 +138,7 @@ def _run():
         },
         "oos_returns": [],
         "point_in_time_validation": {"passed": False},
-    }, "Carry strategy not implemented in strategy_builder.py"
+    }, "Carry strategy data-blocked: committed ETF fixtures lack annualized_carry"
 
 
 def _benchmark_alpha_criterion_passes(summary):
@@ -105,7 +153,7 @@ def _benchmark_alpha_criterion_passes(summary):
 
 if __name__ == "__main__":
     result, out = _run()
-    print("Carry ETF test - NOT IMPLEMENTED")
+    print("Carry ETF test - NOT IMPLEMENTED (data-blocked: no annualized_carry in committed ETF fixtures)")
     print(f"Output: {out}")
     summary = result['summary']
     if summary.get('not_implemented'):
