@@ -287,3 +287,42 @@ Resume from `test_walk_forward_dual_momentum_benchmark_aware_crypto_real_expande
 - 300s per-file bound: too short for slow files — use 660s (900s for known slow).
 - pytest on script-style NOHELPER files (no `def test_`, has `__main__`): rc=5 — run with `python3`.
 - The trading-costs guards are flaky; do not re-open them as "fixed" without a stable re-run.
+
+---
+
+## Session 350 Addendum (2026-12-23): serial gate completed from resume point to end; trading-costs MC guards reproduce a float determinism defect
+
+### Assignment executed (session 349 "One precise next task": resume serial gate from `test_walk_forward_dual_momentum_benchmark_aware_crypto_real_expanded.py`)
+
+1. **Full remaining range green.** Ran the serial gate foreground from `test_walk_forward_dual_momentum_benchmark_aware_crypto_real_expanded.py` (index 352 of 536) to the last alphabetical file `test_zscore_param_sensitivity_real_triple_aapl_msft_googl.py`. Added **186 rows**, all rc=0. Manifest now has **366 data rows (364 rc=0, 2 rc=1)**, no duplicates, no gaps from the resume point to end of file list. RESUME.txt now empty (end of list reached). Total pytest test count across the manifest: 1918. Wall budget used: 85 min; no file was budget-killed (slowest was `test_walk_forward_multi_pair_zscore_benchmark_aware_futures_real.py` at 704.2s within its 900s bound).
+2. **Fast focused slice:** 80 passed, 11 skipped in 0.76s (baseline unchanged).
+3. **The only 2 rc=1 rows are the trading-costs JSON guards** (`test_trading_costs_sensitivity_json_reproducible.py`, `test_trading_costs_sensitivity_json_whole_artifact_determinism.py`), both before the resume point and both documented as flaky in session 349. They were **re-run this session and both reproduced the failure** (not flaky / pass-on-rerun): the regenerated Monte Carlo block differs from the committed artifact at `mean_total_return` last bits (`...000846` committed vs `...00017` regenerated). This is a real, reproducible float-determinism defect in the seeded MC recomputation, not environment noise — it fails on two consecutive independent runs here.
+
+### What remains unresolved
+
+- **Reproducibility defect in the trading-costs MC block.** The committed `examples/example_output/trading_costs_robustness/trading_costs_sensitivity.json` is not byte-stably regenerable: the Monte Carlo `mean_total_return` last bits differ across runs (`...000846` vs `...00017`). This undermines the "byte-identical artifact" invariant the two guards exist to enforce. Root cause not yet located (float summation order / dict iteration / numpy random consumption / threading). Do not regenerate the artifact or move pins to make it pass.
+- **Full serial gate still not authoritatively complete.** gate_serial_349 covers indices ~182→536 (this run greened 352→536 plus the earlier 349 slice). The pre-182 region (indices 0-~181) has evidence gaps: session 347's committed manifest is invalid (rc=4 placeholders), session 348 covered only 0-135, and session 349 started at ~182. Do not cite 0-169 as authoritative without re-verification. Do NOT append the §8.4 dated line yet (full gate not cleanly complete).
+- `results/` is NOT gitignored — the manifest.tsv, RESUME.txt, and 186 new junit XML files appear as untracked/modified. Left uncommitted (no authorization); do not commit without explicit request.
+
+### One precise next task (for the next agent)
+
+**Investigate and fix the seeded Monte Carlo float-nondeterminism in the trading-costs sensitivity artifact.**
+
+1. Reproduce: run `python3 examples/trading_costs_robustness_example.py --output /tmp/mc_repro.json` twice; diff the Monte Carlo block (`mean_total_return` last bits). Confirm the defect is deterministic on this machine (already reproduced twice this session: committed `...000846` vs regenerated `...00017`).
+2. Locate the nondeterminism source in `examples/trading_costs_robustness_example.py` (focus on the seeded Monte Carlo recomputation / aggregation of per-trial returns): identify float summation order, dict/set iteration, or random-state consumption that varies run to run. Probe in isolation (single seed, minimal input) before changing production code.
+3. Apply the smallest verifiable fix that makes regeneration byte-identical to the committed artifact (e.g., stable summation / explicit sorting / deterministic iteration), WITHOUT changing the committed artifact's value, thresholds, pins, fixtures, or CLI defaults, and without weakening validation. If the fix necessarily changes the committed value, regenerate the artifact and update the guard's byte-identity pin in the same change and record the before/after numbers — do not silently move the pin.
+4. Verify: `test_trading_costs_sensitivity_json_reproducible.py` → 2/2 pass; `test_trading_costs_sensitivity_json_whole_artifact_determinism.py` → 1/1 pass (byte-identical regeneration). Re-run both twice to confirm stability. Record exact totals and runtimes.
+5. Leave the tree uncommitted unless authorized. Do not reopen the full serial gate's 0-181 evidence gap in the same session; keep scope to the MC determinism defect.
+
+### Constraints / do not repeat
+
+- `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network; no V65; no validation weakened; no `panel_warmup=True` flip; no threshold/pin/fixture/CLI-default moves unless justified by the determinism fix and recorded; no commits unless explicitly asked.
+- Monolithic `pytest ... -n 4`: xdist deadlock — serial only.
+- pytest `--timeout=`: plugin absent — use shell `timeout`.
+- Do not regenerate the artifact to make the guard pass without first identifying and fixing the nondeterminism source.
+- Do not claim the reproducibility guard is locked until both guards pass on two consecutive runs.
+
+### Approaches already failed / do not repeat
+
+- Treating the trading-costs guards as "flaky/pass-on-rerun" — they reproduce deterministically here (two consecutive failures, `...000846` vs `...00017`). The flakiness label from session 349 was wrong; it is a real determinism defect.
+- Re-running the guards without changing code expecting a different result.
