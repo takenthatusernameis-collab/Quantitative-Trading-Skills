@@ -1,0 +1,7 @@
+Time-Series Momentum ETF test completed
+Verdict: NOT SUPPORTED
+OOS Sharpe: -0.32402583198986634
+Total OOS Return: -0.0021125692646669636
+Benchmark Return: 0.12994403256039688
+DSR p-value: 0.9999999247758071
+Alpha p-value: 0.7485818943331263

@@ -1,0 +1,40 @@
+......                                                                   [100%]
+=============================== warnings summary ===============================
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_per_family_cpcv_cell_runs
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_aligned_sample_size
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_reality_check_test
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_romano_wolf_stepdown
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_overall_verdict_not_supported
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5706: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    signals = strategy.generate_signals(data)
+
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_per_family_cpcv_cell_runs
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_aligned_sample_size
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_reality_check_test
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_romano_wolf_stepdown
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_overall_verdict_not_supported
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5930: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    test_signals = strategy.generate_signals(test_data)
+
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py: 25 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5936: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    train_signals = strategy.generate_signals(train_data)
+
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_per_family_cpcv_cell_runs
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_aligned_sample_size
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_reality_check_test
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_romano_wolf_stepdown
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_overall_verdict_not_supported
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5290: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    signals = strategy.generate_signals(window_data)
+
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py: 20 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5918: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    test_signals_full = strategy.generate_signals(sig_input)
+
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py: 20 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5286: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    signals_full = strategy.generate_signals(sig_input)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+6 passed, 80 warnings in 7.33s

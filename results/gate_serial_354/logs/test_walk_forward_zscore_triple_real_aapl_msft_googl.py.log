@@ -1,0 +1,13 @@
+..                                                                       [100%]
+=============================== warnings summary ===============================
+tests/test_walk_forward_zscore_triple_real_aapl_msft_googl.py::test_walk_forward_zscore_triple_real_aapl_msft_googl_runs
+tests/test_walk_forward_zscore_triple_real_aapl_msft_googl.py::test_walk_forward_zscore_triple_real_aapl_msft_googl_runs
+tests/test_walk_forward_zscore_triple_real_aapl_msft_googl.py::test_walk_forward_zscore_triple_real_aapl_msft_googl_runs
+tests/test_walk_forward_zscore_triple_real_aapl_msft_googl.py::test_walk_forward_zscore_triple_real_aapl_msft_googl_metrics_pinned
+tests/test_walk_forward_zscore_triple_real_aapl_msft_googl.py::test_walk_forward_zscore_triple_real_aapl_msft_googl_metrics_pinned
+tests/test_walk_forward_zscore_triple_real_aapl_msft_googl.py::test_walk_forward_zscore_triple_real_aapl_msft_googl_metrics_pinned
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2723: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    return super().generate_signals(data)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 6 warnings in 2.77s

@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="4.988" timestamp="2026-12-23T16:21:52.775726+00:00" hostname="runnervmee2he"><testcase classname="tests.test_run_backtest_capacity_optin_guard" name="test_capacity_optin_guard" time="4.949" /></testsuite></testsuites>

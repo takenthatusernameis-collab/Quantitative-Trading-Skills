@@ -1,0 +1,13 @@
+...                                                                      [100%]
+=============================== warnings summary ===============================
+tests/test_walk_forward_dual_momentum_benchmark_aware_real_triple_aapl_msft_googl.py::test_walk_forward_benchmark_aware_runs_on_triple_real_window
+tests/test_walk_forward_dual_momentum_benchmark_aware_real_triple_aapl_msft_googl.py::test_walk_forward_benchmark_aware_runs_on_triple_real_window
+tests/test_walk_forward_dual_momentum_benchmark_aware_real_triple_aapl_msft_googl.py::test_walk_forward_benchmark_aware_runs_on_triple_real_window
+tests/test_walk_forward_dual_momentum_benchmark_aware_real_triple_aapl_msft_googl.py::test_walk_forward_benchmark_aware_metrics_pinned_on_triple_real_window
+tests/test_walk_forward_dual_momentum_benchmark_aware_real_triple_aapl_msft_googl.py::test_walk_forward_benchmark_aware_metrics_pinned_on_triple_real_window
+tests/test_walk_forward_dual_momentum_benchmark_aware_real_triple_aapl_msft_googl.py::test_walk_forward_benchmark_aware_metrics_pinned_on_triple_real_window
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:920: UserWarning: DualMomentumStrategy used with single-asset data; falling back to absolute momentum only (asset vs cash). For true dual momentum with relative momentum, provide panel data (MultiIndex columns or dict of DataFrames).
+    _signals = strategy.generate_signals(_flat)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+3 passed, 6 warnings in 7.06s

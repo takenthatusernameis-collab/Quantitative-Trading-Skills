@@ -1,0 +1,13 @@
+..                                                                       [100%]
+=============================== warnings summary ===============================
+tests/test_loader_normalizes_structural_pit_violations.py::test_load_multi_symbol_drops_symbol_with_duplicate_timestamps
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/data_loader.py:530: UserWarning: Data validation failed:
+    - Duplicate dates in index
+    warnings.warn(msg)
+
+tests/test_loader_normalizes_structural_pit_violations.py::test_load_multi_symbol_drops_symbol_with_duplicate_timestamps
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/data_loader.py:889: UserWarning: load_multi_symbol dropped 1 symbol(s) that failed data validation (excluded from the loaded universe; pass to survivorship screening): ['AAPL']
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 2 warnings in 0.23s
