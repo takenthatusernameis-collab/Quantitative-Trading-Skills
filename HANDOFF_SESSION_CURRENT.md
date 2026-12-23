@@ -537,3 +537,7 @@ Ran `results/gate_serial_354/run_gate.py` in foreground chunks (serial per-file;
 - pytest `--timeout`: plugin absent — shell `timeout`/runner bounds.
 - pytest on script-style NOHELPER files: rc=5 — not a failure; run `python3 <file>`.
 - Do not append further §8.4 lines unless a fresh full gate completes; do not modify thresholds/pins/fixtures/CLI defaults or weaken validation.
+
+## Session 345 Addendum (2026-12-23): bounded slice files 33-40
+
+Files 33-34 and 36 green (8 tests). Files 35,37-40 are script-style (no `def test_`, rc=5 invocation mismatch) — need `python3 <file>` verification; not yet run. File 41 (cslv commodity) hit 120s wall timeout; needs 600s. Resume from file 41 onward, running script-style files with `python3` and slow files with timeout+60s headroom. No code changes.
