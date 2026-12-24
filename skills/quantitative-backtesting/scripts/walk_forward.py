@@ -13812,6 +13812,8 @@ def run_monte_carlo(args) -> int:
             benchmark_cost_is_periodic=getattr(args, "benchmark_cost_is_periodic", False),
         )
         mc_save["summary"]["benchmark_metrics"] = correction["per_benchmark"]
+        mc_save["summary"]["multiple_benchmarks"] = True
+        mc_save["summary"]["benchmark_count"] = len(benchmark)
         if correction["deflated_alpha"] is not None:
             mc_save["summary"]["deflated_alpha"] = correction["deflated_alpha"]
     with open(mc_path, "w") as f:
