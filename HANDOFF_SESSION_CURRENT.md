@@ -34,3 +34,12 @@ Falsification-chain tally: 64/64 NOT SUPPORTED (V1–V64); chain closed.
 - Background processes die silently between turns — foreground bash with raised timeout. Monolithic `pytest ... -n 4` deadlocks (xdist); serial per-file only. pytest `--timeout` unavailable (plugin absent) — use shell `timeout`/runner bounds with +60s headroom.
 - Do not fabricate carry from OHLCV or use synthetic FX/futures carry for a real ETF verdict.
 - Do not re-open the session-350 `...000846` MC "defect" (unsupported on this machine; trading-costs guards pass consistently).
+
+## Session 371 Addendum (2026-12-24): probe out-of-sample CLI multi-benchmark surface
+
+### Probe result
+- `out-of-sample` subcommand inherits `--benchmark nargs="+"`, so multi-benchmark invocation is supported at the CLI.
+- However the OOS list branch (`scripts/walk_forward.py` ~10525-10535) sets only `results["summary"]["benchmark_metrics"]` and `deflated_alpha`; it does NOT set `multiple_benchmarks` or `benchmark_count` (those fields appear only in the walk-forward/CPCV/Monte-Carlo paths at lines 1447-1448, 6291-6292, 13871-13872). An analogous smoke test asserting `benchmark_count == 2` / `multiple_benchmarks is True` would fail against the current implementation.
+
+### One precise next task
+Do not add the OOS CLI smoke test as-is. Either (a) add `multiple_benchmarks`/`benchmark_count` to the OOS list branch first (small production change + test), or (b) scope the OOS smoke test to only the fields actually produced (`benchmark_metrics` list length 2, aggregate `deflated_alpha` dict with non-null `p_value` and `n_benchmarks == 2`). Probe first; no fixture/threshold/CLI-default changes. Carry remains DATA-BLOCKED.
