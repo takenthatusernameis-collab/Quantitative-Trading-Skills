@@ -566,6 +566,15 @@ def calculate_metrics(
             # that the validation pipelines surface in ``benchmark_metrics``.
             trial_alphas = [a for a in benchmark_alphas if not np.isnan(a)]
 
+            valid_indices = [
+                i
+                for i, bench_metric in enumerate(benchmark_metrics)
+                if bench_metric
+                and f"benchmark_{i}_alpha" in bench_metric
+                and np.isfinite(bench_metric[f"benchmark_{i}_alpha"])
+            ]
+            n_valid = len(valid_indices)
+
             for i, bench_metric in enumerate(benchmark_metrics):
                 if not bench_metric:
                     continue
@@ -587,7 +596,7 @@ def calculate_metrics(
                 if original_p is None:
                     original_p = 1.0
 
-                if n_benchmarks >= 2 and len(trial_alphas) >= 2:
+                if n_valid >= 2 and len(trial_alphas) >= 2:
                     try:
                         # Import deflated_alpha_ratio with circular import protection
                         try:
@@ -602,7 +611,7 @@ def calculate_metrics(
                             alpha=alpha_val,
                             returns=returns,
                             benchmark_returns=bench_returns,
-                            n_benchmarks=n_benchmarks,
+                            n_benchmarks=n_valid,
                             trial_alphas=trial_alphas,
                         )
                         metrics[f"{prefix}alpha_pvalue_original"] = original_p
@@ -628,24 +637,28 @@ def calculate_metrics(
                     metrics.setdefault(f"{prefix}expected_max_alpha", None)
 
             # Benjamini-Hochberg FDR q-values across the benchmark family
-            # (corrected per-benchmark alpha p-values), reported alongside the
-            # existing alpha_pvalue/deflated_alpha fields.
-            if n_benchmarks >= 2:
+            # (corrected per-benchmark alpha p-values). Invalid benchmarks
+            # enter the family as ``None`` (excluded from n_tests) and
+            # q-values/rejections are written only to valid rows.
+            if n_valid >= 2:
                 try:
                     from utils import benjamini_hochberg
+                    valid_set = set(valid_indices)
                     family_p = []
                     for i in range(len(benchmark_metrics)):
                         pkey = f"benchmark_{i}_alpha_pvalue"
-                        family_p.append(metrics.get(pkey, 1.0))
+                        if i in valid_set:
+                            family_p.append(metrics.get(pkey, 1.0))
+                        else:
+                            family_p.append(None)
                     bh = benjamini_hochberg(family_p)
-                    for i in range(len(benchmark_metrics)):
-                        if benchmark_metrics[i]:
-                            metrics[f"benchmark_{i}_alpha_qvalue_fdr_bh"] = bh["q_values"][i]
-                            metrics[f"benchmark_{i}_alpha_fdr_bh_rejected"] = bh["rejected"][i]
+                    for i in valid_indices:
+                        metrics[f"benchmark_{i}_alpha_qvalue_fdr_bh"] = bh["q_values"][i]
+                        metrics[f"benchmark_{i}_alpha_fdr_bh_rejected"] = bh["rejected"][i]
                 except Exception:
                     pass
 
-            if n_benchmarks >= 2:
+            if n_valid >= 2:
                 try:
                     # Import deflated_alpha_ratio with circular import protection
                     try:
@@ -653,13 +666,15 @@ def calculate_metrics(
                     except ImportError:
                         from walk_forward import deflated_alpha_ratio  # noqa: E402
 
-                    # Apply Deflated Alpha Ratio correction
+                    # ``trial_alphas`` is finite-only with length ``n_valid``,
+                    # so the cross-sectional estimator is used instead of
+                    # falling back to the i.i.d. null.
                     da_result = deflated_alpha_ratio(
                         alpha=primary_alpha,
                         returns=returns,
                         benchmark_returns=benchmark_list[0] if benchmark_list[0] is not None else pd.Series(),
-                        n_benchmarks=n_benchmarks,
-                        trial_alphas=benchmark_alphas if len(benchmark_alphas) == n_benchmarks else None,
+                        n_benchmarks=n_valid,
+                        trial_alphas=trial_alphas,
                     )
                     # Add the deflated alpha metrics with a prefix to distinguish
                     metrics["deflated_alpha"] = da_result
