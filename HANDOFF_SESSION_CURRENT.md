@@ -1248,3 +1248,15 @@ paths; no threshold/pin/fixture/CLI-default changes.
   not re-open or regenerate the trading-costs artifact.
 - Do not fabricate carry from OHLCV or use synthetic FX/futures carry for a
   real ETF verdict.
+
+## Session 366 Addendum (2026-12-24): carry sourcing re-confirmed BLOCKED offline; no code changes
+
+### What was actually verified
+- Re-ran `results/carry_data_gap_356/probe.py`: exit 0, `gap_confirmed: true` — 125 CSV fixtures, 74 real-market, 51 synthetic, 0 real-market files with `annualized_carry`/`carry`/dividend/roll_yield; 27 synthetic FX/futures carry files (inadmissible). Core ETF panels remain OHLCV-only.
+- `QUANT_ALLOW_HELDOUT` unset; no code, threshold, pin, fixture, or CLI-default changes; no validation weakened; no fabricated results. Tree clean.
+
+### What remains unresolved
+- Real carry data remains DATA-BLOCKED offline. `test_walk_forward_etf_carry_benchmark_aware.py` stays NOT IMPLEMENTED/DATA-BLOCKED. Do not convert without sourced data + provenance per `results/carry_data_gap_356/SOURCING_PLAN.md`.
+
+### One precise next task (for the next agent)
+- Carry sourcing cannot proceed offline. Select the next bounded high-value methodological task that does not require network: e.g., add a synthetic positive-control + arithmetic pin for any verdict path that still lacks list-branch coverage (probe first; do not assume), or document a data-sourcing plan with acceptance criteria for a real-data gap. Do not fabricate carry from OHLCV. Commit only with explicit authorization.
