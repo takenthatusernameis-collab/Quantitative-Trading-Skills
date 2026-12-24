@@ -979,3 +979,48 @@ behavioral criteria test).
   bounds with +60s headroom.
 - Do not claim any real-data `SUPPORTED` as out-of-sample evidence; this control
   is synthetic, deterministic, and in-fixture.
+
+---
+
+## Session 365 Addendum (2026-12-24): CPCV multi-benchmark list-branch positive control + pin
+
+### Assignment executed
+Session 364's next task was (1) commit the modified OOS test file if authorized (already committed at HEAD `24e0acd`, which includes the file + this handoff), and (2) optionally add the single-benchmark OOS control (already present). Both were satisfied. I therefore executed the remaining open gap from session 364 §One precise next task item 2: verify whether any verdict path supports multi-benchmark lists beyond `out_of_sample_validation`.
+
+### Finding that corrects the handoff
+The session-364 note "CPCV does not" is **incorrect**. `cpcv_analysis` already accepts a benchmark list at the API level (`benchmark: Optional[pd.DataFrame]` annotation, runtime `isinstance(benchmark, list) and len(benchmark) > 1` branches at lines ~6044 and ~6277) and the CLI already passes a list (`--benchmark` is `nargs="+"` in `common_parser`; `walk_forward.py:10194-10199` and `:10463-10481` build `benchmark = [...]` and pass it to `cpcv_analysis`). A probe with the synthetic panel and `[asset A, asset A copy with an interior splits bar]` produced `benchmark_count=2`, per-benchmark `alpha_pvalue_original`/`alpha_pvalue`, and a distinct aggregate `deflated_alpha` (p `2.0424868463209123e-09`, ratio `0.9999999979575132`, `expected_max_alpha 0.07356690831706636`). The gap was test coverage, not functionality.
+
+### What changed
+- `skills/quantitative-backtesting/tests/test_cpcv_positive_control_synthetic_panel.py` (+207 lines, only modified file):
+  - `_run_cpcv_list()`: runs the CPCV list branch with `[asset A, asset A copy with an interior splits bar]`, reusing the existing synthetic panel/helper construction.
+  - `_cpcv_list_criteria()`: list-mode criteria (primary-benchmark corrected alpha + aggregate Deflated Alpha p + deflated Sharpe p). Documents that list mode does NOT populate top-level `alpha`/`alpha_pvalue` (same interface difference as the OOS list branch; not a defect).
+  - `test_cpcv_positive_control_multi_benchmark_list_supported_with_injected_effect`: with drift → SUPPORTED (all criteria true; `benchmark_count=2`, both per-benchmark records carry original+corrected p, aggregate `deflated_alpha.n_benchmarks=2`).
+  - `test_cpcv_positive_control_multi_benchmark_list_not_supported_without_injected_effect`: without drift → NOT SUPPORTED (DSR p, deflated-alpha p, and primary corrected p all clear thresholds).
+  - `test_cpcv_positive_control_multi_benchmark_list_metrics_pinned_with_injected_effect`: pins list-branch arithmetic and asserts both per-benchmark records are identical (the second benchmark is an exact copy).
+- No production code, threshold, pin, fixture, or CLI-default changes; no committed artifact changes.
+
+### What was actually verified
+- New CPCV file: **6 passed in 2.47s** (was 3); script mode `OK`, exit 0 (all 6 registered in `__main__`).
+- Three positive-control suites together: **19 passed in 20.33s** (CPCV 6 + OOS list 6 + walk-forward list 7).
+- Focused slice (5 historical guards + CPCV file): **86 passed, 11 skipped in 2.67s** (baseline 80/11 + 6 new), exit 0.
+- Mutation check (scratch `/tmp/mutate_cpcv_list.py`, not committed): monkeypatched `walk_forward._benchmark_list_alpha_correction` to neutralize the correction (per-benchmark p := original; aggregate p := 1.0) → the new pin **fails** with `primary_alpha_pvalue regression: got 5.07633750002073e-09, expected 2.0424868463209123e-09`. So the pin catches the exact regression (silent drop/neutralization of the cross-benchmark correction), not just the behavioral criteria.
+- Pinned numbers (with effect, list branch): `oos_sharpe 7.211594523019903`, `total_oos_return 0.5460367840632472`, primary `benchmark_total_return 0.8210533148279011`, primary `alpha 0.36010565585289483`, `alpha_pvalue_original 5.07633750002073e-09`, `alpha_pvalue 2.0424868463209123e-09`, aggregate `deflated_alpha.p_value 2.0424868463209123e-09`, `deflated_alpha_ratio 0.9999999979575132`, `expected_max_alpha 0.07356690831706636`, DSR p `1.425526363618701e-13`, `n_trials 18`; no-effect: DSR p `0.8674856219758117`, aggregate p `0.6774501455800737`, primary p `0.6774501455800737`, primary alpha `0.02770228381479469`.
+- Environment: `/tmp/quant_venv` (Python 3.14.4, numpy 2.5.5, pandas 3.1.2, pytest 9.2.0). `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only.
+- `git status`: only the one test file modified (`M .../test_cpcv_positive_control_synthetic_panel.py`, +207 lines); no timestamp-only byproducts; no commit (repo convention: no commit without authorization).
+
+### What remains unresolved
+- Commit authorization not granted; the change is modified/uncommitted. Next agent should commit with a message describing the CPCV list-branch positive control + arithmetic pin if authorized, otherwise preserve the exact diff above.
+- The CPCV list branch is covered at the API level by the new test; there is no CLI end-to-end smoke test that passes two benchmark files to the `cpcv` subcommand. Optional only if a fast CLI path/fixtures exist; do not add pins to single-benchmark paths.
+- Real ETF carry data remains DATA-BLOCKED offline; do not convert `test_walk_forward_etf_carry_benchmark_aware.py`. No real-data `SUPPORTED` claim is made; this is synthetic machinery coverage only.
+
+### One precise next task
+1. If commit authorization is granted: commit the one modified test file with a message such as "test: add CPCV multi-benchmark list-branch positive control and metrics pin" and report the commit SHA; otherwise leave it modified/uncommitted and preserve the exact diff above.
+2. Optional follow-up only if a fast CLI fixture path exists: add a CLI smoke test invoking the `cpcv` subcommand with two `--benchmark` files on synthetic fixtures and asserting the list-mode fields (`benchmark_count`, `deflated_alpha`, per-benchmark corrected p); do not add pins to single-benchmark paths.
+3. Do not re-open carry sourcing offline, do not fabricate carry from OHLCV, and do not change thresholds/pins/fixtures/CLI defaults.
+
+### Approaches already failed / do not repeat
+- Carry data sourcing offline (prerequisites missing; probe 0/74) — do not retry blindly.
+- Treating the CPCV/OOS list branch as broken because it omits top-level alpha keys: `calculate_metrics`/the list paths use the same convention, so this is a documented interface difference, not a defect to "fix" by populating top-level keys.
+- Monolithic `pytest ... -n 4` (xdist deadlock); serial per-file only. pytest `--timeout` unavailable (no plugin) — use shell `timeout`.
+- The session-350 `...000846` MC "defect" is unsupported on this machine; trading-costs guards pass consistently. Do not re-open or regenerate the artifact.
+- Do not fabricate carry from OHLCV or use synthetic FX/futures carry for a real ETF verdict.
