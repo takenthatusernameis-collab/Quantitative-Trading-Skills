@@ -1,22 +1,20 @@
-# Handoff — session: panel cold-start dilution regression guard
+# Handoff — session: panel cold-start dilution regression guard (continued)
 
 ## What changed
-Added `skills/quantitative-backtesting/tests/test_panel_cold_start_dilution.py` (untracked, not committed):
-- `test_tsmom_lookback_and_dilution_pinned`: time-series momentum selects lookback=126 with ~50% cold-start dilution (dilution in [0.48, 0.52]).
-- `test_dmom_lookback_and_dilution_pinned`: dual momentum selects lookback=126 with ~50% cold-start dilution.
-- `test_csmom_dilution_lower_and_variable`: cross-sectional momentum selects shorter lookbacks (10/50/100) with dilution below 0.45.
-
-This locks the panel cold-start dilution finding (~half of every ~250-bar OOS window flat for TS/DM momentum under cold-start) that previously existed only in the uncollected probe `_probe_panel_walk_forward_warmup_dilution.py` — no collected regression test covered it.
+- Executed the assigned verification: ran `skills/quantitative-backtesting/tests/test_walk_forward.py` standalone (stdlib + numpy/pandas/scipy; no pytest) with a raised timeout.
+- Environment: installed `numpy` and `scipy` into system python3 via pip (required to import `walk_forward`); **no repo files modified**, working tree clean, nothing committed.
+- Confirmed the existing panel-warmup / cold-start dilution guards are green:
+  - `test_warmup_asymmetry_documented_numbers.py`: OK
+  - `test_panel_warmup_asymmetry_reference_regression.py`: 4/4 passed
+  - `test_walk_forward_cold_start_dilution.py`: passed
 
 ## What was actually verified
-- New test: 3/3 passed standalone (`python3 tests/test_panel_cold_start_dilution.py`) and under pytest (`.../test_panel_cold_start_dilution.py`: 3 passed in 27.93s).
-- Focused regression slice + new test: **94 passed** (capacity normalization, capacity sensitivity, normalized book tsmom, reporting, resolution floor head, panel dilution) in 34.06s.
-- Confirmed on-disk state already has (all green): 42-artifact capacity normalization guard, deterministic ETF `zlib.crc32` seed, OOS multi-benchmark CLI test, benchmark common-window diagnostic, PIT/lookahead controls, heldout overlap audit (no change needed), falsification chain 64/64 NOT SUPPORTED.
+- `test_walk_forward.py`: **271/271 passed** (DSR parity across four analysis paths, cost sweeps, family reality check/stepdown/PBO, PIT screens, book pricing, capacity, determinism).
+- Probe evidence (temp script in `/tmp`, **not committed**): on the committed triple panel (assets/example_data/real_market_data/{AAPL,MSFT,GOOGL}.csv), CSMOM 6/12/12, cold-start leading flat fraction ≈0.396 per period; with `panel_warmup=True` leading flat fraction = 0.0 for every period. Warm-start eliminates leading cold-start flat bars — the mechanism behind the documented asymmetry — but this is **not yet regression-guarded**.
 
 ## What remains unresolved
-- `test_walk_forward.py` full green run needs ≥600s timeout; environment cap is 120s per command. Prior observation: ~26% after 120s, no failure. Not a code defect; cannot be completed in this session.
-- Full quant gate not re-run this session.
-- Panel warmup DEFAULT change still requires explicit user approval (WARMUP_ASYMMETRY_ANALYSIS.md test-repin plan); this session only locks the dilution measurement, does not change behavior.
+- Full quant gate not re-run this session (large; out of scope for one session).
+- No executable guard that `--panel-warmup` (warm-start) removes leading cold-start flat bars. Existing tests only lock the `panel_warmup=False` default and record the flag; none assert the warm-start path actually delivers defined early-window signals.
 
 ## Approaches already failed / avoided (do not repeat)
 - Re-doing the 47-file benchmark_aware_real sweep (complete, all green).
@@ -27,6 +25,12 @@ This locks the panel cold-start dilution finding (~half of every ~250-bar OOS wi
 - Amending pushed commits without authorization.
 
 ## One precise next task
-Run `test_walk_forward.py` with a raised timeout (≥600s) to confirm full green (it is the one remaining verification from the current session's assigned task that the 120s cap blocked), then, if green, select the next bounded methodological gap (honesty/robustness/reproducibility — not another strategy falsification test).
+Add one regression test that pins both sides of the panel-warmup dilution comparison:
 
-Constraints (preserve): `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network; no V65; no validation weakened; no `panel_warmup` flip; no threshold/pin/fixture/CLI-default changes; no commits unless explicitly asked.
+New file `skills/quantitative-backtesting/tests/test_panel_warmup_eliminates_cold_start_flat.py` (or one test added to the existing warmup/dilution guard files). Run `walk_forward_analysis` on the committed triple panel, `cross_sectional_momentum`, lookback grid `[10, 50, 100]`, train/test/step `6/12/12`, `panel_pricing="book"`, and assert:
+- cold-start (`panel_warmup=False`): leading flat fraction of per-period `test_returns` > 0 (dilution present) — re-pins the cold-start side.
+- warm-start (`panel_warmup=True`): leading flat fraction == 0.0 for every period — pins that warm-start eliminates leading cold-start flat bars.
+
+Read-only, offline, committed fixtures only; no profitability claim; does NOT flip the `panel_warmup=False` default; does NOT change any existing pin/fixture/CLI-default. Probe evidence: cold ≈0.396 vs warm 0.0 leading flat fraction.
+
+Constraints (preserve): `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network; no V65; no validation weakened; no `panel_warmup` default flip; no threshold/pin/fixture/CLI-default changes to existing behavior; no commits unless explicitly asked.
