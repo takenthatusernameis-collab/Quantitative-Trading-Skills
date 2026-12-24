@@ -1069,3 +1069,36 @@ Swapping benchmark order leaves the per-benchmark row set identical and changes 
 - Do not treat the absence of top-level `alpha`/`alpha_pvalue` in CPCV/OOS list mode as a defect; it is the documented interface convention.
 - The session-350 MC "defect" is unsupported on this machine; do not re-open or regenerate the trading-costs artifact.
 - Do not fabricate carry from OHLCV or use synthetic FX/futures carry for a real ETF verdict.
+
+
+## Session 367 Addendum (2026-12-24): end-to-end CarryStrategy walk-forward book-pricing coverage added
+
+### Assignment executed
+No pending assignment remained (session-366 addendum tasks all committed at HEAD `4d1d346`; tree clean). Selected a bounded, high-value coverage gap: **no end-to-end test drove `CarryStrategy` through `walk_forward_analysis` with `panel_pricing="book"` on a synthetic `annualized_carry` panel** — the carry-enforcement code (committed session 359) had only unit-level coverage in isolation.
+
+### What changed
+- NEW `skills/quantitative-backtesting/tests/test_walk_forward_carry_strategy_synthetic_panel.py` (+~130 lines, untracked; no production/existing test changes):
+  - `test_carry_walk_forward_book_runs_end_to_end` — `walk_forward_analysis(panel_pricing="book")` on a synthetic 2-asset dict panel with per-asset `annualized_carry` (opposing signs: A +0.02, B -0.01) completes; asserts `panel_pricing=="book"`, `periods_with_position>=1`, `total_oos_return is not None`, `deflated_sharpe.p_value` and `n_trials` present.
+  - `test_carry_book_diagnostic_is_present` — the per-asset book diagnostic is active: `cost_basis=="book"`, `gross_book`/`net_exposure` present, `gross_turnover>0`.
+  - `test_carry_strategy_raises_without_annualized_carry` — direct `generate_target_weights` on a carry-less panel raises `ValueError` (no silent momentum proxy).
+- No production code, threshold, pin, fixture, or CLI-default changes. `git status` shows only this one new untracked file; tree otherwise clean.
+
+### What was actually verified
+- `pytest <file>`: **3 passed in 0.81s**, exit 0. `python3 <file>`: `OK`, exit 0.
+- Broader slice (5 historical guards + `test_carry_strategy_requires_explicit_carry.py` 9 tests + `test_etf_carry_not_implemented.py` 4 tests + new carry file 3 tests): **97 passed, 11 skipped in 1.18s**, exit 0 — no regression.
+- Positive-control suites together (`test_walk_forward_positive_control_synthetic_trending_panel.py` 7 + `test_out_of_sample_positive_control_synthetic_panel.py` 6 + `test_cpcv_positive_control_synthetic_panel.py` 6 + new carry file 3): **22 passed in 20.38s**, exit 0.
+- `test_run_backtest.py` full: **132 passed in 21.78s** (carry audit case that opts into `allow_momentum_proxy` still green).
+- Load-bearing check (scratch, not committed): forcing `panel_pricing="net-exposure"` in `walk_forward_analysis` changes the summary to `cost_basis=='net-exposure'` and `gross_turnover==0.0` → the new `panel_pricing=="book"` / `cost_basis=="book"` / `gross_turnover>0` assertions fail, so the end-to-end test detects a book-pricing regression.
+
+### Environment
+- `/tmp/quant_venv` (Python 3.14.4, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1, pytest 9.2.0). `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only. Monolithic `-n 4` forbidden (xdist deadlock); serial per-file. pytest `--timeout` unavailable (no plugin) — shell `timeout`.
+
+### What remains unresolved / finding
+- **Observation (NOT a regression, not fixed):** `walk_forward.py:938-941` wraps `strategy_target_weights` in `try/except Exception: _book = None`, so a carry strategy missing `annualized_carry` degrades to `total_oos_return=None` through `walk_forward_analysis` instead of raising. The strategy itself still raises directly (`test_carry_strategy_requires_explicit_carry.py`). The broad except is deliberate PIT-screening robustness; fixing it to re-raise strategy `ValueError` is an engine change beyond a bounded task and was NOT made. If a future session wants strict end-to-end carry enforcement, the targeted fix is to re-raise `ValueError` from that book-screening block while keeping other exceptions swallowed — record the design decision first.
+- Real ETF carry data remains DATA-BLOCKED (offline, probe 0/74 real-market files with carry columns). `test_walk_forward_etf_carry_benchmark_aware.py` stays NOT IMPLEMENTED; do not convert without sourced data + provenance per `results/carry_data_gap_356/SOURCING_PLAN.md`.
+- This is synthetic machinery coverage only — no real-data `SUPPORTED` claim is made.
+
+### One precise next task
+- If commit authorization is granted: commit `skills/quantitative-backtesting/tests/test_walk_forward_carry_strategy_synthetic_panel.py` (message: "test: end-to-end CarryStrategy walk-forward book pricing on synthetic carry panel"); otherwise leave untracked and report the path.
+- Optional follow-up only if desired: add a mutation test that monkeypatches the test module's `build_strategy` binding (not `sb.build_strategy`, which does not propagate through `_factory`) and asserts walk_forward degrades when no book is exposed — the current scratch probe showed the class/module patch is fragile, so this needs a correct patch target first.
+- Do not re-open the session-350 MC `...000846` claim (unsupported), do not fabricate carry from OHLCV, and do not change thresholds/pins/fixtures/CLI defaults.
