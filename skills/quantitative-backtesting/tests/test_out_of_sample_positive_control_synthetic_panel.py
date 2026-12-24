@@ -40,6 +40,37 @@ DSR_PVALUE_THRESHOLD = wfpc.DSR_PVALUE_THRESHOLD
 ALPHA_PVALUE_THRESHOLD = wfpc.ALPHA_PVALUE_THRESHOLD
 
 
+def _run_oos_single(inject_effect=True):
+    """Run the single-benchmark branch of out_of_sample_validation on the
+    synthetic panel. The benchmark is the buy-and-hold asset A (no splits bar,
+    no list). This is the path the real-data out-of-sample tests use; the
+    control proves it can return SUPPORTED with a genuine edge and NOT
+    SUPPORTED with noise removed.
+    """
+    panel = _build_panel(inject_effect=inject_effect)
+    plain = _build_benchmark(panel)
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        result = out_of_sample_validation(
+            data=panel,
+            strategy_factory=_factory,
+            param_grid=PARAM_GRID,
+            train_frac=0.6,
+            val_frac=0.2,
+            test_frac=0.2,
+            validation_method="walk_forward",
+            walk_forward_train_months=24,
+            walk_forward_test_months=12,
+            walk_forward_step_months=12,
+            commission=COMMISSION,
+            slippage=SLIPPAGE,
+            apply_deflation=True,
+            validate_pit=True,
+            benchmark=plain,
+        )
+    return result, buffer.getvalue()
+
+
 def _run_oos_list(inject_effect=True):
     """Run the multi-benchmark (list) branch of out_of_sample_validation on
     the synthetic panel. The list is the buy-and-hold asset plus a copy with
@@ -138,7 +169,126 @@ def test_oos_validation_positive_control_multi_benchmark_list_not_supported_with
     assert any(value is False for value in criteria.values())
 
 
+def _oos_single_criteria(summary):
+    """Falsification criteria for the out_of_sample single-benchmark branch.
+
+    In single-benchmark mode the per-benchmark comparison stats live in the
+    top-level ``summary`` keys (``alpha``, ``alpha_pvalue``,
+    ``benchmark_total_return``) and the aggregate multiple-testing correction
+    in ``summary["deflated_sharpe"]``.
+    """
+    dsr = summary.get("deflated_sharpe") or {}
+    return {
+        "test_sharpe_gt_zero": summary.get("test_sharpe", 0.0) > 0.0,
+        "test_total_return_gt_benchmark": (
+            summary.get("test_total_return", 0.0)
+            > summary.get("benchmark_total_return", float("-inf"))
+        ),
+        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
+        "benchmark_alpha_positive": float(summary.get("alpha", 0.0)) > 0.0,
+        "benchmark_alpha_pvalue_lt_0.05": float(
+            summary.get("alpha_pvalue", 1.0)
+        ) < ALPHA_PVALUE_THRESHOLD,
+    }
+
+
+def test_oos_validation_positive_control_single_benchmark_supported_with_effect():
+    """out_of_sample_validation single-benchmark branch returns SUPPORTED with
+    a genuine edge.
+
+    With the injected drift the crossover captures rising legs and sits out
+    falling ones, beating buy-and-hold on corrected Sharpe and benchmark alpha.
+    This proves the single-benchmark out_of_sample_validation path CAN say
+    SUPPORTED when a real edge exists, so the real-data NOT SUPPORTED verdicts
+    are evidence of no edge rather than an underpowered framework.
+    """
+    result, out = _run_oos_single(inject_effect=True)
+    summary = result["summary"]
+    assert result["point_in_time_validation"]["passed"] is True
+    assert summary.get("benchmark_total_return") is not None
+    assert summary.get("alpha") is not None
+    assert summary.get("alpha_pvalue") is not None
+    assert summary.get("test_sharpe") is not None
+    assert summary.get("test_total_return") is not None
+    dsr = summary.get("deflated_sharpe") or {}
+    assert dsr.get("p_value") is not None
+    assert dsr.get("n_trials") is not None and dsr["n_trials"] >= 1
+
+    criteria = _oos_single_criteria(summary)
+    assert all(criteria.values()), criteria
+    assert "Point-in-time validation passed" in out
+
+
+def test_oos_validation_positive_control_single_benchmark_not_supported_without_effect():
+    """out_of_sample_validation single-benchmark branch does NOT support the
+    no-effect control.
+
+    Same panel and benchmark with the injected drift removed. The benchmark
+    alpha must be non-positive and the deflated p-values must clear their
+    thresholds, so the single-benchmark path cannot manufacture SUPPORTED from
+    noise.
+    """
+    result, _ = _run_oos_single(inject_effect=False)
+    summary = result["summary"]
+    assert result["point_in_time_validation"]["passed"] is True
+    assert summary.get("benchmark_total_return") is not None
+    assert summary.get("alpha") is not None
+    assert summary.get("alpha_pvalue") is not None
+
+    criteria = _oos_single_criteria(summary)
+    assert criteria["benchmark_alpha_positive"] is False
+    assert criteria["benchmark_alpha_pvalue_lt_0.05"] is False
+    assert criteria["deflated_sharpe_pvalue_lt_0.10"] is False
+    assert any(value is False for value in criteria.values())
+
+
+def test_oos_validation_positive_control_single_benchmark_metrics_pinned_with_effect():
+    """Regression guard: pin the single-benchmark out_of_sample_validation
+    metrics for the injected-effect run so a silent change to the out-of-sample
+    path -- including one that quietly weakens the Deflated Sharpe or
+    benchmark-alpha correction -- is caught.
+
+    The verdict is pinned as SUPPORTED on this synthetic fixture: any future
+    change that silently flips it to NOT SUPPORTED fails this test, which is
+    exactly the regression this control exists to catch.
+    """
+    result, _ = _run_oos_single(inject_effect=True)
+    summary = result["summary"]
+    dsr = summary["deflated_sharpe"]
+
+    EXPECTED = {
+        "test_sharpe": 3.433170252047825,
+        "test_total_return": 0.7344402269297281,
+        "benchmark_total_return": -0.013702290032563957,
+        "alpha": 0.27784363760771386,
+        "alpha_pvalue": 1.1891162941469154e-08,
+        "deflated_sharpe_pvalue": 0.0050899078918629215,
+        "n_trials": 12,
+    }
+    REL_TOL = 1e-3
+    for key, exp in EXPECTED.items():
+        got = summary.get(key)
+        if key == "deflated_sharpe_pvalue":
+            got = dsr.get("p_value")
+        if key == "n_trials":
+            got = dsr.get("n_trials")
+        assert got is not None, f"missing {key}"
+        if key in ("alpha_pvalue", "deflated_sharpe_pvalue"):
+            assert abs(got - exp) <= 5e-4, f"{key} regression: got {got}, expected {exp}"
+        elif key in ("test_total_return", "alpha"):
+            assert abs(got - exp) <= 1e-3, f"{key} regression: got {got}, expected {exp}"
+        elif key in ("n_periods", "n_trials"):
+            assert got == exp, f"{key} regression: got {got}, expected {exp}"
+        else:
+            assert abs(got - exp) <= REL_TOL * max(abs(exp), 1e-9), (
+                f"{key} regression: got {got}, expected {exp}"
+            )
+
+
 if __name__ == "__main__":
+    test_oos_validation_positive_control_single_benchmark_supported_with_effect()
+    test_oos_validation_positive_control_single_benchmark_not_supported_without_effect()
     test_oos_validation_positive_control_multi_benchmark_list_supported_with_effect()
     test_oos_validation_positive_control_multi_benchmark_list_not_supported_without_effect()
+    test_oos_validation_positive_control_single_benchmark_metrics_pinned_with_effect()
     print("OK")
