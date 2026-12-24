@@ -1,22 +1,29 @@
 #!/usr/bin/env python3
-"""CLI test: multi-benchmark CPCV results must be invariant to benchmark order.
+"""CLI test: per-benchmark CPCV results are order-invariant; the aggregate
+Deflated Alpha tracks the primary (first) benchmark.
 
 WHAT THIS IS
     A robustness check on the CLI wiring and the cross-benchmark Deflated Alpha
     correction, not on any strategy, security or market.
 
-    The aggregate Deflated Alpha is a multiple-testing correction over the
-    supplied benchmark set. It must not depend on the order in which those
-    benchmarks are passed on the command line: reordering the list must not
-    change the verdict or the per-benchmark results. This test runs the same
-    CLI twice with the two benchmark files swapped and asserts that:
+    ``_benchmark_list_alpha_correction`` defines the aggregate ``deflated_alpha``
+    for the primary (first) benchmark, so swapping the benchmark order
+    legitimately swaps which per-benchmark DAR surfaces as the aggregate. What
+    must be order-invariant is the set of per-benchmark results; what must hold
+    in each ordering is that the aggregate equals that ordering's primary
+    benchmark's per-benchmark stats.
 
-      * the list-mode surface is identical (benchmark_count, multiple_benchmarks),
-      * the set of per-benchmark metric rows is identical, and
-      * the aggregate Deflated Alpha (p_value, ratio, alpha, n_benchmarks,
-        n_observations) is identical up to floating-point summation noise.
+    An earlier version of this test used two uniformly scaled copies of the
+    same fixture. Uniform scaling preserves percentage returns, so those
+    benchmarks were return-identical and the aggregate-invariance assertion
+    passed without exercising order dependence. This version uses two
+    deterministic, distinct price paths so the primaries have different DARs;
+    it then asserts (a) the per-benchmark rows are the same multiset in both
+    orders, (b) each ordering's aggregate equals its primary row's DAR fields,
+    and (c) the two aggregates differ, so the test cannot silently regress to
+    a vacuous pass.
 
-    Both runs use the committed ``sample_ohlcv.csv`` fixture and two derived
+    Both runs use the committed ``sample_ohlcv.csv`` fixture and derived
     benchmark CSVs (offline, committed fixtures only; no live network). This is
     machinery coverage only: no profitability claim and no real-data verdict.
 """
@@ -27,6 +34,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 SKILLS_DIR = Path(__file__).resolve().parent.parent
@@ -36,11 +44,23 @@ SAMPLE_DATA = SKILLS_DIR / "assets" / "example_data" / "sample_ohlcv.csv"
 MEANINGFUL_GRID = '{"fast_period": [5, 10], "slow_period": [20, 30]}'
 
 
-def _write_benchmark(path: Path, scale: float) -> None:
-    """Write a valid, date-aligned benchmark CSV by uniformly scaling OHLC."""
+def _write_benchmark(path: Path, seed: int, drift: float, vol: float) -> None:
+    """Write a valid, date-aligned benchmark CSV with a distinct return path.
+
+    Uniformly scaling OHLC preserves returns, so scaled copies are
+    return-identical and cannot expose order dependence. This instead builds a
+    deterministic random-walk price path on the sample fixture's dates, with
+    drift/volatility chosen so the two benchmarks have genuinely different
+    performance and Deflated Alpha values.
+    """
     df = pd.read_csv(SAMPLE_DATA)
-    for col in ("open", "high", "low", "close"):
-        df[col] = df[col] * scale
+    rng = np.random.default_rng(seed)
+    close = 100.0 * np.cumprod(1.0 + rng.normal(drift, vol, len(df)))
+    df["open"] = close * 0.999
+    df["high"] = close * 1.002
+    df["low"] = close * 0.998
+    df["close"] = close
+    df["volume"] = rng.integers(900000, 1100000, len(df))
     df.to_csv(path, index=False)
 
 
@@ -100,16 +120,33 @@ def _rows_equal_multiset(left, right) -> bool:
     return True
 
 
+def _assert_aggregate_matches_primary(aggregate: dict, primary_row: dict, label: str) -> None:
+    """Assert the aggregate DAR equals the primary benchmark's per-benchmark DAR."""
+    for aggregate_key, row_key in (
+        ("deflated_alpha_ratio", "deflated_alpha"),
+        ("p_value", "alpha_pvalue"),
+        ("alpha", "alpha"),
+        ("expected_max_alpha", "expected_max_alpha"),
+    ):
+        assert aggregate_key in aggregate, f"{label}: aggregate missing {aggregate_key}"
+        assert row_key in primary_row, f"{label}: primary row missing {row_key}"
+        assert _close(aggregate[aggregate_key], primary_row[row_key]), (
+            f"{label}: aggregate {aggregate_key}={aggregate[aggregate_key]!r} does not "
+            f"match primary benchmark {row_key}={primary_row[row_key]!r}"
+        )
+
+
 def test_cpcv_cli_benchmark_order_invariance():
-    """Swapping the benchmark list must not change list-mode results or the
-    aggregate cross-benchmark Deflated Alpha (beyond floating-point noise)."""
+    """Per-benchmark results are order-invariant; each aggregate tracks its
+    ordering's primary benchmark, and distinct primaries make the aggregates
+    differ so the test is not vacuous."""
     assert SAMPLE_DATA.exists(), f"missing committed fixture {SAMPLE_DATA}"
     with tempfile.TemporaryDirectory() as tmpdir:
         tmpdir = Path(tmpdir)
         b1 = tmpdir / "benchmark_a.csv"
         b2 = tmpdir / "benchmark_b.csv"
-        _write_benchmark(b1, scale=1.0)
-        _write_benchmark(b2, scale=1.05)
+        _write_benchmark(b1, seed=99, drift=0.0003, vol=0.01)
+        _write_benchmark(b2, seed=7, drift=-0.0002, vol=0.015)
 
         forward = _run_cpcv_cli([b1, b2], tmpdir / "forward")
         reverse = _run_cpcv_cli([b2, b1], tmpdir / "reverse")
@@ -129,22 +166,30 @@ def test_cpcv_cli_benchmark_order_invariance():
             "per-benchmark metrics depend on benchmark order"
         )
 
-        # Aggregate Deflated Alpha is invariant up to floating-point noise.
+        # The aggregate is the primary (first) benchmark's Deflated Alpha, so
+        # each ordering's aggregate must equal that ordering's primary row.
         fwd_da = forward.get("deflated_alpha")
         rev_da = reverse.get("deflated_alpha")
-        assert isinstance(fwd_da, dict) and isinstance(rev_da, dict)
+        assert isinstance(fwd_da, dict), "forward aggregate deflated_alpha must be a dict"
+        assert isinstance(rev_da, dict), "reverse aggregate deflated_alpha must be a dict"
         assert fwd_da.get("n_benchmarks") == 2, (
             f"expected aggregate deflated_alpha.n_benchmarks 2, got {fwd_da.get('n_benchmarks')!r}"
         )
         assert rev_da.get("n_benchmarks") == 2
-        assert fwd_da.get("p_value") is not None, "aggregate deflated_alpha missing p_value"
-        assert rev_da.get("p_value") is not None
-        for key in ("p_value", "deflated_alpha_ratio", "alpha", "n_benchmarks", "n_observations"):
-            assert key in fwd_da and key in rev_da, f"deflated_alpha missing {key}"
-            assert _close(fwd_da[key], rev_da[key]), (
-                f"aggregate deflated_alpha.{key} depends on benchmark order: "
-                f"{fwd_da[key]!r} vs {rev_da[key]!r}"
-            )
+        _assert_aggregate_matches_primary(fwd_da, fwd_rows[0], "forward")
+        _assert_aggregate_matches_primary(rev_da, rev_rows[0], "reverse")
+
+        # The two primaries have different DARs/p-values, so the aggregates
+        # differ across orderings and the test is actually exercising order
+        # dependence rather than passing on identical benchmarks.
+        assert not _close(
+            fwd_da["deflated_alpha_ratio"],
+            rev_da["deflated_alpha_ratio"],
+        ), "primaries have identical aggregate DARs; order invariance is not exercised"
+        assert not _close(
+            fwd_da["p_value"],
+            rev_da["p_value"],
+        ), "primaries have identical corrected p-values; order invariance is not exercised"
 
 
 if __name__ == "__main__":
