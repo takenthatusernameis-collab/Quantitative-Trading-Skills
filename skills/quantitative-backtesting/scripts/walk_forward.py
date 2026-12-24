@@ -11347,9 +11347,14 @@ def _benchmark_list_alpha_correction(
           ``alpha_pvalue_original``, ``deflated_alpha`` and
           ``expected_max_alpha``.
         - 'deflated_alpha': aggregate Deflated Alpha Ratio dict for the primary
-          (first) benchmark when >= 2 benchmarks produced finite alphas, else
-          None (same shape as ``deflated_alpha_ratio`` output).
-        - 'n_benchmarks': number of benchmarks tested
+          (first) benchmark when at least two benchmarks produced finite
+          alphas, else None (same shape as ``deflated_alpha_ratio`` output).
+          Its ``n_benchmarks`` is the number of valid benchmarks used by the
+          cross-sectional correction.
+        - 'n_benchmarks': number of benchmark inputs, including any that
+          produced no aligned returns or finite alpha.
+        - 'n_benchmarks_valid': number of benchmarks with finite alphas that
+          form the multiple-testing family used by the Deflated Alpha Ratio.
     """
     per_benchmark: List[Optional[Dict[str, Any]]] = []
     p_values: List[float] = []
@@ -11397,6 +11402,17 @@ def _benchmark_list_alpha_correction(
 
     deflated_alpha: Optional[Dict[str, Any]] = None
     n_benchmarks = len(p_values)
+    # Benchmarks with no aligned returns or degenerate returns are not part of
+    # the multiple-testing family. Passing the input count as N while
+    # ``trial_alphas`` is shorter makes ``deflated_alpha_ratio`` raise (it
+    # requires exactly N trial alphas) and silently downgrades the correction
+    # to Bonferroni, omitting the aggregate entirely. Correct over the
+    # benchmarks actually tested instead.
+    n_valid = sum(
+        1
+        for r in per_benchmark
+        if r is not None and "alpha" in r and np.isfinite(r["alpha"])
+    )
 
     if p_values and n_benchmarks > 1:
         # Collect trial alphas from benchmarks with finite alpha (cross-sectional
@@ -11409,7 +11425,7 @@ def _benchmark_list_alpha_correction(
         for i, bench_result in enumerate(per_benchmark):
             if bench_result is None or "alpha" not in bench_result:
                 continue
-            if np.isfinite(bench_result["alpha"]) and len(trial_alphas) >= 2:
+            if np.isfinite(bench_result["alpha"]) and n_valid >= 2:
                 bench_returns = benchmark_returns_list[i]
                 if bench_returns is not None:
                     try:
@@ -11417,7 +11433,7 @@ def _benchmark_list_alpha_correction(
                             alpha=bench_result["alpha"],
                             returns=strategy_returns,
                             benchmark_returns=bench_returns,
-                            n_benchmarks=n_benchmarks,
+                            n_benchmarks=n_valid,
                             trial_alphas=trial_alphas,
                         )
                         bench_result["alpha_pvalue_original"] = p_values[i]
@@ -11427,16 +11443,17 @@ def _benchmark_list_alpha_correction(
                     except Exception:
                         # DAR computation failed (e.g. too few aligned
                         # observations): fall back to a Bonferroni correction
-                        # rather than silently dropping the correction.
-                        corrected_p = min(p_values[i] * n_benchmarks, 1.0)
+                        # over the valid benchmarks rather than silently
+                        # dropping the correction.
+                        corrected_p = min(p_values[i] * n_valid, 1.0)
                         bench_result["alpha_pvalue_original"] = p_values[i]
                         bench_result["alpha_pvalue"] = corrected_p
                         bench_result.setdefault("deflated_alpha", None)
                         bench_result.setdefault("expected_max_alpha", None)
             elif bench_result is not None:
-                # Fallback (Bonferroni) when too few trial alphas for the
-                # cross-sectional estimator.
-                corrected_p = min(p_values[i] * n_benchmarks, 1.0)
+                # Fallback (Bonferroni) when fewer than two valid trial alphas
+                # exist for the cross-sectional estimator.
+                corrected_p = min(p_values[i] * n_valid, 1.0)
                 bench_result["alpha_pvalue_original"] = p_values[i]
                 bench_result["alpha_pvalue"] = corrected_p
                 bench_result.setdefault("deflated_alpha", None)
@@ -11464,7 +11481,7 @@ def _benchmark_list_alpha_correction(
 
         # Aggregate Deflated Alpha for the primary (first) benchmark.
         primary = per_benchmark[0] if per_benchmark and per_benchmark[0] is not None else None
-        if primary is not None and "alpha" in primary and np.isfinite(primary["alpha"]):
+        if n_valid >= 2 and primary is not None and "alpha" in primary and np.isfinite(primary["alpha"]):
             first_returns = benchmark_returns_list[0]
             if first_returns is not None:
                 try:
@@ -11472,8 +11489,8 @@ def _benchmark_list_alpha_correction(
                         alpha=primary["alpha"],
                         returns=strategy_returns,
                         benchmark_returns=first_returns,
-                        n_benchmarks=n_benchmarks,
-                        trial_alphas=trial_alphas if len(trial_alphas) >= 2 else None,
+                        n_benchmarks=n_valid,
+                        trial_alphas=trial_alphas,
                     )
                 except Exception:
                     deflated_alpha = None
@@ -11482,6 +11499,7 @@ def _benchmark_list_alpha_correction(
         "per_benchmark": per_benchmark,
         "deflated_alpha": deflated_alpha,
         "n_benchmarks": n_benchmarks,
+        "n_benchmarks_valid": n_valid,
     }
 
 
