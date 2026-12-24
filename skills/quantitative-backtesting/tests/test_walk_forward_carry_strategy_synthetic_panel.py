@@ -126,6 +126,70 @@ def test_carry_book_diagnostic_is_present():
     assert diag.get("gross_turnover", 0.0) > 0.0
 
 
+def _multiindex_panel(carry_field, periods=500, seed=0):
+    """Single MultiIndex OHLCV panel with per-asset carry under the given
+    column name (the documented bare ``carry`` alias or the explicit
+    ``annualized_carry``). Both panels carry identical OHLCV and carry values
+    so they are directly comparable end-to-end."""
+    index = pd.bdate_range("2020-01-01", periods=periods)
+    columns, data = [], {}
+    for i, (symbol, carry) in enumerate((("A", 0.02), ("B", -0.01))):
+        rng = np.random.default_rng(seed + i)
+        close = 100.0 * np.exp(np.cumsum(rng.normal(0.0, 0.01, periods)))
+        open_ = close * (1.0 + rng.normal(0.0, 0.002, periods))
+        high = np.maximum(open_, close) * (1.0 + np.abs(rng.normal(0.0, 0.002, periods)))
+        low = np.minimum(open_, close) * (1.0 - np.abs(rng.normal(0.0, 0.002, periods)))
+        volume = np.full(periods, 1_000_000.0)
+        for level, values in (
+            ("open", open_),
+            ("high", high),
+            ("low", low),
+            ("close", close),
+            ("volume", volume),
+            (carry_field, np.full(periods, carry)),
+        ):
+            columns.append((level, symbol))
+            data[(level, symbol)] = values
+    return pd.DataFrame(
+        np.column_stack([data[c] for c in columns]),
+        index=index,
+        columns=pd.MultiIndex.from_tuples(columns),
+    )
+
+
+def test_carry_multiindex_alias_runs_end_to_end_and_matches_explicit():
+    """The documented bare MultiIndex ``carry`` alias must drive the same
+    book-priced walk-forward result as the explicit ``annualized_carry``
+    column. This covers engine composition (the alias survives into the
+    book-priced path); the unit-level proof that the alias is true carry and
+    not a momentum proxy lives in
+    test_carry_strategy_requires_explicit_carry.py."""
+    alias_result, _ = _run(_multiindex_panel("carry"))
+    explicit_result, _ = _run(_multiindex_panel("annualized_carry"))
+
+    alias_summary = alias_result["summary"]
+    explicit_summary = explicit_result["summary"]
+
+    assert alias_summary.get("panel_pricing") == "book"
+    assert alias_summary.get("periods_with_position", 0) >= 1
+    assert alias_summary.get("total_oos_return") is not None
+    alias_diagnostic = alias_summary.get("book_diagnostic") or {}
+    assert alias_diagnostic.get("cost_basis") == "book"
+    assert alias_diagnostic.get("gross_turnover", 0.0) > 0.0
+    assert (alias_summary.get("deflated_sharpe") or {}).get("p_value") is not None
+
+    # Same OHLCV and carry values, different column label: results must match.
+    assert explicit_summary.get("total_oos_return") is not None
+    assert alias_summary["total_oos_return"] == pytest.approx(
+        explicit_summary["total_oos_return"], rel=0.0, abs=0.0
+    )
+    assert (alias_summary.get("deflated_sharpe") or {}).get("p_value") == pytest.approx(
+        (explicit_summary.get("deflated_sharpe") or {}).get("p_value"),
+        rel=0.0,
+        abs=0.0,
+    )
+
+
 def test_carry_strategy_raises_without_annualized_carry():
     """The carry strategy itself raises on missing ``annualized_carry`` (no
     silent momentum proxy) — direct call, mirroring the unit-test contract."""
@@ -140,5 +204,6 @@ def test_carry_strategy_raises_without_annualized_carry():
 if __name__ == "__main__":
     test_carry_walk_forward_book_runs_end_to_end()
     test_carry_book_diagnostic_is_present()
+    test_carry_multiindex_alias_runs_end_to_end_and_matches_explicit()
     test_carry_strategy_raises_without_annualized_carry()
     print("OK")

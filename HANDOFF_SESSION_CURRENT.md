@@ -1102,3 +1102,40 @@ No pending assignment remained (session-366 addendum tasks all committed at HEAD
 - If commit authorization is granted: commit `skills/quantitative-backtesting/tests/test_walk_forward_carry_strategy_synthetic_panel.py` (message: "test: end-to-end CarryStrategy walk-forward book pricing on synthetic carry panel"); otherwise leave untracked and report the path.
 - Optional follow-up only if desired: add a mutation test that monkeypatches the test module's `build_strategy` binding (not `sb.build_strategy`, which does not propagate through `_factory`) and asserts walk_forward degrades when no book is exposed — the current scratch probe showed the class/module patch is fragile, so this needs a correct patch target first.
 - Do not re-open the session-350 MC `...000846` claim (unsupported), do not fabricate carry from OHLCV, and do not change thresholds/pins/fixtures/CLI defaults.
+
+
+## Session 368 Addendum (2026-12-24): bare MultiIndex carry alias end-to-end through book pricing
+
+### Assignment executed
+No pending assignment remained (session-367's conditional commit was not authorized; its optional mutation follow-up was fragile per that addendum). Selected a bounded coverage gap: the documented bare MultiIndex `carry` alias was unit-tested (`test_carry_strategy_requires_explicit_carry.py`) but never driven through `walk_forward_analysis(..., panel_pricing="book")` end-to-end. Added that test.
+
+### What changed
+- Modified `skills/quantitative-backtesting/tests/test_walk_forward_carry_strategy_synthetic_panel.py` (+~58 lines; new test at lines 160-188, registered in `__main__`):
+  - `_multiindex_panel(carry_field, periods=500, seed=0)` builds a single MultiIndex OHLCV panel (open/high/low/close/volume per asset A/B) carrying either the bare `carry` level or the explicit `annualized_carry` level, with identical OHLCV and identical carry values (A +0.02, B -0.01).
+  - `test_carry_multiindex_alias_runs_end_to_end_and_matches_explicit` runs both panels through `walk_forward_analysis(panel_pricing="book", validate_pit=True, apply_deflation=True)` and asserts: book pricing active, `periods_with_position>=1`, `total_oos_return is not None`, `book_diagnostic.cost_basis=="book"`, `gross_turnover>0`, DSR p present; and asserts the alias result is bit-identical to the explicit-column result (`total_oos_return` and DSR p, rel=0/abs=0).
+- No production code, threshold, pin, fixture, or CLI-default changes; no committed artifact changes. Only this one test file is modified (uncommitted).
+
+### What was actually verified
+- New test alone and full file: **4 passed in 1.31s** (pytest); script mode `OK`, exit 0.
+- Load-bearing mutation (scratch copy run inside the tests dir, then deleted): flipping the *explicit* panel's B carry sign (A +0.02, B +0.01) makes the new test FAIL with `assert -0.010393383023705516 == 0.024239423903576363` — the assertion is sensitive to the actual carry values, not vacuous. The three other tests still passed in that run.
+- Focused regression slice (5 historical guards + carry end-to-end file + carry unit test + CPCV API order + CPCV CLI order): **96 passed, 11 skipped in 3.70s**, exit 0.
+- Pre-existing state re-verified: `test_walk_forward_index_etf_cross_sectional_low_volatility_benchmark_aware.py` (the `6807db9` commit that removed the skip-if-empty guard) — **5 passed in 73.79s**, exit 0; the carry file pre-edit — 3 passed.
+- Environment: system Python 3.14.4 / numpy 2.5.5 / pandas 3.1.2 / scipy 1.18.1 / pytest 9.2.0 (`/tmp/quant_venv` is gone between sessions). `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only.
+
+### Empirical finding / negative result (avoid re-chasing)
+- A 300-period MultiIndex probe showed `periods_with_position=0, total_oos_return=None` — that was **insufficient train/test span** (12m train + 3m test > ~14 months of data), not a defect. Re-running with 500 periods gives positions=3 and identical `MultiIndex[annualized_carry]` vs `MultiIndex[carry]` results (`-0.010393383023705516`, DSR p `0.7202701526102049`). Do not report the 300-period result as a bug.
+
+### What remains unresolved
+- The new test is modified/uncommitted; commit authorization was not granted. Next agent commits if authorized, otherwise preserve the diff.
+- The `6807db9` commit (empty message; removed the `_EXPECTED` skip in the CSLV pinned-metrics test and replaced the note) is verified green but has no handoff note — worth a follow-up commit message/coverage note if the repo expects one.
+- Observation (NOT fixed, design decision first): `walk_forward.py:938-941` still degrades a carry strategy missing carry to `total_oos_return=None` through `walk_forward_analysis` (broad `except`). The strategy itself raises directly. Fixing to re-raise `ValueError` is an engine change beyond a bounded task and was NOT made; record the design decision first.
+- Real ETF carry data remains DATA-BLOCKED offline; do not fabricate carry from OHLCV. No real-data `SUPPORTED` claim.
+
+### One precise next task
+1. If commit authorization is granted: commit the modified carry test file (message: "test: cover bare MultiIndex carry alias end-to-end through book-priced walk-forward"); report the SHA; otherwise leave it modified/uncommitted and preserve the diff.
+2. Substantive follow-up (do this if no commit is made/needed): add a verdict-path variant of the new test — same MultiIndex alias panel plus an injected drift — asserting the alias path reaches the SUPPORTED/NOT SUPPORTED criteria (aggregate `deflated_alpha`, per-benchmark corrected p, DSR p) and flips correctly with/without the drift, so the alias is covered through the *criteria*, not only the machinery. Do not add pins to single-benchmark or dict-panel paths; do not change thresholds/pins/fixtures/CLI defaults.
+3. Do not re-open the session-350 MC `...000846` claim (unsupported), do not fabricate carry from OHLCV, and do not change thresholds/pins/fixtures/CLI defaults.
+
+### Approaches already failed / do not repeat
+- 300-period carry walk-forward probe: false alarm from insufficient train/test span; use >=500 bars for 12m/3m/3m folds.
+- Treating the MultiIndex alias as broken because a short panel yields no positions: it needs enough data for a test fold; the 500-bar panel works and matches the explicit column exactly.
