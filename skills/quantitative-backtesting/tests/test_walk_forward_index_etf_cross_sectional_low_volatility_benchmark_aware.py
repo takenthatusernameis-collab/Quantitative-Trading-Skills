@@ -302,13 +302,9 @@ def test_walk_forward_benchmark_aware_cslv_index_etf_metrics_pinned():
     SUPPORT': any future change that silently flips this to SUPPORTED fails
     this test.
 
-    NOTE: This test is a placeholder until the first run produces pinned metrics.
+    The pinned metrics were established by the first locked-grid run and are
+    verified against each run below; a mismatch fails this test.
     """
-    # Skip if _EXPECTED is empty (first run hasn't happened yet)
-    if not _EXPECTED or "oos_sharpe" not in _EXPECTED:
-        import pytest
-        pytest.skip("Pinned metrics not yet established; run falsification test first to populate _EXPECTED")
-
     result, _ = _run()
     summary = result["summary"]
     dsr = summary["deflated_sharpe"]
