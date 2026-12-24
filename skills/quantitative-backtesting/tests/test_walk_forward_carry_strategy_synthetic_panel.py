@@ -22,6 +22,15 @@ carry strategy missing ``annualized_carry`` degrades to ``total_oos_return=None`
 rather than raising. The strategy itself still raises directly
 (test_carry_strategy_requires_explicit_carry.py); this test only covers the
 happy path with valid carry data.
+
+VERDICT-PATH CONTROL (added in the follow-up to the alias end-to-end test):
+the same MultiIndex alias is driven through the multi-benchmark (list) branch
+with a drift injected on the long leg (asset A). With the drift the panel is
+SUPPORTED on the corrected primary alpha, the aggregate Deflated Alpha and the
+Deflated Sharpe; the identical panel without the drift is NOT SUPPORTED. The
+benchmark is asset A without the drift, built from the same seed, so the only
+difference between the two runs is the injected drift. This is synthetic
+machinery coverage, not evidence about any security or market.
 """
 import contextlib
 import io
@@ -42,6 +51,11 @@ from strategy_builder import build_strategy
 
 COMMISSION = 0.0002   # 2 bps per trade
 SLIPPAGE = 0.0001     # 1 bps per trade
+
+# Falsification thresholds, pre-registered (same convention as the
+# positive-control tests: alpha p < 0.05, DSR / Deflated Alpha p < 0.10).
+ALPHA_PVALUE_THRESHOLD = 0.05
+DSR_PVALUE_THRESHOLD = 0.10
 
 PARAM_GRID = {"carry_threshold": [0.0], "carry_lookback": [21]}
 
@@ -126,16 +140,23 @@ def test_carry_book_diagnostic_is_present():
     assert diag.get("gross_turnover", 0.0) > 0.0
 
 
-def _multiindex_panel(carry_field, periods=500, seed=0):
+def _multiindex_panel(carry_field, periods=500, seed=0, a_drift=0.0):
     """Single MultiIndex OHLCV panel with per-asset carry under the given
     column name (the documented bare ``carry`` alias or the explicit
     ``annualized_carry``). Both panels carry identical OHLCV and carry values
-    so they are directly comparable end-to-end."""
+    so they are directly comparable end-to-end.
+
+    ``a_drift`` adds a constant log-return drift to asset A only (the long
+    leg). The verdict-path helper pairs this with ``_clean_asset_a`` built
+    from the same seed and no drift, so the only difference between the
+    with-drift and no-drift runs is the injected drift.
+    """
     index = pd.bdate_range("2020-01-01", periods=periods)
     columns, data = [], {}
     for i, (symbol, carry) in enumerate((("A", 0.02), ("B", -0.01))):
         rng = np.random.default_rng(seed + i)
-        close = 100.0 * np.exp(np.cumsum(rng.normal(0.0, 0.01, periods)))
+        drift = a_drift if i == 0 else 0.0
+        close = 100.0 * np.exp(np.cumsum(rng.normal(0.0, 0.01, periods) + drift))
         open_ = close * (1.0 + rng.normal(0.0, 0.002, periods))
         high = np.maximum(open_, close) * (1.0 + np.abs(rng.normal(0.0, 0.002, periods)))
         low = np.minimum(open_, close) * (1.0 - np.abs(rng.normal(0.0, 0.002, periods)))
@@ -190,6 +211,161 @@ def test_carry_multiindex_alias_runs_end_to_end_and_matches_explicit():
     )
 
 
+def _clean_asset_a(periods=500, seed=0):
+    """Asset A without the injected drift, using the same seed and noise as
+    the strategy panel so the only difference between the two runs is the
+    injected drift."""
+    index = pd.bdate_range("2020-01-01", periods=periods)
+    rng = np.random.default_rng(seed)
+    close = 100.0 * np.exp(np.cumsum(rng.normal(0.0, 0.01, periods)))
+    open_ = close * (1.0 + rng.normal(0.0, 0.002, periods))
+    high = np.maximum(open_, close) * (1.0 + np.abs(rng.normal(0.0, 0.002, periods)))
+    low = np.minimum(open_, close) * (1.0 - np.abs(rng.normal(0.0, 0.002, periods)))
+    volume = np.full(periods, 1_000_000.0)
+    return pd.DataFrame(
+        {"open": open_, "high": high, "low": low, "close": close, "volume": volume},
+        index=index,
+    )
+
+
+def _alias_benchmark(periods=500, seed=0):
+    """Two-entry benchmark list for the list-branch verdict path: buy-and-hold
+    asset A without the injected drift plus a copy with an interior ``splits``
+    bar (the same construction as the positive-control list branch)."""
+    plain = _clean_asset_a(periods=periods, seed=seed)
+    split = plain.copy()
+    split["splits"] = 0.0
+    split.iloc[len(split) // 2, split.columns.get_loc("splits")] = 2.0
+    return [plain, split]
+
+
+def _run_alias_verdict(carry_field, a_drift):
+    """Run the MultiIndex carry panel through the multi-benchmark (list) branch
+    against the drift-free benchmark list, using book pricing and deflation."""
+    panel = _multiindex_panel(carry_field, a_drift=a_drift)
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        result = walk_forward_analysis(
+            data=panel,
+            strategy_factory=_factory,
+            param_grid=PARAM_GRID,
+            train_months=12,
+            test_months=3,
+            step_months=3,
+            commission=COMMISSION,
+            slippage=SLIPPAGE,
+            panel_pricing="book",
+            apply_deflation=True,
+            validate_pit=True,
+            benchmark=_alias_benchmark(),
+        )
+    return result, buffer.getvalue()
+
+
+def _alias_verdict_criteria(summary):
+    """The falsification criteria for the multi-benchmark (list) branch.
+
+    In list mode the per-benchmark stats live in ``summary["benchmark_metrics"]``
+    (primary = entry 0) and the aggregate cross-benchmark correction in
+    ``summary["deflated_alpha"]``; the list branch does not emit the
+    single-benchmark top-level alpha keys. The primary's ``alpha_pvalue`` is
+    the corrected p-value across the benchmark set.
+    """
+    benchmark_metrics = summary.get("benchmark_metrics")
+    primary = benchmark_metrics[0] if isinstance(benchmark_metrics, list) and benchmark_metrics else None
+    dsr = summary.get("deflated_sharpe") or {}
+    deflated_alpha = summary.get("deflated_alpha") or {}
+    if not isinstance(primary, dict):
+        return {
+            "multiple_benchmarks": False,
+            "has_primary_benchmark_metrics": False,
+            "oos_sharpe_gt_zero": False,
+            "oos_total_return_gt_primary_benchmark": False,
+            "deflated_sharpe_pvalue_lt_0.10": False,
+            "primary_benchmark_alpha_positive": False,
+            "primary_benchmark_alpha_pvalue_lt_0.05": False,
+            "deflated_alpha_pvalue_lt_0.10": False,
+        }
+    return {
+        "multiple_benchmarks": summary.get("multiple_benchmarks") is True
+        and summary.get("benchmark_count") == 2,
+        "has_primary_benchmark_metrics": True,
+        "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
+        "oos_total_return_gt_primary_benchmark": (
+            summary.get("total_oos_return", 0.0)
+            > primary.get("benchmark_total_return", float("-inf"))
+        ),
+        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
+        "primary_benchmark_alpha_positive": float(primary.get("alpha", 0.0)) > 0.0,
+        "primary_benchmark_alpha_pvalue_lt_0.05": float(
+            primary.get("alpha_pvalue", 1.0)
+        ) < ALPHA_PVALUE_THRESHOLD,
+        "deflated_alpha_pvalue_lt_0.10": deflated_alpha.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
+    }
+
+
+def _assert_verdict_flip(carry_field):
+    """Run the no-drift control and the with-drift case and assert the
+    list-branch verdict flips from NOT SUPPORTED to SUPPORTED."""
+    no_drift, _ = _run_alias_verdict(carry_field, 0.0)
+    with_drift, _ = _run_alias_verdict(carry_field, 0.004)
+    no_summary = no_drift["summary"]
+    with_summary = with_drift["summary"]
+
+    for summary in (no_summary, with_summary):
+        assert summary.get("multiple_benchmarks") is True
+        assert summary.get("benchmark_count") == 2
+        assert len(summary.get("benchmark_metrics") or []) == 2
+        assert summary.get("periods_with_position", 0) >= 1
+        assert summary.get("total_oos_return") is not None
+        assert (summary.get("deflated_sharpe") or {}).get("p_value") is not None
+        assert (summary.get("deflated_alpha") or {}).get("p_value") is not None
+
+    no_criteria = _alias_verdict_criteria(no_summary)
+    with_criteria = _alias_verdict_criteria(with_summary)
+
+    # No-drift control: the carry book's edge is within noise, so the corrected
+    # alpha and the aggregate/deflated p-values must all fail their thresholds.
+    assert no_criteria["primary_benchmark_alpha_positive"] is False
+    assert no_criteria["primary_benchmark_alpha_pvalue_lt_0.05"] is False
+    assert no_criteria["deflated_alpha_pvalue_lt_0.10"] is False
+    assert no_criteria["deflated_sharpe_pvalue_lt_0.10"] is False
+    assert any(value is False for value in no_criteria.values())
+
+    # With-drift: the same machinery must return SUPPORTED.
+    assert all(with_criteria.values()), with_criteria
+
+    # List-mode arithmetic pins: the with-drift primary alpha and aggregate
+    # Deflated Alpha p are stable; the no-drift primary is negative/insignificant.
+    primary_with = with_summary["benchmark_metrics"][0]
+    assert primary_with["alpha"] == pytest.approx(1.008301554712228, rel=1e-12)
+    assert primary_with["alpha_pvalue"] == pytest.approx(
+        0.0015869252392320954, rel=1e-12
+    )
+    assert with_summary["deflated_alpha"]["p_value"] == pytest.approx(
+        0.0015869252392320954, rel=1e-12
+    )
+    primary_without = no_summary["benchmark_metrics"][0]
+    assert primary_without["alpha"] < 0.0
+    assert primary_without["alpha_pvalue"] > ALPHA_PVALUE_THRESHOLD
+
+
+def test_carry_multiindex_alias_verdict_flips_with_injected_drift():
+    """The bare MultiIndex ``carry`` alias must reach the list-branch verdict
+    criteria and flip with an injected drift. Without the drift the carry
+    book's edge is within noise (NOT SUPPORTED); with a relative drift on the
+    long leg (asset A) the same panel beats the drift-free benchmark on the
+    corrected alpha, aggregate Deflated Alpha and Deflated Sharpe (SUPPORTED).
+    This covers the alias through the criteria, not only the machinery."""
+    _assert_verdict_flip("carry")
+
+
+def test_carry_explicit_column_verdict_flips_with_injected_drift():
+    """Same drift control for the explicit ``annualized_carry`` field, so the
+    verdict flip is a property of the panel and not the alias label."""
+    _assert_verdict_flip("annualized_carry")
+
+
 def test_carry_strategy_raises_without_annualized_carry():
     """The carry strategy itself raises on missing ``annualized_carry`` (no
     silent momentum proxy) — direct call, mirroring the unit-test contract."""
@@ -205,5 +381,7 @@ if __name__ == "__main__":
     test_carry_walk_forward_book_runs_end_to_end()
     test_carry_book_diagnostic_is_present()
     test_carry_multiindex_alias_runs_end_to_end_and_matches_explicit()
+    test_carry_multiindex_alias_verdict_flips_with_injected_drift()
+    test_carry_explicit_column_verdict_flips_with_injected_drift()
     test_carry_strategy_raises_without_annualized_carry()
     print("OK")

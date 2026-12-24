@@ -1139,3 +1139,112 @@ No pending assignment remained (session-367's conditional commit was not authori
 ### Approaches already failed / do not repeat
 - 300-period carry walk-forward probe: false alarm from insufficient train/test span; use >=500 bars for 12m/3m/3m folds.
 - Treating the MultiIndex alias as broken because a short panel yields no positions: it needs enough data for a test fold; the 500-bar panel works and matches the explicit column exactly.
+
+---
+
+## Session 369 Addendum (2026-12-24): MultiIndex carry alias list-branch verdict flip added
+
+### Assignment executed
+Session 368's substantive follow-up: add a verdict-path variant of the new
+MultiIndex carry alias test — same alias panel plus an injected drift —
+asserting the alias path reaches the SUPPORTED/NOT SUPPORTED criteria
+(aggregate `deflated_alpha`, per-benchmark corrected p, DSR p) and flips
+correctly with/without the drift, so the alias is covered through the
+*criteria*, not only the machinery. No pins on single-benchmark or dict-panel
+paths; no threshold/pin/fixture/CLI-default changes.
+
+### What changed
+- Modified `skills/quantitative-backtesting/tests/test_walk_forward_carry_strategy_synthetic_panel.py`
+  (+181/-3; the only modified file):
+  - `_multiindex_panel(..., a_drift=0.0)` adds a constant log-return drift to
+    asset A only (the long leg); B is unchanged.
+  - `_clean_asset_a` / `_alias_benchmark` build the drift-free benchmark:
+    asset A from the same seed/noise with no drift, plus a copy with an
+    interior `splits` bar (the positive-control list-branch construction).
+  - `_run_alias_verdict(carry_field, a_drift)` runs the list branch
+    (`benchmark=[plain, split]`, `panel_pricing="book"`,
+    `apply_deflation=True`, `validate_pit=True`).
+  - `_alias_verdict_criteria` mirrors the positive-control list criteria:
+    `multiple_benchmarks`/`benchmark_count == 2`, primary alpha > 0,
+    primary corrected p < 0.05, aggregate Deflated Alpha p < 0.10, DSR p <
+    0.10, plus the Sharpe/return ordering checks.
+  - `_assert_verdict_flip` runs no-drift (0.0) and with-drift (0.004) and
+    asserts the flip, with list-mode arithmetic pins (with-drift primary alpha
+    1.008301554712228, corrected p 0.0015869252392320954; aggregate
+    `deflated_alpha.p_value` same; no-drift alpha < 0 and p > 0.05).
+  - Two tests: `test_carry_multiindex_alias_verdict_flips_with_injected_drift`
+    (bare `carry` alias) and `test_carry_explicit_column_verdict_flips_with_injected_drift`
+    (explicit `annualized_carry`), both registered in `__main__`.
+  - Module docstring documents the verdict-path control and the benchmark
+    construction.
+- No production code, threshold, pin, fixture, CLI-default, or committed-artifact
+  changes. Only this test file is modified (uncommitted; no commit authorization).
+
+### What was actually verified
+- New file: **6 passed in 2.17s** (pytest); script mode `OK`, exit 0 (all 6
+  registered in `__main__`).
+- Broader suites (walk-forward positive 7 + OOS positive 6 + CPCV positive 6 +
+  carry 6 + carry unit 9 + ETF carry 4): **39 passed, 0 failures in 24.98s**.
+- Focused slice (5 historical guards + carry file + carry unit + ETF carry +
+  CPCV API order + CPCV CLI order): **107 passed, 11 skipped in 6.90s**, exit 0.
+- Mutation checks (isolated copies `/tmp/mut_carry`, `/tmp/mut_carry2`):
+  - With-drift set to 0.0 → both new tests FAIL (criteria not all true;
+    `oos_sharpe_gt_zero`, `oos_total_return_gt_primary_benchmark`, and the
+    p-value criteria false).
+  - No-drift control set to 0.004 (both drifted) → both new tests FAIL at
+    `assert no_criteria["primary_benchmark_alpha_positive"] is False`.
+  So the flip and the no-drift control are load-bearing, not vacuous.
+- Environment: system Python 3.14.4 / numpy 2.5.5 / pandas 3.1.2 / scipy 1.18.1
+  / pytest 9.2.0 (`/tmp/quant_venv` absent). `QUANT_ALLOW_HELDOUT` unset;
+  offline/committed fixtures only. `git diff --check` clean; `git status`
+  shows only the one modified test file.
+
+### Empirical result (synthetic, not evidence about any market)
+- Alias `carry` and explicit `annualized_carry` are numerically identical in
+  the list branch (same construction).
+- No drift: `total_oos_return` -0.010393383023705516, primary alpha
+  -0.0017171359779252797, corrected p 0.8811638618738133, DSR p
+  0.7202701526102049, aggregate da p 0.8811638618738133 → NOT SUPPORTED.
+- With drift 0.004: `total_oos_return` 0.6779215132016181, primary alpha
+  1.008301554712228, corrected p 0.0015869252392320954, DSR p
+  0.00021024221493615158, aggregate da p 0.0015869252392320954 → SUPPORTED.
+- The flip is driven by the injected A drift; the benchmark is A without that
+  drift, same seed/noise, so the only difference between the runs is the drift.
+
+### What remains unresolved
+- The new test is modified/uncommitted; commit authorization was not granted.
+  Next agent commits if authorized, otherwise preserves the diff above.
+- The carry list branch still does not emit top-level alpha keys (documented
+  interface convention, not a defect).
+- Real ETF carry data remains DATA-BLOCKED offline (probe 0/74 real-market
+  carry columns); do not convert `test_walk_forward_etf_carry_benchmark_aware.py`.
+- Observation (NOT fixed, design decision first): `walk_forward.py:938-941`
+  still degrades a carry strategy missing carry to `total_oos_return=None`
+  through `walk_forward_analysis` (broad `except`); the strategy itself raises
+  directly.
+- No real-data `SUPPORTED` claim is made; this is synthetic machinery coverage.
+
+### One precise next task
+1. If commit authorization is granted: commit the modified test file with a
+   message such as "test: cover bare MultiIndex carry alias through the
+   list-branch verdict with injected-drift flip" and report the commit SHA;
+   otherwise leave it modified/uncommitted and preserve the exact diff above.
+2. Optional follow-up only if a fast CLI fixture path exists: add a CLI smoke
+   invoking the `walk_forward` carry path with two `--benchmark` files on the
+   synthetic MultiIndex alias panel and asserting the same SUPPORTED/NOT
+   SUPPORTED flip; probe first, do not assume a fast path, and do not add pins
+   to single-benchmark or dict-panel paths.
+3. Do not re-open carry sourcing offline, do not fabricate carry from OHLCV,
+   and do not change thresholds/pins/fixtures/CLI defaults.
+
+### Constraints / do not repeat
+- `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network.
+- Monolithic `pytest ... -n 4`: xdist deadlock — serial per-file only. pytest
+  `--timeout` unavailable (no plugin) — use shell `timeout`/runner bounds with
+  +60s headroom.
+- Do not treat the absence of top-level alpha keys in list mode as a defect;
+  it is the documented interface convention.
+- The session-350 MC `...000846` "defect" is unsupported on this machine; do
+  not re-open or regenerate the trading-costs artifact.
+- Do not fabricate carry from OHLCV or use synthetic FX/futures carry for a
+  real ETF verdict.
