@@ -145,6 +145,15 @@ def test_walk_forward_cli_invalid_middle_benchmark_keeps_deflated_alpha():
         )
         _assert_aggregate_matches_primary(aggregate, per_benchmark[0], "aggregate")
 
+        assert summary.get("deflated_alpha_status") == "computed", (
+            "valid primary must report status 'computed' when the aggregate is present, "
+            f"got {summary.get('deflated_alpha_status')!r}"
+        )
+        assert summary.get("deflated_alpha_reason") is None, (
+            "valid primary must report reason None when the aggregate is present, "
+            f"got {summary.get('deflated_alpha_reason')!r}"
+        )
+
         for label, row in (("first", per_benchmark[0]), ("last", per_benchmark[2])):
             assert row.get("deflated_alpha") is not None, (
                 f"{label} benchmark must carry a cross-sectional DAR, not a Bonferroni-only fallback"
@@ -177,6 +186,15 @@ def test_walk_forward_cli_invalid_primary_benchmark_does_not_fall_back():
         # invalid primary must not silently substitute a later benchmark.
         assert summary.get("deflated_alpha") is None, (
             "invalid primary must not fall back to a later benchmark's DAR"
+        )
+
+        assert summary.get("deflated_alpha_status") == "omitted", (
+            "invalid primary must report status 'omitted', "
+            f"got {summary.get('deflated_alpha_status')!r}"
+        )
+        assert summary.get("deflated_alpha_reason") == "invalid_primary", (
+            "invalid primary must report reason 'invalid_primary', "
+            f"got {summary.get('deflated_alpha_reason')!r}"
         )
 
         # The valid benchmarks still receive cross-sectional DAR corrections

@@ -1465,12 +1465,17 @@ def walk_forward_analysis(
             ]
             if correction["deflated_alpha"] is not None:
                 summary["deflated_alpha"] = correction["deflated_alpha"]
+                summary["deflated_alpha_status"] = correction.get("deflated_alpha_status", "computed")
+                summary["deflated_alpha_reason"] = correction.get("deflated_alpha_reason")
                 try:
                     summary["minimum_detectable_alpha"] = minimum_detectable_alpha(
                         summary["deflated_alpha"], oos_returns
                     )
                 except Exception:
                     pass
+            else:
+                summary["deflated_alpha_status"] = correction.get("deflated_alpha_status", "omitted")
+                summary["deflated_alpha_reason"] = correction.get("deflated_alpha_reason")
         else:
             # Single benchmark (DataFrame or single-element list): backward compat
             bench = benchmark[0] if isinstance(benchmark, list) else benchmark
@@ -11359,6 +11364,7 @@ def _benchmark_list_alpha_correction(
     per_benchmark: List[Optional[Dict[str, Any]]] = []
     p_values: List[float] = []
     benchmark_returns_list: List[Optional[pd.Series]] = []
+    primary = None
 
     # Drop NaN from the strategy returns once; downstream OLS and the Deflated
     # Alpha Ratio assume a common-date aligned, NaN-free series.  This is
@@ -11495,11 +11501,36 @@ def _benchmark_list_alpha_correction(
                 except Exception:
                     deflated_alpha = None
 
+    # Status / reason for the aggregate Deflated Alpha: when the aggregate is
+    # omitted (primary or all benchmarks lack usable finite alpha) this explains
+    # why, so callers can surface an explicit, non-fabricating note instead of
+    # a silent None.
+    if deflated_alpha is not None:
+        deflated_alpha_status = "computed"
+        deflated_alpha_reason = None
+    elif n_benchmarks <= 1:
+        deflated_alpha_status = "omitted"
+        deflated_alpha_reason = "single_benchmark"
+    elif n_valid < 2:
+        deflated_alpha_status = "omitted"
+        deflated_alpha_reason = "insufficient_valid_benchmarks"
+    elif primary is None or not (isinstance(primary, dict) and "alpha" in primary and np.isfinite(primary["alpha"])):
+        deflated_alpha_status = "omitted"
+        deflated_alpha_reason = "invalid_primary"
+    elif not benchmark_returns_list or benchmark_returns_list[0] is None:
+        deflated_alpha_status = "omitted"
+        deflated_alpha_reason = "unavailable_primary_returns"
+    else:
+        deflated_alpha_status = "omitted"
+        deflated_alpha_reason = "deflated_alpha_ratio_failed"
+
     return {
         "per_benchmark": per_benchmark,
         "deflated_alpha": deflated_alpha,
         "n_benchmarks": n_benchmarks,
         "n_benchmarks_valid": n_valid,
+        "deflated_alpha_status": deflated_alpha_status,
+        "deflated_alpha_reason": deflated_alpha_reason,
     }
 
 
