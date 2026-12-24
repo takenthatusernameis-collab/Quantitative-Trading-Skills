@@ -285,10 +285,49 @@ def test_oos_validation_positive_control_single_benchmark_metrics_pinned_with_ef
             )
 
 
+def test_oos_validation_positive_control_multi_benchmark_list_metrics_pinned_with_effect():
+    """Regression guard: pin the list-branch metrics for the injected-effect
+    run so a silent change to the multi-benchmark correction -- including one
+    that quietly weakens the cross-benchmark Deflated Alpha Ratio -- is caught.
+
+    In list mode the per-benchmark comparison stats live in
+    ``benchmark_metrics[0]`` and the aggregate correction in ``deflated_alpha``;
+    the primary entry's ``alpha_pvalue`` is the deflated p-value (the original
+    is kept in ``alpha_pvalue_original``). The verdict is pinned as SUPPORTED
+    on this synthetic fixture: any future change that silently flips it to
+    NOT SUPPORTED or silently un-deflates the p-value fails this test.
+    """
+    result, _ = _run_oos_list(inject_effect=True)
+    summary = result["summary"]
+    primary = summary["benchmark_metrics"][0]
+    dsr = summary["deflated_sharpe"]
+    deflated_alpha = summary["deflated_alpha"]
+
+    assert primary["alpha"] == pytest.approx(0.27784363760771386, rel=1e-12)
+    assert primary["alpha_pvalue_original"] == pytest.approx(
+        1.1891162941469154e-08, rel=1e-6
+    )
+    assert primary["alpha_pvalue"] == pytest.approx(3.0284617921205736e-05, rel=1e-6)
+    assert primary["alpha_fdr_bh_rejected"] is True
+    assert primary["benchmark_total_return"] == pytest.approx(
+        -0.013702290032563957, rel=1e-12
+    )
+
+    assert deflated_alpha["p_value"] == pytest.approx(3.0284617921205736e-05, rel=1e-6)
+    assert deflated_alpha["n_benchmarks"] == 2
+    assert dsr["p_value"] == pytest.approx(0.0050899078918629215, abs=5e-4)
+    assert dsr["n_trials"] == 12
+    assert summary["test_sharpe"] == pytest.approx(3.433170252047825, rel=1e-12)
+    assert summary["test_total_return"] == pytest.approx(
+        0.7344402269297281, rel=1e-12
+    )
+
+
 if __name__ == "__main__":
     test_oos_validation_positive_control_single_benchmark_supported_with_effect()
     test_oos_validation_positive_control_single_benchmark_not_supported_without_effect()
     test_oos_validation_positive_control_multi_benchmark_list_supported_with_effect()
     test_oos_validation_positive_control_multi_benchmark_list_not_supported_without_effect()
     test_oos_validation_positive_control_single_benchmark_metrics_pinned_with_effect()
+    test_oos_validation_positive_control_multi_benchmark_list_metrics_pinned_with_effect()
     print("OK")

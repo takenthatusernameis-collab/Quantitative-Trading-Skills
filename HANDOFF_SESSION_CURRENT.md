@@ -903,3 +903,79 @@ close the positive-control gap for the multi-benchmark (list) branch.
 - Background processes die silently between turns — foreground bash with raised timeout. Monolithic `pytest ... -n 4` deadlocks (xdist); serial per-file only. pytest `--timeout` unavailable (plugin absent) — use shell `timeout`/runner bounds.
 - The session-350 `...000846` MC "defect" is unsupported on this machine; trading-costs guards pass consistently. Do not re-open or regenerate the artifact.
 - Do not fabricate carry from OHLCV or use synthetic FX/futures carry for a real ETF verdict.
+
+
+## Session 364 Addendum (2026-12-24): OOS list-branch arithmetic pin added and mutation-detected
+
+### Assignment executed
+Session 363's §One precise next task listed two items: (1) commit the new
+file if authorized (not authorized — left uncommitted) and (2) optionally add
+the single-benchmark `out_of_sample_validation` positive control. Item (2) was
+already present at HEAD (`ce7b62d`, 05:06): 4 positive-control tests plus a
+single-benchmark metrics pin, 6 passed / script OK. Rather than re-open that,
+closed the remaining gap explicitly flagged in session 362: the
+`out_of_sample_validation` **list-branch arithmetic pin** (no numeric regression
+guard existed for the cross-benchmark Deflated Alpha Correction, only the
+behavioral criteria test).
+
+### What changed
+- `skills/quantitative-backtesting/tests/test_out_of_sample_positive_control_synthetic_panel.py`
+  - Added `test_oos_validation_positive_control_multi_benchmark_list_metrics_pinned_with_effect`.
+  - Pins list-mode primary benchmark: `alpha` 0.27784363760771386,
+    `alpha_pvalue_original` 1.1891162941469154e-08, deflated
+    `alpha_pvalue` 3.0284617921205736e-05, `alpha_fdr_bh_rejected` True,
+    `benchmark_total_return` -0.013702290032563957; aggregate
+    `deflated_alpha` p 3.0284617921205736e-05 with `n_benchmarks` 2; DSR
+    p 0.0050899078918629215 with `n_trials` 12; `test_sharpe`
+    3.433170252047825 and `test_total_return` 0.7344402269297281.
+  - Registered the new test in the `__main__` block (script mode).
+- No production code, threshold, pin, fixture, or CLI-default changes; no
+  committed artifact changes.
+
+### What was actually verified
+- `pytest <file>`: **6 passed in 5.92s** (was 5 passed; +1 new pin).
+- `python3 <file>`: `OK`, exit 0 (new test included in script mode).
+- Mutation check (scratch, not committed): monkeypatched
+  `out_of_sample_validation` to un-deflate the list branch
+  (`deflated_alpha.p_value` and primary `alpha_pvalue`/`qvalue` set to the
+  original p, FDR rejection forced false) → the new test **fails**; so the pin
+  catches the exact regression it guards (silent un-deflation of the
+  cross-benchmark correction), not just the behavioral criteria.
+- Fast focused slice (5 historical guards + this file + the walk-forward
+  positive control): **93 passed, 11 skipped in 18.63s**, exit 0 — no
+  regression against the 80-pass baseline plus the 5/6 positive-control files.
+- Environment: `/tmp/quant_venv` (Python 3.14.4, numpy 2.5.5, pandas 3.1.2,
+  pytest 9.2.0). `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only.
+- `git diff`: 1 file, +39 lines, no other changes.
+
+### What remains unresolved
+- Commit authorization not granted; the test file is modified but uncommitted
+  (repo convention: leave uncommitted unless authorized). Next agent should
+  commit with a message describing the OOS list-branch arithmetic pin if
+  authorized, otherwise report the exact diff.
+- Real ETF carry data remains DATA-BLOCKED offline; do not convert
+  `test_walk_forward_etf_carry_benchmark_aware.py`.
+- The CPCV positive control is single-benchmark only (no list branch), so no
+  CPCV list pin is applicable.
+- No claim that any real-data verdict is SUPPORTED; this is synthetic
+  machinery coverage only.
+
+### One precise next task
+1. If commit authorization is granted: commit the one modified test file with
+   a message such as "test: pin out_of_sample_validation list-branch metrics
+   (Deflated Alpha/DSR regression guard)" and report the commit SHA; otherwise
+   leave it modified/uncommitted and preserve the exact diff above.
+2. Optional follow-up only if a list branch exists elsewhere: verify whether
+   any other verdict path supports multi-benchmark lists (CPCV does not) and
+   add an equivalent pin; do not add pins to single-benchmark paths.
+3. Do not re-open carry sourcing offline, do not fabricate carry from OHLCV,
+   and do not change thresholds/pins/fixtures/CLI defaults.
+
+### Constraints / do not repeat
+- `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network;
+  no validation weakened; no threshold/pin/fixture/CLI-default moves.
+- Monolithic `pytest ... -n 4`: xdist deadlock (~15 min) — serial per-file only.
+- pytest `--timeout` unavailable (plugin absent) — use shell `timeout`/runner
+  bounds with +60s headroom.
+- Do not claim any real-data `SUPPORTED` as out-of-sample evidence; this control
+  is synthetic, deterministic, and in-fixture.
