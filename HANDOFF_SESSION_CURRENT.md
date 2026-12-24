@@ -869,3 +869,37 @@ close the positive-control gap for the multi-benchmark (list) branch.
 - Carry data sourcing offline (prerequisites missing; probe 0/74) — do not retry blindly.
 - Treating the list branch as broken because it omits top-level alpha keys: `calculate_metrics` uses the same convention, so this is a documented interface difference, not a defect to "fix" by populating top-level keys.
 - Monolithic `pytest -n 4` (xdist deadlock); serial per-file only. pytest `--timeout` unavailable (no plugin) — use shell `timeout`.
+
+---
+
+## Session 363 Addendum (2026-12-24): out-of-sample validation list-branch positive control added
+
+### What changed
+- New test file `skills/quantitative-backtesting/tests/test_out_of_sample_positive_control_synthetic_panel.py`:
+  - Reuses the walk-forward positive control's synthetic panel construction (same injected effect and no-effect control).
+  - `_run_oos_list` runs the `out_of_sample_validation` path with a 2-benchmark list (buy-and-hold asset + a copy with an interior `splits` bar), mirroring the walk-forward list branch.
+  - `_oos_list_criteria` evaluates the list-mode fields (`benchmark_metrics[0]`, `deflated_alpha`).
+  - Two tests: with effect → all list-mode criteria pass (SUPPORTED); without effect → primary alpha non-positive and deflated p-values clear thresholds (NOT SUPPORTED).
+  - `__main__` block runs both and prints OK (exit 0).
+- No production code, threshold, pin, fixture, or CLI-default changes. No committed artifact changes.
+
+### What was actually verified
+- New test file: **2 passed in 2.31s**, script mode `OK`, exit 0.
+- Fast focused slice (5 guards): **80 passed, 11 skipped in 0.54s**, exit 0 (no regression).
+- Probe (with effect): test_sharpe 3.43 > 0, test_total_return 0.734 > primary benchmark -0.014, dsr p 0.0051 < 0.10, primary alpha 0.278 > 0 with p 3.03e-5 < 0.05, deflated_alpha p 3.03e-5 < 0.10 → SUPPORTED.
+- Probe (without effect): primary alpha -0.0246 (non-positive), primary_ap 0.974, da_p 0.974, dsr_p 0.967 (all clear thresholds) → NOT SUPPORTED.
+- Both probes deterministic across runs. `QUANT_ALLOW_HELDOUT` unset; tree clean except the new untracked test file.
+
+### What remains unresolved
+- Real ETF carry data remains DATA-BLOCKED (offline, no network, no real-market dividend/roll-yield fixture; probe 0/74). `test_walk_forward_etf_carry_benchmark_aware.py` stays NOT IMPLEMENTED. Do not convert without sourced data + provenance per `results/carry_data_gap_356/SOURCING_PLAN.md`.
+- The `out_of_sample_validation` single-benchmark positive control (with/without effect) is not yet added; only the list branch was covered here. Optional follow-up if desired.
+
+### One precise next task
+1. If commit authorization is granted: commit the new test file (and any doc updates) after reverting timestamp-only byproducts (`results/simple_momentum_hypothesis.json`, `skills/quantitative-backtesting/examples/example_reproducible_output/data_provenance.json`, `tear_sheet.html`, `tear_sheet_summary.json`); otherwise leave uncommitted and report the exact diff.
+2. Optional: add the single-benchmark `out_of_sample_validation` positive control (with/without effect) mirroring the list branch here, reading `test_sharpe`/`test_total_return`/`deflated_sharpe`/`benchmark_metrics`-style fields.
+3. Do not re-open carry sourcing offline; do not fabricate carry; do not change thresholds/pins/fixtures/CLI defaults; keep `QUANT_ALLOW_HELDOUT` unset.
+
+### Constraints / do not repeat
+- Background processes die silently between turns — foreground bash with raised timeout. Monolithic `pytest ... -n 4` deadlocks (xdist); serial per-file only. pytest `--timeout` unavailable (plugin absent) — use shell `timeout`/runner bounds.
+- The session-350 `...000846` MC "defect" is unsupported on this machine; trading-costs guards pass consistently. Do not re-open or regenerate the artifact.
+- Do not fabricate carry from OHLCV or use synthetic FX/futures carry for a real ETF verdict.
