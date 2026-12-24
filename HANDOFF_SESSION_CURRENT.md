@@ -1024,3 +1024,48 @@ The session-364 note "CPCV does not" is **incorrect**. `cpcv_analysis` already a
 - Monolithic `pytest ... -n 4` (xdist deadlock); serial per-file only. pytest `--timeout` unavailable (no plugin) — use shell `timeout`.
 - The session-350 `...000846` MC "defect" is unsupported on this machine; trading-costs guards pass consistently. Do not re-open or regenerate the artifact.
 - Do not fabricate carry from OHLCV or use synthetic FX/futures carry for a real ETF verdict.
+
+---
+
+## Session 366 Addendum (2026-12-24): prior assignment complete; CLI order-invariance guard added
+
+### Assignment executed (session 365 §One precise next task)
+1. Commit authorization was not granted; however the CLI smoke test was already committed at HEAD `7ee8a9b` (+133 lines) and the CPCV API list control at `538cc99` (+207 lines). Tree was clean at session start. This session made no tracked-file modifications.
+2. CLI smoke test: verified committed and passing (1 passed in 1.01s), and independently mutation-checked in isolated copies.
+
+### Independent verification of the committed CLI guard (new evidence)
+- `test_cpcv_cli_multi_benchmark_list.py`: 1 passed (1.01s).
+- Mutation checks (isolated copy `/tmp/mut_cli_skills`, original workspace untouched):
+  - Drop aggregate `deflated_alpha` from the CLI summary → FAILS (`deflated_alpha must be a dict, got NoneType`).
+  - Drop `benchmark_metrics` from the CLI summary → FAILS (`benchmark_metrics must be a list, got NoneType`).
+  So the committed CLI test is load-bearing for both the aggregate cross-benchmark correction and the per-benchmark rows.
+- Three positive-control suites (CPCV API 6 + OOS list 6 + walk-forward trending 7): 19 passed in 21.50s.
+- Combined focused slice (5 historical guards + CPCV API + CLI surface + new order test): 88 passed, 11 skipped in 5.52s, exit 0.
+
+### New change (uncommitted, additive)
+- `skills/quantitative-backtesting/tests/test_cpcv_cli_benchmark_order_invariance.py` (new/untracked; no tracked files modified):
+  - Runs `walk_forward cpcv` twice with the two benchmark files swapped; asserts list-mode surface (`benchmark_count==2`, `multiple_benchmarks is True`), the per-benchmark metric multiset, and aggregate `deflated_alpha` (`p_value`, `deflated_alpha_ratio`, `alpha`, `n_benchmarks`, `n_observations`) invariant to order within 1e-9 rel / 1e-12 abs.
+  - Explicitly asserts aggregate `n_benchmarks == 2` and `p_value is not None` (guards a silent drop of a benchmark from the correction).
+  - Offline/committed fixtures only (`sample_ohlcv.csv` + two derived OHLCV benchmarks); synthetic machinery coverage, no profitability claim, no real-data verdict.
+- Verified: new test 1 passed in 1.84s; script mode `OK`, exit 0; combined slice 88 passed/11 skipped in 5.52s.
+- Mutation check (isolated copy `/tmp/mut_cli_skills2`): forcing aggregate `n_benchmarks=1` → new test FAILS at the `== 2` assertion (line ~136), so that assertion is load-bearing.
+
+### Empirical finding (not a defect)
+Swapping benchmark order leaves the per-benchmark row set identical and changes only (a) row order in `benchmark_metrics`/`benchmark_metrics_per_fold` and (b) aggregate last digits (~1e-16, e.g. p `0.9817758425014997` vs `0.9817758425014993`). Order invariance holds to floating-point summation noise; no verdict-relevant change.
+
+### What remains unresolved
+- The new order-invariance test is untracked/uncommitted; commit authorization was not granted. Next agent commits it if authorized, otherwise preserves the diff above.
+- Real ETF carry data remains DATA-BLOCKED offline; do not retry or fabricate carry from OHLCV.
+- No real-data `SUPPORTED` claim is made; all coverage is synthetic/committed-fixture machinery.
+
+### One precise next task
+1. If commit authorization is granted: commit the new test file with a message such as "test: assert CPCV CLI multi-benchmark order invariance (aggregate Deflated Alpha + per-benchmark set)" and report the commit SHA; otherwise leave it untracked/uncommitted and preserve the diff above.
+2. Optional follow-up only if desired: add an API-level order-invariance test for `_benchmark_list_alpha_correction` (the CLI test covers CLI wiring; the API list branch is covered by positive controls but not by an explicit order test). Do not add pins to single-benchmark paths.
+3. Do not re-open carry sourcing offline, do not fabricate carry from OHLCV, and do not change thresholds/pins/fixtures/CLI defaults.
+
+### Constraints / do not repeat
+- `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network.
+- Monolithic `pytest ... -n 4`: xdist deadlock — serial per-file only. pytest `--timeout` unavailable (no plugin) — use shell `timeout`.
+- Do not treat the absence of top-level `alpha`/`alpha_pvalue` in CPCV/OOS list mode as a defect; it is the documented interface convention.
+- The session-350 MC "defect" is unsupported on this machine; do not re-open or regenerate the trading-costs artifact.
+- Do not fabricate carry from OHLCV or use synthetic FX/futures carry for a real ETF verdict.
