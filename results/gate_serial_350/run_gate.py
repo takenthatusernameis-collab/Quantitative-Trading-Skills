@@ -42,12 +42,11 @@ def is_script_style(path: Path) -> bool:
 
 
 def per_file_timeout(name: str) -> int:
-    low = name.lower()
-    if "triple" in low or "cross_sectional" in low:
-        return 600
-    if "cpcv" in low or "capacity" in low:
-        return 600
-    return 300
+    # 660s floor for every file: slow real-data/example-coverage tests have
+    # observed runtimes up to ~572s, and a 300s default kills them (and
+    # crashed the runner on the resulting bytes/str concat). The outer
+    # subprocess gets +60s headroom.
+    return 660
 
 
 def parse_junit(path: Path):
@@ -141,11 +140,13 @@ def main():
             tail = (proc.stdout or "") + (proc.stderr or "")
         except subprocess.TimeoutExpired as e:
             rc = 124
-            tail = ((e.stdout or b"") if isinstance(e.stdout, bytes) else (e.stdout or "")) + (
-                (e.stderr or b"") if isinstance(e.stderr, bytes) else (e.stderr or "")
-            )
-            if isinstance(tail, bytes):
-                tail = tail.decode(errors="replace")
+            out = e.stdout or b""
+            err = e.stderr or b""
+            if isinstance(out, str):
+                out = out.encode(errors="replace")
+            if isinstance(err, str):
+                err = err.encode(errors="replace")
+            tail = (out + err).decode(errors="replace")
         secs = time.time() - t0
         (out / "logs" / (name + ".log")).write_text(tail[-20000:])
         counts = parse_junit(junit) if not script and junit.exists() else None

@@ -1,0 +1,15 @@
+..F.                                                                     [100%]
+=================================== FAILURES ===================================
+______________________ test_current_handoff_tally_matches ______________________
+
+    def test_current_handoff_tally_matches():
+        handoff = _read("HANDOFF_SESSION_CURRENT.md")
+>       assert TALLY in handoff, f"current handoff must state the {TALLY} tally"
+E       AssertionError: current handoff must state the 64/64 tally
+E       assert '64/64' in '---\n\n## Session 370 Addendum (2026-12-24): walk_forward CLI multi-benchmark smoke test added\n\n### What changed\n-...-open the session-350 `...000846` MC "defect" (unsupported on this machine; trading-costs guards pass consistently).\n'
+
+skills/quantitative-backtesting/tests/test_falsification_chain_inventory_regression.py:63: AssertionError
+=========================== short test summary info ============================
+FAILED skills/quantitative-backtesting/tests/test_falsification_chain_inventory_regression.py::test_current_handoff_tally_matches - AssertionError: current handoff must state the 64/64 tally
+assert '64/64' in '---\n\n## Session 370 Addendum (2026-12-24): walk_forward CLI multi-benchmark smoke test added\n\n### What changed\n-...-open the session-350 `...000846` MC "defect" (unsupported on this machine; trading-costs guards pass consistently).\n'
+1 failed, 3 passed in 0.06s

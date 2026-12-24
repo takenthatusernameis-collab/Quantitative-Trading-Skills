@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="0.846" timestamp="2026-12-24T17:30:48.370564+00:00" hostname="runnervmee2he"><testcase classname="tests.test_cpcv_records_regime_analysis" name="test_cpcv_records_regime_analysis" time="0.166" /></testsuite></testsuites>

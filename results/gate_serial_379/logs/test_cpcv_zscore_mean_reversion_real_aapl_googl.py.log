@@ -1,0 +1,11 @@
+..                                                                       [100%]
+=============================== warnings summary ===============================
+tests/test_cpcv_zscore_mean_reversion_real_aapl_googl.py::test_cpcv_zscore_mean_reversion_real_aapl_googl_runs
+tests/test_cpcv_zscore_mean_reversion_real_aapl_googl.py::test_cpcv_zscore_mean_reversion_real_aapl_googl_runs
+tests/test_cpcv_zscore_mean_reversion_real_aapl_googl.py::test_cpcv_zscore_mean_reversion_real_aapl_googl_metrics_pinned
+tests/test_cpcv_zscore_mean_reversion_real_aapl_googl.py::test_cpcv_zscore_mean_reversion_real_aapl_googl_metrics_pinned
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5665: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    _signals = strategy.generate_signals(_flat)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 4 warnings in 1.75s

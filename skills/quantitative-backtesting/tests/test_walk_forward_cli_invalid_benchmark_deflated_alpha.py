@@ -26,6 +26,11 @@ BUG THIS PINS
     Test 2 covers an invalid primary benchmark: the primary-based aggregate
     must remain absent (no substitution of a later benchmark) while the valid
     benchmarks still receive DAR corrections.
+
+    Test 3 covers the same valid-primary/invalid-middle layout and asserts
+    the BH FDR family is the valid-benchmark set: the valid rows' q-values
+    equal ``benjamini_hochberg`` over their corrected p-values with
+    ``n_tests == 2``, not a family inflated by the invalid benchmark.
 """
 import json
 import math
@@ -207,8 +212,53 @@ def test_walk_forward_cli_invalid_primary_benchmark_does_not_fall_back():
             assert row.get("expected_max_alpha") is not None
 
 
+def test_walk_forward_cli_invalid_benchmark_excluded_from_bh_family():
+    """The BH FDR family must equal the valid-benchmark DAR family.
+
+    A misaligned middle benchmark is not a hypothesis in either multiple-
+    testing family. Passing it as p=1.0 inflates m and makes the valid rows'
+    q-values conservatively wrong (and inconsistent with n_benchmarks_valid).
+    This pins the valid-only q-values and the helper's n_tests so the invalid
+    benchmark cannot silently re-enter the family.
+    """
+    assert SAMPLE_DATA.exists(), f"missing committed fixture {SAMPLE_DATA}"
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmpdir = Path(tmpdir)
+        b1 = tmpdir / "benchmark_valid_first.csv"
+        b2 = tmpdir / "benchmark_disjoint_middle.csv"
+        b3 = tmpdir / "benchmark_valid_last.csv"
+        _write_benchmark(b1, seed=99)
+        _write_benchmark(b2, seed=7, shift_days=DISJOINT_SHIFT_DAYS)
+        _write_benchmark(b3, seed=123)
+
+        summary = _run_wf_cli([b1, b2, b3], tmpdir / "out")
+        rows = summary["benchmark_metrics"]
+        assert isinstance(rows, list) and len(rows) == 3
+        assert rows[1] is None, "expected the disjoint middle benchmark to be None"
+        valid_rows = [r for r in rows if r is not None]
+        assert len(valid_rows) == 2
+
+        sys.path.insert(0, str(SKILLS_DIR / "scripts"))
+        from utils import benjamini_hochberg  # noqa: E402
+
+        expected = benjamini_hochberg([r["alpha_pvalue"] for r in valid_rows])
+        assert expected["n_tests"] == 2
+        for row, q, rejected in zip(
+            valid_rows, expected["q_values"], expected["rejected"]
+        ):
+            assert math.isclose(
+                row["alpha_qvalue_fdr_bh"], q, rel_tol=1e-12, abs_tol=1e-15
+            ), (
+                "valid benchmark BH q-value "
+                f"{row['alpha_qvalue_fdr_bh']!r} != valid-family {q!r}; "
+                "an invalid benchmark must not enter the FDR family"
+            )
+            assert row["alpha_fdr_bh_rejected"] is rejected
+
+
 if __name__ == "__main__":
     test_walk_forward_cli_invalid_middle_benchmark_keeps_deflated_alpha()
     test_walk_forward_cli_invalid_primary_benchmark_does_not_fall_back()
+    test_walk_forward_cli_invalid_benchmark_excluded_from_bh_family()
     print("PASS  test_walk_forward_cli_invalid_benchmark_deflated_alpha")
     print("OK")

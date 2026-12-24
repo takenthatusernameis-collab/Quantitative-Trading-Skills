@@ -11472,16 +11472,23 @@ def _benchmark_list_alpha_correction(
         # alpha_pvalue/deflated_alpha fields.
         try:
             from utils import benjamini_hochberg
-            family_p = [
-                r.get("alpha_pvalue", 1.0) if r is not None else 1.0
-                for r in per_benchmark
-            ]
+            # The FDR family must match the cross-sectional DAR family:
+            # benchmarks with no aligned returns / finite alpha are not
+            # hypotheses in this multiple-testing family. Passing them as
+            # p=1.0 inflates m and makes the valid benchmarks' q-values
+            # conservatively wrong (and inconsistent with n_benchmarks_valid).
+            family_p = []
+            valid_indices = []
+            for i, r in enumerate(per_benchmark):
+                if r is not None and "alpha" in r and np.isfinite(r["alpha"]):
+                    family_p.append(r.get("alpha_pvalue", 1.0))
+                    valid_indices.append(i)
+                else:
+                    family_p.append(None)
             bh = benjamini_hochberg(family_p)
-            for i, bench_result in enumerate(per_benchmark):
-                if bench_result is None:
-                    continue
-                bench_result["alpha_qvalue_fdr_bh"] = bh["q_values"][i]
-                bench_result["alpha_fdr_bh_rejected"] = bh["rejected"][i]
+            for i in valid_indices:
+                per_benchmark[i]["alpha_qvalue_fdr_bh"] = bh["q_values"][i]
+                per_benchmark[i]["alpha_fdr_bh_rejected"] = bh["rejected"][i]
         except Exception:
             pass
 

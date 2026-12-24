@@ -1,0 +1,12 @@
+........                                                                 [100%]
+=============================== warnings summary ===============================
+tests/test_cpcv_protocol_c_cross_family_comparison.py::test_cpcv_protocol_c_romano_wolf_stepdown_across_families
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_cpcv_protocol_c_cross_family_comparison.py:218: Pandas4Warning: Sorting by default when concatenating all DatetimeIndex is deprecated.  In the future, pandas will respect the default of `sort=False`. Specify `sort=True` or `sort=False` to silence this message. If you see this warnings when not directly calling concat, report a bug to pandas.
+    frame = pd.concat(family_oos, axis=1)
+
+tests/test_cpcv_protocol_c_cross_family_comparison.py::test_cpcv_protocol_c_joint_stepdown_and_power
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_cpcv_protocol_c_cross_family_comparison.py:399: Pandas4Warning: Sorting by default when concatenating all DatetimeIndex is deprecated.  In the future, pandas will respect the default of `sort=False`. Specify `sort=True` or `sort=False` to silence this message. If you see this warnings when not directly calling concat, report a bug to pandas.
+    frame = pd.concat(family_oos, axis=1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+8 passed, 2 warnings in 27.86s

@@ -1,0 +1,54 @@
+..............................                                           [100%]
+=============================== warnings summary ===============================
+tests/test_cpcv.py: 60 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5665: UserWarning: CrossSectionalMomentum used with single-asset data; falling back to rolling quantile momentum filter. For true cross-sectional momentum, provide panel data (MultiIndex columns or dict of DataFrames).
+    _signals = strategy.generate_signals(_flat)
+
+tests/test_cpcv.py: 10 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5665: UserWarning: DualMomentumStrategy used with single-asset data; falling back to absolute momentum only (asset vs cash). For true dual momentum with relative momentum, provide panel data (MultiIndex columns or dict of DataFrames).
+    _signals = strategy.generate_signals(_flat)
+
+tests/test_cpcv.py::test_cpcv_no_active_position_reports_none_and_zero_folds
+tests/test_cpcv.py::test_cpcv_no_active_position_reports_none_and_zero_folds
+tests/test_cpcv.py::test_cpcv_no_active_position_reports_none_and_zero_folds
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5935: UserWarning: CrossSectionalMomentum: top_quantile == bottom_quantile (0.2). With the net-exposure convention ((n_long - n_short) / n_assets), symmetric quantiles produce a flat (zero) portfolio signal by construction, so the strategy never takes a position. Use asymmetric quantiles (e.g. top_quantile=0.4, bottom_quantile=0.2) to take a directional net position, or price the long and short books separately with --panel-pricing book, where the flat-signal book is still a non-flat long/short book.
+    test_signals = strategy.generate_signals(test_data)
+
+tests/test_cpcv.py: 36 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5941: UserWarning: CrossSectionalMomentum: top_quantile == bottom_quantile (0.2). With the net-exposure convention ((n_long - n_short) / n_assets), symmetric quantiles produce a flat (zero) portfolio signal by construction, so the strategy never takes a position. Use asymmetric quantiles (e.g. top_quantile=0.4, bottom_quantile=0.2) to take a directional net position, or price the long and short books separately with --panel-pricing book, where the flat-signal book is still a non-flat long/short book.
+    train_signals = strategy.generate_signals(train_data)
+
+tests/test_cpcv.py: 27 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5923: UserWarning: CrossSectionalMomentum: top_quantile == bottom_quantile (0.2). With the net-exposure convention ((n_long - n_short) / n_assets), symmetric quantiles produce a flat (zero) portfolio signal by construction, so the strategy never takes a position. Use asymmetric quantiles (e.g. top_quantile=0.4, bottom_quantile=0.2) to take a directional net position, or price the long and short books separately with --panel-pricing book, where the flat-signal book is still a non-flat long/short book.
+    test_signals_full = strategy.generate_signals(sig_input)
+
+tests/test_cpcv.py::test_cpcv_no_active_position_reports_none_and_zero_folds
+tests/test_cpcv.py::test_cpcv_no_active_position_reports_none_and_zero_folds
+tests/test_cpcv.py::test_cpcv_no_active_position_reports_none_and_zero_folds
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:6808: UserWarning: CrossSectionalMomentum: top_quantile == bottom_quantile (0.2). With the net-exposure convention ((n_long - n_short) / n_assets), symmetric quantiles produce a flat (zero) portfolio signal by construction, so the strategy never takes a position. Use asymmetric quantiles (e.g. top_quantile=0.4, bottom_quantile=0.2) to take a directional net position, or price the long and short books separately with --panel-pricing book, where the flat-signal book is still a non-flat long/short book.
+    signals = strategy.generate_signals(data)
+
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5295: UserWarning: CrossSectionalMomentum: top_quantile == bottom_quantile (0.2). With the net-exposure convention ((n_long - n_short) / n_assets), symmetric quantiles produce a flat (zero) portfolio signal by construction, so the strategy never takes a position. Use asymmetric quantiles (e.g. top_quantile=0.4, bottom_quantile=0.2) to take a directional net position, or price the long and short books separately with --panel-pricing book, where the flat-signal book is still a non-flat long/short book.
+    signals = strategy.generate_signals(window_data)
+
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5291: UserWarning: CrossSectionalMomentum: top_quantile == bottom_quantile (0.2). With the net-exposure convention ((n_long - n_short) / n_assets), symmetric quantiles produce a flat (zero) portfolio signal by construction, so the strategy never takes a position. Use asymmetric quantiles (e.g. top_quantile=0.4, bottom_quantile=0.2) to take a directional net position, or price the long and short books separately with --panel-pricing book, where the flat-signal book is still a non-flat long/short book.
+    signals_full = strategy.generate_signals(sig_input)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+30 passed, 155 warnings in 64.22s (0:01:04)

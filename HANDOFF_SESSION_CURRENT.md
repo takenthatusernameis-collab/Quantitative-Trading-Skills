@@ -1,5 +1,7 @@
 ---
 
+Falsification-chain tally: 64/64 NOT SUPPORTED (V1–V64); chain closed.
+
 ## Session 370 Addendum (2026-12-24): walk_forward CLI multi-benchmark smoke test added
 
 ### What changed
