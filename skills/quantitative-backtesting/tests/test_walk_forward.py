@@ -121,6 +121,72 @@ def _make_benchmark_data(periods: int = 300, seed: int = 99) -> pd.DataFrame:
     }, index=dates)
 
 
+# --- Positive-control helpers for the out_of_sample_validation multi-benchmark list branch ---
+
+CONTROL_PERIODS = 2520          # business days (~10 years)
+CONTROL_REGIME_BARS = 126       # bars per trend regime (~6 months)
+CONTROL_DRIFT = 0.004           # injected per-bar log drift (+/-) per regime
+CONTROL_VOLATILITY = 0.01       # per-bar idiosyncratic log-return sd
+CONTROL_START_DATE = "2000-01-03"
+CONTROL_INITIAL_PRICE = 100.0
+
+
+def _make_control_ohlcv_data(periods: int = CONTROL_PERIODS, regime_bars: int = CONTROL_REGIME_BARS,
+                             drift: float = CONTROL_DRIFT, volatility: float = CONTROL_VOLATILITY,
+                             seed: int = 42, inject_effect: bool = True) -> pd.DataFrame:
+    """OHLCV with alternating trend regimes (injected edge) or a driftless random walk (no edge).
+
+    Regimes alternate +drift/-drift so a trend-following strategy can capture
+    rising legs and sit out falling ones. With inject_effect=False the drift is
+    removed, leaving the same seeded noise in a driftless random walk.
+    """
+    dates = pd.date_range(CONTROL_START_DATE, periods=periods, freq="B")
+    n_regimes = int(np.ceil(periods / regime_bars))
+    regime_sign = np.where(np.arange(n_regimes) % 2 == 0, 1.0, -1.0)
+    regime_drift = np.repeat(regime_sign * float(drift), regime_bars)[:periods]
+    if not inject_effect:
+        regime_drift = np.zeros(periods, dtype=float)
+    rng = np.random.default_rng(seed)
+    log_returns = regime_drift + rng.normal(0.0, float(volatility), periods)
+    close = float(CONTROL_INITIAL_PRICE) * np.exp(np.cumsum(log_returns))
+    open_ = np.concatenate([[float(CONTROL_INITIAL_PRICE)], close[:-1]])
+    rng_micro = np.random.default_rng(seed + 1)
+    high = np.maximum(open_, close) * rng_micro.uniform(1.001, 1.010, periods)
+    low = np.minimum(open_, close) * rng_micro.uniform(0.990, 0.999, periods)
+    return pd.DataFrame({
+        "open": open_, "high": high, "low": low, "close": close,
+        "volume": rng_micro.integers(1_000_000, 10_000_000, periods),
+    }, index=dates)
+
+
+def _make_driftless_benchmark(periods: int = CONTROL_PERIODS, seed: int = 99) -> pd.DataFrame:
+    """Benchmark with variance but zero expected return: a driftless random walk."""
+    rng = np.random.default_rng(seed)
+    dates = pd.date_range(CONTROL_START_DATE, periods=periods, freq="B")
+    returns = rng.normal(0.0, CONTROL_VOLATILITY, periods)
+    close = float(CONTROL_INITIAL_PRICE) * np.exp(np.cumsum(returns))
+    open_ = np.concatenate([[float(CONTROL_INITIAL_PRICE)], close[:-1]])
+    rng_micro = np.random.default_rng(seed + 1)
+    high = np.maximum(open_, close) * rng_micro.uniform(1.001, 1.010, periods)
+    low = np.minimum(open_, close) * rng_micro.uniform(0.990, 0.999, periods)
+    return pd.DataFrame({
+        "open": open_, "high": high, "low": low, "close": close,
+        "volume": rng_micro.integers(1_000_000, 10_000_000, periods),
+    }, index=dates)
+
+
+def _make_driftless_benchmark_with_split(periods: int = CONTROL_PERIODS, seed: int = 7,
+                                         split_pos: int = None) -> pd.DataFrame:
+    """Driftless benchmark with an interior ``splits`` bar (factor 2.0) to exercise
+    the split-bearing list-branch path."""
+    df = _make_driftless_benchmark(periods=periods, seed=seed)
+    if split_pos is None:
+        split_pos = periods // 2
+    df["splits"] = 0.0
+    df.iloc[split_pos, df.columns.get_loc("splits")] = 2.0
+    return df
+
+
 def _write_ohlcv_csv(path: str, periods: int = 300, seed: int = 42) -> None:
     """Write OHLCV data to CSV for CLI testing."""
     data = _make_ohlcv_data(periods, seed)
@@ -2804,6 +2870,110 @@ def test_out_of_sample_validation_multiple_benchmarks_deflated_alpha():
     # match the first entry.
     assert summary["alpha_pvalue"] == summary["benchmark_metrics"][0]["alpha_pvalue"]
     assert summary["alpha_pvalue_original"] == summary["benchmark_metrics"][0]["alpha_pvalue_original"]
+
+
+def test_out_of_sample_validation_positive_control_multiple_benchmarks_with_effect():
+    """With an injected trend edge, out_of_sample_validation's multi-benchmark
+    list branch must surface a significant deflated alpha: the SMA crossover
+    captures rising regimes and sits out falling ones, beating both benchmarks
+    (one driftless, one driftless with an interior splits bar).
+
+    This is the machinery check for the out_of_sample_validation list path:
+    with a genuine edge it must detect it, not merely recompute totals.
+    """
+    data = _make_control_ohlcv_data(inject_effect=True)
+    bench1 = _make_driftless_benchmark()
+    bench2 = _make_driftless_benchmark_with_split()
+    factory = lambda params: build_strategy("sma_crossover", json.dumps(params))
+    param_grid = {"fast_period": [10, 20], "slow_period": [40, 80]}
+
+    results = out_of_sample_validation(
+        data=data,
+        strategy_factory=factory,
+        param_grid=param_grid,
+        train_frac=0.6,
+        val_frac=0.2,
+        test_frac=0.2,
+        validation_method="walk_forward",
+        walk_forward_train_months=12,
+        walk_forward_test_months=3,
+        walk_forward_step_months=3,
+        commission=0.0002,
+        slippage=0.0001,
+        apply_deflation=True,
+        benchmark=[bench1, bench2],
+        benchmark_commission=0.001,
+        benchmark_slippage=0.001,
+    )
+    summary = results["summary"]
+    assert summary["multiple_benchmarks"] is True
+    assert summary["benchmark_count"] == 2
+    assert len(summary["benchmark_metrics"]) == 2
+    da = summary["deflated_alpha"]
+    assert da is not None
+    assert da["n_benchmarks"] == 2
+    primary = summary["benchmark_metrics"][0]
+    assert primary["alpha"] > 0.0, (
+        f"strategy alpha vs primary benchmark must be positive, got {primary['alpha']}"
+    )
+    assert primary["alpha_pvalue"] < 0.05, (
+        f"benchmark alpha p-value must be significant, got {primary['alpha_pvalue']}"
+    )
+    assert da["p_value"] < 0.10, (
+        f"deflated alpha p-value must pass, got {da['p_value']}"
+    )
+    assert summary["test_sharpe"] > 0.0, (
+        f"test Sharpe must be positive, got {summary['test_sharpe']}"
+    )
+
+
+def test_out_of_sample_validation_positive_control_multiple_benchmarks_without_effect():
+    """With the trend removed (driftless random walk), the multi-benchmark
+    list branch must NOT manufacture SUPPORTED: no edge survives the
+    deflated-alpha correction against benchmarks with variance but no edge.
+
+    Mirrors the no-effect control of the walk-forward positive control and
+    confirms the framework does not manufacture SUPPORTED from noise on the
+    out_of_sample_validation list path.
+    """
+    data = _make_control_ohlcv_data(inject_effect=False)
+    bench1 = _make_driftless_benchmark()
+    bench2 = _make_driftless_benchmark_with_split()
+    factory = lambda params: build_strategy("sma_crossover", json.dumps(params))
+    param_grid = {"fast_period": [10, 20], "slow_period": [40, 80]}
+
+    results = out_of_sample_validation(
+        data=data,
+        strategy_factory=factory,
+        param_grid=param_grid,
+        train_frac=0.6,
+        val_frac=0.2,
+        test_frac=0.2,
+        validation_method="walk_forward",
+        walk_forward_train_months=12,
+        walk_forward_test_months=3,
+        walk_forward_step_months=3,
+        commission=0.0002,
+        slippage=0.0001,
+        apply_deflation=True,
+        benchmark=[bench1, bench2],
+        benchmark_commission=0.001,
+        benchmark_slippage=0.001,
+    )
+    summary = results["summary"]
+    assert summary["multiple_benchmarks"] is True
+    assert summary["benchmark_count"] == 2
+    da = summary["deflated_alpha"]
+    assert da is not None
+    assert da["n_benchmarks"] == 2
+    primary = summary["benchmark_metrics"][0]
+    # At least one corrected criterion must fail: NOT SUPPORTED on noise.
+    assert primary["alpha_pvalue"] >= 0.05, (
+        f"no-effect control must not show significant alpha vs primary benchmark, got p={primary['alpha_pvalue']}"
+    )
+    assert da["p_value"] >= 0.10, (
+        f"deflated alpha p-value must not pass on noise, got {da['p_value']}"
+    )
 
 
 def test_calculate_metrics_deflated_alpha_with_benchmark_list():
@@ -8856,6 +9026,8 @@ TEST_REGISTRY = [
     ("test_the_minimum_detectable_effect_helpers_degrade_gracefully", test_the_minimum_detectable_effect_helpers_degrade_gracefully),
     ("test_t_critical_value_inverts_the_two_sided_p_value", test_t_critical_value_inverts_the_two_sided_p_value),
     ("test_out_of_sample_validation_multiple_benchmarks_deflated_alpha", test_out_of_sample_validation_multiple_benchmarks_deflated_alpha),
+    ("test_out_of_sample_validation_positive_control_multiple_benchmarks_with_effect", test_out_of_sample_validation_positive_control_multiple_benchmarks_with_effect),
+    ("test_out_of_sample_validation_positive_control_multiple_benchmarks_without_effect", test_out_of_sample_validation_positive_control_multiple_benchmarks_without_effect),
     ("test_calculate_metrics_deflated_alpha_with_benchmark_list", test_calculate_metrics_deflated_alpha_with_benchmark_list),
     ("test_cli_cpcv_benchmark_cost_is_periodic", test_cli_cpcv_benchmark_cost_is_periodic),
     ("test_benchmark_list_alpha_correction_deflated_alpha", test_benchmark_list_alpha_correction_deflated_alpha),
