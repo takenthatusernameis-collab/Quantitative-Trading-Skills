@@ -801,3 +801,71 @@ Re-ran `results/carry_data_gap_356/probe.py` to re-confirm the gap before any so
 ### Approaches already failed / do not repeat
 - Carry data sourcing in this session: prerequisites known missing (offline, no network, no real fixture) — do not blindly retry; per reliability rules, do not repeatedly retry an operation when its prerequisites are known to be missing.
 - Do not fabricate carry from OHLCV or use synthetic FX/futures carry for a real ETF verdict; do not re-open the session-350 `...000846` MC claim (unsupported on this machine; trading-costs guards pass consistently).
+
+
+## Session 362 Addendum (2026-12-24): multi-benchmark list-branch positive control added; carry sourcing remains offline-blocked
+
+### Assignment executed
+The session-361 task (source real ETF dividend/roll-yield data and convert the
+carry stub) is BLOCKED on prerequisites known missing: offline environment and
+no real-market carry fixture (`results/carry_data_gap_356/probe.py`: 0/74
+real-market files with `annualized_carry`/`carry`/`dividend`/`roll_yield`;
+27 synthetic FX/futures carry files are inadmissible). Per the reliability
+rules, do not blind-retry and do not fabricate carry from OHLCV. Instead,
+selected a bounded, high-value task in the same falsification/machinery area:
+close the positive-control gap for the multi-benchmark (list) branch.
+
+### What changed
+- `skills/quantitative-backtesting/tests/test_walk_forward_positive_control_synthetic_trending_panel.py`
+  - Added `_run_with`, `_run_list`, and `_list_mode_criteria` helpers.
+  - `_run_list` builds the two-benchmark list (plain asset + a copy with an
+    interior `splits`=2.0 bar at the median of the single-benchmark OOS union,
+    derived in-test, not hardcoded) and runs the list branch.
+  - Three new tests: list branch SUPPORTED with the injected effect (all
+    list-mode criteria), NOT SUPPORTED without it (primary alpha <= 0 and the
+    deflated p-values clear their thresholds), and pinned list-mode metrics
+    (primary alpha 0.160928272742239, deflated p 5.850875339774575e-14,
+    aggregate `deflated_alpha` p 5.850875339774575e-14, DSR p
+    0.038252622312183515, n_trials 28, oos_sharpe 2.389454156549909,
+    n_periods 7).
+  - Fixed a latent `__main__` ordering bug: the old block called
+    `test_benchmark_alpha_criterion_requires_positive_alpha` before it was
+    defined, so `python3 <file>` raised NameError (exit 1). Moved the block to
+    EOF and included the new tests; script mode now exits 0.
+  - Added `import pytest`.
+- `skills/quantitative-backtesting/references/validation_methods.md`: new
+  "#### Multi-benchmark list branch: positive control for the cross-benchmark
+  correction" subsection recording the construction, the list-mode field
+  convention (the list branch does not emit top-level alpha keys; consistent
+  with `calculate_metrics`), and the with/without-effect numbers.
+- No production code, threshold, pin, fixture, or CLI-default changes; no
+  committed artifact changes.
+
+### What was actually verified
+- `pytest <file>`: **7 passed in 13.19s** (4 pre-existing + 3 new).
+- `python3 <file>`: `OK`, exit 0 (previously NameError, exit 1).
+- Mutation checks (scratch, not committed): (a) replacing `_run_list` with the
+  single-benchmark `_run` -> with-effect test FAILS (detected); (b) making
+  `_list_mode_criteria` all-True -> no-effect test FAILS (detected). Both
+  mutations detected, so the new tests are not vacuous.
+- Fast focused slice (9 files): **95 passed, 11 skipped in 14.58s** (same
+  baseline as before this session; no regression).
+- Environment: `/tmp/quant_venv` (Python 3.14.4, numpy 2.5.5, pandas 3.1.2,
+  pytest 9.2.0). The repo requirements pin numpy 2.5.4 / pandas 3.1.1; results
+  match the session-351 environment.
+- `git status`: only the two edited files modified. No commit (no authorization).
+
+### What remains unresolved
+- Real ETF carry data remains DATA-BLOCKED offline; `test_walk_forward_etf_carry_benchmark_aware.py` stays NOT IMPLEMENTED. Do not convert without sourced data + provenance per `results/carry_data_gap_356/SOURCING_PLAN.md`.
+- The list branch still does not emit top-level `alpha`/`alpha_pvalue`/`benchmark_total_return` (same convention as `calculate_metrics`, so not changed). Consumers must read `benchmark_metrics[0]`/`deflated_alpha` in list mode; documented in `validation_methods.md` and the test docstring. If a future change populates those top-level keys, the tests still pass (they read list-mode fields) but the doc note should be revisited.
+- The `out_of_sample_validation` list-branch arithmetic pin (session-246 follow-on) is separate and not addressed here.
+
+### One precise next task
+1. If commit authorization is granted, commit the two changed files (test + `validation_methods.md`) with a message describing the list-branch positive control and the `__main__` ordering fix; otherwise leave uncommitted and report the exact diff.
+2. Optional follow-up: add the same list-branch positive-control extension to the `out_of_sample_validation` path only if that path is used for verdicts (probe first; do not assume).
+3. Do not re-open carry sourcing offline; do not fabricate carry; do not change thresholds/pins/fixtures/CLI defaults; keep `QUANT_ALLOW_HELDOUT` unset.
+
+### Approaches already failed / do not repeat
+- Carry data sourcing offline (prerequisites missing; probe 0/74) — do not retry blindly.
+- Treating the list branch as broken because it omits top-level alpha keys: `calculate_metrics` uses the same convention, so this is a documented interface difference, not a defect to "fix" by populating top-level keys.
+- Monolithic `pytest -n 4` (xdist deadlock); serial per-file only. pytest `--timeout` unavailable (no plugin) — use shell `timeout`.

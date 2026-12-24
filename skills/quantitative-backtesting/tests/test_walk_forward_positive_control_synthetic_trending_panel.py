@@ -44,6 +44,15 @@ properties of a formula and of the test machinery, nothing more.
 
 Offline, synthetic only, deterministic (seeded), no live network, no engine
 changes, no tuning to force SUPPORTED.
+
+The same construction also drives the multi-benchmark (list) branch: two
+benchmarks (the buy-and-hold asset plus a copy with an interior ``splits``
+bar) are passed to ``walk_forward_analysis``. The list branch is arithmetically
+pinned separately (see ``test_walk_forward_benchmark_common_window.py``), but it
+previously had no positive control showing it can still detect a genuine edge.
+These tests add that check, reading the list-mode fields
+(``benchmark_metrics[0]`` and ``deflated_alpha``) because the list branch does
+not emit the single-benchmark top-level alpha keys.
 """
 import contextlib
 import io
@@ -53,6 +62,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 SKILLS_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILLS_DIR / "scripts"))
@@ -206,6 +216,104 @@ def _summary_criteria(result):
     return _falsification_criteria(summary, dsr)
 
 
+def _run_with(panel, benchmark):
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        result = walk_forward_analysis(
+            data=panel,
+            strategy_factory=_factory,
+            param_grid=PARAM_GRID,
+            train_months=TRAIN_MONTHS,
+            test_months=TEST_MONTHS,
+            step_months=STEP_MONTHS,
+            commission=COMMISSION,
+            slippage=SLIPPAGE,
+            panel_pricing="book",
+            benchmark=benchmark,
+            apply_deflation=True,
+            validate_pit=True,
+        )
+    return result, buffer.getvalue()
+
+
+def _run_list(inject_effect=True):
+    """Run the multi-benchmark (list) branch on the same synthetic panel.
+
+    The list is the buy-and-hold asset plus a copy carrying an interior
+    ``splits`` bar (factor 2.0) at the median of the single-benchmark OOS
+    union. The split position is derived from the single run, not hardcoded,
+    so the fixture stays valid if the panel/window constants change. The list
+    branch computes per-benchmark stats and a cross-benchmark Deflated Alpha
+    Ratio; it does not emit the single-benchmark top-level
+    ``alpha``/``alpha_pvalue``/``benchmark_total_return`` keys, so the list
+    criteria below read ``benchmark_metrics[0]`` and ``deflated_alpha``.
+    """
+    panel = _build_panel(inject_effect=inject_effect)
+    plain = _build_benchmark(panel)
+    single, _ = _run_with(panel, plain)
+    union = set()
+    for period in single["periods"]:
+        union.update(
+            pd.date_range(
+                pd.Timestamp(period["test_start"]),
+                pd.Timestamp(period["test_end"]),
+                freq="B",
+            )
+        )
+    positions = [plain.index.get_loc(d) for d in sorted(union) if d in plain.index]
+    assert len(positions) >= 3, "need at least three OOS bars to place an interior split"
+    split_pos = positions[len(positions) // 2]
+    assert 0 < split_pos < len(plain) - 1
+    split = plain.copy()
+    split["splits"] = 0.0
+    split.iloc[split_pos, split.columns.get_loc("splits")] = 2.0
+    return _run_with(panel, [plain, split])
+
+
+def _list_mode_criteria(summary):
+    """The four falsification criteria for the multi-benchmark (list) branch.
+
+    In list mode the per-benchmark comparison stats live in
+    ``summary["benchmark_metrics"]`` (primary = entry 0) and the aggregate
+    cross-benchmark correction in ``summary["deflated_alpha"]``. The primary
+    benchmark's ``alpha_pvalue`` is already deflated across the benchmark set
+    when at least two benchmarks have finite alphas, so it is the corrected
+    p-value for the primary; ``deflated_alpha["p_value"]`` is the aggregate
+    Deflated Alpha Ratio p-value.
+    """
+    benchmark_metrics = summary.get("benchmark_metrics")
+    primary = benchmark_metrics[0] if isinstance(benchmark_metrics, list) and benchmark_metrics else None
+    dsr = summary.get("deflated_sharpe") or {}
+    deflated_alpha = summary.get("deflated_alpha") or {}
+    if not isinstance(primary, dict):
+        return {
+            "multiple_benchmarks": False,
+            "has_primary_benchmark_metrics": False,
+            "oos_sharpe_gt_zero": False,
+            "oos_total_return_gt_primary_benchmark": False,
+            "deflated_sharpe_pvalue_lt_0.10": False,
+            "primary_benchmark_alpha_positive": False,
+            "primary_benchmark_alpha_pvalue_lt_0.05": False,
+            "deflated_alpha_pvalue_lt_0.10": False,
+        }
+    return {
+        "multiple_benchmarks": summary.get("multiple_benchmarks") is True
+        and summary.get("benchmark_count") == 2,
+        "has_primary_benchmark_metrics": True,
+        "oos_sharpe_gt_zero": summary.get("oos_sharpe", 0.0) > 0.0,
+        "oos_total_return_gt_primary_benchmark": (
+            summary.get("total_oos_return", 0.0)
+            > primary.get("benchmark_total_return", float("-inf"))
+        ),
+        "deflated_sharpe_pvalue_lt_0.10": dsr.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
+        "primary_benchmark_alpha_positive": float(primary.get("alpha", 0.0)) > 0.0,
+        "primary_benchmark_alpha_pvalue_lt_0.05": float(
+            primary.get("alpha_pvalue", 1.0)
+        ) < ALPHA_PVALUE_THRESHOLD,
+        "deflated_alpha_pvalue_lt_0.10": deflated_alpha.get("p_value", 1.0) < DSR_PVALUE_THRESHOLD,
+    }
+
+
 def test_walk_forward_positive_control_supported_with_injected_effect():
     """With the injected drift the machinery must return SUPPORTED: the
     crossover captures rising legs and sits out falling ones, beating the
@@ -347,12 +455,85 @@ def test_walk_forward_positive_control_metrics_pinned_with_injected_effect():
     assert _benchmark_alpha_criterion_passes(summary)
 
 
-if __name__ == "__main__":
-    test_walk_forward_positive_control_supported_with_injected_effect()
-    test_walk_forward_positive_control_not_supported_without_injected_effect()
-    test_walk_forward_positive_control_metrics_pinned_with_injected_effect()
-    test_benchmark_alpha_criterion_requires_positive_alpha()
-    print("OK")
+def test_walk_forward_positive_control_multi_benchmark_list_supported_with_effect():
+    """The multi-benchmark (list) branch must still say SUPPORTED when the
+    injected edge is present.
+
+    The list branch computes per-benchmark stats and a cross-benchmark Deflated
+    Alpha Ratio but does not emit the single-benchmark top-level
+    ``alpha``/``alpha_pvalue``/``benchmark_total_return`` keys, so the criteria
+    are evaluated from ``summary["benchmark_metrics"][0]`` (primary) and
+    ``summary["deflated_alpha"]``. This is the machinery check for the list
+    path: with a genuine edge it must detect it, not merely recompute totals.
+    """
+    result, out = _run_list(inject_effect=True)
+    summary = result["summary"]
+    assert result["point_in_time_validation"]["passed"] is True
+    assert summary.get("multiple_benchmarks") is True
+    assert summary.get("benchmark_count") == 2
+    assert isinstance(summary.get("benchmark_metrics"), list)
+    assert len(summary["benchmark_metrics"]) == 2
+    assert summary.get("deflated_alpha") is not None
+
+    criteria = _list_mode_criteria(summary)
+    assert all(criteria.values()), criteria
+    # The list branch surfaces per-benchmark and deflated-alpha stats; the
+    # single-benchmark top-level alpha keys are not its interface.
+    assert "Point-in-time validation passed" in out
+
+
+def test_walk_forward_positive_control_multi_benchmark_list_not_supported_without_effect():
+    """The list branch must NOT support the no-effect control.
+
+    Same panel and split benchmark with the injected drift removed. The
+    primary benchmark alpha must be non-positive and the deflated p-values
+    must clear their thresholds, so the list path cannot manufacture SUPPORTED
+    from noise.
+    """
+    result, _ = _run_list(inject_effect=False)
+    summary = result["summary"]
+    assert summary.get("multiple_benchmarks") is True
+    assert summary.get("benchmark_count") == 2
+    assert len(summary["benchmark_metrics"]) == 2
+
+    criteria = _list_mode_criteria(summary)
+    assert criteria["primary_benchmark_alpha_positive"] is False
+    assert criteria["primary_benchmark_alpha_pvalue_lt_0.05"] is False
+    assert criteria["deflated_alpha_pvalue_lt_0.10"] is False
+    assert criteria["deflated_sharpe_pvalue_lt_0.10"] is False
+    assert any(value is False for value in criteria.values())
+
+
+def test_walk_forward_positive_control_multi_benchmark_list_metrics_pinned_with_effect():
+    """Regression guard: pin the list-branch metrics for the injected-effect
+    run so a silent change to the multi-benchmark correction -- including one
+    that quietly weakens the cross-benchmark Deflated Alpha Ratio -- is caught.
+
+    The primary (first) benchmark carries the same single-benchmark edge
+    statistics as the single-benchmark control; its ``alpha_pvalue`` is the
+    deflated p-value (the original is kept in ``alpha_pvalue_original``), and
+    the aggregate ``deflated_alpha`` / DSR pins are the cross-benchmark
+    correction on the pooled OOS record.
+    """
+    result, _ = _run_list(inject_effect=True)
+    summary = result["summary"]
+    primary = summary["benchmark_metrics"][0]
+    dsr = summary["deflated_sharpe"]
+    deflated_alpha = summary["deflated_alpha"]
+
+    assert primary["alpha"] == pytest.approx(0.160928272742239, rel=1e-12)
+    assert primary["alpha_pvalue_original"] == pytest.approx(1.773701051418761e-14, rel=1e-6)
+    assert primary["alpha_pvalue"] == pytest.approx(5.850875339774575e-14, rel=1e-6)
+    assert primary["alpha_fdr_bh_rejected"] is True
+    assert primary["benchmark_total_return"] == pytest.approx(0.12918058978942715, rel=1e-12)
+
+    assert deflated_alpha["p_value"] == pytest.approx(5.850875339774575e-14, rel=1e-6)
+    assert deflated_alpha["n_benchmarks"] == 2
+    assert dsr["p_value"] == pytest.approx(0.038252622312183515, abs=5e-4)
+    assert dsr["n_trials"] == 28
+    assert summary["oos_sharpe"] == pytest.approx(2.389454156549909, rel=1e-9)
+    assert summary["total_oos_return"] == pytest.approx(2.242094682543763, rel=1e-9)
+    assert summary["n_periods"] == 7
 
 
 def test_benchmark_alpha_criterion_requires_positive_alpha():
@@ -375,3 +556,14 @@ def test_benchmark_alpha_criterion_requires_positive_alpha():
     # Missing alpha: must NOT pass.
     missing = {"alpha": None, "alpha_pvalue": 0.01}
     assert _benchmark_alpha_criterion_passes(missing) is False
+
+
+if __name__ == "__main__":
+    test_walk_forward_positive_control_supported_with_injected_effect()
+    test_walk_forward_positive_control_not_supported_without_injected_effect()
+    test_walk_forward_positive_control_metrics_pinned_with_injected_effect()
+    test_walk_forward_positive_control_multi_benchmark_list_supported_with_effect()
+    test_walk_forward_positive_control_multi_benchmark_list_not_supported_without_effect()
+    test_walk_forward_positive_control_multi_benchmark_list_metrics_pinned_with_effect()
+    test_benchmark_alpha_criterion_requires_positive_alpha()
+    print("OK")

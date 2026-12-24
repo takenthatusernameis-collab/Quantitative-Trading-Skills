@@ -2186,6 +2186,39 @@ stating plainly:
 - **The control says nothing about the shipped sample.** It is a separate
   fixture; the shipped example's output and verdict are unchanged by it.
 
+#### Multi-benchmark list branch: positive control for the cross-benchmark correction
+
+The single-benchmark control above exercises the walk-forward machinery with one
+benchmark. The multi-benchmark (list) branch -- where `walk_forward_analysis`
+receives a list of two or more benchmarks and applies a cross-benchmark Deflated
+Alpha Ratio plus Benjamini-Hochberg FDR across the family -- is arithmetically
+pinned separately (`test_walk_forward_benchmark_common_window.py`, the WF/CPCV/OOS
+list-branch real-split pins), but it previously had no positive control: nothing
+showed the list branch could still *detect* a genuine edge rather than only
+recompute per-benchmark totals.
+
+This extension reuses the same synthetic trending panel and injects the same
+drift. It runs the list branch with the buy-and-hold asset plus a copy carrying
+an interior `splits` bar (factor 2.0 at the median of the single-benchmark OOS
+union, derived in-test rather than hardcoded). In list mode the summary does not
+emit the single-benchmark top-level `alpha`/`alpha_pvalue`/
+`benchmark_total_return` keys; the per-benchmark stats are in
+`benchmark_metrics` (primary = entry 0, whose `alpha_pvalue` is already deflated
+across the family) and the aggregate correction is `deflated_alpha`. The
+extension therefore evaluates the four criteria from those list-mode fields.
+
+With the injected effect, the list branch returns SUPPORTED: the primary
+benchmark alpha is +16.09% with a deflated p-value of 5.9e-14, the aggregate
+Deflated Alpha Ratio p-value is 5.9e-14, and the pooled DSR p-value is
+0.0383. Without the effect (same draws, drift removed), the primary alpha is
+-1.80% with a deflated p-value of 0.840, the aggregate Deflated Alpha Ratio
+p-value is 0.840, and the DSR p-value is 0.9997, so the branch correctly returns
+NOT SUPPORTED. The pinned-metrics test catches any silent change to the
+cross-benchmark correction, including one that weakens it.
+
+This is still a check on the test machinery, not on any strategy or market: the
+panel is synthetic and carries no security identifier.
+
 ### How much data does criterion 2 need?
 
 The shipped samples leave one question open. Their significance thresholds
