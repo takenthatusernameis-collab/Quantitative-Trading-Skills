@@ -120,10 +120,12 @@ git diff --check
 - Ran `skills/quantitative-backtesting/tests/test_walk_forward_csmr_benchmark_aware_commodity_real.py`: **5 passed, 0 failed (219.85s)**. Exercises signed semantics on real data; canonical negative-alpha case preserved (alpha=-0.0803, p=0.0403, 0/4, NOT SUPPORTED).
 - No source/test/threshold/pin/fixture/CLI-default changes beyond verifying.
 
-## Next precise task (next agent)
-1. Run one modified runner, e.g. `python skills/quantitative-backtesting/tests/run_benchmark_aware_triple_suite.py`, with a generous timeout (~hours) and confirm it still prints ALL NOT SUPPORTED. Do not re-run the full 2781-test gate.
-2. Do not re-open carry sourcing offline, closed falsifications (64/64), V65, or `config.panel_pricing` regeneration. Do not move thresholds/pins/fixtures/CLI defaults or weaken validation. Serial pytest only.
-3. Commit only if explicitly authorized; otherwise leave working tree and update this handoff.
+## Addendum — this session: benchmark-aware triple suite end-to-end reconfirmation
+- Ran `skills/quantitative-backtesting/tests/run_benchmark_aware_triple_suite.py` end-to-end on HEAD `d8ef0b6` (16 families, committed AAPL/MSFT/GOOGL fixtures, book pricing, DSR deflation, PIT validation): **ALL NOT SUPPORTED, EXIT:0**. Full table: all 16 families NOT SUPPORTED, including Dual Momentum (OOS Sharpe 0.9481 but DSR p=0.1002 ≥0.10, alpha p=0.3408 ≥0.05 under the signed rule) and Cross-Sectional Momentum (alpha p=0.0859 ≥0.05). The signed benchmark-alpha criterion is exercised end-to-end across the suite-runner path; no family contradicts it.
+- Working tree clean at HEAD `d8ef0b6`; session 398's 13 modified + 1 new test files were already committed at `04b77f6`. `git diff --check` clean.
 
-## Addendum — CSMR end-to-end reconfirmation
-- `test_walk_forward_csmr_benchmark_aware_commodity_real.py`: 5 passed in 222.20s on HEAD d8ef0b6. Signed benchmark-alpha criterion verified on real data; canonical negative-alpha case (alpha=-0.0803, p=0.0403) remains 0/4 NOT SUPPORTED. No code changes.
+## Next precise task (next agent)
+1. No bounded code task available under current constraints (`QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network; no threshold/pin/fixture/CLI-default moves; no weakened validation; serial pytest only). Do not re-run the full 2781-test gate, re-open carry sourcing offline, re-run closed falsifications (64/64 NOT SUPPORTED), author V65/V66, regenerate committed artifacts, flip `panel_warmup`, or move thresholds/pins/fixtures/CLI defaults.
+2. If network/data access arrives: acquire real carry/ETF provenance and author a V66+ pre-registration with explicit falsification criteria before any code change.
+3. Otherwise: maintain the verified baseline, update `HANDOFF_SESSION_CURRENT.md` with any new verification, check `git status`/`git diff --check` before any commit, and commit only if explicitly authorized.
+4. Regression guards remain available: `test_benchmark_alpha_criterion_signed_guard.py` + `test_pin_criteria_consistency.py` + `test_simple_momentum_benchmark_real_aapl_msft.py` (22 passed, 5.14s); comparator pricing guard `test_cross_strategy_comparators_share_book_pricing.py` (3 passed).
