@@ -79,6 +79,7 @@ def run_class_test(module):
     total_oos_return = summary.get("total_oos_return")
     benchmark_total_return = summary.get("benchmark_total_return")
     deflated_sharpe_pvalue = dsr.get("p_value")
+    alpha = summary.get("alpha")
     alpha_pvalue = summary.get("alpha_pvalue")
 
     # Mirror run_benchmark_aware_crypto_suite.py exactly: SUPPORT only when
@@ -96,7 +97,10 @@ def run_class_test(module):
             else False
         ),
         "benchmark_alpha_pvalue_lt_0.05": (
-            alpha_pvalue < 0.05 if alpha_pvalue is not None else False
+            alpha is not None
+            and alpha_pvalue is not None
+            and float(alpha) > 0.0
+            and float(alpha_pvalue) < 0.05
         ),
     }
     verdict = "SUPPORTED" if all(criteria.values()) else "NOT SUPPORTED"
@@ -109,6 +113,7 @@ def run_class_test(module):
         "benchmark_total_return": benchmark_total_return,
         "deflated_sharpe_pvalue": deflated_sharpe_pvalue,
         "alpha_pvalue": alpha_pvalue,
+        "alpha": alpha,
         "verdict": verdict,
         "criteria": criteria,
     }

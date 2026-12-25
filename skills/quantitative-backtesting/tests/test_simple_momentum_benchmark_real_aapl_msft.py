@@ -49,7 +49,7 @@ BENCHMARK_CRITERIA = [
     ("deflated_sharpe_pvalue_lt_0.10",
      "deflated_sharpe_pvalue < 0.10 (multiple-testing corrected)"),
     ("benchmark_alpha_pvalue_lt_0.05",
-     "benchmark_alpha_pvalue < 0.05 (raw, vs buy-and-hold)"),
+     "alpha > 0 AND benchmark_alpha_pvalue < 0.05 (positive and significant, vs buy-and-hold)"),
 ]
 
 
@@ -98,6 +98,7 @@ def _evaluate_criteria(metrics):
     bench_ret = metrics.get("benchmark_total_return")
     dsr = metrics.get("deflated_sharpe") or {}
     dsr_pvalue = dsr.get("p_value") if isinstance(dsr, dict) else None
+    alpha = metrics.get("alpha")
     alpha_pvalue = metrics.get("alpha_pvalue")
     checks = [
         ("oos_sharpe_gt_zero", sharpe is not None and float(sharpe) > 0),
@@ -107,7 +108,10 @@ def _evaluate_criteria(metrics):
         ("deflated_sharpe_pvalue_lt_0.10",
          dsr_pvalue is not None and float(dsr_pvalue) < 0.10),
         ("benchmark_alpha_pvalue_lt_0.05",
-         alpha_pvalue is not None and float(alpha_pvalue) < 0.05),
+         alpha is not None
+         and alpha_pvalue is not None
+         and float(alpha) > 0.0
+         and float(alpha_pvalue) < 0.05),
     ]
     return [{"name": n, "passed": bool(p)} for n, p in checks]
 

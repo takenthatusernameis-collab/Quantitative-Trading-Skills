@@ -11,7 +11,11 @@
 - Panel-warmup diagnostic (Session 393): 4 passed (352.76s).
 
 ## Next precise task
-Do not re-run full gate unchanged. Treat consolidated evidence as baseline; proceed to next bounded quant task (cost-realism/capacity follow-up). Details in HANDOFF_SESSION_395.md.
+Do not re-run full gate unchanged. A bounded methodological fix was completed
+in session 398 (signed benchmark-alpha criterion); see the addendum below and
+`HANDOFF_SESSION_398.md`. If accepted, the remaining precise next step is the
+end-to-end V64 CSMR reconfirmation (~3.4 min) described there. Details in
+`HANDOFF_SESSION_395.md`/`HANDOFF_SESSION_398.md`.
 
 ---
 
@@ -80,3 +84,31 @@ Do not re-run full gate unchanged. Treat consolidated evidence as baseline; proc
 git status --short
 git diff --check
 ```
+
+---
+
+## Addendum — 2026-12-25 (session 398): signed benchmark-alpha criterion unified
+
+- Fixed a real defect: the benchmark-alpha criterion was p-value-only in 8
+  `run_benchmark_aware_*_suite.py` runners, 3 `verify_*_common_window_benchmark_parity.py`
+  verifiers, and `test_simple_momentum_benchmark_real_aapl_msft.py`. A significantly
+  NEGATIVE alpha (e.g. V64 commodity CSMR `alpha=-0.0803`, `p=0.0403`) would have
+  been counted as a passing criterion, inflating the SUPPORT set.
+- All 12 files now require `alpha > 0 AND alpha_pvalue < 0.05` and expose `alpha`.
+  `test_pin_criteria_consistency.py::derive_criteria` is now signed when the alpha
+  sign is present, and omits (rather than p-value-only-derives) it when absent.
+  Added `test_benchmark_alpha_criterion_signed_guard.py` (AST guard over the 12
+  files) and two signed-inconsistency tests in the pin-consistency guard.
+- Verified: new guard + pin consistency **20 passed (0.93s)**; consolidated focused
+  set incl. the real-data simple-momentum test **22 passed (5.14s)**; simple
+  momentum alone **2 passed (4.28s)**; `py_compile` clean; `git diff --check` clean;
+  0 `SUPPORTED` verdicts with negative alpha anywhere in `skills/quantitative-backtesting/**/*.json`.
+- Not re-run end-to-end: the 8 suite runners + 3 parity verifiers (full
+  multi-family walk-forwards). Static guard + compile only. Recommended next check:
+  `test_walk_forward_csmr_benchmark_aware_commodity_real.py` (5 passed, ~3.4 min)
+  to reconfirm the canonical negative-alpha 0/4 case.
+- Full 2781-test gate still not re-run (deterministic ~2h blocker). Carry still
+  data-blocked offline. 64/64 NOT SUPPORTED and the exhausted fixture space
+  unchanged. `config.panel_pricing` metadata omission remains documented-only.
+- No commit (not authorized). Working tree: 13 modified + 1 new test file.
+- Full details: `HANDOFF_SESSION_398.md`.

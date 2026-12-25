@@ -70,6 +70,7 @@ def run_class_test(module):
     total_oos_return = summary.get("total_oos_return")
     benchmark_total_return = summary.get("benchmark_total_return")
     deflated_sharpe_pvalue = dsr.get("p_value")
+    alpha = summary.get("alpha")
     alpha_pvalue = summary.get("alpha_pvalue")
 
     # Realized out-of-sample window for this class (the index of the pooled
@@ -96,7 +97,10 @@ def run_class_test(module):
             deflated_sharpe_pvalue < 0.10 if deflated_sharpe_pvalue is not None else False
         ),
         "benchmark_alpha_pvalue_lt_0.05": (
-            alpha_pvalue < 0.05 if alpha_pvalue is not None else False
+            alpha is not None
+            and alpha_pvalue is not None
+            and float(alpha) > 0.0
+            and float(alpha_pvalue) < 0.05
         ),
     }
     all_pass = all(criteria.values())

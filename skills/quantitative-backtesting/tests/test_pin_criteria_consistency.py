@@ -11,16 +11,16 @@ The benchmark-aware falsification tests pin two things:
   falsification criterion.
 
 The two are redundant: every criterion is a threshold comparison of a metric
-in ``EXPECTED`` (``oos_sharpe > 0``, ``total_return > benchmark_total_return``,
-``deflated_sharpe_pvalue < 0.10``, ``benchmark_alpha_pvalue < 0.05``). A test
-therefore contradicts itself when a metric pin is refreshed but the criterion
-boolean is not -- for example a pinned ``oos_sharpe = +0.695`` next to
-``"oos_sharpe_gt_zero": False``. That is exactly the class of stale pin that
-had to be reconciled by hand after ``regenerate_pins.py`` re-based the metric
-dicts (it deliberately does not touch verdict criteria). The test suite then
-asserts a verdict that its own pinned evidence refutes, which is worse than a
-missing guard: it looks like a regression test while enforcing the wrong
-outcome.
+in ``EXPECTED`` (``oos_sharpe > 0``, ``total_return > benchmark_total_return``, ``deflated_sharpe_pvalue < 0.10``,
+and the signed benchmark-alpha criterion ``alpha > 0 AND
+benchmark_alpha_pvalue < 0.05``). A test therefore contradicts itself when a
+metric pin is refreshed but the criterion boolean is not -- for example a
+pinned ``oos_sharpe = +0.695`` next to ``"oos_sharpe_gt_zero": False``. That is
+exactly the class of stale pin that had to be reconciled by hand after
+``regenerate_pins.py`` re-based the metric dicts (it deliberately does not touch
+verdict criteria). The test suite then asserts a verdict that its own pinned
+evidence refutes, which is worse than a missing guard: it looks like a
+regression test while enforcing the wrong outcome.
 
 This module parses the AST of every ``test_*benchmark_aware*.py`` file (no
 imports, no backtests, standard library only) and checks the redundant pair
@@ -105,9 +105,19 @@ def derive_criteria(metrics):
     if dsr_pvalue is not None:
         derived["deflated_sharpe_pvalue_lt_0.10"] = bool(dsr_pvalue < 0.10)
 
+    alpha = _first(metrics, "benchmark_alpha", "alpha")
     alpha_pvalue = _first(metrics, "benchmark_alpha_pvalue", "alpha_pvalue")
     if alpha_pvalue is not None:
-        derived["benchmark_alpha_pvalue_lt_0.05"] = bool(alpha_pvalue < 0.05)
+        if alpha is not None:
+            # Signed criterion: a significant NEGATIVE alpha is evidence
+            # against skill and must not pass. A p-value-only rule would
+            # wrongly count it as a pass.
+            derived["benchmark_alpha_pvalue_lt_0.05"] = bool(
+                float(alpha) > 0.0 and float(alpha_pvalue) < 0.05
+            )
+        # else: the pin carries the p-value but not the signed alpha, so the
+        # sign cannot be verified from the pin. Omit the criterion rather
+        # than silently downgrade it to a p-value-only rule.
 
     return derived
 
@@ -312,9 +322,78 @@ def test_derive_criteria_covers_the_known_set():
         "total_return": 1.0,
         "benchmark_total_return": 0.0,
         "deflated_sharpe_pvalue": 1.0,
+        "benchmark_alpha": 0.5,
         "benchmark_alpha_pvalue": 1.0,
     }
     assert set(derive_criteria(full_metrics)) == set(KNOWN_CRITERIA)
+
+
+def test_derive_criteria_requires_positive_alpha():
+    """The alpha derivation is signed, not p-value-only."""
+    base = {
+        "sharpe_ratio": 1.0,
+        "total_return": 1.0,
+        "benchmark_total_return": 0.0,
+        "deflated_sharpe_pvalue": 0.5,
+        "benchmark_alpha": -0.0803,
+        "benchmark_alpha_pvalue": 0.0403,
+    }
+    # Significant but negative alpha must fail.
+    assert derive_criteria(base)["benchmark_alpha_pvalue_lt_0.05"] is False
+    # Significant and positive alpha must pass.
+    positive = dict(base, benchmark_alpha=0.0803)
+    assert derive_criteria(positive)["benchmark_alpha_pvalue_lt_0.05"] is True
+    # Positive but not significant must fail.
+    assert (
+        derive_criteria(
+            dict(base, benchmark_alpha=0.0803, benchmark_alpha_pvalue=0.10)
+        )["benchmark_alpha_pvalue_lt_0.05"]
+        is False
+    )
+    # Missing alpha sign: cannot verify, so the criterion is omitted rather
+    # than silently downgraded to a p-value-only rule.
+    without_alpha = {
+        key: value
+        for key, value in base.items()
+        if key != "benchmark_alpha"
+    }
+    assert "benchmark_alpha_pvalue_lt_0.05" not in derive_criteria(without_alpha)
+
+
+def test_guard_detects_injected_signed_alpha_inconsistency():
+    """The guard must flag a pinned True that a negative significant alpha refutes."""
+    with tempfile.TemporaryDirectory() as td:
+        bad = Path(td) / "test_injected_bad_signed_alpha.py"
+        bad.write_text(
+            "def test_x():\n"
+            "    expected_criteria = {\n"
+            "        'benchmark_alpha_pvalue_lt_0.05': True,\n"
+            "    }\n"
+            "    EXPECTED = {\n"
+            "        'benchmark_alpha': -0.0803,\n"
+            "        'benchmark_alpha_pvalue': 0.0403,\n"
+            "    }\n",
+            encoding="utf-8",
+        )
+        problems, _ = check_file(bad)
+        assert problems, "guard failed to flag a significant negative alpha pinned True"
+        assert any(
+            "benchmark_alpha_pvalue_lt_0.05" in p for p in problems
+        ), f"guard flagged the wrong criterion: {problems}"
+
+        good = Path(td) / "test_injected_good_signed_alpha.py"
+        good.write_text(
+            "def test_x():\n"
+            "    expected_criteria = {\n"
+            "        'benchmark_alpha_pvalue_lt_0.05': True,\n"
+            "    }\n"
+            "    EXPECTED = {\n"
+            "        'benchmark_alpha': 0.0803,\n"
+            "        'benchmark_alpha_pvalue': 0.0403,\n"
+            "    }\n",
+            encoding="utf-8",
+        )
+        assert check_file(good) == ([], []), "guard flagged a consistent signed pair"
 
 
 def test_guard_detects_an_injected_inconsistency():
@@ -339,6 +418,7 @@ def test_guard_detects_an_injected_inconsistency():
             "        'total_return': 0.10,\n"
             "        'benchmark_total_return': 0.20,\n"
             "        'deflated_sharpe_pvalue': 0.5,\n"
+            "        'benchmark_alpha': 0.5,\n"
             "        'benchmark_alpha_pvalue': 0.5,\n"
             "    }\n",
             encoding="utf-8",
@@ -363,6 +443,7 @@ def test_guard_detects_an_injected_inconsistency():
             "        'total_return': 0.10,\n"
             "        'benchmark_total_return': 0.20,\n"
             "        'deflated_sharpe_pvalue': 0.5,\n"
+            "        'benchmark_alpha': 0.5,\n"
             "        'benchmark_alpha_pvalue': 0.5,\n"
             "    }\n",
             encoding="utf-8",
