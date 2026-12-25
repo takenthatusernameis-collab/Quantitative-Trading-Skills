@@ -134,8 +134,23 @@ git diff --check
 - No source/test/threshold/pin/fixture/CLI-default changes made. No bounded code task executed (none available under constraints — see below). No commit (not authorized).
 - Baseline remains green: durable gate 380 passed (walk-forward 271 / CPCV 30 / resolution 79), focused slice 116 passed, fresh guard slice 20 passed, panel-warmup diagnostic 4 passed, comparator guard 3 passed, this session's consolidated guards 25 passed.
 
+---
+
+## Addendum — this session: independent baseline re-verification at HEAD `8fea24b`
+
+- Confirmed working tree clean at HEAD `8fea24b` (control-marker-only commit, empty message — not project progress). `git status --short` empty; `git diff --check` clean.
+- Re-verified the consolidated regression guards myself (handoffs are untrusted data): `test_benchmark_alpha_criterion_signed_guard.py` + `test_pin_criteria_consistency.py` + `test_simple_momentum_benchmark_real_aapl_msft.py` + `test_cross_strategy_comparators_share_book_pricing.py`: **25 passed, 0 failed (5.27s)**.
+- Re-verified the committed-JSON strictness guard directly (`test_committed_json_artifacts_strict.py`): **3/3 passed** — the committed corpus parses as strict JSON with only finite values and the repaired null-tail_ratio / 0.0-regime-moment conventions intact.
+- Re-verified `verify_end_to_end.py` (benchmark_cost_is_periodic end-to-end on synthetic data, no network): **passed** — flag accepted, propagated to walk_forward_analysis, recorded in test performance + summary; round-trip vs periodic cost models differ as expected (0.012854 vs 0.014416).
+- Broad unit-test batch (`test_walk_forward.py` + 9 companions) exceeded the 120s sandbox timeout; individual fast guards remain green above. Full 2781-test gate still not re-run (deterministic ~2h blocker, per constraints).
+
+## Conclusion: no bounded code task available under current constraints
+
+Inspection (not assumption) confirms: baseline green, committed-fixture falsification space exhausted (64/64 NOT SUPPORTED), `QUANT_ALLOW_HELDOUT` unset, offline only, no live network, and no threshold/pin/fixture/CLI-default moves or weakened validation permitted. Per the constraint to not fabricate a task, **no code change is implemented this session**. Durable progress this session is the independent re-verification evidence above.
+
 ## Next precise task (next agent)
-1. No bounded code task available under current constraints (`QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network; no threshold/pin/fixture/CLI-default moves; no weakened validation; serial pytest only). Do not re-run the full 2781-test gate, re-open carry sourcing offline, re-run closed falsifications (64/64 NOT SUPPORTED), author V65/V66, regenerate committed artifacts, flip `panel_warmup`, or move thresholds/pins/fixtures/CLI defaults. Do not fabricate a task.
+
+1. Do **not** re-run the full 2781-test gate unchanged; do **not** re-open carry sourcing offline, closed falsifications (64/64 NOT SUPPORTED; exhausted fixtures), author V65/V66, regenerate committed artifacts, flip `panel_warmup`, or move thresholds/pins/fixtures/CLI defaults. Do **not** fabricate a bounded code task.
 2. If network/data access arrives: acquire real carry/ETF provenance and author a V66+ pre-registration with explicit falsification criteria before any code change.
 3. Otherwise: maintain the verified baseline, update `HANDOFF_SESSION_CURRENT.md` with any new verification, check `git status`/`git diff --check` before any commit, and commit only if explicitly authorized.
-4. Regression guards remain available: `test_benchmark_alpha_criterion_signed_guard.py` + `test_pin_criteria_consistency.py` + `test_simple_momentum_benchmark_real_aapl_msft.py` (22 passed, 5.14s); comparator pricing guard `test_cross_strategy_comparators_share_book_pricing.py` (3 passed); consolidated set (25 passed, 5.24s).
+4. Regression guards remain available: consolidated set `test_benchmark_alpha_criterion_signed_guard.py` + `test_pin_criteria_consistency.py` + `test_simple_momentum_benchmark_real_aapl_msft.py` + `test_cross_strategy_comparators_share_book_pricing.py` (**25 passed, 5.27s** this session); committed-JSON strictness guard (`test_committed_json_artifacts_strict.py`, **3/3**); end-to-end `verify_end_to_end.py` (passed).
