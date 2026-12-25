@@ -1,0 +1,15 @@
+.....                                                                    [100%]
+=============================== warnings summary ===============================
+tests/test_walk_forward_csmr_benchmark_aware_crypto_real.py::test_walk_forward_benchmark_aware_csmr_crypto_real_runs
+tests/test_walk_forward_csmr_benchmark_aware_crypto_real.py::test_walk_forward_benchmark_aware_csmr_crypto_real_runs
+tests/test_walk_forward_csmr_benchmark_aware_crypto_real.py::test_walk_forward_benchmark_aware_csmr_crypto_real_held_out_excluded
+tests/test_walk_forward_csmr_benchmark_aware_crypto_real.py::test_walk_forward_benchmark_aware_csmr_crypto_real_held_out_excluded
+tests/test_walk_forward_csmr_benchmark_aware_crypto_real.py::test_walk_forward_benchmark_aware_csmr_crypto_real_falsification_criteria
+tests/test_walk_forward_csmr_benchmark_aware_crypto_real.py::test_walk_forward_benchmark_aware_csmr_crypto_real_falsification_criteria
+tests/test_walk_forward_csmr_benchmark_aware_crypto_real.py::test_walk_forward_benchmark_aware_csmr_crypto_real_metrics_pinned
+tests/test_walk_forward_csmr_benchmark_aware_crypto_real.py::test_walk_forward_benchmark_aware_csmr_crypto_real_metrics_pinned
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:920: UserWarning: CrossSectionalMeanReversion used with single-asset data; falling back to a rolling quantile reversal filter. For true cross-sectional mean reversion, provide panel data (MultiIndex columns or dict of DataFrames).
+    _signals = strategy.generate_signals(_flat)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 8 warnings in 69.67s (0:01:09)

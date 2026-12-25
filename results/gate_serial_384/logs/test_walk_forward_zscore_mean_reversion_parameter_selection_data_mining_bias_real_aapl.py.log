@@ -1,0 +1,28 @@
+..                                                                       [100%]
+=============================== warnings summary ===============================
+tests/test_walk_forward_zscore_mean_reversion_parameter_selection_data_mining_bias_real_aapl.py::test_parameter_selection_runs_and_passes_pit
+tests/test_walk_forward_zscore_mean_reversion_parameter_selection_data_mining_bias_real_aapl.py::test_parameter_selection_runs_and_passes_pit
+tests/test_walk_forward_zscore_mean_reversion_parameter_selection_data_mining_bias_real_aapl.py::test_data_mining_bias_quantified_and_deflation_keeps_not_supported
+tests/test_walk_forward_zscore_mean_reversion_parameter_selection_data_mining_bias_real_aapl.py::test_data_mining_bias_quantified_and_deflation_keeps_not_supported
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:966: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    signals = strategy.generate_signals(data)
+
+tests/test_walk_forward_zscore_mean_reversion_parameter_selection_data_mining_bias_real_aapl.py: 110 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:1130: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    train_signals = strategy.generate_signals(train_data)
+
+tests/test_walk_forward_zscore_mean_reversion_parameter_selection_data_mining_bias_real_aapl.py: 110 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:1150: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    test_signals = strategy.generate_signals(test_data)
+
+tests/test_walk_forward_zscore_mean_reversion_parameter_selection_data_mining_bias_real_aapl.py: 12 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5290: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    signals = strategy.generate_signals(window_data)
+
+tests/test_walk_forward_zscore_mean_reversion_parameter_selection_data_mining_bias_real_aapl.py::test_parameter_selection_runs_and_passes_pit
+tests/test_walk_forward_zscore_mean_reversion_parameter_selection_data_mining_bias_real_aapl.py::test_data_mining_bias_quantified_and_deflation_keeps_not_supported
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:6803: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    signals = strategy.generate_signals(data)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 238 warnings in 4.28s

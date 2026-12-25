@@ -1,0 +1,7 @@
+Macro Regime Allocation futures test completed
+Verdict: NOT SUPPORTED
+OOS Sharpe: -0.09276442935933626
+Total OOS Return: 0.10348095506121813
+Benchmark Return: 0.5264370615535958
+DSR p-value: 0.9975572659311848
+Alpha p-value: 0.7660840819290127

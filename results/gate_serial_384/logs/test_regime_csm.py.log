@@ -1,0 +1,23 @@
+================================================================================
+REGIME-CONDITIONAL CROSS-SECTIONAL MOMENTUM TEST
+================================================================================
+Data: AAPL/MSFT/GOOGL triple panel
+Test split: 2024-10-16 to 2025-12-30 (302 periods)
+Strategy: cross_sectional_momentum {lookback=20, top_q=0.5, bottom_q=0.5}
+Costs: 2bp comm + 1bp slip, panel_pricing=book
+
+  All regimes (baseline): 1507/1507 periods active (100.0%)
+  Filter: bull_only: 958/1507 periods active (63.6%)
+  Filter: bull_low_only: 929/1507 periods active (61.6%)
+  Filter: not_bear_high: 1237/1507 periods active (82.1%)
+  Filter: low_vol_only: 971/1507 periods active (64.4%)
+  Filter: bull_or_sideways_low: 996/1507 periods active (66.1%)
+
+all_regimes: Test period active weights: 302/302 (100.0%)
+bull_only: Test period active weights: 218/302 (72.2%)
+bull_low_only: Test period active weights: 212/302 (70.2%)
+not_bear_high: Test period active weights: 253/302 (83.8%)
+low_vol_only: Test period active weights: 234/302 (77.5%)
+bull_or_sideways_low: Test period active weights: 236/302 (78.1%)
+
+Weight generation test complete. Full backtest with costs requires run_backtest.py integration.

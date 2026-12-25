@@ -46,3 +46,16 @@ has not reached 536/536, so the §8.4 dated line must NOT be appended yet.
 Finish the remaining 41 with the runner (fast-first for the ~37 under 300s; dedicated chunks for the
 top 4), verify 536/536 fresh rows with 0 failures/errors, then append one dated §8.4 line.
 Leave the tree uncommitted unless explicitly authorized.
+
+## Correction (session 384, 2026-12-25)
+
+The "495/536 fresh, 41 remain" statement above is stale. `manifest.tsv` contains 537 unique rows
+(515 pytest + 22 script), all `rc=0`, with valid junits and matching counts. All 41 files in
+`REMAINING_SLOW_FIRST.txt` are present in the manifest and were run in 354: 38 junits differ from
+349 and 3 never existed in 349; all counts match. `results/gate_serial_384/manifest.tsv`
+consolidates 354 (537) + 383 (31) = 568 unique rows (556 skill + 12 root), all `rc=0`, 2800 tests,
+0 failures/errors, 13 skipped, 0 manifest/JUnit inconsistencies. One 354 row was refreshed in 384:
+commit `14e6af4` (21:31) rewrote `test_etf_provenance_regression.py` after the 354 run (21:25); the
+354 row has 6 old tests, the current file has 4, and 384 uses the fresh 4-test JUnit
+(2800 = 2724 - 6 + 4 + 78). See
+`results/gate_serial_384/SUMMARY.md` and `HANDOFF_SESSION_384.md`. No rerun was performed.

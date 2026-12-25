@@ -1,0 +1,7 @@
+Cross-Sectional Momentum ETF test completed
+Verdict: NOT SUPPORTED
+OOS Sharpe: -0.059287327788058654
+Total OOS Return: 0.12305076851088548
+Benchmark Return: 0.2160729005163038
+DSR p-value: 0.97900210021417
+Alpha p-value: 0.44499024475884874

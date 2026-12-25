@@ -1,0 +1,218 @@
+me/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))
+/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2784: UserWarning: CarryStrategy used with single-asset data missing 'annualized_carry'; falling back to price momentum proxy. This conflates carry with momentum.
+  self.base_strategy.generate_signals(pd.DataFrame({"close": close}))

@@ -1,0 +1,77 @@
+================================================================================
+REGIME-CONDITIONAL CROSS-SECTIONAL MOMENTUM FULL BACKTEST
+================================================================================
+Data: AAPL/MSFT/GOOGL triple panel (committed fixtures)
+Train/Val/Test: 0.6/0.2/0.2 split (test only, 302 periods)
+Strategy: cross_sectional_momentum {'lookback': 20, 'top_quantile': 0.5, 'bottom_quantile': 0.5}
+Costs: 2bp comm + 1bp slip
+Panel pricing: book
+
+all_regimes:
+  Active periods: 302/302
+  Total Return: 0.4675 (46.75%)
+  Ann. Return: 0.3772 (37.72%)
+  Sharpe: 3.4495
+  Max DD: -0.0558 (-5.58%)
+  Sharpe>0: PASS, Return>0: PASS
+  VERDICT: SUPPORTED
+
+bull_only:
+  Active periods: 218/302
+  Total Return: 0.2846 (28.46%)
+  Ann. Return: 0.2325 (23.25%)
+  Sharpe: 2.5178
+  Max DD: -0.0558 (-5.58%)
+  Sharpe>0: PASS, Return>0: PASS
+  VERDICT: SUPPORTED
+
+bull_low_only:
+  Active periods: 212/302
+  Total Return: 0.2980 (29.80%)
+  Ann. Return: 0.2432 (24.32%)
+  Sharpe: 2.6407
+  Max DD: -0.0558 (-5.58%)
+  Sharpe>0: PASS, Return>0: PASS
+  VERDICT: SUPPORTED
+
+not_bear_high:
+  Active periods: 253/302
+  Total Return: 0.3407 (34.07%)
+  Ann. Return: 0.2772 (27.72%)
+  Sharpe: 2.7938
+  Max DD: -0.0558 (-5.58%)
+  Sharpe>0: PASS, Return>0: PASS
+  VERDICT: SUPPORTED
+
+low_vol_only:
+  Active periods: 234/302
+  Total Return: 0.3384 (33.84%)
+  Ann. Return: 0.2753 (27.53%)
+  Sharpe: 2.8277
+  Max DD: -0.0558 (-5.58%)
+  Sharpe>0: PASS, Return>0: PASS
+  VERDICT: SUPPORTED
+
+bull_or_sideways_low:
+  Active periods: 236/302
+  Total Return: 0.2491 (24.91%)
+  Ann. Return: 0.2040 (20.40%)
+  Sharpe: 2.1736
+  Max DD: -0.0558 (-5.58%)
+  Sharpe>0: PASS, Return>0: PASS
+  VERDICT: SUPPORTED
+
+================================================================================
+SUMMARY
+================================================================================
+Filter                      Sharpe   Return    MaxDD Active      Verdict
+--------------------------------------------------------------------------------
+all_regimes                 3.4495   0.4675  -0.0558 302/  302    SUPPORTED
+bull_only                   2.5178   0.2846  -0.0558 218/  302    SUPPORTED
+bull_low_only               2.6407   0.2980  -0.0558 212/  302    SUPPORTED
+not_bear_high               2.7938   0.3407  -0.0558 253/  302    SUPPORTED
+low_vol_only                2.8277   0.3384  -0.0558 234/  302    SUPPORTED
+bull_or_sideways_low        2.1736   0.2491  -0.0558 236/  302    SUPPORTED
+
+Note: This is a simplified book-pricing backtest. Full engine includes borrow/funding costs,
+execution warmup, and point-in-time validation. Results are directional only.

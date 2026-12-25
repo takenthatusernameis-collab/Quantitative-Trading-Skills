@@ -1,0 +1,7 @@
+Time-Series Momentum FX test completed
+Verdict: NOT SUPPORTED
+OOS Sharpe: -0.5860245041608866
+Total OOS Return: 0.003979005949140246
+Benchmark Return: -0.019216147482920776
+DSR p-value: 0.9899732959426539
+Alpha p-value: 0.8926259682210966

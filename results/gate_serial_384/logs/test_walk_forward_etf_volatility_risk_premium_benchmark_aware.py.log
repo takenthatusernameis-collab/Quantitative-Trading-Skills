@@ -1,0 +1,7 @@
+Volatility Risk Premium ETF test completed
+Verdict: NOT SUPPORTED
+OOS Sharpe: 0.011526613025911838
+Total OOS Return: 0.06852286224012594
+Benchmark Return: 0.45177215883082034
+DSR p-value: 0.9997644940259078
+Alpha p-value: 0.17248374348581452
