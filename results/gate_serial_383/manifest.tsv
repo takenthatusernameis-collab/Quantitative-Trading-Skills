@@ -1,0 +1,32 @@
+file	mode	rc	tests	failed	errors	skipped	file_seconds	junit
+test_cpcv_api_benchmark_order_invariance.py	pytest	0	1	0	0	0	0	results/gate_serial_383/junit/test_cpcv_api_benchmark_order_invariance.py.xml
+test_cpcv_cli_benchmark_order_invariance.py	pytest	0	1	0	0	0	0	results/gate_serial_383/junit/test_cpcv_cli_benchmark_order_invariance.py.xml
+test_cpcv_cli_multi_benchmark_list.py	pytest	0	1	0	0	0	0	results/gate_serial_383/junit/test_cpcv_cli_multi_benchmark_list.py.xml
+test_cpcv_positive_control_synthetic_panel.py	pytest	0	6	0	0	0	0	results/gate_serial_383/junit/test_cpcv_positive_control_synthetic_panel.py.xml
+test_monte_carlo_cli_multi_benchmark_list.py	pytest	0	1	0	0	0	0	results/gate_serial_383/junit/test_monte_carlo_cli_multi_benchmark_list.py.xml
+test_monte_carlo_cli_multi_benchmark_surface.py	pytest	0	1	0	0	0	0	results/gate_serial_383/junit/test_monte_carlo_cli_multi_benchmark_surface.py.xml
+test_optimize_cli_multi_benchmark_dsr_trial_count.py	pytest	0	1	0	0	0	0	results/gate_serial_383/junit/test_optimize_cli_multi_benchmark_dsr_trial_count.py.xml
+test_out_of_sample_cli_benchmark_order_invariance.py	pytest	0	1	0	0	0	0	results/gate_serial_383/junit/test_out_of_sample_cli_benchmark_order_invariance.py.xml
+test_out_of_sample_cli_multi_benchmark_list.py	pytest	0	1	0	0	0	0	results/gate_serial_383/junit/test_out_of_sample_cli_multi_benchmark_list.py.xml
+test_out_of_sample_positive_control_synthetic_panel.py	pytest	0	6	0	0	0	0	results/gate_serial_383/junit/test_out_of_sample_positive_control_synthetic_panel.py.xml
+test_panel_cold_start_dilution.py	pytest	0	3	0	0	0	0	results/gate_serial_383/junit/test_panel_cold_start_dilution.py.xml
+test_panel_warmup_eliminates_cold_start_flat.py	pytest	0	4	0	0	0	0	results/gate_serial_383/junit/test_panel_warmup_eliminates_cold_start_flat.py.xml
+test_regime_impact_closed_forms.py	pytest	0	6	0	0	0	0	results/gate_serial_383/junit/test_regime_impact_closed_forms.py.xml
+test_run_backtest_invalid_benchmark_deflated_alpha.py	pytest	0	1	0	0	0	0	results/gate_serial_383/junit/test_run_backtest_invalid_benchmark_deflated_alpha.py.xml
+test_run_backtest_multi_benchmark_list_positive_control.py	pytest	0	4	0	0	0	0	results/gate_serial_383/junit/test_run_backtest_multi_benchmark_list_positive_control.py.xml
+test_walk_forward_carry_strategy_synthetic_panel.py	pytest	0	6	0	0	0	0	results/gate_serial_383/junit/test_walk_forward_carry_strategy_synthetic_panel.py.xml
+test_walk_forward_cli_benchmark_order_invariance.py	pytest	0	1	0	0	0	0	results/gate_serial_383/junit/test_walk_forward_cli_benchmark_order_invariance.py.xml
+test_walk_forward_cli_invalid_benchmark_deflated_alpha.py	pytest	0	3	0	0	0	0	results/gate_serial_383/junit/test_walk_forward_cli_invalid_benchmark_deflated_alpha.py.xml
+test_walk_forward_cli_multi_benchmark_list.py	pytest	0	1	0	0	0	0	results/gate_serial_383/junit/test_walk_forward_cli_multi_benchmark_list.py.xml
+test_root_debug_scripts.py	pytest	0	2	0	0	0	0	results/gate_serial_383/junit/test_root_debug_scripts.py.xml
+test_root_fixed_selection_all_classes.py	pytest	0	5	0	0	0	0	results/gate_serial_383/junit/test_root_fixed_selection_all_classes.py.xml
+test_root_scripts_pit_bias_controls.py	pytest	0	10	0	0	0	0	results/gate_serial_383/junit/test_root_scripts_pit_bias_controls.py.xml
+test_root_simple_momentum_cost_real_aapl.py	pytest	0	2	0	0	0	0	results/gate_serial_383/junit/test_root_simple_momentum_cost_real_aapl.py.xml
+test_root_simple_momentum_cost_real_googl.py	pytest	0	2	0	0	0	0	results/gate_serial_383/junit/test_root_simple_momentum_cost_real_googl.py.xml
+test_root_simple_momentum_cost_real_msft.py	pytest	0	2	0	0	0	0	results/gate_serial_383/junit/test_root_simple_momentum_cost_real_msft.py.xml
+test_root_simple_momentum_real_aapl.py	pytest	0	2	0	0	0	0	results/gate_serial_383/junit/test_root_simple_momentum_real_aapl.py.xml
+test_root_simple_momentum_real_googl.py	pytest	0	2	0	0	0	0	results/gate_serial_383/junit/test_root_simple_momentum_real_googl.py.xml
+test_root_simple_momentum_real_msft.py	pytest	0	2	0	0	0	0	results/gate_serial_383/junit/test_root_simple_momentum_real_msft.py.xml
+test_import.py	script	0	-1	-1	-1	-1	0
+test_regime_csm.py	script	0	-1	-1	-1	-1	0
+test_regime_csm_full.py	script	0	-1	-1	-1	-1	0
