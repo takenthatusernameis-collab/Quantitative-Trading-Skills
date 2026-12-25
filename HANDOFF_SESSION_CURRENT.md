@@ -1,12 +1,14 @@
-# Handoff — panel warm-up eliminates cold-start flat (verified)
+# Handoff — full quant gate attempted; process lost at 2%
 
 ## What changed
-- Verified existing `skills/quantitative-backtesting/tests/test_panel_warmup_eliminates_cold_start_flat.py` runs green (OK, all 4 tests).
-- No code changes; working tree clean.
+- No code changes. Attempted full `skills/quantitative-backtesting` pytest gate.
+- Warmup test `test_panel_warmup_eliminates_cold_start_flat.py`: OK (4 tests), verified prior session.
 
 ## What was verified
-- `python3 tests/test_panel_warmup_eliminates_cold_start_flat.py` → OK.
-- cold-start leading flat fraction > 0 every period; warm-start == 0.0 every period; OOS records differ; panel_warmup flag recorded.
+- Full gate process died at ~2% (output: `.............` then process terminated); not a test failure but environment/process loss. No failures captured.
+
+## What remains unresolved
+- Full gate not completed. Need rerun in chunks or with longer-lived runner.
 
 ## Next precise task
-Run full quant gate (`skills/quantitative-backtesting` test suite) and confirm no regressions from warmup guard; report any failures with evidence. Do not flip panel_warmup default.
+Rerun full quant gate in smaller batches (e.g., `python3 -m pytest tests/ -q -k "not walk_forward"` then walk-forward suites separately) and report any failures with evidence. Do not flip panel_warmup default.
