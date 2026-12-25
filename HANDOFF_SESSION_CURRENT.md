@@ -7,11 +7,12 @@
 ## What was actually verified (this session)
 - Working tree clean; `git diff --check` clean; `git status --short` empty. No source/test/threshold/pin/fixture/CLI-default changes.
 - Guard regression slice re-confirmed green: focused slice (3 capacity guards + cpcv records/sma crossover/reporting + root simple-momentum-real/pit-bias + resolution-floor-head) → **106 passed** in 59.39s, all green (matches baseline).
+- Independently re-ran the focused clean guard slice this session → **106 passed** in 53.58s, all green (re-confirms no regression; guard already covers all 42 artifacts via recursive glob `results_*/**/walk_forward_summary.json` with `EXPECTED_ARTIFACT_COUNT = 42`, so the 18-artifact gap is closed in this tree — no source change needed).
 - Mutation proof previously validated: capacity-normalization guard detects a tampered `capacity_book` and fails; restored bytes → 4/4 passed. Detection is real, not vacuous.
 - Quant gate **confirmed running** (this session): two pytest instances, both serial, deselecting `test_panel_warmup_eliminates_cold_start_flat.py`:
-  - PID 31392 (cwd repo root, path `skills/quantitative-backtesting`), ~61 min elapsed, 48% CPU.
-  - PID 33762 (cwd `skills/quantitative-backtesting`, path `.`), ~58 min elapsed, 50% CPU.
-  - Both tee to `/tmp/quant_gate.log`; log at `[ 25%]` and growing (last write 12:25). ~2+ hours remaining at current rate — will NOT complete in-session.
+  - PID 31392 (cwd repo root, path `skills/quantitative-backtesting`), ~65+ min elapsed, 48% CPU.
+  - PID 33762 (cwd `skills/quantitative-backtesting`, path `.`), ~62+ min elapsed, 50% CPU.
+  - Both tee to `/tmp/quant_gate.log`; log at `[ 25%]` and growing (last write ~12:27). ~2+ hours remaining at current rate — will NOT complete in-session.
 - **Observation (do not repeat/ignore):** two gate instances write to the same log via truncating `tee`, so `/tmp/quant_gate.log` output is interleaved and the final pass/fail/skip summary will not be cleanly readable from that file alone. Per standing instruction, neither instance was killed.
 
 ## What remains unresolved
