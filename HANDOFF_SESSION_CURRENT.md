@@ -124,3 +124,25 @@
 - Polled PIDs 31392 and 33762: both no longer running; no pytest processes remain; /tmp/quant_gate.log absent (removed). Final full-gate summary/exit status could not be recovered — treat as not captured.
 - Durability gate substitute results stand: 271 passed (walk_forward), 30 passed (cpcv), 79 passed (resolution_vs_sample_size) = 380 passed, 0 failed at HEAD 83852f1.
 - No source/test changes made this session.
+
+## Session 397 addendum (2026-12-25T17:14Z): ETF pre-registered direction executed; all bounded guards green
+- No source/test/threshold/pin/fixture/CLI-default changes. Working tree clean at HEAD `bd2d4a3`; no commit (commit only if explicitly authorized).
+- Executed the pre-registered ETF walk-forward benchmark-aware suite (`skills/quantitative-backtesting/tests/run_benchmark_aware_etf_suite.py`, offline committed fixtures only): **exit 0, ALL IMPLEMENTED CLASSES NOT SUPPORTED (4/5)**:
+  - Cross Sectional Momentum: OOS Sharpe -0.0593, OOS Ret 0.1231 vs BM 0.2161, DSR p 0.9790, Alpha p 0.4450 → NOT SUPPORTED
+  - Macro Regime Allocation: OOS Sharpe 0.1384, OOS Ret 0.2086 vs BM 0.2161, DSR p 1.0000, Alpha p 0.2927 → NOT SUPPORTED
+  - Time Series Momentum: OOS Sharpe -0.3240, OOS Ret -0.0021 vs BM 0.1299, DSR p 1.0000, Alpha p 0.7486 → NOT SUPPORTED
+  - Volatility Risk Premium: OOS Sharpe 0.0115, OOS Ret 0.0685 vs BM 0.4518, DSR p 0.9998, Alpha p 0.1725 → NOT SUPPORTED
+  - Carry: NOT IMPLEMENTED (data-blocked — committed ETF fixtures supply no `annualized_carry`; momentum-proxy fallback would conflate carry with momentum; synthetic carry inadmissible; see `test_walk_forward_etf_carry_benchmark_aware.py` SOURCING PLAN).
+- All verdicts are **synthetic-only** (committed synthetic ETF fixtures, 2015-01-02 to 2024-12-31, held-out 2024 excluded per PROVENANCE_ETF.json); NOT real-market evidence, NOT evidence of strategy performance about any market. Consistent with the falsified AAPL/MSFT/GOOGL universe (all NOT SUPPORTED).
+- Re-verified current-HEAD guards this session:
+  - `test_root_scripts_pit_bias_controls.py` (PIT bias + advertised cost on synthetic control): **10 passed** in 11.08s
+  - `test_root_simple_momentum_cost_real_*` (AAPL/GOOGL/MSFT cost + real): **16 passed** total
+  - `test_etf_provenance_regression.py`: **4 passed** (fixture sha256/schema/date/held-out integrity)
+- Consolidated current-HEAD evidence (all green): **20 fresh** (real cost-path + carry guards), **380 durable gate** (271/30/79), **116 focused slice**, **4 panel-warmup diagnostic**, **2 CLI multi-benchmark list**, **16 root real-data**, **10 root PIT/cost**, **4 ETF provenance**.
+
+## Next precise task (next agent)
+1. The full quant gate (2781 tests, warmup deselected) still has **no clean single summary** in this environment (deterministic ~25-min runtime blocker). Do NOT re-run unchanged here.
+2. Run the full gate to completion in an environment allowing long runtime (≥20–30 min): `cd skills/quantitative-backtesting && PYTHONUNBUFFERED=1 python3 -m pytest . -q -p no:cacheprovider --tb=short | tee /tmp/quant_gate.log` (deselect `test_panel_warmup_eliminates_cold_start_flat.py` if it hangs; report the deselection). Report pass/fail/skip counts and any failures with evidence.
+3. No further bounded quant-research task is available within current constraints without either unblocking the full gate or obtaining real `annualized_carry` data for Carry (synthetic inadmissible, offline carry sourcing confirmed 0 real fields). Do NOT re-open carry sourcing offline, closed falsifications, resolution_floor / §8.5 / held-out / V65, or treat synthetic ETF fixtures as real-market evidence.
+4. Do NOT flip `panel_warmup=True`, move thresholds/pins/fixtures/CLI defaults, weaken validation, or use parallel `-n`.
+5. Do not commit unless explicitly authorized.
