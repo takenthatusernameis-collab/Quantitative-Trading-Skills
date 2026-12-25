@@ -47,4 +47,10 @@
 ## Handoff evidence for next session
 - Gate PIDs: 31392, 33762; log: `/tmp/quant_gate.log`; venv: `/tmp/quant_venv/bin/python`.
 - Verified green this session: 6 real-data cost-path tests (AAPL/GOOGL/MSFT) — reproducible via `/tmp/quant_venv/bin/python -m pytest test_root_simple_momentum_cost_real_{aapl,googl,msft}.py`.
-- Focused guard slice baseline: 106 passed (re-confirmed in prior session).
+- Focused guard slice baseline (supersedes the stale 106/95 figures): expanded slice including the three real pinned-metric fixtures and six real cost-path guards = **116 passed, 0 failed, 0 skipped in 145.40s** on HEAD `2b7deff` (see `HANDOFF_SESSION_391.md` for the exact command).
+
+## Session 391 addendum (2026-12-25T12:41Z)
+- Ran the session-390 fallback: expanded focused guard slice on clean HEAD `2b7deff` → **116 passed, 0 failed, 0 skipped, 145.40s**. This supersedes the prior 95/106 figures because the command adds the GOOGL/MSFT real pinned-metric tests and the three real cost-path guards.
+- Full quant gate still NOT complete: PIDs 31392/33762 alive, CPU-active (~55%), log at 44% (~1h20m elapsed). Not hung; ~1.5–2h remaining at current rate. Do NOT kill, do NOT rerun unchanged, do NOT use parallel `-n`.
+- No source/test/threshold/pin/fixture/CLI-default changes. New untracked `HANDOFF_SESSION_391.md`. No commit (commit only if explicitly authorized).
+- Next task: poll the gate PIDs; if either exits, report its final counts; otherwise run the bounded durability gate (`test_walk_forward.py`, `test_cpcv.py`, `test_resolution_vs_sample_size.py`) as the current-HEAD substitute. Details and constraints are in `HANDOFF_SESSION_391.md`.
