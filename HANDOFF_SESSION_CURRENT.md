@@ -11,9 +11,10 @@
 
 ## What was actually verified (this session)
 - `pytest --collect-only`: **2781 tests collected, 0 collection errors** (clean baseline).
-- Gate started and running serially at ~20 tests/min: **~5% complete after ~4 min, all passing, zero failures** (dots accumulating in `/tmp/quant_gate.log`, e.g. `[ 2%]` / `[ 5%]` markers).
+- Gate started and running serially at ~20 tests/min: **~5% complete after ~4 min, all passing, zero failures** (dots accumulating in `/tmp/quant_gate.log`, e.g. `[ 2%]` / `[ 5%]` markers). Process `bgp_2acf42573002ExlC0mVa6ud2M1` (pid 33663) **still running and advancing** at end of this session; ~2+ hours remaining — will not complete in-session.
 - `test_panel_warmup_eliminates_cold_start_flat.py` remains deselected (hangs deterministically; do not flip `panel_warmup`, do not weaken validation).
 - Carry remains data-blocked: 0 real-market files with `annualized_carry`/`carry`/`dividend*`/`roll_yield` (probe `results/carry_data_gap_356/probe.py` exit 0, `gap_confirmed: true`); synthetic carry inadmissible for a real ETF verdict.
+- **This session additionally verified:** `tests/test_carry_strategy_requires_explicit_carry.py` **10 passed, 0 failed** in 0.90s (`/tmp/quant_venv/bin/python`). Carry logic is sound (requires explicit `annualized_carry` or explicit `allow_momentum_proxy` opt-in); only the real-market carry data source is missing, which cannot be resolved offline.
 
 ## What remains unresolved
 - Full quant gate (2781 tests) **NOT complete**: ~2+ hours remaining at ~20 tests/min plus documented 8–13 min walk-forward/resolution tests; beyond this session.
