@@ -54,3 +54,14 @@
 - Full quant gate still NOT complete: PIDs 31392/33762 alive, CPU-active (~55%), log at 44% (~1h20m elapsed). Not hung; ~1.5–2h remaining at current rate. Do NOT kill, do NOT rerun unchanged, do NOT use parallel `-n`.
 - No source/test/threshold/pin/fixture/CLI-default changes. New untracked `HANDOFF_SESSION_391.md`. No commit (commit only if explicitly authorized).
 - Next task: poll the gate PIDs; if either exits, report its final counts; otherwise run the bounded durability gate (`test_walk_forward.py`, `test_cpcv.py`, `test_resolution_vs_sample_size.py`) as the current-HEAD substitute. Details and constraints are in `HANDOFF_SESSION_391.md`.
+
+## Session 392 addendum (2026-12-25T14:40Z)
+- Ran the session-391 fallback assignment: bounded durability gate on clean HEAD `2b7deff` (serial, `/tmp/quant_venv/bin/python`, `-p no:cacheprovider --tb=short`).
+  - `test_walk_forward.py` → **271 passed** in 727.37s
+  - `test_cpcv.py` → **30 passed** in 141.71s
+  - `test_resolution_vs_sample_size.py` → **79 passed** in 1440.10s
+  - **Combined: 380 passed, 0 failed, 0 skipped** (~38:30 pure test time). Supersedes stale 195/29/79 prior figures.
+- Two operational notes: run these files SEPARATELY (a combined CPCV+resolution invocation exceeded a 900s tool timeout and was killed mid-run; resolution alone is ~24 min); and wall time is inflated by the two background gate instances at ~75% CPU on 4 CPUs.
+- Full quant gate still NOT complete: PIDs 31392/33762 alive, ~76% CPU, log now at ~80% after ~3h17m. Remaining ~20% is ~1.5h at current rate; will not finish in-session. Do NOT kill, do NOT rerun unchanged, do NOT use parallel `-n`. Final counts must come from each instance's own output, not `/tmp/quant_gate.log` (truncating/interleaved).
+- No source/test/threshold/pin/fixture/CLI-default changes. Working tree clean at `2b7deff`; new `HANDOFF_SESSION_392.md`. No commit (commit only if explicitly authorized).
+- Next task: poll PIDs 31392/33762; if either exits, report its own final counts; otherwise treat the 380-pass durability gate as the current-HEAD substitute and do not re-run the full gate. Details and constraints are in `HANDOFF_SESSION_392.md`.
