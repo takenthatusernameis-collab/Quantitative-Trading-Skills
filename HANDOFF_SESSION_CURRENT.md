@@ -24,3 +24,59 @@ Do not re-run full gate unchanged. Treat consolidated evidence as baseline; proc
 - Appended a dated correction to `skills/quantitative-backtesting/results_capacity_impact_cost/REAL_IMPACT_COST_COMPARISON.md`: the old "pricing inconsistency persists" caveat is stale/withdrawn; all three comparator baselines are book-priced and match the locked cross-check; the only net-exposure artifacts are three non-comparator files. `git diff --check` clean.
 - No source/fixture/threshold/pin/CLI-default changes; no committed result modified; no commit (not authorized).
 - Unchanged: full 2781-test gate summary still unavailable (gates exited, log lost); Carry still data-blocked offline; 64/64 chain unchanged.
+
+---
+
+## Addendum — 2026-12-25 (session 397): panel_pricing metadata decision; no bounded code task available under constraints
+
+## What changed
+- No source/test/threshold/pin/fixture/CLI-default changes. Working tree clean at HEAD `d8ef0b6` except this handoff addendum (not committed — commit not authorized).
+- Made the `config.panel_pricing` metadata decision explicitly: **leave it documented (option a)**. Re-verified all three cost/capacity comparators have `summary.panel_pricing == "book"` and match the locked `results_capacity/capacity_sensitivity.json` coeff=1.0 points exactly:
+  - `cross_sectional_momentum`: summary=book, config=None (metadata omission), capacity_book=11,200,064.75
+  - `dual_momentum`: summary=book, config=None (metadata omission), capacity_book=4,989,707.52
+  - `time_series_momentum`: summary=book, config=book, capacity_book=9,547,472.26
+- The `config.panel_pricing` absence for CSMOM/dual_momentum is a metadata omission only, not a result difference; the walk-forward summary is authoritative. No regeneration (option b) — it rewrites committed artifacts and needs explicit authorization plus a metric-identicality diff.
+- Confirmed the committed-fixture falsification space is exhausted: both committed real universes (triple panel AAPL/MSFT/GOOGL and crypto_real_expanded 10-asset spot) have every strategy class pinned (NOT SUPPORTED). Data acquisition is offline-blocked (`QUANT_ALLOW_HELDOUT` unset, no live network). **No bounded code task available this session** without re-opening closed falsifications or authoring V65 (both forbidden).
+
+## What was actually verified (current HEAD `d8ef0b6`)
+- `config.panel_pricing` metadata state for all three comparators (above).
+- Comparator guard `test_cross_strategy_comparators_share_book_pricing.py`: **3 passed, 0 failed** (0.07s).
+- Consolidated current-HEAD baseline remains green: durable gate 380 passed (walk-forward 271 / CPCV 30 / resolution 79), focused slice 116 passed, fresh guard slice 20 passed, panel-warmup diagnostic 4 passed, this session's comparator guard 3 passed.
+
+## What remains unresolved
+- `config.panel_pricing` metadata omission for CSMOM and dual_momentum artifacts is documented, not fixed (deferred per option a; option b needs explicit authorization).
+- **No bounded code task available under current constraints.** Do not fabricate one. The honest next step is to wait for network/data access to acquire real carry/ETF provenance, or confirm no new committed-fixture gap exists before authoring any V66+ pre-registration.
+- Full 2781-test gate aggregate counts still unavailable (background instances exited, `/tmp/quant_gate.log` lost); do not re-run unchanged.
+
+## Next precise task (next agent)
+1. Do **not** re-run the full 2781-test gate unchanged. Do **not** re-open carry sourcing offline, closed falsifications (64/64 NOT SUPPORTED; exhausted fixtures), or author V65.
+2. The `config.panel_pricing` metadata question is **RESOLVED**: leave documented (option a); do not regenerate committed artifacts without explicit authorization and a metric-identicality diff.
+3. There is **no bounded code task available this session** under the constraints (committed-fixture space exhausted; offline only). Do not fabricate one. Wait for network/data access to acquire real carry/ETF provenance, or confirm no new committed-fixture gap exists before authoring a V66+ pre-registration with explicit falsification criteria.
+4. Do not flip `panel_warmup`, move thresholds/pins/fixtures/CLI defaults, or weaken validation. Serial pytest only. Commit only if explicitly authorized.
+5. Update `HANDOFF_SESSION_CURRENT.md` with any new verification; check `git status`/`git diff` before committing; do not commit secrets, caches, or generated runtime data.
+
+## Constraints
+- `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network; no threshold/pin/fixture/CLI-default moves; no weakened validation; serial pytest only; commit only if explicitly authorized.
+- Do not re-open resolution_floor / held-out / §8.5 / V65 or re-run closed falsifications. Do not re-open carry sourcing offline. Do not treat synthetic ETF fixtures as real-market evidence. Do not author V65.
+
+## Approaches already failed / avoided (do not repeat)
+- Full 2781-test gate unchanged (~2h; deterministic runtime blocker; will not finish in-session).
+- Re-running closed falsifications (64/64 NOT SUPPORTED; exhausted fixtures).
+- Re-opening carry sourcing offline (0 real carry fields; synthetic inadmissible).
+- Treating synthetic ETF fixtures as real-market evidence.
+- Flipping `panel_warmup`, moving thresholds/pins/fixtures/CLI defaults, weakening validation.
+- Authoring V65.
+- Recovering the lost aggregate gate log by re-running the gate.
+- Regenerating committed artifacts for the `config.panel_pricing` metadata omission without explicit authorization.
+
+## Verification commands
+```
+# panel_pricing metadata state (observed above): all three summary.panel_pricing == book;
+# config.panel_pricing None for CSMOM/dual_momentum (metadata omission), book for TSMOM.
+/tmp/quant_venv/bin/python -m pytest \
+  skills/quantitative-backtesting/tests/test_cross_strategy_comparators_share_book_pricing.py \
+  -q -p no:cacheprovider --tb=short
+  # observed: 3 passed in 0.07s
+git status --short
+git diff --check
+```
