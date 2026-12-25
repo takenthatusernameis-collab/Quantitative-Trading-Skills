@@ -2,33 +2,33 @@
 BACKTEST PERFORMANCE REPORT
 ============================================================
 Symbol: SPY
-Strategy: cross_sectional_momentum_walk_forward
+Strategy: sma_crossover_walk_forward
 
 --- Return Metrics ---
-Total Return:          -21.57%
-Annualized Return:     -7.87%
-Annualized Volatility: 11.92%
+Total Return:          1.19%
+Annualized Return:     0.40%
+Annualized Volatility: 15.47%
 
 --- Risk-Adjusted Returns ---
-Sharpe Ratio:          -0.80
-Sortino Ratio:         -1.12
-Calmar Ratio:          0.28
+Sharpe Ratio:          -0.03
+Sortino Ratio:         -0.03
+Calmar Ratio:          0.01
 
 --- Risk Metrics ---
-Max Drawdown:          -28.28%
-Avg Drawdown:          -20.37%
-VaR (95%):             -1.22%
-CVaR (95%):            -1.79%
-VaR (99%):             -2.04%
-CVaR (99%):            -2.55%
-Skewness:              -0.14
-Kurtosis:              1.82
+Max Drawdown:          -30.42%
+Avg Drawdown:          -11.31%
+VaR (95%):             -1.58%
+CVaR (95%):            -2.56%
+VaR (99%):             -3.27%
+CVaR (99%):            -3.83%
+Skewness:              -0.53
+Kurtosis:              3.54
 
 --- Sharpe Significance (Probabilistic Sharpe Ratio) ---
-Probabilistic Sharpe:  0.0850
-P-Value (vs SR*):      0.9150
+Probabilistic Sharpe:  0.4821
+P-Value (vs SR*):      0.5179
 Benchmark Sharpe (SR*): 0.0000
-Z-Score:               -1.3723
+Z-Score:               -0.0448
 Observations:          747
 
 --- Test Resolution (Minimum Detectable Effect) ---
