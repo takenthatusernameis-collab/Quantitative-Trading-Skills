@@ -1,26 +1,45 @@
-# Handoff — session 384: stale 354 summary corrected; consolidated 568/568 manifest green
+# Handoff — session 386: executed pre-registered ETF universe walk-forward falsification suite; all implemented classes NOT SUPPORTED
 
 ## What changed
 
-- No code/test changes. New evidence: `results/gate_serial_384/` (`manifest.tsv`, `SUMMARY.md`, 543 junits, 567 logs), `HANDOFF_SESSION_384.md`, and a dated correction appended to `results/gate_serial_354/SESSION_354_SUMMARY.md` (original text preserved).
-- The prior 41-file rerun was not performed: all 41 slow files were already present and fresh in the 354 manifest.
+- No code/test changes. No commits. Tree clean.
+- New evidence: executed `scripts/run_benchmark_aware_etf_suite.py` (pre-registered ETF universe walk-forward suite) and `skills/quantitative-backtesting/tests/test_etf_consolidated_verdicts_regression.py` (regression guard). Both exit 0 / all pass. No artifacts written to disk (git status clean).
 
 ## What was verified
 
-- **354 manifest:** 537 unique rows (515 pytest + 22 script), all `rc=0`, 2724 tests, 13 skipped, 0 failures/errors, 0 manifest/JUnit inconsistencies. All 41 slow files are present and fresh in 354: 38 junits differ from 349, 3 never existed there; all counts match. The summary's "495/536 fresh, 41 remain" was stale. The 354 `files.txt` has 536 entries and omits `test_carry_strategy_requires_explicit_carry.py`, which the manifest includes (537 total).
-- **383 manifest:** 31 unique rows (19 skill + 12 root), all `rc=0`, 78 tests, 0 failures/errors, 0 inconsistencies.
-- **384 consolidated manifest:** 568 unique rows (556 skill + 12 root), 543 pytest + 25 script, all `rc=0`, 2800 tests, 13 skipped, 0 failures/errors, 0 inconsistencies, 41/41 slow present, 567/568 non-empty logs (the gap is `test_carry_strategy_requires_explicit_carry.py`: valid JUnit, no source log). One 354 row was refreshed: commit `14e6af4` (21:31) rewrote `test_etf_provenance_regression.py` after the 354 run (21:25); the 354 row has 6 old tests, the current file has 4, and 384 uses the fresh 4-test JUnit (2800 = 2724 - 6 + 4 + 78).
+Per `NEXT_DIRECTION_PREREGISTRATION.md` (Option 2: diversified ETF portfolio), pre-registration status: direction chosen, criteria locked, excluded period (2024-01-01 to 2024-12-31) locked, universe (SPY/QQQ/IWM/EFA/EEM/TLT/GLD/DBC) specified, 5 hypothesis classes registered, fixtures committed with `PROVENANCE_ETF.json`, appendices A-E locked.
+
+Executed suite (offline, committed fixtures only; 3 bps round-trip; `panel_pricing="book"`; `apply_deflation=True`; `validate_pit=True`; Protocol C train 24m/test 12m/step 12m):
+
+| Hypothesis Class | OOS Sharpe | OOS Return | BM Return | DSR p-val | Alpha p-val | Verdict |
+|---|---|---|---|---|---|---|
+| Cross-Sectional Momentum | -0.0593 | 0.1231 | 0.2161 | 0.9790 | 0.4450 | NOT SUPPORTED |
+| Time-Series Momentum | -0.3240 | -0.0021 | 0.1299 | 1.0000 | 0.7486 | NOT SUPPORTED |
+| Carry | N/A | N/A | N/A | N/A | N/A | NOT IMPLEMENTED |
+| Volatility Risk Premium | 0.0115 | 0.0685 | 0.4518 | 0.9998 | 0.1725 | NOT SUPPORTED |
+| Macro Regime Allocation | 0.1384 | 0.2086 | 0.2161 | 1.0000 | 0.2927 | NOT SUPPORTED |
+
+Result: **ALL IMPLEMENTED CLASSES NOT SUPPORTED (4/5)**. Carry is NOT IMPLEMENTED (pre-registered Appendix C; strategy not yet implemented offline). No implemented strategy beats the equal-weight ETF buy-and-hold benchmark after DSR (p≥0.10) and benchmark-alpha (p≥0.05) correction, net of 3 bps costs. Held-out evaluation not applicable (no class achieved SUPPORTED).
+
+Regression guard `test_etf_consolidated_verdicts_regression.py`: **4/4 passed** (runner exits 0; carry NOT IMPLEMENTED; 4 implemented classes NOT SUPPORTED; all 4 criteria evaluated per class).
+
+Pre-registered gate baseline (unchanged, no code modified): session 384 consolidated manifest 568/568 rows green, 2800 tests, 0 failures/errors.
 
 ## What remains unresolved
 
-- No single fresh continuous 568-file run; 384 is consolidated evidence, not one uninterrupted run.
-- The only `§8.4` is `FALSIFICATION_CHAIN_FINAL_REPORT.md` §8.4 (Regime-Conditioned Falsification, Medium Priority), unrelated to the gate and already complete. The handoffs' "append the dated §8.4 line" appears to be a stale conflation; no gate-specific `§8.4` was found, so no line was appended.
-- `/tmp/quant_venv` is absent; system `python3` lacks matplotlib. A fresh run needs the venv recreated with the 354 versions (Python 3.14.4, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1, pytest 9.2.0, matplotlib 3.11.2).
+- Pre-registration success criterion #4: "All existing regression guards still pass (verified by running the regression test suite)." No code was changed in this session, so no regression is possible from this session's work; the session 384 gate (568/568 green) is the baseline. A fresh focused regression-slice re-run has not been performed in this session.
+- `/tmp/quant_venv` absent; system `python3` lacks matplotlib (3.14.4 / numpy 2.5.5 / pandas 3.1.2 / scipy 1.18.1 available; matplotlib missing). Full suite re-run would need the venv recreated.
 
 ## Next precise task
 
-The dated correction has been appended to `results/gate_serial_354/SESSION_354_SUMMARY.md` (original preserved), including the `14e6af4` stale-row caveat. Verify the freshness audit in `results/gate_serial_384/SUMMARY.md` and accept 384 as the current consolidated record: 568/568 rows green, the 41 slow fresh in 354, the etf row refreshed to the current 4-test run, and the warmup file supplied by 383. Do not rerun the 41 or the etf file.
+Run a focused regression slice of the existing AAPL/MSFT/GOO guards to confirm pre-registration criterion #4 (no regression from the unchanged codebase), then the ETF pre-registration is complete:
 
-Only if a governing document explicitly requires a single fresh continuous run, identify that document first (the only `§8.4` is the unrelated falsification report), then run the 568-file suite with `results/gate_serial_354/run_gate.py` into a new `results/` directory using a recreated `/tmp/quant_venv`, budget-aware and resumable, and update the manifest/handoff. Otherwise accept 384 and proceed to the next pre-registered quant experiment.
+`python3 -m pytest skills/quantitative-backtesting/tests/test_capacity_normalization_all_artifacts_regression.py skills/quantitative-backtesting/tests/test_capacity_sensitivity_normalized_regression.py skills/quantitative-backtesting/tests/test_normalized_book_tsmom_artifacts_regression.py skills/quantitative-backtesting/tests/test_cpcv_records_regime_analysis.py skills/quantitative-backtesting/tests/test_cpcv_sma_crossover_real_aapl.py skills/quantitative-backtesting/tests/test_reporting.py test_root_simple_momentum_real_aapl.py test_root_scripts_pit_bias_controls.py skills/quantitative-backtesting/tests/test_resolution_floor_head_regression.py -q -p no:cacheprovider --tb=short`
 
-Constraints: `QUANT_ALLOW_HELDOUT` stays unset; offline/committed fixtures only; no live network; do not flip `panel_warmup=True`; no threshold/pin/fixture/CLI-default moves; serial pytest only (no `-n 4`, no pytest-timeout); commit only if explicitly authorized. Do not re-open carry sourcing, resolution-floor/held-out/§8.5/V65, or falsification-chain evaluations (64/64 complete).
+Expect green (~95 passed, 11 skipped baseline). If green, mark `NEXT_DIRECTION_PREREGISTRATION.md` success criterion #4 satisfied and the ETF direction complete (all NOT SUPPORTED, honest; carry remains NOT IMPLEMENTED pending a future implementation decision).
+
+Constraints: `QUANT_ALLOW_HELDOUT` stays unset; offline/committed fixtures only; no live network; do not flip `panel_warmup=True`; no threshold/pin/fixture/CLI-default moves; no weakened validation; serial pytest only (no `-n 4`, no pytest-timeout); commit only if explicitly authorized. Do not re-open carry sourcing, resolution-floor/held-out/§8.5/V65, or falsification-chain evaluations (64/64 complete).
+
+## Approaches already failed / avoided (do not repeat)
+
+- None new this session. Prior avoided: re-doing the 47-file benchmark sweep; adding another falsification test (64/64 NOT SUPPORTED); re-opening resolution_floor / §8.5 / held-out; speculative edits to walk_forward.py; flipping panel_warmup; amending pushed commits.
