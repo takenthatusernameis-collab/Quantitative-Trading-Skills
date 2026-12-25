@@ -119,3 +119,8 @@
 - Killing the background gate instances (explicitly prohibited; dual-instance log contention documented).
 - Assuming the deselected panel-warmup test is a hang (it is not: 4 passed in 352.76s).
 - Using stale walk-forward/CPCV figures (195/29) instead of the measured 271/30.
+
+## Addendum 2026-12-25 (session 393)
+- Polled PIDs 31392 and 33762: both no longer running; no pytest processes remain; /tmp/quant_gate.log absent (removed). Final full-gate summary/exit status could not be recovered — treat as not captured.
+- Durability gate substitute results stand: 271 passed (walk_forward), 30 passed (cpcv), 79 passed (resolution_vs_sample_size) = 380 passed, 0 failed at HEAD 83852f1.
+- No source/test changes made this session.
