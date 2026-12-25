@@ -1,14 +1,13 @@
-# Handoff — full quant gate attempted; process lost at 2%
+# Handoff — full quant gate attempted; process lost at ~12% (non-walk_forward slice)
 
 ## What changed
-- No code changes. Attempted full `skills/quantitative-backtesting` pytest gate.
-- Warmup test `test_panel_warmup_eliminates_cold_start_flat.py`: OK (4 tests), verified prior session.
+- No code changes.
 
 ## What was verified
-- Full gate process died at ~2% (output: `.............` then process terminated); not a test failure but environment/process loss. No failures captured.
+- Full suite and `-k "not walk_forward"` slice both terminate before completion in this environment (process killed at ~12% after 590s). Not a test failure; environment/process loss. No failure evidence captured.
 
 ## What remains unresolved
-- Full gate not completed. Need rerun in chunks or with longer-lived runner.
+- Full gate not completable in this session's time budget. Need ≥20 min runner or chunked per-file execution.
 
 ## Next precise task
-Rerun full quant gate in smaller batches (e.g., `python3 -m pytest tests/ -q -k "not walk_forward"` then walk-forward suites separately) and report any failures with evidence. Do not flip panel_warmup default.
+Run pytest per-file (e.g., `python3 -m pytest tests/test_<name>.py -q`) in batches and aggregate pass/fail; prioritize heavy suites listed in pytest.ini. Do not flip panel_warmup default.
