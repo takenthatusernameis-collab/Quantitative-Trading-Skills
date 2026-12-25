@@ -23,7 +23,7 @@ Training period: Jan 2020 - Dec 2024 (full history prior to held-out).
 Pre-registered evaluation criteria (same as walk-forward tests):
 - OOS Sharpe > 0
 - Deflated Sharpe Ratio p-value < 0.10 (multiple-testing corrected)
-- Benchmark alpha p-value < 0.05 (vs MSFT buy-and-hold)
+- Benchmark alpha > 0 and p-value < 0.05 (vs MSFT buy-and-hold)
 - Total OOS return > benchmark total return
 - All criteria must pass for SUPPORTED verdict; honest NOT SUPPORTED otherwise.
 
@@ -208,6 +208,18 @@ def _compute_benchmark_returns(benchmark_data, strategy_returns, total_return_be
     return bench_returns
 
 
+def _benchmark_alpha_criterion_passes(metrics):
+    """Signed benchmark-alpha criterion: positive alpha AND significant p-value."""
+    alpha = metrics.get("alpha")
+    pvalue = metrics.get("alpha_pvalue")
+    return (
+        alpha is not None
+        and pvalue is not None
+        and float(alpha) > 0.0
+        and float(pvalue) < ALPHA_PVALUE_THRESHOLD
+    )
+
+
 def _compute_metrics(test_returns, benchmark_returns, all_trial_sharpes):
     """Compute all evaluation metrics on held-out returns."""
     ann_factor = 252.0
@@ -327,7 +339,7 @@ def test_heldout_dual_momentum():
         "oos_sharpe_gt_zero": metrics["oos_sharpe"] > 0.0,
         "oos_total_return_gt_benchmark": metrics["total_oos_return"] > metrics["benchmark_total_return"],
         "deflated_sharpe_pvalue_lt_0.10": metrics["deflated_sharpe_pvalue"] < DSR_PVALUE_THRESHOLD,
-        "benchmark_alpha_pvalue_lt_0.05": metrics["alpha_pvalue"] < ALPHA_PVALUE_THRESHOLD,
+        "benchmark_alpha_pvalue_lt_0.05": _benchmark_alpha_criterion_passes(metrics),
     }
 
     print("\nFalsification criteria:")
@@ -403,7 +415,7 @@ def test_heldout_zscore_mean_reversion():
         "oos_sharpe_gt_zero": metrics["oos_sharpe"] > 0.0,
         "oos_total_return_gt_benchmark": metrics["total_oos_return"] > metrics["benchmark_total_return"],
         "deflated_sharpe_pvalue_lt_0.10": metrics["deflated_sharpe_pvalue"] < DSR_PVALUE_THRESHOLD,
-        "benchmark_alpha_pvalue_lt_0.05": metrics["alpha_pvalue"] < ALPHA_PVALUE_THRESHOLD,
+        "benchmark_alpha_pvalue_lt_0.05": _benchmark_alpha_criterion_passes(metrics),
     }
 
     print("\nFalsification criteria:")

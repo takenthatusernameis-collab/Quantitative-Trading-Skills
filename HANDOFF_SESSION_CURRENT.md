@@ -154,3 +154,51 @@ Inspection (not assumption) confirms: baseline green, committed-fixture falsific
 2. If network/data access arrives: acquire real carry/ETF provenance and author a V66+ pre-registration with explicit falsification criteria before any code change.
 3. Otherwise: maintain the verified baseline, update `HANDOFF_SESSION_CURRENT.md` with any new verification, check `git status`/`git diff --check` before any commit, and commit only if explicitly authorized.
 4. Regression guards remain available: consolidated set `test_benchmark_alpha_criterion_signed_guard.py` + `test_pin_criteria_consistency.py` + `test_simple_momentum_benchmark_real_aapl_msft.py` + `test_cross_strategy_comparators_share_book_pricing.py` (**25 passed, 5.27s** this session); committed-JSON strictness guard (`test_committed_json_artifacts_strict.py`, **3/3**); end-to-end `verify_end_to_end.py` (passed).
+
+---
+
+## Addendum — 2026-12-25 (this session): held-out top-2 alpha criterion was p-value-only; fixed + general guard
+
+Inspection (not assumption) found that the prior session's signed-alpha fix covered 12 diagnostic/runner/verifier files but **missed the held-out top-2 evaluation file**, whose two criteria dicts used a p-value-only alpha rule with no positive-alpha conjunct:
+
+- `test_heldout_evaluation_top2_families.py` lines ~326 and ~402: `"benchmark_alpha_pvalue_lt_0.05": metrics["alpha_pvalue"] < ALPHA_PVALUE_THRESHOLD`. A significantly negative alpha (e.g. alpha=-0.0803, p=0.0403) could still yield SUPPORTED if the other criteria passed. This is a real-data, genuinely out-of-sample path (gated by `QUANT_ALLOW_HELDOUT`, so it does not run offline).
+- A repo-wide AST audit (`/tmp/audit2.py`, all `.py` under `skills/quantitative-backtesting`) found exactly 5 p-value-only/unsigned criteria entries: the 2 held-out entries, 2 `ok4` entries in `examples/dual_momentum_hypothesis.py` (canonical path ~line 306 and cost sweeps ~lines 379/520), and 1 `CRITERIA[2][2]` entry in `examples/falsifiable_hypothesis_example.py` (~line 788). All 128 `_benchmark_alpha_criterion_passes` helpers in the tree are signed.
+
+### What changed
+- `skills/quantitative-backtesting/tests/test_heldout_evaluation_top2_families.py`: added `_benchmark_alpha_criterion_passes(metrics)` requiring `alpha is not None and pvalue is not None and float(alpha) > 0.0 and float(pvalue) < ALPHA_PVALUE_THRESHOLD`; both criteria dicts now call it. Updated the module docstring bullet to "Benchmark alpha > 0 and p-value < 0.05". No data was loaded, no held-out window was evaluated, and the tests remain gated/skips by default.
+- New `skills/quantitative-backtesting/tests/test_benchmark_alpha_sign_consistency_guard.py` (4 tests): AST-scans every `tests/*.py` (the pinned verdict machinery) for the two criterion keys and requires a signed expression, a signed same-file helper call, or a sibling `*_positive` criterion. It also proves non-vacuity with synthetic signed/p-value-only sources, and unit-tests the held-out helper (positive pass, negative fail, non-significant fail, missing alpha/pvalue fail). Scope is intentionally `tests/` only; illustrative `examples/` are not pinned verdict machinery and remain a documented gap (below).
+
+### What was actually verified (HEAD `dcb85a6`, working tree has these uncommitted changes)
+- New guard: **4 passed, 0 failed** (2.36s), including the held-out helper unit cases.
+- Consolidated signed-alpha guards: **29 passed, 0 failed** (7.76s) — the new 4 plus the prior 25.
+- Held-out file default run: **2 skipped, 0 failed** (0.83s), exit 0; `QUANT_ALLOW_HELDOUT` remains unset and no held-out data was read or evaluated.
+- `py_compile` clean on both changed/new files; `git diff --check` clean.
+- The guard's synthetic p-value-only test proves it would have flagged the original held-out defect; the audit script independently listed those exact entries.
+
+### What remains unresolved
+- **Illustrative examples still use p-value-only alpha criteria**: `examples/dual_momentum_hypothesis.py` (canonical `ok = fn(alpha_pvalue)` ~line 306; cost sweeps `ok4` ~379/520) and `examples/falsifiable_hypothesis_example.py` (`CRITERIA[2][2]` ~line 788). These are not pinned verdict machinery and I did not rewrite them: changing their criterion construction could flip example outputs and needs their own pre-registration/verification. The guard deliberately excludes `examples/`; this is a known, documented gap, not a claim that the examples are signed.
+- `config.panel_pricing` metadata omission for CSMOM/dual_momentum remains documented-only (option a); do not regenerate committed artifacts without explicit authorization plus a metric-identicality diff.
+- Full 2781-test gate still not re-run (deterministic ~2h blocker); do not re-run unchanged.
+- Carry remains data-blocked offline; 64/64 NOT SUPPORTED and the exhausted committed-fixture space unchanged; do not re-open closed falsifications or author V65/V66.
+- No commit (not authorized). Working tree: 1 modified + 1 new untracked file.
+
+### Next precise task (next agent)
+1. If continuing the same defect class: extend the signed-alpha treatment to the illustrative examples **only** with a separate pre-registration and a verdict-identicality check, and extend the guard scope deliberately (not silently). Do not "fix" them by a bare regex without re-reading each criterion's semantics.
+2. Otherwise maintain the verified baseline; re-run the consolidated 29-test guard set after any change to alpha criteria; do not re-run the full 2781-test gate unchanged.
+3. Do not re-open held-out evaluation, carry sourcing offline, closed falsifications (64/64), V65/V66, or regenerate committed artifacts. Do not move thresholds/pins/fixtures/CLI defaults or weaken validation. Serial pytest only.
+4. Commit only if explicitly authorized; otherwise leave the working-tree diff and update this handoff. Check `git status`/`git diff --check` before any commit; exclude secrets/caches/generated runtime data.
+
+### Constraints
+- `QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network; no threshold/pin/fixture/CLI-default moves; no weakened validation; serial pytest only; commit only if explicitly authorized.
+- Do not re-open resolution_floor / held-out evaluation / §8.5 / V65 or re-run closed falsifications. Do not re-open carry sourcing offline. Do not treat synthetic ETF fixtures as real-market evidence. Do not author V65/V66.
+
+### Approaches already failed / avoided (do not repeat)
+- Full 2781-test gate unchanged (~2h deterministic blocker).
+- Re-running closed falsifications (64/64 NOT SUPPORTED; exhausted fixtures).
+- Re-opening carry sourcing offline (0 real carry fields; synthetic inadmissible).
+- Treating synthetic ETF fixtures as real-market evidence.
+- Flipping `panel_warmup`, moving thresholds/pins/fixtures/CLI defaults, weakening validation.
+- Authoring V65/V66.
+- Recovering the lost aggregate gate log by re-running the gate.
+- Regenerating committed artifacts for `config.panel_pricing` without authorization.
+- Assuming the prior 12-file signed-alpha fix was repo-complete: the audit found the held-out gap. The general guard now prevents this class of omission in `tests/`.
