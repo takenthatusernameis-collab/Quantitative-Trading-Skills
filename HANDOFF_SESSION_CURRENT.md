@@ -78,3 +78,28 @@
 - Full quant gate still NOT complete: PIDs 31392/33762 alive, ~3h26m/3h23m elapsed, ~76.8%/76.6% CPU, log ~80%+ with no `F`/`E` and no final summary. Do NOT kill, do NOT re-run unchanged, do NOT use `-n`. Consolidated current-HEAD evidence: **20 passed fresh**, **380 passed durable gate** (271/30/79), **116 passed focused slice**, **4 passed panel-warmup diagnostic**, carry probe `gap_confirmed`.
 - New untracked `HANDOFF_SESSION_394.md` plus this addendum. No commit (commit only if explicitly authorized).
 - Next task: poll PIDs 31392/33762 (and/or the two background wrapper IDs); if either exits, capture its own final counts from its own output/log; if still running, treat the consolidated 20/380/116/4 evidence as current-HEAD and do not re-run the gate. Details and constraints are in `HANDOFF_SESSION_394.md`.
+
+## Session 395 addendum (2026-12-25T14:51Z): gate polled again at ~82%, still no summary
+- Polled PIDs 31392/33762 at ~2026-12-25T14:51Z: both alive, state `Rl`, ~77% CPU, elapsed **03:27:37** / **03:24:38**; `/tmp/quant_gate.log` tail shows progress dots at **~82%**, no `F`/`E`, no final `passed/failed/skipped` summary. The log is truncating/interleaved (both wrappers `tee` the same file), so final counts cannot be read from it.
+- Remaining ~18% is roughly 40–50 min at the current rate; will NOT finish in this session. Do NOT kill either instance, do NOT re-run unchanged, do NOT use parallel `-n`.
+- Consolidated current-HEAD evidence remains authoritative: **20 passed fresh** (real cost-path + carry guards on HEAD `8e7706c`, 34.69s), **380 passed durable gate** (walk-forward 271 / CPCV 30 / resolution 79; session 392, `2b7deff`), **116 passed focused slice** (session 391), **4 passed panel-warmup diagnostic** (session 393), carry probe `gap_confirmed`.
+- No source/test/threshold/pin/fixture/CLI-default changes. Working tree clean at `8e7706c`; only untracked handoff files added. No commit (commit only if explicitly authorized).
+
+## Next precise task (next agent)
+1. Poll PIDs 31392/33762 (`ps -o pid,etime,pcpu,stat -p 31392,33762`). If either exits, capture **its own** final summary/exit status — prefer each instance's own output; do not rely on `/tmp/quant_gate.log` alone (truncating/interleaved). Report both counts if both exit.
+2. If still running, do NOT re-run the gate. Treat the consolidated 20/380/116/4 evidence as current-HEAD and state that the full gate did not yield a clean single summary within the session budget.
+3. Do NOT flip `panel_warmup=True`, move thresholds/pins/fixtures/CLI defaults, weaken validation, kill the gate instances, or use parallel `-n`.
+4. Do NOT re-open resolution_floor / held-out / §8.5 / V65 or re-run closed falsifications; do NOT re-open carry sourcing offline (probe confirms 0 real carry fields); do NOT treat synthetic ETF fixtures as real-market evidence.
+5. Update `HANDOFF_SESSION_CURRENT.md` with the reconciled status (or append a dated addendum) and leave `HANDOFF_SESSION_394.md` as the detailed handoff. Do not commit unless explicitly authorized.
+
+## Approaches already failed / avoided (do not repeat)
+- Full 2781-test quant gate unchanged in this environment (~82% after ~3.5h; deterministic runtime blocker; will not finish this session).
+- Combined CPCV+resolution in one invocation under a 900s tool timeout (killed; run files separately).
+- Re-running closed falsifications (64/64 NOT SUPPORTED, exhausted fixtures).
+- Flipping `panel_warmup`, moving thresholds/pins/fixtures/CLI defaults, weakening validation.
+- Re-opening carry sourcing offline (0 real carry fields; synthetic inadmissible).
+- Treating synthetic ETF fixtures as real-market evidence (explicitly inadmissible).
+- Adding another falsification test or V65 (evaluative space exhausted).
+- Killing the background gate instances (explicitly prohibited; dual-instance log contention documented).
+- Assuming the deselected panel-warmup test is a hang (it is not: 4 passed in 352.76s).
+- Using stale walk-forward/CPCV figures (195/29) instead of the measured 271/30.
