@@ -112,3 +112,15 @@ git diff --check
   unchanged. `config.panel_pricing` metadata omission remains documented-only.
 - No commit (not authorized). Working tree: 13 modified + 1 new test file.
 - Full details: `HANDOFF_SESSION_398.md`.
+
+---
+
+## Addendum — 2026-12-25 (session end): V64 CSMR end-to-end signed-alpha reconfirmation
+
+- Ran `skills/quantitative-backtesting/tests/test_walk_forward_csmr_benchmark_aware_commodity_real.py`: **5 passed, 0 failed (219.85s)**. Exercises signed semantics on real data; canonical negative-alpha case preserved (alpha=-0.0803, p=0.0403, 0/4, NOT SUPPORTED).
+- No source/test/threshold/pin/fixture/CLI-default changes beyond verifying.
+
+## Next precise task (next agent)
+1. Run one modified runner, e.g. `python skills/quantitative-backtesting/tests/run_benchmark_aware_triple_suite.py`, with a generous timeout (~hours) and confirm it still prints ALL NOT SUPPORTED. Do not re-run the full 2781-test gate.
+2. Do not re-open carry sourcing offline, closed falsifications (64/64), V65, or `config.panel_pricing` regeneration. Do not move thresholds/pins/fixtures/CLI defaults or weaken validation. Serial pytest only.
+3. Commit only if explicitly authorized; otherwise leave working tree and update this handoff.
