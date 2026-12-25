@@ -124,3 +124,6 @@ git diff --check
 1. Run one modified runner, e.g. `python skills/quantitative-backtesting/tests/run_benchmark_aware_triple_suite.py`, with a generous timeout (~hours) and confirm it still prints ALL NOT SUPPORTED. Do not re-run the full 2781-test gate.
 2. Do not re-open carry sourcing offline, closed falsifications (64/64), V65, or `config.panel_pricing` regeneration. Do not move thresholds/pins/fixtures/CLI defaults or weaken validation. Serial pytest only.
 3. Commit only if explicitly authorized; otherwise leave working tree and update this handoff.
+
+## Addendum — CSMR end-to-end reconfirmation
+- `test_walk_forward_csmr_benchmark_aware_commodity_real.py`: 5 passed in 222.20s on HEAD d8ef0b6. Signed benchmark-alpha criterion verified on real data; canonical negative-alpha case (alpha=-0.0803, p=0.0403) remains 0/4 NOT SUPPORTED. No code changes.
