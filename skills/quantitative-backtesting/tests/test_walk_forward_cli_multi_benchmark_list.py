@@ -124,6 +124,26 @@ def test_walk_forward_cli_multi_benchmark_list_surfaces_list_mode_fields():
             f"expected deflated_alpha.n_benchmarks 2, got {da.get('n_benchmarks')!r}"
         )
 
+        per_bench = summary.get("benchmark_total_return_common_window_per_benchmark")
+        assert isinstance(per_bench, list), (
+            "benchmark_total_return_common_window_per_benchmark must be a list, "
+            f"got {type(per_bench).__name__}"
+        )
+        assert len(per_bench) == 2, (
+            "expected 2 per-benchmark common-window diagnostics, "
+            f"got {len(per_bench) if per_bench is not None else None}"
+        )
+        for i, diag in enumerate(per_bench):
+            assert isinstance(diag, dict), f"per-benchmark diag[{i}] not a dict"
+            for key in (
+                "benchmark_total_return_common_window",
+                "benchmark_common_window_start",
+                "benchmark_common_window_end",
+                "benchmark_common_window_n",
+            ):
+                assert key in diag, f"per-benchmark diag[{i}] missing {key}"
+            assert isinstance(diag["benchmark_common_window_n"], int) and diag["benchmark_common_window_n"] > 0
+
 
 if __name__ == "__main__":
     test_walk_forward_cli_multi_benchmark_list_surfaces_list_mode_fields()
