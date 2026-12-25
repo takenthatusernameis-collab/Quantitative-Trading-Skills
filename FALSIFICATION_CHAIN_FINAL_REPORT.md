@@ -1087,3 +1087,48 @@ committed number changed; no verdict affected). Full record:
   `capture_resolution_floor.py` is a separate task, not an overwrite.
 
 Core guards this session: 35 passed, 2 skipped (held-out gate, as §17).
+---
+
+## 19. Post-Report Correction (2026-12-25, session 389): §8.3 participation-scaling completion and terminal evaluative state
+
+### §8.3 — participation scaling is complete (sessions 253–279)
+
+The §8.3 bullets at lines 298, 337, 363, 398, 440, 488, 535, 552 and 600 that read “remains future work”, “backtest-loop participation scaling remains flat-only”, or “liquidity-event validation remains future work” are **chronology-locked history** and are superseded by this addendum. The work they flagged as future is complete:
+
+- Function-level regime-aware participation caps — §13 (session 263): `_calculate_strategy_returns` now accepts `regime_participation_rates` (default `None`), validates fail-fast, derives the per-period rate series via `regime_participation_rate_series` (mapped labels, flat-rate fallback, uncapped when neither applies), activates scaling when either a flat or regime rate is set under the existing `impact_coefficient > 0 and volume is not None` gate, and rescales positions after the `max_impact` block. Unset parity holds.
+- Walk-forward / CPCV / out-of-sample / optimize / Monte-Carlo / `run_backtest.py` threading of the mapping into `_calculate_strategy_returns` — §14–§20 (sessions 264–270), including direct-call threading where the entry point previously dropped the mapping.
+- Flat-cap `run_backtest.py` scaling slice — §21 (session 271): the flat `max_participation_rate` now scales positions, not just the reported capacity, matching the calculator fallback (`pd.Series(float(rate), index=raw_returns.index)`).
+- Book-mode participation scaling in `run_backtest.py` — §22 (sessions 272–273): held-book per-asset weight changes are scaled under the same series/gates with direction-preserving reconstruction, placed after the `max_impact` book block.
+- Calculator (`walk_forward.py`) book-mode participation scaling — §23 (session 274) and book-mode `max_impact` scaling — §24 (session 275), plus cross-entry-point book-pricing parity probes — §25–§29 (sessions 276–279): dict vs MultiIndex forms agree under unset, non-uniform mapped, flat-low and flat-high caps, including non-uniform detected-regime mappings on a longer panel, with a 1-bar warmup lead relation pinned.
+
+Liquidity-event validation is complete on all three committed single-name fixtures (AAPL §11 session 260–261, MSFT + GOOGL §12 session 262). The pre-registered two-sided hypothesis “ADV-based capacity contracts during a dated liquidity-stress window (2020-02-19..2020-03-23)” is **falsified** on each name: ADV-based capacity is procyclical in these fixtures (median recomputed capacity rises in-window; AAPL ratio above pre-window, MSFT ≈2.12, GOOGL ≈1.20), all 24 stress-window bars carry the causal detector’s `unknown` label, and flat vs regime-capped readings are bit-identical. Pinned by `test_liquidity_event_capacity_validation_real_aapl.py` (5 tests) and `test_liquidity_event_capacity_validation_real_msft_googl.py` (10 tests).
+
+Session-279 verification (recorded in `METHODOLOGICAL_PREREGISTRATION_REGIME_PARTICIPATION_CAPS.md` §29): caps file **92 passed** (91→92), combined `run_backtest` + liquidity + adjustment/PIT guards + run_backtest opt-in guards **164 passed**, walk-forward subsets `estimate_capacity or participation` **42**, `monte_carlo` **16**, `optimize` **15**, book subset (`-k book`) **21** — all unchanged from prior counts; `git diff --check` clean; `QUANT_ALLOW_HELDOUT` unset; no production change; no V65 authored. The caps file now carries addenda §5–§29.
+
+### §10 / §12 — terminal evaluative state
+
+The search space on current fixtures remains exhausted and is unchanged by this correction:
+
+- 64/64 NOT SUPPORTED across V1–V64, including V64 `cross_sectional_mean_reversion` on `crypto_real_expanded` (NOT SUPPORTED 0/4). `crypto_real_expanded` is 7/7 (csm V58, tsmom V59, sma_crossover V60, ema_crossover V61, dual_momentum V62, cslv V63, csmr V64). No V65.
+- Held-out 2024-12-31..2025-12-31 never evaluated (correct: only triggered on SUPPORTED); `QUANT_ALLOW_HELDOUT` unset throughout.
+- ETF synthetic line (fixtures from `scripts/generate_etf_universe.py`, seed=12345, synthetic per `PROVENANCE_ETF.json`; verdicts are NOT SUPPORTED on synthetic fixtures only and are not real-market evidence): 4 of 5 implemented classes NOT SUPPORTED; Carry is NOT IMPLEMENTED / data-blocked — `test_etf_carry_not_implemented.py` keeps the `not_implemented=True` marker, all metrics `None`, `n_trials == 0`, and the data-blocked message names `annualized_carry`. Carry implementation remains blocked pending a point-in-time, provenance-documented `annualized_carry` series; the probe `results/carry_data_gap_356/probe.py` confirms `gap_confirmed: true` — 125 CSVs (74 real / 51 synthetic), 0 real-market files with `annualized_carry`/`carry`/`dividend*`/`roll_yield`, 27 synthetic FX/futures files with carry. Synthetic carry is inadmissible for a real ETF verdict; do not fabricate carry from OHLCV.
+- No single continuous 568-file gate run exists; the 384 consolidated manifest is per-file green, not one uninterrupted run, and no governing document requires a single run.
+- The next admissible action is to acquire real carry/ETF data with provenance (offline-blocked) or to author a new pre-registered methodological task. No evaluation on exhausted fixtures. Do not re-run closed evaluations, do not re-open resolution_floor / held-out / §8.5 / V65, and do not author V65.
+
+### Evidence / verification (session 389)
+
+- Venv recreated and complete: `/tmp/quant_venv`, Python 3.14.4, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1, pytest 9.2.0, matplotlib 3.11.2.
+- `test_etf_carry_not_implemented.py`: 4 passed (0.07s); `test_etf_consolidated_verdicts_regression.py`: 4 passed (441.21s); combined two-file command: 8 passed (445.77s) under a 900s budget.
+- `test_carry_strategy_requires_explicit_carry.py`: 10 passed (0.78s).
+- `results/carry_data_gap_356/probe.py`: exit 0, `gap_confirmed: true`.
+- Focused baseline slice (3 capacity guards, CPCV records/SMA, reporting, simple-momentum-real, PIT-bias, resolution-floor-head): 95 passed, 11 skipped (24.03s).
+- This correction is documentation-only: no source/test/threshold/pin/fixture/CLI-default changes; `git diff --check` clean; no test runs required for the correction itself.
+
+### Approaches already failed / avoided (do not repeat)
+
+- Re-running the 41 slow gate files (already green and fresh in the 354 manifest).
+- Re-opening the resolution_floor root cause (October commits absent from the shallow clone; HEAD recaptures executed and do not reproduce).
+- Re-opening carry sourcing offline (probe confirms 0 real carry fields; synthetic carry inadmissible).
+- Adding another falsification test or V65 (64/64 complete; current-fixture evaluative space exhausted).
+- Running a single continuous 568-file gate (no governing requirement; ~2h; 384 consolidated manifest accepted).
+- Treating synthetic ETF fixtures as real-market evidence (explicitly inadmissible).
