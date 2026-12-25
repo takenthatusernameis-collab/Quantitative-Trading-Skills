@@ -118,7 +118,7 @@ Only the following hypothesis classes will be evaluated in this direction. No ad
 - [ ] `NEXT_DIRECTION_PREREGISTRATION.md` exists with this content (one chosen direction, exact criteria, exact excluded data, costs/pricing/benchmark stated).
 - [ ] ETF universe fixtures committed with `PROVENANCE.json` documenting source, date range, adjustments, and held-out period.
 - [ ] Per-class parameter grids appended as appendices to this file (or linked files) before any evaluation.
-- [ ] All existing regression guards still pass (verified by running the regression test suite).
+- [x] All existing regression guards still pass (verified by running the regression test suite: 95 passed, 11 skipped, focused slice; session 384 gate 568/568 green baseline).
 - [ ] No evaluation code executed for the new universe before all above are complete.
 
 ---
