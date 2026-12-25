@@ -92,6 +92,22 @@
 4. Do NOT re-open resolution_floor / held-out / §8.5 / V65 or re-run closed falsifications; do NOT re-open carry sourcing offline (probe confirms 0 real carry fields); do NOT treat synthetic ETF fixtures as real-market evidence.
 5. Update `HANDOFF_SESSION_CURRENT.md` with the reconciled status (or append a dated addendum) and leave `HANDOFF_SESSION_394.md` as the detailed handoff. Do not commit unless explicitly authorized.
 
+## Session 396 reconciliation (2026-12-25T15:56Z)
+
+- Gate PIDs 31392 and 33762 are **no longer running** (background processes ended with the prior session); `/tmp/quant_gate.log` does not exist and `/tmp/quant_venv` is gone. **No final full-gate summary is capturable.** The full gate did not yield a clean single summary within the session budget.
+- HEAD is now `d07e30b` (ahead of `8e7706c` by 4 commits: handoffs 391-395 plus two committed CLI multi-benchmark list tests). Working tree clean.
+- Verified at current HEAD `d07e30b`:
+  - `test_cpcv_cli_multi_benchmark_list.py` + `test_walk_forward_cli_multi_benchmark_list.py` → **2 passed** in 3.43s (`python3 -m pytest`, system python3/pandas 3.1.2/pytest 9.2.0).
+- Consolidated current-HEAD evidence (unchanged, still green): **20 passed fresh** (real cost-path + carry guards, session 394), **380 passed durable gate** (walk-forward 271 / CPCV 30 / resolution 79, session 392), **116 passed focused slice** (session 391), **4 passed panel-warmup diagnostic** (session 393), carry probe `gap_confirmed`. No source/test/threshold/pin/fixture/CLI-default changes since `8e7706c` besides the two committed test files above. No commit (commit only if explicitly authorized).
+
+## Next precise task (next agent)
+
+1. The full quant gate (2781 tests, warmup deselected) still has **no clean single summary** in this environment (deterministic ~25-min runtime blocker, buffered/no output). Do NOT re-run unchanged here.
+2. Either (a) run the full gate to completion in an environment allowing long runtime (≥20–30 min): `cd skills/quantitative-backtesting && PYTHONUNBUFFERED=1 python3 -m pytest . -q -p no:cacheprovider --tb=short | tee /tmp/quant_gate.log` (deselect `test_panel_warmup_eliminates_cold_start_flat.py` if it hangs; report the deselection), or (b) treat the consolidated 20/380/116/4/2 evidence as current-HEAD and proceed to the next bounded quant-research task.
+3. Report pass/fail/skip counts and any failures with evidence. Do NOT flip `panel_warmup=True`, move thresholds/pins/fixtures/CLI defaults, weaken validation, kill gate instances, or use parallel `-n`.
+4. Do NOT re-open resolution_floor / held-out / §8.5 / V65 or re-run closed falsifications; do NOT re-open carry sourcing offline (0 real carry fields); do NOT treat synthetic ETF fixtures as real-market evidence.
+5. Update `HANDOFF_SESSION_CURRENT.md` with the reconciled status. Do not commit unless explicitly authorized.
+
 ## Approaches already failed / avoided (do not repeat)
 - Full 2781-test quant gate unchanged in this environment (~82% after ~3.5h; deterministic runtime blocker; will not finish this session).
 - Combined CPCV+resolution in one invocation under a 900s tool timeout (killed; run files separately).
