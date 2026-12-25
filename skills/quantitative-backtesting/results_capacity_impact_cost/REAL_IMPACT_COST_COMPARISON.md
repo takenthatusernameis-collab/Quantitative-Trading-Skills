@@ -145,3 +145,44 @@ To meaningfully test impact-as-cost, future work should:
 2. Use a less liquid universe (small-caps, ADV ~$10–100M)
 3. Increase impact coefficient to empirically calibrated values (5–20 for linear model)
 4. Test `--max-participation-rate` as an alternative capacity-aware constraint
+---
+
+## Post-report correction (2026-12-25, session 396): pricing caveat withdrawn; comparators verified book-priced
+
+The original caveat above ("Committed `results/` (CSMOM) is `net-exposure`;
+`results_dual_momentum/` and `results_tsmom/` are `book`. Cross-strategy
+comparison mixing them is invalid.") is **stale and is withdrawn**. It was
+written before the REGENERATION_PLAN overwrote the committed panel artifacts.
+A fresh inventory of the three comparator baselines used by this report shows
+all three are book-priced and their metrics match the locked
+`results_capacity/capacity_sensitivity.json` coeff=1.0 points exactly:
+
+| Comparator | `summary.panel_pricing` | `total_oos_return` | `oos_sharpe` | `capacity_book` |
+|---|---|---:|---:|---:|
+| `cross_sectional_momentum` | `book` | -0.018434935888151482 | -1.4630620843342712 | 11,200,064.754869387 |
+| `dual_momentum` | `book` | -0.03974406707065259 | -0.35189393929515556 | 4,989,707.519011002 |
+| `time_series_momentum` | `book` | 0.22538494612811322 | 0.8989088625231337 | 9,547,472.25947056 |
+
+The only committed JSON artifacts carrying `panel_pricing = "net-exposure"`
+are three non-comparator files, none of which is one of the three baselines:
+
+- `skills/quantitative-backtesting/test_output/tear_sheet_summary.json` (sma_crossover example output)
+- `skills/quantitative-backtesting/results_capacity/regime_conditioned_tsmom_wf24/walk_forward_summary.json` (regime-conditioned TSMOM WF24 variant)
+- `skills/quantitative-backtesting/examples/example_reproducible_output/tear_sheet_summary.json` (sma_crossover example output)
+
+Therefore the side-by-side and capacity tables above are like-for-like in panel
+pricing mode; the mixed-mode warning does not apply to them. The walk-forward
+summary's `summary.panel_pricing` is authoritative. `config.panel_pricing` is
+absent for the `dual_momentum` and `cross_sectional_momentum` artifacts while
+present as `book` for `time_series_momentum`; this is a metadata-omission in
+those two files only, not a result difference, and does not affect the
+comparison. (The skill records the effective mode in the walk-forward summary
+and tear sheet; `run_backtest.py` additionally records it in `config`.)
+
+A regression guard now encodes this invariant:
+`skills/quantitative-backtesting/tests/test_cross_strategy_comparators_share_book_pricing.py`
+(3 passed, 0.08s). It fails if any comparator is regenerated under a different
+pricing mode or drifts from the locked coeff=1.0 cross-check.
+
+No source, fixture, threshold, pin, or CLI default was changed; no committed
+result was modified; the 64/64 chain tally and all verdicts are unchanged.
