@@ -4,6 +4,8 @@
 **Skill:** `skills/quantitative-backtesting/`
 **Status:** Complete. Diagnostic only; no profitability claim and no change to the locked audit grid or results.
 
+> **2026-12-26 addendum — canonical artifacts and strict semantics.** The canonical pair for this diagnostic is `FIXED_SELECTION_PREREGISTRATION_COMMODITY_FOLD3.md` (SHA-256 `d72b85df1acc0e01cfb4d4fa697efd2e2b70ece581ddabbcacf9b8fb53c1fb0e`), `audit_commodity_fixed_selection.py` (SHA-256 `9d4eef36778c829c517f0cfe8e403aca544c1c27bc901434d80650efeaa91a14`), and `results/commodity_fixed_selection_fold3.json` (SHA-256 `258825e2e6b0190814bd148f7bb81a8703f0c6e05831214f1310301995af768f`), which records 8 rows (4 free/normal + 4 fixed) and the full frictionless-selection map. The older pair (`NEXT_DIRECTION_PREREGISTRATION_COMMODITY_FIXED_SELECTION.md` + `diagnose_commodity_fixed_selection.py` + `results/commodity_fixed_selection.json`) is superseded: its results JSON pins a stale pre-registration SHA (`8c0f5cec...`) and lacks criteria/classification fields. The canonical fixed Sharpe/total-return sequence is −0.2834251087 → −0.3191507621 → −0.3905917502 → −0.4620181295 and −0.1133962320 → −0.1321297150 → −0.1684188121 → −0.2031921205; the older table's fixed DSR p values (0.9673–0.9885) are from the older stitching design and are superseded by the canonical values 0.9736444303, 0.9787015921, 0.9864299674, 0.9916393878. The 2026-12-26 strict-semantics addendum (`STRICT_SEMANTICS_ADDENDUM_COMMODITY_FOLD3.md`, SHA-256 `7196a91642298f613b6edc71ee0c9722796ddd7bfc94a028dbf10edcc2ed5c71`) makes c1/c2/f1/f2/f4/f5 strict (ties fail) while retaining F3's non-strict `<=` for "uptick disappears", and strengthens classification to require F1/F2/F3/F4/F5 together. The committed rows contain no ties, so the recorded classification (`selection-induced`) and all criteria booleans are invariant; a re-run of the corrected runner reproduces the committed JSON exactly after excluding per-row `elapsed_s`. Regression guard: `test_commodity_fixed_selection_strict_monotonic_guard.py` (SHA-256 `5e356f7f34a36771360252e15fbea2dc8b4b02acdcb213eeaccf1d71d9e845eb`).
+
 ## 1. Headline result
 
 The locked cross-asset borrow/cost audit (`AUDIT_CROSS_ASSET_BORROW_COST_REALISM.md`) found commodity fails criterion 1 at the single **0.00 → 0.01** step: OOS Sharpe rises **−0.2834 → −0.2751** while total return falls (−0.1134 → −0.1271). The audit's JSON shows this coincides with walk-forward **fold 3 switching its selected lookback from 126 (frictionless) to 63 at ≥ 0.01** — commodity is the only class with any cost-level parameter-selection change.
@@ -24,6 +26,8 @@ This diagnostic pre-registered in `NEXT_DIRECTION_PREREGISTRATION_COMMODITY_FIXE
 | Validation | `apply_deflation=True`, `validate_pit=True`, `panel_warmup=False` |
 | Diagnostic construction | At each level: (A) free selection over the full grid (reproduces the locked rows); (B) fixed selection over lookback `[126]` only; fold 3's OOS test returns from (B) stitched into (A)'s periods 0,1,2,4,5,6,7. Period boundaries asserted identical between (A) and (B). |
 | Fold held fixed | Fold index 3 at lookback 126 (the frictionless selection) |
+
+The canonical 2026-12-26 implementation holds every fold at its frictionless selection (`fixed_params_per_period`: folds 0–1 = 63, folds 2–7 = 126) rather than stitching only fold 3. Because folds 0–1 and 2–7 are selection-stable across cost levels in the locked grid, this is numerically equivalent to the older fold-3-only stitch; the canonical fixed metrics above are identical. The older construction description applies to the superseded `diagnose_commodity_fixed_selection.py` artifact.
 
 ## 3. Results
 
@@ -77,17 +81,23 @@ No profitability claim is made: every diagnostic Sharpe is negative, no class pa
 
 | Artifact | Path | sha256 |
 |---|---|---|
-| Pre-registration | `NEXT_DIRECTION_PREREGISTRATION_COMMODITY_FIXED_SELECTION.md` | `6a99617a640bf371cefd78a54b5d0ff76c12588d421f72526fb186fce3e8b4e7` |
-| Diagnostic runner | `diagnose_commodity_fixed_selection.py` | `c6b239b485c09c99c918f2d87bce6b64285ed98b9c046dfe91b01ed8158f6425` |
-| Results | `results/commodity_fixed_selection.json` | `1c3aaaacef6181eceda6dbda49aacbe81c3b28aafc49e06ccd94e2dcab5374b0` |
+| Pre-registration (canonical) | `FIXED_SELECTION_PREREGISTRATION_COMMODITY_FOLD3.md` | `d72b85df1acc0e01cfb4d4fa697efd2e2b70ece581ddabbcacf9b8fb53c1fb0e` |
+| Diagnostic runner (canonical) | `audit_commodity_fixed_selection.py` | `9d4eef36778c829c517f0cfe8e403aca544c1c27bc901434d80650efeaa91a14` |
+| Results (canonical) | `results/commodity_fixed_selection_fold3.json` | `258825e2e6b0190814bd148f7bb81a8703f0c6e05831214f1310301995af768f` |
+| Strict-semantics addendum | `STRICT_SEMANTICS_ADDENDUM_COMMODITY_FOLD3.md` | `7196a91642298f613b6edc71ee0c9722796ddd7bfc94a028dbf10edcc2ed5c71` |
+| Regression guard | `skills/quantitative-backtesting/tests/test_commodity_fixed_selection_strict_monotonic_guard.py` | `5e356f7f34a36771360252e15fbea2dc8b4b02acdcb213eeaccf1d71d9e845eb` |
+| Pre-registration (superseded) | `NEXT_DIRECTION_PREREGISTRATION_COMMODITY_FIXED_SELECTION.md` | `6a99617a640bf371cefd78a54b5d0ff76c12588d421f72526fb186fce3e8b4e7` |
+| Diagnostic runner (superseded) | `diagnose_commodity_fixed_selection.py` | `c6b239b485c09c99c918f2d87bce6b64285ed98b9c046dfe91b01ed8158f6425` |
+| Results (superseded; stale prereg SHA) | `results/commodity_fixed_selection.json` | `1c3aaaacef6181eceda6dbda49aacbe81c3b28aafc49e06ccd94e2dcab5374b0` |
 
-- Determinism: a second full run to `/tmp/commodity_fixed_selection_repro.json` produced **0 non-timing differences** across the 4-row table (wall-clock `elapsed_s` excluded).
-- The runner's reproducibility assertions passed: free run reproduces the locked audit commodity rows exactly, period boundaries match between the free and fixed runs, and the fold-3 selection pattern matches the locked grid.
-- No skill code, fixture, threshold, pin, or CLI default was changed. `QUANT_ALLOW_HELDOUT` remains unset; no held-out evaluation; no V65; nothing committed.
+- Determinism: after the 2026-12-26 strict-semantics correction, a full re-run to `/tmp/fs_after_strict.json` is **identical** to `results/commodity_fixed_selection_fold3.json` excluding per-row wall-clock `elapsed_s`, with the same classification and criteria booleans (8 rows). The older runner's separate 4-row determinism check remains valid for the superseded artifact.
+- The canonical runner's reproducibility assertions passed: free/normal rows reproduce the locked audit commodity rows exactly, fold-3 normal selection is 126 at 0.00 and 63 at ≥ 0.01, and fixed rows hold fold 3 at 126 at every level.
+- The 2026-12-26 strict-semantics correction changed only the monotonicity comparison operators and added the strengthened classification helper. No fixture, threshold, pin, CLI default, locked audit grid, or metric in the canonical results JSON was changed. The committed rows contain no ties, so the correction is behavior-preserving on them. `QUANT_ALLOW_HELDOUT` remains unset; no held-out evaluation; no V65; no commit (not authorized).
 
 ## 7. What was not done
 
 - No edit to `AUDIT_CROSS_ASSET_BORROW_COST_REALISM.md` or `results/cross_asset_borrow_cost_realism.json` (locked historical results preserved).
+- No edit to the locked pre-registration (`FIXED_SELECTION_PREREGISTRATION_COMMODITY_FOLD3.md`) or to any metric in the canonical results JSON; the older pair remains superseded and is not used as canonical.
 - No held-out carve-out; the diagnostic, like the locked audit, uses full committed history through 2025-12-30.
 - No extension of the 64/64 falsification chain; this is not a V-number.
 

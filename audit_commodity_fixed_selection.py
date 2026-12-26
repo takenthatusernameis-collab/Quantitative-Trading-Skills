@@ -23,6 +23,9 @@ Usage:
       --output results/commodity_fixed_selection_fold3.json
 
 The output is deterministic except for wall-clock timing, which is excluded.
+Monotonicity criteria are strict: an equal adjacent pair fails. f3 is the
+pre-registered non-strict "uptick disappears" rule (equality counts as no
+uptick); f1/f2/f4/f5 are strict, and classification requires all of them.
 """
 from __future__ import annotations
 
@@ -171,8 +174,11 @@ def _run_level(panel: dict[str, pd.DataFrame], benchmark: pd.DataFrame,
 def _criteria(rows: list[dict]) -> dict[str, bool]:
     sharpes = [r["sharpe_ratio"] for r in rows]
     returns = [r["total_return"] for r in rows]
-    ok1 = all(a >= b for a, b in zip(sharpes, sharpes[1:]))
-    ok2 = all(a >= b for a, b in zip(returns, returns[1:]))
+    # Strict monotonicity: an equal adjacent pair fails. This matches the
+    # strictness fix applied to audit_cross_asset_borrow_cost_realism.py and
+    # the 2026-12-26 strict-semantics addendum for this diagnostic.
+    ok1 = all(a > b for a, b in zip(sharpes, sharpes[1:]))
+    ok2 = all(a > b for a, b in zip(returns, returns[1:]))
     ok3 = sharpes[0] is not None and sharpes[0] > 0
     ok4 = all(
         r["deflated_sharpe_pvalue"] is not None
@@ -184,11 +190,16 @@ def _criteria(rows: list[dict]) -> dict[str, bool]:
         and r["benchmark_alpha_pvalue"] < 0.05
         for r in rows
     )
+    # f3 is intentionally non-strict: the uptick "disappears" when the fixed
+    # 0.01 Sharpe equals the 0.00 Sharpe (no rise), which is the pre-registered
+    # F3 rule, not a monotonicity criterion. Ties at the 0.00 -> 0.01 pair are
+    # caught by f1/f2/f4/f5 and by _classification below.
     uptick_disappears = sharpes[1] is not None and sharpes[0] is not None \
         and sharpes[1] <= sharpes[0]
+    # f4 is strict: every remaining adjacent pair must strictly decline.
     pairs_decline = (
-        sharpes[1] is not None and sharpes[2] is not None and sharpes[1] >= sharpes[2]
-        and sharpes[2] is not None and sharpes[3] is not None and sharpes[2] >= sharpes[3]
+        sharpes[1] is not None and sharpes[2] is not None and sharpes[1] > sharpes[2]
+        and sharpes[2] is not None and sharpes[3] is not None and sharpes[2] > sharpes[3]
     )
     return {
         "c1_sharpe_monotonic_down": bool(ok1),
@@ -204,6 +215,26 @@ def _criteria(rows: list[dict]) -> dict[str, bool]:
         "f6_dsr_p_ge_0.10_all_levels": bool(not ok4),
         "f7_alpha_p_ge_0.05_all_levels": bool(not ok5),
     }
+
+
+def _classification(fixed_criteria: dict[str, bool]) -> str:
+    """Classify only when the uptick disappears and the full fixed sequence is
+    strictly decreasing (no ties), with the c1 analogue passing.
+
+    The pre-registered F3 rule alone would classify a tie at 0.00 -> 0.01 as
+    "uptick disappears"; requiring f1/f2/f4/f5 prevents that false positive.
+    The committed rows satisfy every condition, so the recorded
+    classification is unchanged.
+    """
+    if (
+        fixed_criteria["f3_uptick_disappears"]
+        and fixed_criteria["f1_fixed_sharpe_monotonic_down"]
+        and fixed_criteria["f2_fixed_return_monotonic_down"]
+        and fixed_criteria["f4_remaining_pairs_decline"]
+        and fixed_criteria["f5_fixed_c1_pass"]
+    ):
+        return "selection-induced"
+    return "genuine-finite-sample-or-cost-model"
 
 
 def main() -> int:
@@ -261,11 +292,7 @@ def main() -> int:
     fixed_sharpes = [r["sharpe_ratio"] for r in fixed_rows]
     normal_sharpes = [r["sharpe_ratio"] for r in normal_rows]
 
-    classification = None
-    if fixed_criteria["f3_uptick_disappears"]:
-        classification = "selection-induced"
-    else:
-        classification = "genuine-finite-sample-or-cost-model"
+    classification = _classification(fixed_criteria)
 
     manifest = {
         "diagnostic": "commodity_fixed_selection_fold3",
