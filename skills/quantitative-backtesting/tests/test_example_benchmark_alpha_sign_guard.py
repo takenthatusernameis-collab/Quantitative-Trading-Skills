@@ -2,12 +2,16 @@
 """Guard: illustrative-example benchmark-alpha criteria must be SIGNED.
 
 The production pinned verdict machinery requires ``alpha > 0 AND
-alpha_pvalue < 0.05``. The two illustrative examples were the remaining
-p-value-only alpha rules: a significantly negative alpha could have been
-displayed as SUPPORTED. This guard scans both example sources for every
-alpha-criterion/evaluation site and requires the signed helper, then unit-tests
-the helpers and proves the behavioral delta is exactly the negative/zero-alpha
-with significant p-value case.
+alpha_pvalue < 0.05``. Previously several illustrative examples still used a
+p-value-only alpha rule, so a significantly negative alpha could be displayed
+as SUPPORTED. This guard scans the two historically affected examples for
+every alpha-criterion/evaluation site and requires the signed helper, then
+unit-tests the helpers and proves the behavioral delta is exactly the
+negative/zero-alpha with significant p-value case.
+
+It is extended to cover every example that selects the alpha criterion through
+the direct helper, and it fails when any example reverts to the p-value-only
+predicate (including the criteria entry itself, not just the evaluation branch).
 
 Run with: python3 -m pytest tests/test_example_benchmark_alpha_sign_guard.py -q
 Standard library + pytest + the example modules' own imports; no backtests.
@@ -393,3 +397,245 @@ def test_verdict_change_is_only_negative_or_zero_alpha_with_significant_p():
             assert (old != new) == (old and float(alpha) <= 0.0), (
                 f"unexpected verdict delta for alpha={alpha}, p={pvalue}"
             )
+
+
+# ---------------------------------------------------------------------------
+# Coverage of every example that uses the alpha criterion directly.
+#
+# The two dedicated tests above cover the two historical p-value-only files.
+# The remaining examples select the criterion through a 3-tuple whose predicate
+# is (or calls) the shared helper, so they need one uniform check that a
+# reverted file -- criteria entry OR evaluation branch -- is rejected.
+# ---------------------------------------------------------------------------
+
+CRITERIA_LIST_NAMES = ("CRITERIA", "BENCHMARK_CRITERIA")
+EVAL_TARGET_NAMES = ("ok", "ok2", "ok3", "ok4")
+
+
+def _criteria_lists(tree):
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+            and node.targets[0].id in CRITERIA_LIST_NAMES
+            and isinstance(node.value, ast.List)
+        ):
+            yield node.value
+
+
+def _alpha_entries(tree):
+    entries = []
+    for lst in _criteria_lists(tree):
+        for entry in lst.elts:
+            if (
+                isinstance(entry, ast.Tuple)
+                and len(entry.elts) == 3
+                and isinstance(entry.elts[0], ast.Constant)
+                and entry.elts[0].value == ALPHA_KEY
+            ):
+                entries.append(entry)
+    return entries
+
+
+def _is_direct_helper(predicate):
+    if isinstance(predicate, ast.Name):
+        return predicate.id == HELPER
+    return (
+        isinstance(predicate, ast.Call)
+        and isinstance(predicate.func, ast.Name)
+        and predicate.func.id == HELPER
+    )
+
+
+def _has_signed_eval_site(tree):
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+            and node.targets[0].id in EVAL_TARGET_NAMES
+            and _is_direct_helper(node.value)
+        ):
+            return True
+    return False
+
+
+def _helper_definition_is_signed(tree, source):
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef) and node.name == HELPER:
+            src = ast.get_source_segment(source, node) or ""
+            return "float(alpha) > 0.0" in src and "< 0.05" in src
+    return False
+
+
+def _example_problems(source, filename="<synthetic>"):
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as exc:
+        return [(filename, exc.lineno or 0, "<syntax>", str(exc))]
+
+    problems = []
+    entries = _alpha_entries(tree)
+    if not entries:
+        problems.append((filename, 0, ALPHA_KEY, "no alpha criterion entry"))
+    for entry in entries:
+        if not _is_direct_helper(entry.elts[2]):
+            problems.append(
+                (
+                    filename,
+                    entry.lineno,
+                    ALPHA_KEY,
+                    "criteria predicate is not the signed helper: "
+                    + (ast.get_source_segment(source, entry.elts[2]) or ""),
+                )
+            )
+    if not _has_signed_eval_site(tree):
+        problems.append(
+            (filename, 0, ALPHA_KEY, "no signed evaluation site for the criterion")
+        )
+    if "_lt_0_05" in source:
+        problems.append(
+            (filename, 0, ALPHA_KEY, "p-value-only _lt_0_05 is still referenced")
+        )
+    if not _helper_definition_is_signed(tree, source):
+        problems.append(
+            (filename, 0, ALPHA_KEY, "helper does not enforce alpha > 0 AND p < 0.05")
+        )
+    return problems
+
+
+def _example_files_with_alpha_criterion():
+    files = []
+    for path in sorted(EXAMPLES_DIR.glob("*.py")):
+        if ALPHA_KEY in path.read_text(encoding="utf-8"):
+            files.append(path)
+    return files
+
+
+def _example_files_using_direct_helper():
+    files = []
+    for path in _example_files_with_alpha_criterion():
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        if entries := _alpha_entries(tree):
+            if all(_is_direct_helper(e.elts[2]) for e in entries):
+                files.append(path)
+    return files
+
+
+def test_alpha_guard_covers_every_example_with_the_alpha_criterion():
+    """No example with the alpha criterion may escape the guard.
+
+    The two dedicated tests cover the lambda-form (falsifiable) and the
+    dual-momentum helper. Any other file using the criterion must select it
+    through the direct helper.
+    """
+    covered = {p.name for p in _example_files_using_direct_helper()}
+    dedicated = {DUAL_PATH.name, FALSIFIABLE_PATH.name}
+    uncovered = {
+        p.name for p in _example_files_with_alpha_criterion()
+    } - covered - dedicated
+    assert not uncovered, (
+        "Examples using the alpha criterion but not covered by a signed guard: "
+        + ", ".join(sorted(uncovered))
+    )
+    assert covered, "expected at least one example using the direct helper"
+
+
+@pytest.mark.parametrize(
+    "path", _example_files_using_direct_helper(), ids=lambda p: p.name
+)
+def test_example_alpha_criterion_is_signed(path):
+    problems = _example_problems(path.read_text(encoding="utf-8"), path.name)
+    assert not problems, (
+        f"{path.name}: unsigned or incomplete benchmark-alpha criteria:\n"
+        + "\n".join(
+            f"{name}:{line} [{key}]: {segment}"
+            for name, line, key, segment in problems
+        )
+    )
+
+
+def test_guard_accepts_signed_example_source():
+    source = '''
+def _benchmark_alpha_criterion_passes(metrics):
+    alpha = metrics.get("alpha")
+    pvalue = metrics.get("alpha_pvalue")
+    if alpha is None or pvalue is None:
+        return False
+    return float(alpha) > 0.0 and float(pvalue) < 0.05
+
+
+BENCHMARK_CRITERIA = [
+    ("oos_sharpe_gt_zero", "oos_sharpe > 0",
+     lambda v: v is not None and v > 0.0),
+    ("benchmark_alpha_pvalue_lt_0.05",
+     "benchmark alpha > 0 AND p-value < 0.05",
+     _benchmark_alpha_criterion_passes),
+]
+
+
+def run(metrics):
+    for name, desc, fn in BENCHMARK_CRITERIA:
+        if name == "benchmark_alpha_pvalue_lt_0.05":
+            ok = _benchmark_alpha_criterion_passes(metrics)
+        else:
+            ok = fn(0.0)
+    return ok
+'''
+    assert _example_problems(source) == []
+
+
+def test_guard_flags_reverted_example_criteria_entry():
+    source = '''
+def _benchmark_alpha_criterion_passes(metrics):
+    return float(metrics["alpha"]) > 0.0 and float(metrics["alpha_pvalue"]) < 0.05
+
+
+BENCHMARK_CRITERIA = [
+    ("benchmark_alpha_pvalue_lt_0.05",
+     "benchmark_alpha_pvalue < 0.05",
+     lambda v: v is not None and float(v) < 0.05),
+]
+
+
+def run(metrics):
+    for name, desc, fn in BENCHMARK_CRITERIA:
+        if name == "benchmark_alpha_pvalue_lt_0.05":
+            ok = _benchmark_alpha_criterion_passes(metrics)
+        else:
+            ok = fn(0.0)
+    return ok
+'''
+    problems = _example_problems(source)
+    assert problems, "guard failed to detect a reverted criteria entry"
+    assert any(key == ALPHA_KEY and "criteria predicate" in seg
+               for _, _, key, seg in problems)
+
+
+def test_guard_flags_reverted_example_eval_site():
+    source = '''
+def _benchmark_alpha_criterion_passes(metrics):
+    return float(metrics["alpha"]) > 0.0 and float(metrics["alpha_pvalue"]) < 0.05
+
+
+BENCHMARK_CRITERIA = [
+    ("benchmark_alpha_pvalue_lt_0.05",
+     "benchmark alpha > 0 AND p-value < 0.05",
+     _benchmark_alpha_criterion_passes),
+]
+
+
+def run(metrics):
+    for name, desc, fn in BENCHMARK_CRITERIA:
+        if name == "benchmark_alpha_pvalue_lt_0.05":
+            ok = metrics["alpha_pvalue"] is not None and float(
+                metrics["alpha_pvalue"]) < 0.05
+        else:
+            ok = fn(0.0)
+    return ok
+'''
+    problems = _example_problems(source)
+    assert problems, "guard failed to detect a reverted evaluation branch"
+    assert any(key == ALPHA_KEY and "evaluation site" in seg
+               for _, _, key, seg in problems)
