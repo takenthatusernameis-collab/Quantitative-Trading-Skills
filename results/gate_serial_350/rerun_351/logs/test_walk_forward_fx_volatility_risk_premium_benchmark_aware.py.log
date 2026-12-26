@@ -1,0 +1,7 @@
+Volatility Risk Premium FX test completed
+Verdict: NOT SUPPORTED
+OOS Sharpe: 0.012836957244616618
+Total OOS Return: 0.061978990774781195
+Benchmark Return: 0.0726152315828319
+DSR p-value: 0.9514464210911593
+Alpha p-value: 0.8097074470478157

@@ -1,0 +1,16 @@
+...                                                                      [100%]
+=============================== warnings summary ===============================
+tests/test_multi_pair_zscore_mean_reversion_hypothesis_real_triple_aapl_msft_googl.py::test_hypothesis_metrics_pinned_on_triple_panel
+tests/test_multi_pair_zscore_mean_reversion_hypothesis_real_triple_aapl_msft_googl.py::test_hypothesis_metrics_pinned_on_triple_panel
+tests/test_multi_pair_zscore_mean_reversion_hypothesis_real_triple_aapl_msft_googl.py::test_hypothesis_metrics_pinned_on_triple_panel
+tests/test_multi_pair_zscore_mean_reversion_hypothesis_real_triple_aapl_msft_googl.py::test_falsification_criteria_and_verdict
+tests/test_multi_pair_zscore_mean_reversion_hypothesis_real_triple_aapl_msft_googl.py::test_falsification_criteria_and_verdict
+tests/test_multi_pair_zscore_mean_reversion_hypothesis_real_triple_aapl_msft_googl.py::test_falsification_criteria_and_verdict
+tests/test_multi_pair_zscore_mean_reversion_hypothesis_real_triple_aapl_msft_googl.py::test_panel_warmup_default_locked_off
+tests/test_multi_pair_zscore_mean_reversion_hypothesis_real_triple_aapl_msft_googl.py::test_panel_warmup_default_locked_off
+tests/test_multi_pair_zscore_mean_reversion_hypothesis_real_triple_aapl_msft_googl.py::test_panel_warmup_default_locked_off
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2724: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    return super().generate_signals(data)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+3 passed, 9 warnings in 3.60s

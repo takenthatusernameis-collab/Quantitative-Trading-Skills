@@ -1,0 +1,23 @@
+====================================================================================================
+COMMON-OOS-WINDOW BENCHMARK PARITY CHECK — ETF UNIVERSE
+====================================================================================================
+
+Loading Cross-Sectional Momentum (cross_sectional_momentum)... OK (verdict: NOT SUPPORTED)
+Loading Time-Series Momentum (time_series_momentum)... OK (verdict: NOT SUPPORTED)
+Loading Volatility Risk Premium (volatility_risk_premium)... OK (verdict: NOT SUPPORTED)
+Loading Macro Regime Allocation (macro_regime_allocation)... OK (verdict: NOT SUPPORTED)
+Loading Carry (carry)... OK (verdict: NOT IMPLEMENTED)
+
+----------------------------------------------------------------------------------------------------
+Common OOS window (intersection of 4 implemented classes): 2017-12-21 to 2024-01-01 (811 bars)
+Common-window benchmark return: 0.314508 (identical across all 4 implemented classes: True)
+  Cross-Sectional Momentum         benchmark_common_window = 0.314508
+  Macro Regime Allocation          benchmark_common_window = 0.314508
+  Time-Series Momentum             benchmark_common_window = 0.314508
+  Volatility Risk Premium          benchmark_common_window = 0.314508
+Not implemented (excluded from parity): Carry
+----------------------------------------------------------------------------------------------------
+
+ALL IMPLEMENTED CLASSES NOT SUPPORTED (4/5) — common-window benchmark parity holds.
+
+Every implemented hypothesis class (4) ran and produced a NOT SUPPORTED verdict, the not-implemented class(es) carry no fabricated metrics, and the common-window benchmark return is identical across all 4 implemented classes within tolerance 1e-12.

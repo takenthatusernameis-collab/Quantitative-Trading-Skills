@@ -130,45 +130,45 @@ test_macd_elevated_cost_real_aapl.py	350	0	1	0	0	0	junit
 test_macd_hypothesis_real_aapl.py	350	0	2	0	0	0	junit
 test_macd_param_sensitivity_real_aapl.py	350	0	1	0	0	0	junit
 test_mean_reversion_benchmark_aware_real_aapl.py	350	0	3	0	0	0	junit
-test_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py	349	0	3	0	0	0	manifest
-test_mean_reversion_elevated_cost_real_aapl.py	349	0	1	0	0	0	manifest
-test_mean_reversion_hypothesis.py	349	0	6	0	0	0	manifest
-test_mean_reversion_hypothesis_real_aapl.py	349	0	2	0	0	0	manifest
-test_mean_reversion_param_sensitivity_real_aapl.py	349	0	1	0	0	0	manifest
-test_monte_carlo.py	349	0	29	0	0	0	manifest
-test_monte_carlo_records_regime_robustness.py	349	0	1	0	0	0	manifest
-test_multi_pair_zscore_mean_reversion_hypothesis_real_triple_aapl_msft_googl.py	349	0	3	0	0	0	manifest
-test_multi_symbol_adjust_splits_cli.py	349	0	2	0	0	0	manifest
-test_multi_symbol_loader_normalizes_and_drops_invalid_symbols_real_panel.py	349	0	2	0	0	0	manifest
-test_multi_symbol_pit_strict_abort_structural_violation_real_panel.py	349	0	3	0	0	0	manifest
-test_multi_symbol_pit_survivorship_real_panel.py	349	0	3	0	0	0	manifest
-test_no_selection_diagnosis.py	349	0	34	0	0	0	manifest
-test_normalized_book_tsmom_artifacts_regression.py	349	0	4	0	0	0	manifest
-test_optimize_cli_records_regime_analysis_in_artifact.py	349	0	5	0	0	0	manifest
-test_optimize_per_combo_regime_conditioned_falsification.py	349	0	4	0	0	0	manifest
-test_out_of_sample_cpcv_time_series_momentum_real_triple_aapl_msft_googl.py	349	0	1	0	0	0	manifest
-test_out_of_sample_records_regime_analysis.py	349	0	2	0	0	0	manifest
-test_out_of_sample_time_series_momentum_real_triple_aapl_msft_googl.py	349	0	1	0	0	0	manifest
-test_out_of_sample_window.py	349	0	12	0	0	0	manifest
-test_panel_book_normalization_regression.py	349	0	19	0	0	0	manifest
-test_panel_composition_benchmark_aware_flip.py	349	0	1	0	0	0	manifest
-test_panel_composition_borrow_funding_sweep_flip.py	349	0	1	0	0	0	manifest
-test_panel_composition_cost_sweep_flip.py	349	0	1	0	0	0	manifest
-test_panel_composition_elevated_cost_flip.py	349	0	1	0	0	0	manifest
-test_panel_composition_param_sweep_flip.py	349	0	1	0	0	0	manifest
-test_panel_composition_verdict_flip.py	349	0	1	0	0	0	manifest
-test_panel_reference_pinned.py	349	0	2	0	0	0	manifest
-test_panel_warmup_asymmetry_reference_regression.py	349	0	5	0	0	0	manifest
-test_panel_warmup_default_locked.py	349	0	3	0	0	0	manifest
-test_panel_warmup_default_locked_regression.py	349	0	3	0	0	0	manifest
-test_pbo_cscv.py	349	0	7	0	0	0	manifest
-test_pbo_overfitting_example.py	349	0	1	0	0	0	manifest
-test_performance.py	349	0	37	0	0	0	manifest
-test_performance_metrics_reproducibility.py	349	0	6	0	0	0	manifest
-test_pin_criteria_consistency.py	349	0	5	0	0	0	manifest
-test_pit_below_threshold_inflates_oos_synthetic.py	349	0	4	0	0	0	manifest
-test_pit_threshold_boundary_synthetic.py	349	0	4	0	0	0	manifest
-test_pit_violation_sensitivity_synthetic.py	349	0	5	0	0	0	manifest
+test_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py	349	0	3	0	0	0	junit	rerun-351-junit-attached
+test_mean_reversion_elevated_cost_real_aapl.py	349	0	1	0	0	0	junit	rerun-351-junit-attached
+test_mean_reversion_hypothesis.py	349	0	6	0	0	0	junit	rerun-351-junit-attached
+test_mean_reversion_hypothesis_real_aapl.py	349	0	2	0	0	0	junit	rerun-351-junit-attached
+test_mean_reversion_param_sensitivity_real_aapl.py	349	0	1	0	0	0	junit	rerun-351-junit-attached
+test_monte_carlo.py	349	0	29	0	0	0	junit	rerun-351-junit-attached
+test_monte_carlo_records_regime_robustness.py	349	0	1	0	0	0	junit	rerun-351-junit-attached
+test_multi_pair_zscore_mean_reversion_hypothesis_real_triple_aapl_msft_googl.py	349	0	3	0	0	0	junit	rerun-351-junit-attached
+test_multi_symbol_adjust_splits_cli.py	349	0	2	0	0	0	junit	rerun-351-junit-attached
+test_multi_symbol_loader_normalizes_and_drops_invalid_symbols_real_panel.py	349	0	2	0	0	0	junit	rerun-351-junit-attached
+test_multi_symbol_pit_strict_abort_structural_violation_real_panel.py	349	0	3	0	0	0	junit	rerun-351-junit-attached
+test_multi_symbol_pit_survivorship_real_panel.py	349	0	3	0	0	0	junit	rerun-351-junit-attached
+test_no_selection_diagnosis.py	349	0	34	0	0	0	junit	rerun-351-junit-attached
+test_normalized_book_tsmom_artifacts_regression.py	349	0	4	0	0	0	junit	rerun-351-junit-attached
+test_optimize_cli_records_regime_analysis_in_artifact.py	349	0	5	0	0	0	junit	rerun-351-junit-attached
+test_optimize_per_combo_regime_conditioned_falsification.py	349	0	4	0	0	0	junit	rerun-351-junit-attached
+test_out_of_sample_cpcv_time_series_momentum_real_triple_aapl_msft_googl.py	349	0	1	0	0	0	junit	rerun-351-junit-attached
+test_out_of_sample_records_regime_analysis.py	349	0	2	0	0	0	junit	rerun-351-junit-attached
+test_out_of_sample_time_series_momentum_real_triple_aapl_msft_googl.py	349	0	1	0	0	0	junit	rerun-351-junit-attached
+test_out_of_sample_window.py	349	0	12	0	0	0	junit	rerun-351-junit-attached
+test_panel_book_normalization_regression.py	349	0	19	0	0	0	junit	rerun-351-junit-attached
+test_panel_composition_benchmark_aware_flip.py	349	0	1	0	0	0	junit	rerun-351-junit-attached
+test_panel_composition_borrow_funding_sweep_flip.py	349	0	1	0	0	0	junit	rerun-351-junit-attached
+test_panel_composition_cost_sweep_flip.py	349	0	1	0	0	0	junit	rerun-351-junit-attached
+test_panel_composition_elevated_cost_flip.py	349	0	1	0	0	0	junit	rerun-351-junit-attached
+test_panel_composition_param_sweep_flip.py	349	0	1	0	0	0	junit	rerun-351-junit-attached
+test_panel_composition_verdict_flip.py	349	0	1	0	0	0	junit	rerun-351-junit-attached
+test_panel_reference_pinned.py	349	0	2	0	0	0	junit	rerun-351-junit-attached
+test_panel_warmup_asymmetry_reference_regression.py	349	0	5	0	0	0	junit	rerun-351-junit-attached
+test_panel_warmup_default_locked.py	349	0	3	0	0	0	junit	rerun-351-junit-attached
+test_panel_warmup_default_locked_regression.py	349	0	3	0	0	0	junit	rerun-351-junit-attached
+test_pbo_cscv.py	349	0	7	0	0	0	junit	rerun-351-junit-attached
+test_pbo_overfitting_example.py	349	0	1	0	0	0	junit	rerun-351-junit-attached
+test_performance.py	349	0	37	0	0	0	junit	rerun-351-junit-attached
+test_performance_metrics_reproducibility.py	349	0	6	0	0	0	junit	rerun-351-junit-attached
+test_pin_criteria_consistency.py	349	0	7	0	0	0	junit	rerun-351-junit-attached
+test_pit_below_threshold_inflates_oos_synthetic.py	349	0	4	0	0	0	junit	rerun-351-junit-attached
+test_pit_threshold_boundary_synthetic.py	349	0	4	0	0	0	junit	rerun-351-junit-attached
+test_pit_violation_sensitivity_synthetic.py	349	0	5	0	0	0	junit	rerun-351-junit-attached
 test_point_in_time_lookahead_guard_real_aapl.py	349	0	3	0	0	0	junit
 test_point_in_time_strict_abort_on_violation.py	349	0	6	0	0	0	junit
 test_point_in_time_strict_cli_walk_forward.py	349	0	4	0	0	0	junit
@@ -200,7 +200,7 @@ test_reproducible_backtest_example.py	349	0	1	0	0	0	junit
 test_requirements_declared_dependencies.py	349	0	2	0	0	0	junit
 test_resolution_extrapolation.py	349	0	8	0	0	0	junit
 test_resolution_floor_head_regression.py	349	0	5	0	0	0	junit
-test_resolution_vs_sample_size.py	349	0	79	0	0	0	manifest
+test_resolution_vs_sample_size.py	349	0	79	0	0	0	junit	rerun-351-junit-attached
 test_romano_wolf_stepdown.py	349	0	19	0	0	0	junit
 test_rsi_benchmark_aware_real_pair_aapl_googl.py	349	0	3	0	0	0	junit
 test_rsi_benchmark_aware_real_triple_aapl_msft_googl.py	349	0	3	0	0	0	junit
@@ -316,12 +316,12 @@ test_walk_forward_cross_sectional_real_aapl_googl.py	349	0	2	0	0	0	junit
 test_walk_forward_cross_sectional_real_aapl_msft.py	349	0	2	0	0	0	junit
 test_walk_forward_cross_sectional_real_msft_googl.py	349	0	2	0	0	0	junit
 test_walk_forward_cross_sectional_triple_real_aapl_msft_googl_structure.py	349	0	1	0	0	0	junit
-test_walk_forward_crypto_carry_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest
-test_walk_forward_crypto_cross_sectional_momentum_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest
-test_walk_forward_crypto_macro_regime_allocation_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest
+test_walk_forward_crypto_carry_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
+test_walk_forward_crypto_cross_sectional_momentum_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
+test_walk_forward_crypto_macro_regime_allocation_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
 test_walk_forward_crypto_real_time_series_momentum_benchmark_aware.py	349	0	5	0	0	0	junit
-test_walk_forward_crypto_time_series_momentum_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest
-test_walk_forward_crypto_volatility_risk_premium_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest
+test_walk_forward_crypto_time_series_momentum_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
+test_walk_forward_crypto_volatility_risk_premium_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
 test_walk_forward_cslv_benchmark_aware_commodity_real.py	349	0	5	0	0	0	junit
 test_walk_forward_cslv_benchmark_aware_crypto_real_expanded.py	349	0	5	0	0	0	junit
 test_walk_forward_cslv_benchmark_aware_futures_real.py	349	0	5	0	0	0	junit
@@ -373,22 +373,22 @@ test_walk_forward_ema_crossover_real_triple_aapl_msft_googl.py	349	0	2	0	0	0	jun
 test_walk_forward_end_to_end_determinism_cross_sectional_train24_test12_real_triple_aapl_msft_googl.py	349	0	2	0	0	0	junit
 test_walk_forward_end_to_end_determinism_cross_sectional_train24_test12_seed_sensitivity.py	349	0	3	0	0	0	junit
 test_walk_forward_end_to_end_determinism_real_triple_aapl_msft_googl.py	349	0	2	0	0	0	junit
-test_walk_forward_etf_carry_benchmark_aware.py	349	0	-1	0	0	0	manifest
-test_walk_forward_etf_cross_sectional_momentum_benchmark_aware.py	349	0	-1	0	0	0	manifest
-test_walk_forward_etf_macro_regime_allocation_benchmark_aware.py	349	0	-1	0	0	0	manifest
-test_walk_forward_etf_time_series_momentum_benchmark_aware.py	349	0	-1	0	0	0	manifest
-test_walk_forward_etf_volatility_risk_premium_benchmark_aware.py	349	0	-1	0	0	0	manifest
-test_walk_forward_futures_carry_benchmark_aware.py	349	0	-1	0	0	0	manifest
-test_walk_forward_futures_cross_sectional_momentum_benchmark_aware.py	349	0	-1	0	0	0	manifest
-test_walk_forward_futures_macro_regime_allocation_benchmark_aware.py	349	0	-1	0	0	0	manifest
-test_walk_forward_futures_time_series_momentum_benchmark_aware.py	349	0	-1	0	0	0	manifest
-test_walk_forward_futures_volatility_risk_premium_benchmark_aware.py	349	0	-1	0	0	0	manifest
-test_walk_forward_fx_carry_benchmark_aware.py	349	0	-1	0	0	0	manifest
-test_walk_forward_fx_cross_sectional_momentum_benchmark_aware.py	349	0	-1	0	0	0	manifest
-test_walk_forward_fx_macro_regime_allocation_benchmark_aware.py	349	0	-1	0	0	0	manifest
+test_walk_forward_etf_carry_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
+test_walk_forward_etf_cross_sectional_momentum_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
+test_walk_forward_etf_macro_regime_allocation_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
+test_walk_forward_etf_time_series_momentum_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
+test_walk_forward_etf_volatility_risk_premium_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
+test_walk_forward_futures_carry_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
+test_walk_forward_futures_cross_sectional_momentum_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
+test_walk_forward_futures_macro_regime_allocation_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
+test_walk_forward_futures_time_series_momentum_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
+test_walk_forward_futures_volatility_risk_premium_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
+test_walk_forward_fx_carry_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
+test_walk_forward_fx_cross_sectional_momentum_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
+test_walk_forward_fx_macro_regime_allocation_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
 test_walk_forward_fx_real_carry_mean_reversion_benchmark_aware.py	349	0	3	0	0	0	junit
-test_walk_forward_fx_time_series_momentum_benchmark_aware.py	349	0	-1	0	0	0	manifest
-test_walk_forward_fx_volatility_risk_premium_benchmark_aware.py	349	0	-1	0	0	0	manifest
+test_walk_forward_fx_time_series_momentum_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
+test_walk_forward_fx_volatility_risk_premium_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
 test_walk_forward_hmm_regime_benchmark_aware_real_triple_aapl_msft_googl.py	349	0	3	0	0	0	junit
 test_walk_forward_index_etf_cross_sectional_low_volatility_benchmark_aware.py	349	0	5	0	0	0	junit
 test_walk_forward_kelly_criterion_protocol_sensitivity_real_aapl.py	349	0	4	0	0	0	junit
@@ -427,8 +427,8 @@ test_walk_forward_rsi_real_googl.py	349	0	2	0	0	0	junit
 test_walk_forward_rsi_real_msft.py	349	0	2	0	0	0	junit
 test_walk_forward_sector_etf_cross_sectional_mean_reversion_benchmark_aware.py	349	0	5	0	0	0	junit
 test_walk_forward_sector_etf_cross_sectional_momentum_benchmark_aware.py	349	0	5	0	0	0	junit
-test_walk_forward_sector_etf_time_series_momentum_benchmark_aware.py	349	0	-1	0	0	0	manifest
-test_walk_forward_sector_etf_volatility_managed_momentum_benchmark_aware.py	349	0	-1	0	0	0	manifest
+test_walk_forward_sector_etf_time_series_momentum_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
+test_walk_forward_sector_etf_volatility_managed_momentum_benchmark_aware.py	349	0	-1	-1	-1	-1	manifest	rerun-351-rc0-log-attached
 test_walk_forward_simple_momentum_benchmark_aware_real_triple_aapl_msft_googl.py	349	0	3	0	0	0	junit
 test_walk_forward_simple_momentum_hypothesis_multiplicity_control_real_triple_aapl_msft_googl.py	349	0	2	0	0	0	junit
 test_walk_forward_simple_momentum_multiplicity_control_real_triple_aapl_msft_googl.py	349	0	2	0	0	0	junit
@@ -535,6 +535,6 @@ test_zscore_param_sensitivity_real_aapl_msft.py	349	0	1	0	0	0	junit
 test_zscore_param_sensitivity_real_msft_googl.py	349	0	1	0	0	0	junit
 test_zscore_param_sensitivity_real_pair_multi_pair_aapl_googl.py	349	0	1	0	0	0	junit
 test_zscore_param_sensitivity_real_triple_aapl_msft_googl.py	349	0	1	0	0	0	junit
-verify_crypto_common_window_benchmark_parity.py	349	0	-1	-1	-1	-1	script-manifest	script-manifest
-verify_etf_common_window_benchmark_parity.py	349	0	-1	-1	-1	-1	script-manifest	script-manifest
-verify_futures_common_window_benchmark_parity.py	349	0	-1	-1	-1	-1	script-manifest	script-manifest
+verify_crypto_common_window_benchmark_parity.py	349	0	-1	-1	-1	-1	script-manifest	rerun-351-rc0-log-attached
+verify_etf_common_window_benchmark_parity.py	349	0	-1	-1	-1	-1	script-manifest	rerun-351-rc0-log-attached
+verify_futures_common_window_benchmark_parity.py	349	0	-1	-1	-1	-1	script-manifest	rerun-351-rc0-log-attached

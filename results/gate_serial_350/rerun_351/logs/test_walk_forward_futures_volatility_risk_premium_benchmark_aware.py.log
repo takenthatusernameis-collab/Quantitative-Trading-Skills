@@ -1,0 +1,7 @@
+Volatility Risk Premium futures test completed
+Verdict: NOT SUPPORTED
+OOS Sharpe: 0.2500252641173148
+Total OOS Return: 0.12008362356451241
+Benchmark Return: 0.17064024043128456
+DSR p-value: 0.9846370583784306
+Alpha p-value: 0.5444370941837802

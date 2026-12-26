@@ -1,0 +1,8 @@
+Carry ETF test - NOT IMPLEMENTED (data-blocked: no annualized_carry in committed ETF fixtures)
+Output: Carry strategy data-blocked: committed ETF fixtures lack annualized_carry
+Verdict: NOT IMPLEMENTED
+OOS Sharpe: None
+Total OOS Return: None
+Benchmark Return: None
+DSR p-value: None
+Alpha p-value: None

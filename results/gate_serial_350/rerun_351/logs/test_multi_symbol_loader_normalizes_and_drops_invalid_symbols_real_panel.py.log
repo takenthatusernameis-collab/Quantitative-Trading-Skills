@@ -1,0 +1,9 @@
+..                                                                       [100%]
+=============================== warnings summary ===============================
+tests/test_multi_symbol_loader_normalizes_and_drops_invalid_symbols_real_panel.py::test_loader_sorts_unsorted_multi_symbol_csv
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/data_loader.py:530: UserWarning: Data validation failed:
+    - Duplicate dates in index
+    warnings.warn(msg)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 1 warning in 0.23s

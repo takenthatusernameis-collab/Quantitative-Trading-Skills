@@ -1,0 +1,66 @@
+file	mode	rc	tests	failed	errors	skipped	file_seconds	junit
+test_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py	pytest	0	3	0	0	0	15.20	junit/test_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py.py.xml
+test_mean_reversion_elevated_cost_real_aapl.py	pytest	0	1	0	0	0	6.01	junit/test_mean_reversion_elevated_cost_real_aapl.py.py.xml
+test_mean_reversion_hypothesis.py	pytest	0	6	0	0	0	28.49	junit/test_mean_reversion_hypothesis.py.py.xml
+test_mean_reversion_hypothesis_real_aapl.py	pytest	0	2	0	0	0	14.66	junit/test_mean_reversion_hypothesis_real_aapl.py.py.xml
+test_mean_reversion_param_sensitivity_real_aapl.py	pytest	0	1	0	0	0	8.83	junit/test_mean_reversion_param_sensitivity_real_aapl.py.py.xml
+test_monte_carlo.py	pytest	0	29	0	0	0	2.88	junit/test_monte_carlo.py.py.xml
+test_monte_carlo_records_regime_robustness.py	pytest	0	1	0	0	0	2.04	junit/test_monte_carlo_records_regime_robustness.py.py.xml
+test_multi_pair_zscore_mean_reversion_hypothesis_real_triple_aapl_msft_googl.py	pytest	0	3	0	0	0	3.92	junit/test_multi_pair_zscore_mean_reversion_hypothesis_real_triple_aapl_msft_googl.py.py.xml
+test_multi_symbol_adjust_splits_cli.py	pytest	0	2	0	0	0	3.06	junit/test_multi_symbol_adjust_splits_cli.py.py.xml
+test_multi_symbol_loader_normalizes_and_drops_invalid_symbols_real_panel.py	pytest	0	2	0	0	0	0.47	junit/test_multi_symbol_loader_normalizes_and_drops_invalid_symbols_real_panel.py.py.xml
+test_multi_symbol_pit_strict_abort_structural_violation_real_panel.py	pytest	0	3	0	0	0	0.88	junit/test_multi_symbol_pit_strict_abort_structural_violation_real_panel.py.py.xml
+test_multi_symbol_pit_survivorship_real_panel.py	pytest	0	3	0	0	0	5.34	junit/test_multi_symbol_pit_survivorship_real_panel.py.py.xml
+test_no_selection_diagnosis.py	pytest	0	34	0	0	0	24.77	junit/test_no_selection_diagnosis.py.py.xml
+test_normalized_book_tsmom_artifacts_regression.py	pytest	0	4	0	0	0	0.25	junit/test_normalized_book_tsmom_artifacts_regression.py.py.xml
+test_optimize_cli_records_regime_analysis_in_artifact.py	pytest	0	5	0	0	0	3.81	junit/test_optimize_cli_records_regime_analysis_in_artifact.py.py.xml
+test_optimize_per_combo_regime_conditioned_falsification.py	pytest	0	4	0	0	0	3.95	junit/test_optimize_per_combo_regime_conditioned_falsification.py.py.xml
+test_out_of_sample_cpcv_time_series_momentum_real_triple_aapl_msft_googl.py	pytest	0	1	0	0	0	1.47	junit/test_out_of_sample_cpcv_time_series_momentum_real_triple_aapl_msft_googl.py.py.xml
+test_out_of_sample_records_regime_analysis.py	pytest	0	2	0	0	0	3.36	junit/test_out_of_sample_records_regime_analysis.py.py.xml
+test_out_of_sample_time_series_momentum_real_triple_aapl_msft_googl.py	pytest	0	1	0	0	0	1.44	junit/test_out_of_sample_time_series_momentum_real_triple_aapl_msft_googl.py.py.xml
+test_out_of_sample_window.py	pytest	0	12	0	0	0	4.74	junit/test_out_of_sample_window.py.py.xml
+test_panel_book_normalization_regression.py	pytest	0	19	0	0	0	2.55	junit/test_panel_book_normalization_regression.py.py.xml
+test_panel_composition_benchmark_aware_flip.py	pytest	0	1	0	0	0	21.27	junit/test_panel_composition_benchmark_aware_flip.py.py.xml
+test_panel_composition_borrow_funding_sweep_flip.py	pytest	0	1	0	0	0	14.27	junit/test_panel_composition_borrow_funding_sweep_flip.py.py.xml
+test_panel_composition_cost_sweep_flip.py	pytest	0	1	0	0	0	21.29	junit/test_panel_composition_cost_sweep_flip.py.py.xml
+test_panel_composition_elevated_cost_flip.py	pytest	0	1	0	0	0	14.39	junit/test_panel_composition_elevated_cost_flip.py.py.xml
+test_panel_composition_param_sweep_flip.py	pytest	0	1	0	0	0	21.24	junit/test_panel_composition_param_sweep_flip.py.py.xml
+test_panel_composition_verdict_flip.py	pytest	0	1	0	0	0	21.15	junit/test_panel_composition_verdict_flip.py.py.xml
+test_panel_reference_pinned.py	pytest	0	2	0	0	0	2.12	junit/test_panel_reference_pinned.py.py.xml
+test_panel_warmup_asymmetry_reference_regression.py	pytest	0	5	0	0	0	0.22	junit/test_panel_warmup_asymmetry_reference_regression.py.py.xml
+test_panel_warmup_default_locked.py	pytest	0	3	0	0	0	31.92	junit/test_panel_warmup_default_locked.py.py.xml
+test_panel_warmup_default_locked_regression.py	pytest	0	3	0	0	0	20.49	junit/test_panel_warmup_default_locked_regression.py.py.xml
+test_pbo_cscv.py	pytest	0	7	0	0	0	0.93	junit/test_pbo_cscv.py.py.xml
+test_pbo_overfitting_example.py	pytest	0	1	0	0	0	1.78	junit/test_pbo_overfitting_example.py.py.xml
+test_performance.py	pytest	0	37	0	0	0	5.39	junit/test_performance.py.py.xml
+test_performance_metrics_reproducibility.py	pytest	0	6	0	0	0	2.44	junit/test_performance_metrics_reproducibility.py.py.xml
+test_pin_criteria_consistency.py	pytest	0	7	0	0	0	0.70	junit/test_pin_criteria_consistency.py.py.xml
+test_pit_below_threshold_inflates_oos_synthetic.py	pytest	0	4	0	0	0	1.45	junit/test_pit_below_threshold_inflates_oos_synthetic.py.py.xml
+test_pit_threshold_boundary_synthetic.py	pytest	0	4	0	0	0	1.01	junit/test_pit_threshold_boundary_synthetic.py.py.xml
+test_pit_violation_sensitivity_synthetic.py	pytest	0	5	0	0	0	2.43	junit/test_pit_violation_sensitivity_synthetic.py.py.xml
+test_resolution_vs_sample_size.py	pytest	0	79	0	0	0	650.31	junit/test_resolution_vs_sample_size.py.py.xml
+test_walk_forward_crypto_carry_benchmark_aware.py	script	0	-1	-1	-1	-1	2.21
+test_walk_forward_crypto_cross_sectional_momentum_benchmark_aware.py	script	0	-1	-1	-1	-1	11.62
+test_walk_forward_crypto_macro_regime_allocation_benchmark_aware.py	script	0	-1	-1	-1	-1	2.05
+test_walk_forward_crypto_time_series_momentum_benchmark_aware.py	script	0	-1	-1	-1	-1	1.12
+test_walk_forward_crypto_volatility_risk_premium_benchmark_aware.py	script	0	-1	-1	-1	-1	2.29
+test_walk_forward_etf_carry_benchmark_aware.py	script	0	-1	-1	-1	-1	0.02
+test_walk_forward_etf_cross_sectional_momentum_benchmark_aware.py	script	0	-1	-1	-1	-1	95.15
+test_walk_forward_etf_macro_regime_allocation_benchmark_aware.py	script	0	-1	-1	-1	-1	6.32
+test_walk_forward_etf_time_series_momentum_benchmark_aware.py	script	0	-1	-1	-1	-1	2.64
+test_walk_forward_etf_volatility_risk_premium_benchmark_aware.py	script	0	-1	-1	-1	-1	5.09
+test_walk_forward_futures_carry_benchmark_aware.py	script	0	-1	-1	-1	-1	11.78
+test_walk_forward_futures_cross_sectional_momentum_benchmark_aware.py	script	0	-1	-1	-1	-1	207.05
+test_walk_forward_futures_macro_regime_allocation_benchmark_aware.py	script	0	-1	-1	-1	-1	18.93
+test_walk_forward_futures_time_series_momentum_benchmark_aware.py	script	0	-1	-1	-1	-1	4.61
+test_walk_forward_futures_volatility_risk_premium_benchmark_aware.py	script	0	-1	-1	-1	-1	12.87
+test_walk_forward_fx_carry_benchmark_aware.py	script	0	-1	-1	-1	-1	7.98
+test_walk_forward_fx_cross_sectional_momentum_benchmark_aware.py	script	0	-1	-1	-1	-1	137.95
+test_walk_forward_fx_macro_regime_allocation_benchmark_aware.py	script	0	-1	-1	-1	-1	9.70
+test_walk_forward_fx_time_series_momentum_benchmark_aware.py	script	0	-1	-1	-1	-1	3.44
+test_walk_forward_fx_volatility_risk_premium_benchmark_aware.py	script	0	-1	-1	-1	-1	8.69
+test_walk_forward_sector_etf_time_series_momentum_benchmark_aware.py	script	0	-1	-1	-1	-1	2.87
+test_walk_forward_sector_etf_volatility_managed_momentum_benchmark_aware.py	script	0	-1	-1	-1	-1	7.66
+verify_crypto_common_window_benchmark_parity.py	script	0	-1	-1	-1	-1	16.60
+verify_etf_common_window_benchmark_parity.py	script	0	-1	-1	-1	-1	108.15
+verify_futures_common_window_benchmark_parity.py	script	0	-1	-1	-1	-1	252.44
