@@ -59,4 +59,18 @@ Question: is the 0.00→0.01 uptick causally tied to fold 3's 126→63 switch, o
 
 Constraints: offline/committed fixtures only; no synthetic/live data; `QUANT_ALLOW_HELDOUT` unset; no held-out evaluation; do not reopen carry sourcing, §8.5, V65/V66, or the 64/64 chain; do not re-run the full 2781 gate (~2h deterministic blocker, deferred); no threshold/pin/fixture/CLI-default moves; no `panel_warmup=True`; no weakening validation; no commits unless explicitly authorized.
 
+---
+
+## Follow-up executed this session (2026-12-26, pin-sensitivity verification)
+
+The pin-sensitivity diagnostic (commit d3db6bb) is verified. Evidence:
+- Determinism: two full runs to /tmp (`/tmp/fs_pin_1.json`, `/tmp/fs_pin_2.json`) identical excluding per-row `elapsed_s` (13 rows incl. diagnostic keys).
+- Guards: `test_commodity_fold3_pin_sensitivity_strict_monotonic_guard.py` + fold3-only + canonical = **21 passed** (67.23s).
+- `git diff --check` exit 0; working tree clean.
+- Results: all three pins (63, 126, 252) classify `selection-induced`; uptick disappears at 0.00→0.01 for all three (`{'63': True, '126': True, '252': True}`). Pin 63 does NOT reproduce the uptick; pin 126 and 252 also remove it. Interpretation per pre-registration: any non-free pin suffices (less specific) — the uptick is not uniquely tied to the 126→63 switch; freezing fold 3 at any grid value removes the selection effect. No profitability claim.
+
+## Next precise task (next agent) — supersedes prior list
+
+Author a dated completion record `V65_COMPLETION_RECORD.md` (or `FIXED_SELECTION_PIN_SENSITIVITY_COMPLETION_RECORD.md`) synthesizing the commodity fixed-selection line of evidence: canonical all-period fixed (V? ), fold-3-only, and fold-3 pin-sensitivity (63/126/252), with the interpretation that the 0.00→0.01 uptick is selection-induced and removable by any fold-3 pin. Include exact Sharpe sequences, guard names and pass counts, artifact SHAs, and the conclusion that no further commodity fold-3 pin work is warranted. Then update `HANDOFF_SESSION_CURRENT.md` and stop; do not reopen carry sourcing, §8.5, V66, or the 64/64 chain. No commits unless explicitly authorized; no canonical edits; no `panel_warmup=True`.
+
 (End of file)
