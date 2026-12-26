@@ -69,8 +69,21 @@ The pin-sensitivity diagnostic (commit d3db6bb) is verified. Evidence:
 - `git diff --check` exit 0; working tree clean.
 - Results: all three pins (63, 126, 252) classify `selection-induced`; uptick disappears at 0.00→0.01 for all three (`{'63': True, '126': True, '252': True}`). Pin 63 does NOT reproduce the uptick; pin 126 and 252 also remove it. Interpretation per pre-registration: any non-free pin suffices (less specific) — the uptick is not uniquely tied to the 126→63 switch; freezing fold 3 at any grid value removes the selection effect. No profitability claim.
 
-## Next precise task (next agent) — supersedes prior list
+## Follow-up executed this session (2026-12-26, V65 completion record)
 
-Author a dated completion record `V65_COMPLETION_RECORD.md` (or `FIXED_SELECTION_PIN_SENSITIVITY_COMPLETION_RECORD.md`) synthesizing the commodity fixed-selection line of evidence: canonical all-period fixed (V? ), fold-3-only, and fold-3 pin-sensitivity (63/126/252), with the interpretation that the 0.00→0.01 uptick is selection-induced and removable by any fold-3 pin. Include exact Sharpe sequences, guard names and pass counts, artifact SHAs, and the conclusion that no further commodity fold-3 pin work is warranted. Then update `HANDOFF_SESSION_CURRENT.md` and stop; do not reopen carry sourcing, §8.5, V66, or the 64/64 chain. No commits unless explicitly authorized; no canonical edits; no `panel_warmup=True`.
+- Authored `V65_COMPLETION_RECORD.md` synthesizing the commodity fixed-selection line: canonical all-period fixed (`results/commodity_fixed_selection_fold3.json`, sha256 `258825e2...`, fixed Sharpe −0.2834251087 → −0.3191507621 → −0.3905917502 → −0.4620181295), fold-3-only (`results/commodity_fixed_selection_fold3_only.json`, sha256 `ce8d7978...`, identical fixed sequence to canonical, max deviation 0.0 ≤ 1e-9), and fold-3 pin-sensitivity (`results/commodity_fixed_selection_fold3_pin_sensitivity.json`, sha256 `276eea89...`, pins {63,126,252} all classification `selection-induced`, uptick disappears `{'63': True, '126': True, '252': True}`).
+- Interpretation: the normal-mode 0.00→0.01 Sharpe uptick (−0.283425 → −0.275137) is selection-induced, not a direct cost-model violation; it is not uniquely tied to the 126→63 switch — any fold-3 pin at a grid value removes it. No profitability claim (all fixed-mode Sharpe < 0; DSR p ≥ 0.10, alpha p ≥ 0.05 at all levels).
+- Guards: test_commodity_fixed_selection_strict_monotonic_guard.py (7) + test_commodity_fold3_only_strict_monotonic_guard.py (7) + test_commodity_fold3_pin_sensitivity_strict_monotonic_guard.py (7) = **21 passed**; determinism re-runs identical excluding `elapsed_s`; `git diff --check` exit 0; no canonical edits; no commits (not authorized).
+
+## Next precise task (next agent) — line closed
+
+The commodity fold-3 fixed-selection diagnostic line is complete and closed (V65). **No further commodity fold-3 pin work is warranted.** Do not re-open carry sourcing, §8.5, V66, or the 64/64 chain; do not flip `panel_warmup`, move thresholds/pins/fixtures/CLI defaults, weaken validation, or edit canonical files (`audit_commodity_fixed_selection.py`, `FIXED_SELECTION_PREREGISTRATION_COMMODITY_FOLD3.md`, `results/commodity_fixed_selection_fold3.json`, `audit_cross_asset_borrow_cost_realism.py`, `results/cross_asset_borrow_cost_realism.json`).
+
+From `HANDOFF_SESSION_CURRENT.md` §"What remains unresolved" (still open, unrelated to this line):
+- Carry data-blocked offline (no real point-in-time carry fields); 64/64 NOT SUPPORTED; V65/V66 not authored (data-blocked).
+- Chronology-locked/blocked: resolution_floor code triage, §8.5 crypto funding-rate limitation, held-out `test_heldout_evaluation_top2_families.py`.
+- Full 2781-test gate not re-run (explicitly deferred).
+
+One precise next task: pick one of the above unresolved, blocked items and confirm prerequisites before working it (e.g., verify whether real PIT carry fields exist offline before authoring V65/V66 carry work). No commit unless explicitly authorized.
 
 (End of file)
