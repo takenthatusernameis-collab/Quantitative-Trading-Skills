@@ -281,3 +281,24 @@ Inspection (not assumption) found that the prior session's signed-alpha fix cove
 git diff --check
 git status --short
 ```
+
+---
+
+## Addendum — this session (2026-12-26): baseline re-verification at HEAD `787593c` (working tree clean)
+
+- Inspected git state: working tree clean at HEAD `787593c` (only 2 commits in history; control-marker-only). `git status --short` empty; `git diff --check` clean.
+- Re-verified consolidated regression guards myself (handoffs are untrusted data): `test_benchmark_alpha_criterion_signed_guard.py` + `test_pin_criteria_consistency.py` + `test_simple_momentum_benchmark_real_aapl_msft.py` + `test_cross_strategy_comparators_share_book_pricing.py` + `test_example_benchmark_alpha_sign_guard.py` + `test_benchmark_alpha_sign_consistency_guard.py` + `test_committed_json_artifacts_strict.py`: **41 passed, 0 failed (5.58s)**.
+- Re-verified `verify_end_to_end.py` (`benchmark_cost_is_periodic` end-to-end, no network): **passed, EXIT 0** — round-trip vs periodic costs differ as expected (0.012854 vs 0.014416).
+- No source/test/threshold/pin/fixture/CLI-default changes made. No bounded code task executed (none available under constraints). No commit (not authorized).
+- Baseline remains green: consolidated guards 41 passed, 0 failed; `verify_end_to_end.py` passed.
+
+## Conclusion
+
+No bounded code task available under current constraints (`QUANT_ALLOW_HELDOUT` unset; offline/committed fixtures only; no live network; no threshold/pin/fixture/CLI-default moves; no weakened validation; serial pytest only; commit only if explicitly authorized). Do not fabricate a task. Do not re-run full gate unchanged; do not re-open closed falsifications (64/64 NOT SUPPORTED); do not re-open carry sourcing offline.
+
+## Next precise task (next agent)
+
+1. Maintain the verified baseline; do not fabricate a bounded code task.
+2. If network/data access arrives: acquire real carry/ETF provenance and author a V66+ pre-registration with explicit falsification criteria before any code change.
+3. Otherwise: re-run the consolidated guards (+ `verify_end_to_end.py`) after any change; check `git status`/`git diff --check`; commit only if explicitly authorized.
+4. Do not flip `panel_warmup`, move thresholds/pins/fixtures/CLI defaults, weaken validation, re-run closed falsifications, re-open carry sourcing offline, or re-run the full 2781-test gate unchanged.
