@@ -12,7 +12,7 @@ deflation on, PIT validation on.
 |--------|------------------:|------------------:|---------:|---------------------:|---------------------:|------:|-----------:|-----------:|:---------------------------:|
 | cross_sectional_momentum | -0.3834 | -0.5112 | -0.1278 | -0.0551 | -0.1422 | -0.0871 | +0.0212 | +0.0123 | 297 → 0 |
 | dual_momentum | -0.8699 | -0.2783 | +0.5916 | -0.3077 | -0.1837 | +0.1240 | +0.0001 | +0.0007 | 392 → 43 |
-| time_series_momentum | -0.1591 | +0.3952 | +0.5543 | -0.2148 | +0.3234 | +0.5381 | +0.0468 | +0.1320 | 392 → 43 |
+| time_series_momentum | -0.2852 | +0.3098 | +0.5951 | -0.0456 | +0.1812 | +0.2268 | +0.0276 | +0.1024 | 392 → 43 |
 
 ## Window `train12_test6_step6` (train 12m / test 6m / step 6m)
 
@@ -20,7 +20,7 @@ deflation on, PIT validation on.
 |--------|------------------:|------------------:|---------:|---------------------:|---------------------:|------:|-----------:|-----------:|:---------------------------:|
 | cross_sectional_momentum | -0.7966 | -0.4311 | +0.3655 | -0.1996 | -0.1682 | +0.0314 | +0.0001 | +0.0017 | 651 → 0 |
 | dual_momentum | n/a | +0.2677 | n/a | n/a | +0.2727 | n/a | n/a | +0.0040 | 0 → 60 |
-| time_series_momentum | +1.0411 | +0.5275 | -0.5137 | +2.3624 | +1.0016 | -1.3608 | +0.8321 | +0.2055 | 579 → 59 |
+| time_series_momentum | +0.9002 | +0.4464 | -0.4539 | +0.5583 | +0.4215 | -0.1369 | +0.7406 | +0.1583 | 579 → 59 |
 
 ## Per-window warmup delta (OOS Sharpe, cold → warm)
 
@@ -28,10 +28,10 @@ deflation on, PIT validation on.
 |--------|--------|---------:|----------------:|:----------------------------:|
 | cross_sectional_momentum | train24_test12_step12 | -0.1278 | -0.0871 | 297 → 0 |
 | dual_momentum | train24_test12_step12 | +0.5916 | +0.1240 | 392 → 43 |
-| time_series_momentum | train24_test12_step12 | +0.5543 | +0.5381 | 392 → 43 |
+| time_series_momentum | train24_test12_step12 | +0.5951 | +0.2268 | 392 → 43 |
 | cross_sectional_momentum | train12_test6_step6 | +0.3655 | +0.0314 | 651 → 0 |
 | dual_momentum | train12_test6_step6 | n/a | n/a | 0 → 60 |
-| time_series_momentum | train12_test6_step6 | -0.5137 | -1.3608 | 579 → 59 |
+| time_series_momentum | train12_test6_step6 | -0.4539 | -0.1369 | 579 → 59 |
 
 ## Key finding: the warmup effect is NOT uniform across families or windows
 
