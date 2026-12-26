@@ -713,6 +713,14 @@ Extend walk-forward to report falsification criteria **conditional on market reg
   `generated_at`/`load_timestamp` if tests rerun; revert before committing. This is
   the first fresh 536/536 run; the earlier merged evidence (349/350/353) is superseded
   for the full-scope record.
+- **Refreshed gate evidence (2026-12-26, session 356):** re-ran all 65 non-junit rows of
+  `results/gate_serial_350/FULL_MANIFEST.tsv` with `results/gate_serial_350/run_gate.py`
+  (serial, per-file 660s, budget 3600s): 40 pytest-style + 25 script-style. 40 rows now
+  `evidence=junit` with real counts (307 tests); 25 script rows rc=0 with rc/log evidence
+  (counts remain -1, script-mode). Full manifest: 539 rows, 0 nonzero rc; 514 junit rows
+  (2721 tests); 25 script rows (rc=0). Evidence under `results/gate_serial_350/rerun_351/`
+  (`manifest.tsv`, `junit/*.xml`, per-file logs). No source/test/threshold/pin/fixture/CLI-default
+  changes; `QUANT_ALLOW_HELDOUT` unset; tree clean; `git diff --check` clean.
 
 ### 8.5 Cost Realism Audit (Medium Priority)
 Per `AUDIT_BORROW_COST_REALISM.md` and `BENCHMARK_TOTAL_RETURN_ALIGNMENT_NOTE.md`:
