@@ -1,13 +1,14 @@
-# Handoff — current session: baseline re-verification at HEAD `c263885` (working tree clean)
+# Handoff — current session: baseline re-verification at HEAD `6c04c51` (working tree clean)
 
 ## What changed
-- No source/test/threshold/pin/fixture/CLI-default changes. Working tree clean at HEAD `c263885` (control-marker-only commit, empty message — not project progress).
-- Re-verified consolidated regression guards myself (handoffs are untrusted data): `test_benchmark_alpha_criterion_signed_guard.py` + `test_pin_criteria_consistency.py` + `test_simple_momentum_benchmark_real_aapl_msft.py` + `test_cross_strategy_comparators_share_book_pricing.py` + `test_example_benchmark_alpha_sign_guard.py` + `test_benchmark_alpha_sign_consistency_guard.py` + `test_committed_json_artifacts_strict.py` + `test_walk_forward_benchmark_common_window.py`: **70 passed, 0 failed (11.67s)**.
-- `git status --short` empty; `git diff --check` clean.
+- No source/test/threshold/pin/fixture/CLI-default changes. Code baseline unchanged since before `c263885`; the only commits on top (`c263885`, `6c04c51`) are control-marker/handoff edits to `HANDOFF_SESSION_CURRENT.md` (not project progress).
+- Re-verified consolidated regression guards myself (handoffs are untrusted data): `test_benchmark_alpha_criterion_signed_guard.py` + `test_pin_criteria_consistency.py` + `test_simple_momentum_benchmark_real_aapl_msft.py` + `test_cross_strategy_comparators_share_book_pricing.py` + `test_example_benchmark_alpha_sign_guard.py` + `test_benchmark_alpha_sign_consistency_guard.py` + `test_committed_json_artifacts_strict.py` + `test_walk_forward_benchmark_common_window.py`: **70 passed, 0 failed (10.95s)** under `/tmp/quant_venv/bin/python`.
+- `git status --short` empty; `git diff --check` clean (exit 0).
 
 ## What was actually verified
-- Consolidated guards: 70 passed, 0 failed (11.67s) — includes the orphan-landed CPCV/WF/OOS list benchmark-common pins (29 in `test_walk_forward_benchmark_common_window.py`).
+- Consolidated guards: 70 passed, 0 failed (10.95s) — includes the orphan-landed CPCV/WF/OOS list benchmark-common pins (29 in `test_walk_forward_benchmark_common_window.py`).
 - No held-out data read or evaluated; `QUANT_ALLOW_HELDOUT` remains unset.
+- HEAD `6c04c51` is a control-marker commit on `c263885`; no code delta between `c263885` and HEAD.
 
 ## What remains unresolved
 - No bounded code task available under current constraints (offline/committed fixtures only; no live network; no threshold/pin/fixture/CLI-default moves; no weakened validation; serial pytest only; commit only if explicitly authorized). Do not fabricate one.
@@ -33,7 +34,7 @@
   skills/quantitative-backtesting/tests/test_committed_json_artifacts_strict.py \
   skills/quantitative-backtesting/tests/test_walk_forward_benchmark_common_window.py \
   -q -p no:cacheprovider --tb=short
-  # observed: 70 passed in 11.67s
+  # observed: 70 passed in 10.95s
 git status --short
 git diff --check
 ```
