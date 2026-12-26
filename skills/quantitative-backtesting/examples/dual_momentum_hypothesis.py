@@ -13,8 +13,8 @@ BENCHMARK-AWARE FALSIFICATION CRITERIA (hypothesis NOT SUPPORTED if ANY fails):
 2. Out-of-sample total return (net of costs) > benchmark total return
 3. Deflated Sharpe p-value < 0.10 (multiple-testing corrected across the
    pre-registered parameter grid, N = len(PARAM_SENSITIVITY_GRID) = 6)
-4. Benchmark alpha p-value < 0.05 (raw, uncorrected, vs the buy-and-hold
-   benchmark)
+4. Benchmark alpha > 0 AND p-value < 0.05 (signed, raw, uncorrected, vs the
+   buy-and-hold benchmark)
 
 The benchmark is MSFT, the strongest buy-and-hold name on the panel over the
 held-out window (~90% total return), so testing alpha against it is the least
@@ -162,8 +162,20 @@ def _lt_0_10(v):
     return v is not None and float(v) < 0.10
 
 
-def _lt_0_05(v):
-    return v is not None and float(v) < 0.05
+def _benchmark_alpha_criterion_passes(metrics):
+    """Signed benchmark-alpha criterion: alpha > 0 AND p-value < 0.05.
+
+    A significant negative alpha is evidence against skill, not for it; the
+    p-value alone must not count as a pass. Returns False when either the
+    alpha or the raw p-value is unavailable.
+    """
+    alpha = metrics.get("alpha")
+    pvalue = metrics.get("alpha_pvalue")
+    if pvalue is None:
+        pvalue = metrics.get("benchmark_alpha_pvalue")
+    if alpha is None or pvalue is None:
+        return False
+    return float(alpha) > 0.0 and float(pvalue) < 0.05
 
 
 def _oos_total_return_gt_benchmark(strategy_total_return, benchmark_total_return):
@@ -196,8 +208,8 @@ BENCHMARK_CRITERIA = [
      "deflated_sharpe_pvalue < 0.10 (multiple-testing corrected)",
      _lt_0_10),
     ("benchmark_alpha_pvalue_lt_0.05",
-     "benchmark_alpha_pvalue < 0.05 (raw, vs buy-and-hold)",
-     _lt_0_05),
+     "benchmark alpha > 0 AND p-value < 0.05 (signed, raw, vs buy-and-hold)",
+     _benchmark_alpha_criterion_passes),
 ]
 
 
@@ -304,7 +316,7 @@ def run_hypothesis_test(data_path, label, benchmark_path=None, n_trials=None):
         elif name == "deflated_sharpe_pvalue_lt_0.10":
             ok = fn(dsr_pvalue)
         elif name == "benchmark_alpha_pvalue_lt_0.05":
-            ok = fn(alpha_pvalue)
+            ok = _benchmark_alpha_criterion_passes(metrics)
         else:
             ok = False
         passes.append(ok)
@@ -375,7 +387,7 @@ def run_elevated_cost_sweep(data_path, grid=ELEVATED_COST_SWEEP_LEVELS,
                 ok1 = sharpe is not None and float(sharpe) > 0
                 ok2 = ret is not None and bench_ret is not None and float(ret) > float(bench_ret)
                 ok3 = dsr_p is not None and float(dsr_p) < 0.10
-                ok4 = alpha_pvalue is not None and float(alpha_pvalue) < 0.05
+                ok4 = _benchmark_alpha_criterion_passes(metrics)
                 passes = {
                     "oos_sharpe_gt_zero": bool(ok1),
                     "oos_total_return_gt_benchmark": bool(ok2),
@@ -516,7 +528,7 @@ def run_param_sensitivity_sweep(data_path, grid=PARAM_SENSITIVITY_GRID,
                 ok1 = sharpe is not None and float(sharpe) > 0
                 ok2 = ret is not None and bench_ret is not None and float(ret) > float(bench_ret)
                 ok3 = dsr_p is not None and float(dsr_p) < 0.10
-                ok4 = alpha_pvalue is not None and float(alpha_pvalue) < 0.05
+                ok4 = _benchmark_alpha_criterion_passes(metrics)
                 passes = {
                     "oos_sharpe_gt_zero": bool(ok1),
                     "oos_total_return_gt_benchmark": bool(ok2),

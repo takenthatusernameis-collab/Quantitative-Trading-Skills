@@ -94,14 +94,28 @@ HYPOTHESIS = (
     "universe."
 )
 
+def _benchmark_alpha_criterion_passes(alpha, pvalue):
+    """Signed benchmark-alpha criterion: alpha > 0 AND p-value < 0.05.
+
+    A significant negative alpha is evidence against skill, not for it; the
+    p-value alone must not count as a pass. Returns False when either the
+    alpha or the p-value is unavailable.
+    """
+    if alpha is None or pvalue is None:
+        return False
+    return float(alpha) > 0.0 and float(pvalue) < 0.05
+
+
 # Criterion name -> (required direction, threshold). A criterion "passes" when
 # the observed value satisfies the direction relative to the threshold.
 CRITERIA = [
     ("oos_sharpe_gt_zero", "oos_sharpe > 0", lambda v: v is not None and v > 0.0),
     ("deflated_sharpe_pvalue_lt_0.10", "deflated_sharpe_pvalue < 0.10",
      lambda v: v is not None and v < 0.10),
-    ("benchmark_alpha_pvalue_lt_0.05", "raw benchmark_alpha_pvalue < 0.05",
-     lambda v: v is not None and v < 0.05),
+    ("benchmark_alpha_pvalue_lt_0.05",
+     "raw benchmark alpha > 0 AND p-value < 0.05 (signed)",
+     lambda v: (v is not None and len(v) == 2
+               and _benchmark_alpha_criterion_passes(v[0], v[1]))),
     ("oos_total_return_gt_benchmark", "oos_total_return > benchmark_total_return",
      lambda v: v is not None),
     # Data-mining control for benchmark selection: the strategy is tested
@@ -785,7 +799,9 @@ def run_hypothesis_test(data_path, symbol="SPY", commission=COMMISSION, slippage
     passes = {
         "oos_sharpe_gt_zero": CRITERIA[0][2](oos_sharpe),
         "deflated_sharpe_pvalue_lt_0.10": CRITERIA[1][2](dsr_pvalue),
-        "benchmark_alpha_pvalue_lt_0.05": CRITERIA[2][2](bench_alpha_pvalue_raw),
+        "benchmark_alpha_pvalue_lt_0.05": CRITERIA[2][2](
+            (bench_alpha, bench_alpha_pvalue_raw)
+        ),
         "oos_total_return_gt_benchmark": CRITERIA[3][2](
             oos_total_return is not None and bench_total_return is not None
             and oos_total_return > bench_total_return

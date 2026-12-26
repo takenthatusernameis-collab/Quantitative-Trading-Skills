@@ -176,13 +176,13 @@ Inspection (not assumption) found that the prior session's signed-alpha fix cove
 - The guard's synthetic p-value-only test proves it would have flagged the original held-out defect; the audit script independently listed those exact entries.
 
 ### What remains unresolved
-- **Illustrative examples still use p-value-only alpha criteria**: `examples/dual_momentum_hypothesis.py` (canonical `ok = fn(alpha_pvalue)` ~line 306; cost sweeps `ok4` ~379/520) and `examples/falsifiable_hypothesis_example.py` (`CRITERIA[2][2]` ~line 788). These are not pinned verdict machinery and I did not rewrite them: changing their criterion construction could flip example outputs and needs their own pre-registration/verification. The guard deliberately excludes `examples/`; this is a known, documented gap, not a claim that the examples are signed.
+- **Illustrative examples still use p-value-only alpha criteria** (closed by the 2026-12-26 addendum below): `examples/dual_momentum_hypothesis.py` (canonical `ok = fn(alpha_pvalue)` ~line 306; cost sweeps `ok4` ~379/520) and `examples/falsifiable_hypothesis_example.py` (`CRITERIA[2][2]` ~line 788). These are not pinned verdict machinery and I did not rewrite them: changing their criterion construction could flip example outputs and needs their own pre-registration/verification. The guard deliberately excludes `examples/`; this is a known, documented gap, not a claim that the examples are signed.
 - `config.panel_pricing` metadata omission for CSMOM/dual_momentum remains documented-only (option a); do not regenerate committed artifacts without explicit authorization plus a metric-identicality diff.
 - Full 2781-test gate still not re-run (deterministic ~2h blocker); do not re-run unchanged.
 - Carry remains data-blocked offline; 64/64 NOT SUPPORTED and the exhausted committed-fixture space unchanged; do not re-open closed falsifications or author V65/V66.
 - No commit (not authorized). Working tree: 1 modified + 1 new untracked file.
 
-### Next precise task (next agent)
+### Next precise task (next agent; superseded by the 2026-12-26 addendum below)
 1. If continuing the same defect class: extend the signed-alpha treatment to the illustrative examples **only** with a separate pre-registration and a verdict-identicality check, and extend the guard scope deliberately (not silently). Do not "fix" them by a bare regex without re-reading each criterion's semantics.
 2. Otherwise maintain the verified baseline; re-run the consolidated 29-test guard set after any change to alpha criteria; do not re-run the full 2781-test gate unchanged.
 3. Do not re-open held-out evaluation, carry sourcing offline, closed falsifications (64/64), V65/V66, or regenerate committed artifacts. Do not move thresholds/pins/fixtures/CLI defaults or weaken validation. Serial pytest only.
@@ -202,3 +202,82 @@ Inspection (not assumption) found that the prior session's signed-alpha fix cove
 - Recovering the lost aggregate gate log by re-running the gate.
 - Regenerating committed artifacts for `config.panel_pricing` without authorization.
 - Assuming the prior 12-file signed-alpha fix was repo-complete: the audit found the held-out gap. The general guard now prevents this class of omission in `tests/`.
+
+---
+
+## Addendum — 2026-12-26 (this session): signed benchmark-alpha criterion in illustrative examples
+
+### What changed
+- Pre-registration: `METHODOLOGICAL_PREREGISTRATION_EXAMPLE_ALPHA_SIGN.md` (scope, exact change, allowed behavioral delta, verification plan, non-goals, rollback).
+- `skills/quantitative-backtesting/examples/dual_momentum_hypothesis.py`:
+  - Added `_benchmark_alpha_criterion_passes(metrics)`: requires `alpha > 0` and raw `alpha_pvalue < 0.05` (fallback `benchmark_alpha_pvalue`, matching the example's existing sweep logic); returns False when either is unavailable.
+  - `BENCHMARK_CRITERIA` alpha entry now uses that helper and a signed description; the canonical branch and both sweep `ok4` computations call the helper with the full metrics dict; removed the unused p-value-only `_lt_0_05` helper. Module docstring criterion 4 updated to the signed rule.
+- `skills/quantitative-backtesting/examples/falsifiable_hypothesis_example.py`:
+  - Added `_benchmark_alpha_criterion_passes(alpha, pvalue)`: requires `alpha > 0` and raw p-value `< 0.05`; returns False when either is unavailable.
+  - `CRITERIA[2]` uses that helper over the explicit `(bench_alpha, bench_alpha_pvalue_raw)` pair; the canonical passes entry passes that pair; description updated. The cost sweep inherits the change through `run_hypothesis_test`.
+- New guard: `skills/quantitative-backtesting/tests/test_example_benchmark_alpha_sign_guard.py` (9 tests): AST-scans both examples for the signed helper at every alpha site (BENCHMARK_CRITERIA entry, canonical branch, both sweeps for dual; CRITERIA entry and canonical pair for falsifiable); non-vacuity synthetic p-value-only rejection; helper unit tests incl. fallback; verdict-identicality grid proving the only delta is `alpha <= 0 and p < 0.05`.
+- No committed result, fixture, threshold, pin, or CLI default changed.
+
+### What was actually verified (final runs)
+- New guard + consolidated 26-guard set + dual momentum benchmark-aware triple + dual momentum cost/param sensitivity: **40 passed, 0 failed (40.18s)**.
+- Full falsifiable example suite + examples coverage subset (`-k "falsifiable or dual_momentum"`): **44 passed, 0 failed, 61 deselected (173.64s)**; the 40-test falsifiable suite includes the shipped sample (NOT SUPPORTED), synthetic positive control (SUPPORTED), and no-effect control (NOT SUPPORTED).
+- `py_compile` clean on both edited examples and the new guard; `git diff --check` clean.
+- Consolidated prior guards alone: **26 passed (5.53s)** before adding the new guard; with the new guard: **35 passed (5.62s)**. The 40-test final run is authoritative after the duplicate-definition cleanup.
+- The new guard would have flagged the original 5 p-value-only entries: synthetic rejection tests cover both example patterns.
+
+### What remains unresolved
+- The illustrative examples remain illustrative, not production pinned verdict machinery; the new guard deliberately scopes to these two example files. Production pinned machinery was already signed and is unchanged.
+- `config.panel_pricing` metadata omission for CSMOM/dual_momentum remains documented-only (option a); no regeneration without explicit authorization plus a metric-identicality diff.
+- Full 2781-test gate still not re-run (deterministic ~2h blocker); do not re-run unchanged. Carry remains data-blocked offline. 64/64 NOT SUPPORTED and the exhausted committed-fixture space unchanged.
+- The examples' other criteria (DSR p<0.10, total return > benchmark, DAR > 0.90) are directional and were not changed; only the alpha sign defect was fixed.
+- No commit (not authorized). Working tree: 2 modified examples, 1 new pre-registration, 1 new guard test.
+
+### Next precise task (next agent)
+1. If editing these examples further, re-run `test_example_benchmark_alpha_sign_guard.py` plus the dedicated dual momentum/falsifiable suites; do not weaken the guard's scope or replace the AST check with a regex.
+2. Consider a follow-up only with a concrete new defect: audit other illustrative examples for sign-direction errors in non-alpha criteria (e.g., a criterion that should require a positive statistic but only checks a p-value or a negative direction). Do not bulk-rewrite examples without a pre-registration and verdict-identicality check.
+3. Do not re-run the full 2781-test gate unchanged; do not re-open carry sourcing offline, closed falsifications (64/64), V65/V66, or regenerate committed artifacts for `config.panel_pricing`. Do not move thresholds/pins/fixtures/CLI defaults or weaken validation. Serial pytest only. Commit only if explicitly authorized.
+4. If network/data access arrives, acquire real carry/ETF provenance and author a V66+ pre-registration before any code change.
+
+### Approaches already failed / avoided (do not repeat)
+- Full 2781-test gate unchanged (~2h deterministic blocker).
+- Re-running closed falsifications (64/64 NOT SUPPORTED; exhausted fixtures).
+- Re-opening carry sourcing offline (0 real carry fields; synthetic inadmissible).
+- Treating synthetic ETF fixtures as real-market evidence.
+- Flipping `panel_warmup`, moving thresholds/pins/fixtures/CLI defaults, weakening validation.
+- Authoring V65/V66; regenerating committed artifacts for `config.panel_pricing` without authorization.
+- Assuming the prior 12-file signed-alpha fix was repo-complete: the held-out gap was found by an AST audit. The new example guard prevents the same omission in `examples/`.
+- (Avoid re-adding a duplicate `_lt_0_10` definition while removing `_lt_0_05`; the final dual example has exactly one `_lt_0_10` and no `_lt_0_05`.)
+
+### Verification commands
+```
+# New example guard (9 tests)
+/tmp/quant_venv/bin/python -m pytest \
+  skills/quantitative-backtesting/tests/test_example_benchmark_alpha_sign_guard.py \
+  -q -p no:cacheprovider --tb=short
+
+# Final consolidated + dual momentum set (40 tests)
+/tmp/quant_venv/bin/python -m pytest \
+  skills/quantitative-backtesting/tests/test_example_benchmark_alpha_sign_guard.py \
+  skills/quantitative-backtesting/tests/test_benchmark_alpha_sign_consistency_guard.py \
+  skills/quantitative-backtesting/tests/test_benchmark_alpha_criterion_signed_guard.py \
+  skills/quantitative-backtesting/tests/test_pin_criteria_consistency.py \
+  skills/quantitative-backtesting/tests/test_simple_momentum_benchmark_real_aapl_msft.py \
+  skills/quantitative-backtesting/tests/test_dual_momentum_benchmark_aware_real_triple_aapl_msft_googl.py \
+  skills/quantitative-backtesting/tests/test_dual_momentum_elevated_cost_real_triple_aapl_msft_googl.py \
+  skills/quantitative-backtesting/tests/test_dual_momentum_param_sensitivity_real_triple_aapl_msft_googl.py \
+  -q -p no:cacheprovider --tb=short
+
+# Full falsifiable suite + examples coverage subset (44 passed, 61 deselected)
+/tmp/quant_venv/bin/python -m pytest \
+  skills/quantitative-backtesting/tests/test_falsifiable_hypothesis_example.py \
+  skills/quantitative-backtesting/tests/test_examples_coverage.py \
+  -k "falsifiable or dual_momentum" \
+  -q -p no:cacheprovider --tb=short
+
+/tmp/quant_venv/bin/python -m py_compile \
+  skills/quantitative-backtesting/examples/dual_momentum_hypothesis.py \
+  skills/quantitative-backtesting/examples/falsifiable_hypothesis_example.py \
+  skills/quantitative-backtesting/tests/test_example_benchmark_alpha_sign_guard.py
+git diff --check
+git status --short
+```
