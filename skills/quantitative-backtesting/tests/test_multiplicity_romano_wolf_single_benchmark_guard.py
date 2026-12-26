@@ -13,6 +13,7 @@ correct call passes one copy. This guard fails if the accumulation idiom returns
 and dynamically checks the shared harness passes a single benchmark (not K x).
 """
 
+import ast
 import json
 import sys
 from pathlib import Path
@@ -35,6 +36,25 @@ FORBIDDEN_IDIOMS = (
 )
 
 CONTROL_FILES = sorted(TESTS_DIR.glob("*multiplicity_control*.py"))
+
+# Cross-family / reality-check call sites not matched by the
+# *multiplicity_control*.py glob (coverage gap found in session 401). These also
+# pass a benchmark to romano_wolf_stepdown and must stay free of benchmark
+# accumulation and single-benchmark violations.
+CROSS_FAMILY_FILES = [
+    TESTS_DIR / "test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py",
+    TESTS_DIR / "test_walk_forward_cross_family_reality_check_5family_real_triple.py",
+    TESTS_DIR / "test_walk_forward_cross_family_reality_check_real_triple.py",
+    TESTS_DIR / "test_cpcv_protocol_c_cross_family_comparison.py",
+]
+
+# Romano-Wolf calls that intentionally omit benchmark= (family-vs-family null,
+# no external benchmark). Locked explicitly so a silent addition or removal is
+# caught by test_cross_family_romano_wolf_single_benchmark.
+NO_BENCHMARK_ALLOWLIST = {
+    ("test_cpcv_protocol_c_cross_family_comparison.py", 226),
+    ("test_cpcv_protocol_c_cross_family_comparison.py", 407),
+}
 
 
 def test_no_benchmark_accumulation_idiom_in_any_multiplicity_study():
@@ -113,3 +133,50 @@ def test_harness_passes_single_benchmark_not_k_times(monkeypatch):
         assert not np.allclose(got, len(grid) * want), (
             f"fold {i}: benchmark looks scaled by K={len(grid)}"
         )
+
+
+def _rw_calls(path):
+    """Return list of {lineno, benchmark_count} for every romano_wolf_stepdown(..) call."""
+    calls = []
+    tree = ast.parse(path.read_text(), filename=path.name)
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "romano_wolf_stepdown"
+        ):
+            benchmark_count = sum(1 for kw in node.keywords if kw.arg == "benchmark")
+            calls.append({"lineno": node.lineno, "benchmark_count": benchmark_count})
+    return calls
+
+
+def test_no_benchmark_accumulation_idiom_in_cross_family_files():
+    assert len(CROSS_FAMILY_FILES) == 4, (
+        "expected the 3 cross-family reality-check files plus the "
+        f"cross-family protocol C comparison, found {len(CROSS_FAMILY_FILES)}: "
+        f"{[f.name for f in CROSS_FAMILY_FILES]}"
+    )
+    for path in CROSS_FAMILY_FILES:
+        assert path.exists(), f"missing cross-family file {path.name}"
+        src = path.read_text()
+        for bad in FORBIDDEN_IDIOMS:
+            assert bad not in src, (
+                f"{path.name} still accumulates the benchmark across combos: {bad!r}"
+            )
+
+
+def test_cross_family_romano_wolf_single_benchmark():
+    no_benchmark_calls = []
+    for path in CROSS_FAMILY_FILES:
+        for call in _rw_calls(path):
+            assert call["benchmark_count"] <= 1, (
+                f"{path.name}:{call['lineno']} passes {call['benchmark_count']} "
+                "benchmark= arguments to romano_wolf_stepdown (expected 0 or 1)"
+            )
+            if call["benchmark_count"] == 0:
+                no_benchmark_calls.append((path.name, call["lineno"]))
+    assert sorted(no_benchmark_calls) == sorted(NO_BENCHMARK_ALLOWLIST), (
+        "unexpected set of romano_wolf_stepdown calls omitting benchmark=; "
+        "update NO_BENCHMARK_ALLOWLIST only intentionally: "
+        f"found {sorted(no_benchmark_calls)}"
+    )
