@@ -254,7 +254,7 @@ def run_hypothesis_test(data_path, label, benchmark_path=None, n_trials=None):
                       and float(ret) > float(bench_ret))
         elif name == "deflated_sharpe_pvalue_lt_0.10":
             ok = fn(dsr_pvalue)
-elif name == "benchmark_alpha_pvalue_lt_0.05":
+        elif name == "benchmark_alpha_pvalue_lt_0.05":
             ok = _benchmark_alpha_criterion_passes(metrics)
         else:
             ok = False
