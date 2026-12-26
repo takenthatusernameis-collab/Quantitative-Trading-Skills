@@ -1,16 +1,25 @@
-# Handoff — current session: baseline maintained at HEAD `5376ac0` (working tree clean)
+# Handoff — current session: baseline maintained at HEAD `5376ac0`
 
 ## What changed
-- None. No source/test/doc/threshold/pin/fixture/CLI-default changes in this session.
-- Working tree clean; `git status --short` empty; `git diff --check` exit 0.
-- All prior session work referenced by older addenda (sessions 404/407: warmup-dilution doc freshness test, strict borrow-cost monotonicity fix) is already committed in HEAD `5376ac0`.
+- Replaced the hardcoded `EXPECTED` keep/drop/warmup Sharpe table in
+  `skills/quantitative-backtesting/tests/test_panel_warmup_dilution_probe_doc_freshness.py`
+  (lines ~28-62) with a loader that reads a committed JSON snapshot
+  `skills/quantitative-backtesting/PANEL_WARMUP_DILUTION_PROBE_EXPECTED.json`.
+- Added `skills/quantitative-backtesting/PANEL_WARMUP_DILUTION_PROBE_EXPECTED.json`
+  containing the four protocols x three strategies x keep/drop/warmup Sharpe
+  values regenerated from the probe (matches prior hardcoded values within
+  `TOL=1e-4`).
+- Working tree now has exactly two intended changes:
+  ` M skills/quantitative-backtesting/tests/test_panel_warmup_dilution_probe_doc_freshness.py`
+  `?? skills/quantitative-backtesting/PANEL_WARMUP_DILUTION_PROBE_EXPECTED.json`
+- `git diff --check` exit 0. No other files touched.
 
 ## What was actually verified (this session, system python 3.14.4 / numpy 2.5.4 / pandas 3.1.1 / scipy 1.18.1)
-- `python3 -m pytest skills/quantitative-backtesting/tests/test_capacity_normalization_all_artifacts_regression.py skills/quantitative-backtesting/tests/test_capacity_sensitivity_normalized_regression.py skills/quantitative-backtesting/tests/test_normalized_book_tsmom_artifacts_regression.py -q -p no:cacheprovider --tb=short` → **12 passed** (capacity guards).
 - `python3 -m pytest skills/quantitative-backtesting/tests/test_panel_warmup_dilution_probe_doc_freshness.py skills/quantitative-backtesting/tests/test_panel_cold_start_dilution.py -q -p no:cacheprovider --tb=short` → **51 passed** (48 doc freshness + 3 cold start, ~137s).
+- `python3 -m pytest skills/quantitative-backtesting/tests/test_capacity_normalization_all_artifacts_regression.py skills/quantitative-backtesting/tests/test_capacity_sensitivity_normalized_regression.py skills/quantitative-backtesting/tests/test_normalized_book_tsmom_artifacts_regression.py -q -p no:cacheprovider --tb=short` → **12 passed** (capacity guards).
 - `python3 skills/quantitative-backtesting/tests/test_borrow_cost_audit_strict_monotonic_guard.py` → **8/8 passed**; under pytest **8 passed in 0.62s**.
-- `git status --short` empty; `git diff --check` exit 0.
-- No held-out data read or evaluated; `QUANT_ALLOW_HELDOUT` remains unset. No real-market carry fields available (carry probe: `gap_confirmed: true`, 0 real-market carry files).
+- `git status --short` empty except the two intended changes above; `git diff --check` exit 0.
+- No held-out data read or evaluated; `QUANT_ALLOW_HELDOUT` remains unset. No real-market carry fields available.
 
 ## What remains unresolved
 - No bounded code task available under current constraints (offline/committed fixtures only; network blocked — Yahoo 429 / Stooq timeout; no threshold/pin/fixture/CLI-default moves; no weakened validation; serial pytest only; no full 2781-gate re-run unchanged; commit only if explicitly authorized, not authorized). Do not fabricate a task.
@@ -22,17 +31,17 @@
 1. Maintain the verified baseline: after any change, re-run the consolidated capacity guards (expect 12 passed), the warmup/cold-start tests (expect 51 passed), and the borrow-cost monotonicity guard (expect 8 passed); check `git status`/`git diff --check` before any commit; commit only if explicitly authorized.
 2. Do NOT re-run the full 2781 gate unchanged; do not re-open carry sourcing offline, closed falsifications (64/64), V65/V66, resolution_floor/§8.5/held-out; do not flip `panel_warmup`; do not move thresholds/pins/fixtures/CLI defaults; do not weaken validation; do not fabricate carry.
 3. If real network/data access arrives (Yahoo 429 resolved or Stooq reachable): acquire real carry/ETF provenance with a documented source, point-in-time correctness, and survivorship controls; author a V66+ pre-registration with explicit falsification criteria, cost/slippage/borrow assumptions, and chronological train/validation/test separation BEFORE any code change; run only focused tests. Do not tune to force SUPPORT; do not synthesize carry from OHLCV.
-4. Optional (only if desired, not a blocker): replace the hardcoded table in `test_panel_warmup_dilution_probe_doc_freshness.py` with a committed JSON snapshot of the probe output to reduce duplication.
+4. Optional (only if desired, not a blocker): keep `PANEL_WARMUP_DILUTION_PROBE_EXPECTED.json` regenerated in lockstep with `PANEL_WARMUP_DILUTION_PROBE.md` whenever the probe grids/fixtures/walk_forward.py change.
 
 ## Approaches already tried / failed
-- None newly attempted this session; data access repeatedly blocked (Yahoo 429 / Stooq timeout) across prior sessions. No code approach failed; the constraint set simply leaves no bounded task.
+- None newly attempted this session; data access repeatedly blocked (Yahoo 429 / Stooq timeout) across prior sessions. No code approach failed; the constraint set simply leaves no bounded task beyond the optional snapshot refactor (now done).
 
 ## Verification commands
 ```
 python3 -m pytest skills/quantitative-backtesting/tests/test_capacity_normalization_all_artifacts_regression.py skills/quantitative-backtesting/tests/test_capacity_sensitivity_normalized_regression.py skills/quantitative-backtesting/tests/test_normalized_book_tsmom_artifacts_regression.py -q -p no:cacheprovider --tb=short   # expect 12 passed
 python3 -m pytest skills/quantitative-backtesting/tests/test_panel_warmup_dilution_probe_doc_freshness.py skills/quantitative-backtesting/tests/test_panel_cold_start_dilution.py -q -p no:cacheprovider --tb=short   # expect 51 passed
 python3 skills/quantitative-backtesting/tests/test_borrow_cost_audit_strict_monotonic_guard.py   # expect 8/8
-git status --short && git diff --check   # expect empty / exit 0
+git status --short && git diff --check   # expect only intended changes / exit 0
 ```
 
 ## Constraints honored

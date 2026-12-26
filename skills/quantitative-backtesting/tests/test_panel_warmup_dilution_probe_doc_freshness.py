@@ -17,6 +17,7 @@ module-scoped run.
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -25,41 +26,36 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 PROBE = SKILL_DIR / "tests" / "_probe_panel_walk_forward_warmup_dilution.py"
 TOL = 1e-4
 
-# Values recorded in PANEL_WARMUP_DILUTION_PROBE.md, keyed by protocol.
-EXPECTED = {
-    (24, 12, 12): {
-        "strategies": {
-            "cross_sectional_momentum": {"keep": -0.4727, "drop": -0.4832, "warmup": 0.3651},
-            "time_series_momentum": {"keep": -0.2852, "drop": -0.2694, "warmup": 0.3442},
-            "dual_momentum": {"keep": -0.6419, "drop": -0.7992, "warmup": 0.0671},
-        },
-        "portfolio": {"keep": -0.5761, "drop": -0.4979, "warmup": 0.2819},
-    },
-    (36, 12, 12): {
-        "strategies": {
-            "cross_sectional_momentum": {"keep": -0.1116, "drop": -0.0967, "warmup": 1.6518},
-            "time_series_momentum": {"keep": 0.1064, "drop": 0.2621, "warmup": 1.3902},
-            "dual_momentum": {"keep": 0.0936, "drop": 0.2326, "warmup": 1.2323},
-        },
-        "portfolio": {"keep": 0.0440, "drop": 0.1326, "warmup": 1.4213},
-    },
-    (18, 12, 12): {
-        "strategies": {
-            "cross_sectional_momentum": {"keep": -0.4760, "drop": -0.5003, "warmup": 0.3084},
-            "time_series_momentum": {"keep": 0.1056, "drop": 0.2795, "warmup": 0.3680},
-            "dual_momentum": {"keep": 0.1228, "drop": 0.2628, "warmup": 0.2311},
-        },
-        "portfolio": {"keep": -0.0795, "drop": -0.1266, "warmup": 0.3307},
-    },
-    (30, 12, 12): {
-        "strategies": {
-            "cross_sectional_momentum": {"keep": -0.0228, "drop": 0.0100, "warmup": 0.5518},
-            "time_series_momentum": {"keep": 0.8362, "drop": 1.3235, "warmup": 0.5272},
-            "dual_momentum": {"keep": 0.8238, "drop": 1.2683, "warmup": 0.4293},
-        },
-        "portfolio": {"keep": 0.6451, "drop": 0.5526, "warmup": 0.5403},
-    },
-}
+# Expected keep/drop/warmup Sharpe values, keyed by protocol.
+# Loaded from the committed probe snapshot PANEL_WARMUP_DILUTION_PROBE_EXPECTED.json
+# (regenerated together with PANEL_WARMUP_DILUTION_PROBE.md when the probe changes).
+EXPECTED_JSON = SKILL_DIR / "PANEL_WARMUP_DILUTION_PROBE_EXPECTED.json"
+
+
+def _protocol_from_key(key):
+    return tuple(int(part) for part in key.split("_"))
+
+
+def _load_expected():
+    raw = json.loads(EXPECTED_JSON.read_text())
+    expected = {}
+    for key, block in raw.items():
+        protocol = _protocol_from_key(key)
+        expected[protocol] = {
+            "strategies": {
+                name: {"keep": v["keep"], "drop": v["drop"], "warmup": v["warmup"]}
+                for name, v in block["strategies"].items()
+            },
+            "portfolio": {
+                "keep": block["portfolio"]["keep"],
+                "drop": block["portfolio"]["drop"],
+                "warmup": block["portfolio"]["warmup"],
+            },
+        }
+    return expected
+
+
+EXPECTED = _load_expected()
 
 
 def _load_probe():
