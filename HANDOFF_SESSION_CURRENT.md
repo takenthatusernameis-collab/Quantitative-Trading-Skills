@@ -302,3 +302,25 @@ No bounded code task available under current constraints (`QUANT_ALLOW_HELDOUT` 
 2. If network/data access arrives: acquire real carry/ETF provenance and author a V66+ pre-registration with explicit falsification criteria before any code change.
 3. Otherwise: re-run the consolidated guards (+ `verify_end_to_end.py`) after any change; check `git status`/`git diff --check`; commit only if explicitly authorized.
 4. Do not flip `panel_warmup`, move thresholds/pins/fixtures/CLI defaults, weaken validation, re-run closed falsifications, re-open carry sourcing offline, or re-run the full 2781-test gate unchanged.
+
+---
+
+## Addendum — 2026-12-26 (this session): verified the orphan-landed §8.5 aggregate list-branch real-split pins
+
+- Prior assignment (HANDOFF_NEXT.md / session 246): add `test_cpcv_list_real_split_benchmark_common_recomputes_from_helper` to `skills/quantitative-backtesting/tests/test_walk_forward_benchmark_common_window.py`. Inspection shows it is already in-tree (lines 1045-1160), landed together with the sibling WF list pin (session 246) and the OOS list follow-on (session 248) as orphan commits with no prior handoff — exactly the pattern HANDOFF_SESSION_246 warned about. Treated as untrusted landed work; verified independently rather than assumed.
+- Verified: `test_walk_forward_benchmark_common_window.py` **29 passed, 0 failed (5.68s)**, including:
+  - `test_wf_list_real_split_benchmark_common_recomputes_from_helper`
+  - `test_cpcv_list_real_split_benchmark_common_recomputes_from_helper` (the assigned task)
+  - `test_oos_list_real_split_benchmark_common_recomputes_from_helper` (the follow-on)
+- Working tree clean at HEAD `4d52890`; `git diff --check` clean; no source/test/fixture/threshold/pin/CLI-default changes made; no commit (not authorized).
+- No bounded code task remains under current constraints (same constraints/conclusion as above).
+
+### Verification commands
+```
+/tmp/quant_venv/bin/python -m pytest \
+  skills/quantitative-backtesting/tests/test_walk_forward_benchmark_common_window.py \
+  -q -p no:cacheprovider --tb=short
+  # observed: 29 passed, 0 failed (5.68s)
+git status --short
+git diff --check
+```
