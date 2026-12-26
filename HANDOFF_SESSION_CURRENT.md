@@ -1,14 +1,16 @@
 # Handoff — current session: baseline re-verification at HEAD `de87360` (working tree clean)
 
 ## What changed
-- No source/test/threshold/pin/fixture/CLI-default changes. The capacity-normalization guard extension described in `HANDOFF_SESSION_NEXT_AGENT.md` (nested glob `results_*/**/walk_forward_summary.json`, count pinned at 42) was already present on disk at `skills/quantitative-backtesting/tests/test_capacity_normalization_all_artifacts_regression.py:62,59`; I verified it rather than re-implementing.
-- Working tree clean; `git status --short` empty; `git diff --check` clean (exit 0). Mutation-proof backup restored byte-identical (no diff on the mutated artifact).
+- None. No source/test/threshold/pin/fixture/CLI-default changes. Working tree clean; `git status --short` empty; `git diff --check` clean (exit 0).
+- Confirmed the REGENERATION_PLAN.md is fully executed already: all TSMOM artifacts carry normalized-book values (e.g. `results_capacity/time_series_momentum/walk_forward_summary.json` `capacity_book` = $9,547,472, `total_oos_return` = +22.54%, `oos_sharpe` = 0.8989), matching the plan's expected post-regeneration figures exactly; all 36 live-doc lines and all 6 historical handoffs carry the `[STALE — see REGENERATION_PLAN.md]` annotation.
+- Confirmed prior session's sma_crossover syntax repair and `test_examples_compile_guard.py` are in place (44/44 example modules compile).
 
 ## What was actually verified
 - `python3 skills/quantitative-backtesting/tests/test_capacity_normalization_all_artifacts_regression.py`: **4/4 passed** (standalone).
-- `pytest` on the three capacity guards: **12 passed in 0.20s**.
-- Discovery count = **42 exactly**, including all 18 previously-unguarded gap files (cross_sectional_momentum / dual_momentum / csmom capacity families under `results_capacity*` / `results_capacity_at_scale*` / `results_capacity_impact_cost*`).
-- Mutation proof (required): set `summary.capacity_book` → `3_182_491.0` on `results_capacity/cross_sectional_momentum/walk_forward_summary.json`; guard **fails** reporting that exact path (2/4, `test_no_stale_raw_unit_capacity_book` + `test_all_capacity_values_are_non_stale`). Restored original bytes; `git status --short` empty for that file.
+- `pytest` on the three capacity guards: **12 passed in 0.19s**.
+- `python3 tests/test_committed_json_artifacts_strict.py`: **3/3 passed**.
+- `pytest tests/test_panel_book_normalization_regression.py -q`: **19 passed** (1 expected warning re: symmetric-quantile flat CSMOM signal, documented convention).
+- Discovery count = **42 exactly** across `results_*/**/walk_forward_summary.json`.
 - No held-out data read or evaluated; `QUANT_ALLOW_HELDOUT` remains unset.
 - HEAD `de87360` is a control-marker commit on `c263885`; no code delta between `c263885` and HEAD.
 
@@ -17,9 +19,10 @@
 - Full 2781-test gate still not re-run (deterministic ~2h blocker); do not re-run unchanged.
 - Carry remains data-blocked offline; 64/64 NOT SUPPORTED and the exhausted committed-fixture space unchanged.
 - `config.panel_pricing` metadata omission for CSMOM/dual_momentum remains documented-only (option a).
+- Chronology-locked / blocked (do NOT reopen): resolution_floor code triage; §8.5 crypto funding-rate limitation; held-out `test_heldout_evaluation_top2_families.py` (gated); no V65/V66.
 
 ## Next precise task (next agent)
-1. Do not fabricate a bounded code task; do not re-run the full 2781-test gate unchanged; do not re-open carry sourcing offline, closed falsifications (64/64), V65/V66, or regenerate committed artifacts.
+1. Do not fabricate a bounded code task; do not re-run the full 2781-test gate unchanged; do not re-open carry sourcing offline, closed falsifications (64/64), V65/V66, or regenerate committed artifacts (already normalized).
 2. Maintain the verified baseline: re-run the consolidated capacity guards after any change; check `git status`/`git diff --check` before any commit; commit only if explicitly authorized.
 3. If network/data access arrives: acquire real carry/ETF provenance and author a V66+ pre-registration with explicit falsification criteria before any code change.
 4. Do not flip `panel_warmup`, move thresholds/pins/fixtures/CLI defaults, weaken validation, re-open closed falsifications, re-open carry sourcing offline, or re-run the full 2781-test gate unchanged.
@@ -28,6 +31,8 @@
 ```
 python3 skills/quantitative-backtesting/tests/test_capacity_normalization_all_artifacts_regression.py  # expect 4/4
 python3 -m pytest skills/quantitative-backtesting/tests/test_capacity_normalization_all_artifacts_regression.py skills/quantitative-backtesting/tests/test_capacity_sensitivity_normalized_regression.py skills/quantitative-backtesting/tests/test_normalized_book_tsmom_artifacts_regression.py -q -p no:cacheprovider --tb=short  # expect 12 passed
+python3 skills/quantitative-backtesting/tests/test_committed_json_artifacts_strict.py  # expect 3/3
+python3 -m pytest skills/quantitative-backtesting/tests/test_panel_book_normalization_regression.py -q -p no:cacheprovider --tb=short  # expect 19 passed
 git status --short
 git diff --check
 ```
