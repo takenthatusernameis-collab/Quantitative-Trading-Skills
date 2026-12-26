@@ -141,8 +141,17 @@ def _lt_0_10(v):
     return v is not None and float(v) < 0.10
 
 
-def _lt_0_05(v):
-    return v is not None and float(v) < 0.05
+def _benchmark_alpha_criterion_passes(metrics):
+    """Signed benchmark-alpha criterion: alpha > 0 AND p-value < 0.05.
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    passing. Returns False when either value is unavailable.
+    """
+    alpha = metrics.get("alpha")
+    pvalue = metrics.get("alpha_pvalue")
+    if alpha is None or pvalue is None:
+        return False
+    return float(alpha) > 0.0 and float(pvalue) < 0.05
 
 
 def _oos_total_return_gt_benchmark(strategy_total_return, benchmark_total_return):
@@ -160,8 +169,8 @@ BENCHMARK_CRITERIA = [
      "deflated_sharpe_pvalue < 0.10 (multiple-testing corrected)",
      _lt_0_10),
     ("benchmark_alpha_pvalue_lt_0.05",
-     "benchmark_alpha_pvalue < 0.05 (raw, vs buy-and-hold)",
-     _lt_0_05),
+     "benchmark alpha > 0 AND p-value < 0.05 (signed, raw, vs buy-and-hold)",
+     _benchmark_alpha_criterion_passes),
 ]
 
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets" / "example_data"
@@ -428,7 +437,7 @@ def run_hypothesis_test(data_path, benchmark_path=None, impact_coefficient=0.1, 
             elif name == "deflated_sharpe_pvalue_lt_0.10":
                 fn = _lt_0_10
             elif name == "benchmark_alpha_pvalue_lt_0.05":
-                fn = _lt_0_05
+                fn = _benchmark_alpha_criterion_passes
             elif name == "deflated_alpha_ratio_gt_threshold":
                 def fn(x=None):
                     da = metrics.get('deflated_alpha')
@@ -452,7 +461,7 @@ def run_hypothesis_test(data_path, benchmark_path=None, impact_coefficient=0.1, 
         elif name == "deflated_sharpe_pvalue_lt_0.10":
             ok = fn(dsr_pvalue)
         elif name == "benchmark_alpha_pvalue_lt_0.05":
-            ok = fn(alpha_pvalue)
+            ok = _benchmark_alpha_criterion_passes(metrics)
         elif name == "deflated_alpha_ratio_gt_threshold":
             da = metrics.get('deflated_alpha')
             da_ratio = da.get('deflated_alpha_ratio') if isinstance(da, dict) else None

@@ -126,6 +126,19 @@ CRITERIA = [
     ("oos_total_return_positive", "oos_total_return > 0 (net of costs)"),
 ]
 
+def _benchmark_alpha_criterion_passes(metrics):
+    """Signed benchmark-alpha criterion: alpha > 0 AND p-value < 0.05.
+
+    A p-value-only rule would wrongly count a significantly NEGATIVE alpha as
+    passing. Returns False when either value is unavailable.
+    """
+    alpha = metrics.get("alpha")
+    pvalue = metrics.get("alpha_pvalue")
+    if alpha is None or pvalue is None:
+        return False
+    return float(alpha) > 0.0 and float(pvalue) < 0.05
+
+
 # Benchmark-aware falsification criteria. Stored as 3-tuples
 # (name, description, predicate). Criterion 3 (Deflated Sharpe p-value) is the
 # multiple-testing correction across the pre-registered parameter grid;
@@ -144,8 +157,8 @@ BENCHMARK_CRITERIA = [
      "deflated_sharpe_pvalue < 0.10 (multiple-testing corrected)",
      lambda v: v is not None and float(v) < 0.10),
     ("benchmark_alpha_pvalue_lt_0.05",
-     "benchmark_alpha_pvalue < 0.05 (raw, vs buy-and-hold)",
-     lambda v: v is not None and float(v) < 0.05),
+     "benchmark alpha > 0 AND p-value < 0.05 (signed, raw, vs buy-and-hold)",
+     _benchmark_alpha_criterion_passes),
 ]
 
 # Each fixture: (label, symbols to combine from the committed real-market CSVs).
@@ -299,7 +312,7 @@ def run_hypothesis_test(data_path, label, benchmark_path=None, n_trials=None):
         elif name == "deflated_sharpe_pvalue_lt_0.10":
             ok = fn(dsr_pvalue)
         elif name == "benchmark_alpha_pvalue_lt_0.05":
-            ok = fn(alpha_pvalue)
+            ok = _benchmark_alpha_criterion_passes(metrics)
         else:
             ok = False
         passes.append(ok)
