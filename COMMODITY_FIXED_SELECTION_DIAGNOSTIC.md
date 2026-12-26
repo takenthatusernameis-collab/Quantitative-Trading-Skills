@@ -77,7 +77,7 @@ No profitability claim is made: every diagnostic Sharpe is negative, no class pa
 
 | Artifact | Path | sha256 |
 |---|---|---|
-| Pre-registration | `NEXT_DIRECTION_PREREGISTRATION_COMMODITY_FIXED_SELECTION.md` | `8c0f5cecb6088dc9358470d09ef49b06a798fbf1f890314cd42500e4015014a8` |
+| Pre-registration | `NEXT_DIRECTION_PREREGISTRATION_COMMODITY_FIXED_SELECTION.md` | `6a99617a640bf371cefd78a54b5d0ff76c12588d421f72526fb186fce3e8b4e7` |
 | Diagnostic runner | `diagnose_commodity_fixed_selection.py` | `c6b239b485c09c99c918f2d87bce6b64285ed98b9c046dfe91b01ed8158f6425` |
 | Results | `results/commodity_fixed_selection.json` | `1c3aaaacef6181eceda6dbda49aacbe81c3b28aafc49e06ccd94e2dcab5374b0` |
 
