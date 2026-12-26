@@ -1,3 +1,9 @@
+## Session 404 addendum (authoritative for current HEAD `70f51ae`; supersedes the header above)
+- Commit `70f51ae` (reproducibility guard for `PANEL_WARMUP_FAMILY_IMPACT`) verified: 2 passed in 140.53s; only stale TSMOM cells changed; no stale values outside the intentional sentinel.
+- Ran the read-only panel warmup-dilution probe and found `PANEL_WARMUP_DILUTION_PROBE.md` stale for TS keep/drop and pooled keep/drop across all four protocols. Updated those rows/lines and corrected interpretation points 3–4 (old text overgeneralized and used +0.14/+0.82; 30/12/12 decline is due to negative real warmup signals, not zeros preserving performance).
+- Added `skills/quantitative-backtesting/tests/test_panel_warmup_dilution_probe_doc_freshness.py`: full four-protocol probe (~111s), 48 passed; existing cold-start test 3 passed. Working tree has M doc + ?? new test; no commit (not authorized).
+- Full handoff: `HANDOFF_SESSION_404.md`. Next task: maintain baseline; run the new doc test (48 passed) and cold-start test (3 passed) after changes; do not re-run the full 2781 gate unchanged; do not reopen carry/closed falsifications/V65/V66/chronology-locked items; commit only if explicitly authorized.
+
 # Handoff — current session: baseline re-verification at HEAD `32ea081` (working tree clean)
 
 ## What changed
