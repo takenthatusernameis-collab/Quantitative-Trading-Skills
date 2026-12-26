@@ -1,18 +1,19 @@
-# Handoff — current session: baseline re-verification at HEAD `de87360` (working tree clean)
+# Handoff — current session: baseline re-verification at HEAD `32ea081` (working tree clean)
 
 ## What changed
 - None. No source/test/threshold/pin/fixture/CLI-default changes. Working tree clean; `git status --short` empty; `git diff --check` clean (exit 0).
 - Confirmed the REGENERATION_PLAN.md is fully executed already: all TSMOM artifacts carry normalized-book values (e.g. `results_capacity/time_series_momentum/walk_forward_summary.json` `capacity_book` = $9,547,472, `total_oos_return` = +22.54%, `oos_sharpe` = 0.8989), matching the plan's expected post-regeneration figures exactly; all 36 live-doc lines and all 6 historical handoffs carry the `[STALE — see REGENERATION_PLAN.md]` annotation.
 - Confirmed prior session's sma_crossover syntax repair and `test_examples_compile_guard.py` are in place (44/44 example modules compile).
+- Corrected stale HEAD reference: prior handoff cited `de87360`/`c263885`, neither of which exists in this history; actual HEAD is `32ea081` (full `32ea08129232e1519e4bc609a725b9840c095d8a`).
 
-## What was actually verified
+## What was actually verified (this session)
 - `python3 skills/quantitative-backtesting/tests/test_capacity_normalization_all_artifacts_regression.py`: **4/4 passed** (standalone).
-- `pytest` on the three capacity guards: **12 passed in 0.19s**.
-- `python3 tests/test_committed_json_artifacts_strict.py`: **3/3 passed**.
-- `pytest tests/test_panel_book_normalization_regression.py -q`: **19 passed** (1 expected warning re: symmetric-quantile flat CSMOM signal, documented convention).
+- `pytest` on the three capacity guards: **12 passed in 0.20s**.
+- `python3 skills/quantitative-backtesting/tests/test_committed_json_artifacts_strict.py`: **3/3 passed**.
+- `pytest skills/quantitative-backtesting/tests/test_panel_book_normalization_regression.py -q -p no:cacheprovider --tb=short`: **19 passed** (1 expected warning re: symmetric-quantile flat CSMOM signal, documented convention).
 - Discovery count = **42 exactly** across `results_*/**/walk_forward_summary.json`.
 - No held-out data read or evaluated; `QUANT_ALLOW_HELDOUT` remains unset.
-- HEAD `de87360` is a control-marker commit on `c263885`; no code delta between `c263885` and HEAD.
+- `git status --short`: empty; `git diff --check`: exit 0.
 
 ## What remains unresolved
 - No bounded code task available under current constraints (offline/committed fixtures only; no threshold/pin/fixture/CLI-default moves; no weakened validation; serial pytest only; commit only if explicitly authorized). Do not fabricate one.
