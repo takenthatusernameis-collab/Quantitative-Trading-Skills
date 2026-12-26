@@ -79,3 +79,15 @@ multiplicity/Romano-Wolf set under system python for environment parity with
 session 400's `/tmp/quant_venv` run (79 passed). Command in
 `HANDOFF_SESSION_401.md` / see constraints below. Do not re-run the full 2781
 gate unchanged. Commit only if explicitly authorized.
+
+## Session 403 addendum (authoritative for current HEAD; supersedes the header above)
+Actual HEAD is `c9630db` (2 commits ahead of `07760cc`: `558e1ac` committed
+HANDOFF_SESSION_402.md, `c9630db` amended this file's pointer). Both commits are
+documentation-only; the code baseline is identical to `07760cc`. Working tree clean
+before this addendum; `git diff --check` exit 0.
+Verification this session (system python 3.14.4): focused multiplicity/Romano-Wolf
+set re-run → **81 passed, 111 warnings in 153.44s**, matching session 402. `/tmp/quant_venv`
+does not exist here; system python used. Yahoo still returns HTTP 429, so data
+access remains blocked and the V66+ path is not executable.
+Full handoff: see `HANDOFF_SESSION_403.md`. Do not re-run the full 2781 gate
+unchanged; commit only if explicitly authorized.
