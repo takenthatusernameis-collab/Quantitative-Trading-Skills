@@ -75,15 +75,29 @@ The pin-sensitivity diagnostic (commit d3db6bb) is verified. Evidence:
 - Interpretation: the normal-mode 0.00→0.01 Sharpe uptick (−0.283425 → −0.275137) is selection-induced, not a direct cost-model violation; it is not uniquely tied to the 126→63 switch — any fold-3 pin at a grid value removes it. No profitability claim (all fixed-mode Sharpe < 0; DSR p ≥ 0.10, alpha p ≥ 0.05 at all levels).
 - Guards: test_commodity_fixed_selection_strict_monotonic_guard.py (7) + test_commodity_fold3_only_strict_monotonic_guard.py (7) + test_commodity_fold3_pin_sensitivity_strict_monotonic_guard.py (7) = **21 passed**; determinism re-runs identical excluding `elapsed_s`; `git diff --check` exit 0; no canonical edits; no commits (not authorized).
 
+## Follow-up executed this session (2026-12-26, carry prerequisite confirmation)
+
+Executed the previous session's assignment: confirm prerequisites for one blocked item before working it. Chose the carry data-blocked item (V65/V66 carry work).
+
+- Ran `results/carry_data_gap_356/probe.py`: exit 0, `gap_confirmed: true`, 125 CSV fixtures (74 real / 51 synthetic), `real_market_files_with_carry: 0`, `real_carry_paths: []`, 27 synthetic FX/futures files carry `annualized_carry` but are inadmissible for a real-market ETF verdict.
+- Conclusion: real point-in-time carry fields do NOT exist offline. Carry/V65-V66 remains **data-blocked**; no carry evaluation, stub conversion, fixture schema change, or carry data sourcing may proceed this session. The unintended `manifest.tsv` line-ending rewrite from the probe run was reverted (`git checkout --`), working tree clean.
+- No canonical files edited; no commit made (not authorized); `QUANT_ALLOW_HELDOUT` unset; no synthetic/live data used.
+
 ## Next precise task (next agent) — line closed
 
 The commodity fold-3 fixed-selection diagnostic line is complete and closed (V65). **No further commodity fold-3 pin work is warranted.** Do not re-open carry sourcing, §8.5, V66, or the 64/64 chain; do not flip `panel_warmup`, move thresholds/pins/fixtures/CLI defaults, weaken validation, or edit canonical files (`audit_commodity_fixed_selection.py`, `FIXED_SELECTION_PREREGISTRATION_COMMODITY_FOLD3.md`, `results/commodity_fixed_selection_fold3.json`, `audit_cross_asset_borrow_cost_realism.py`, `results/cross_asset_borrow_cost_realism.json`).
 
 From `HANDOFF_SESSION_CURRENT.md` §"What remains unresolved" (still open, unrelated to this line):
-- Carry data-blocked offline (no real point-in-time carry fields); 64/64 NOT SUPPORTED; V65/V66 not authored (data-blocked).
+- Carry data-blocked offline (no real point-in-time carry fields); confirmed this session via `probe.py` (`gap_confirmed: true`, 0 real carry fields). 64/64 NOT SUPPORTED; V65/V66 not authored (data-blocked).
 - Chronology-locked/blocked: resolution_floor code triage, §8.5 crypto funding-rate limitation, held-out `test_heldout_evaluation_top2_families.py`.
 - Full 2781-test gate not re-run (explicitly deferred).
 
-One precise next task: pick one of the above unresolved, blocked items and confirm prerequisites before working it (e.g., verify whether real PIT carry fields exist offline before authoring V65/V66 carry work). No commit unless explicitly authorized.
+One precise next task: confirm prerequisites for a different blocked item before working it — the **resolution_floor code triage** is the best candidate because Docker is available (`docker --version` 29.4.2) and its prerequisite is environment + commit availability:
 
-(End of file)
+1. Attempt `git fetch origin 6415fba1 42e7ebda 40c48c2b` and verify `git cat-file -t <sha>` returns `commit` for each (Oct-era commits were NOT locally available this session: `git cat-file -t` returned "Not a valid object name"; prior handoffs conflict on whether fetch-by-SHA succeeds).
+2. Provision/pin the E_mid environment (py3.12.3/np2.5.5/pd3.1.2) per `RESOLUTION_FLOOR_CODE_TRIAGE.md` — no in-repo Dockerfile exists for E_mid, so confirm whether a pinned image can be built/used.
+3. If both succeed, run the bisect predicate per `RESOLUTION_FLOOR_CODE_TRIAGE.md` §"Definitive next step": base-good `6415fba1`, base-bad `40c48c2b`, locked Oct WF command, compare `sweeps[].min_detectable_sharpe`/`expected_max_sharpe`/per-window `n_test_observations` to the committed Oct capture; first commit where any cell differs is the metric-moving commit.
+
+Constraints: do not regenerate or overwrite committed artifacts under `results/resolution_floor/` or `results/resolution_floor_HEAD_20261218/`; do not make speculative code changes (triage found no regression); no commit unless explicitly authorized; `QUANT_ALLOW_HELDOUT` stays unset; no held-out evaluation; no carry work until real PIT carry fields exist offline.
+
+No commit unless explicitly authorized.
