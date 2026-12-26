@@ -62,3 +62,19 @@ margins: Dual Momentum DSR p=0.1002; CSOM alpha p=0.0859). No source changes thi
 session; working tree clean before doc additions. See `HANDOFF_SESSION_400.md` for
 the full handoff and next task. Do not re-run the full 2781 gate unchanged; commit
 only if explicitly authorized.
+
+## Current session addendum (authoritative for current HEAD)
+Actual HEAD is `07760cc` (2026-12-26 14:15:42), ahead of `99e1ac9`; working tree
+clean (`git status --short` empty; `git diff --check` exit 0). Commit `07760cc`
+added cross-family Romano-Wolf single-benchmark guards to
+`skills/quantitative-backtesting/tests/test_multiplicity_romano_wolf_single_benchmark_guard.py`
+(+68/−1): `CROSS_FAMILY_FILES` (4 reality-check/protocol-C files) and
+`NO_BENCHMARK_ALLOWLIST` (2 intentional no-benchmark sites in
+`test_cpcv_protocol_c_cross_family_comparison.py:226,407`).
+Verified this session (system python 3.14.4 / numpy 2.5.4 / pandas 3.1.1 /
+scipy 1.18.1): guard test **4 passed**; cross-family `romano_wolf_stepdown`
+end-to-end **4 passed** (15.37s). The one precise next task: run the focused
+multiplicity/Romano-Wolf set under system python for environment parity with
+session 400's `/tmp/quant_venv` run (79 passed). Command in
+`HANDOFF_SESSION_401.md` / see constraints below. Do not re-run the full 2781
+gate unchanged. Commit only if explicitly authorized.
