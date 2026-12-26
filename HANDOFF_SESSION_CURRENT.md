@@ -324,3 +324,11 @@ No bounded code task available under current constraints (`QUANT_ALLOW_HELDOUT` 
 git status --short
 git diff --check
 ```
+
+---
+
+## Addendum — 2026-12-26 (this session): end-to-end V64 CSMR reconfirmation executed
+
+- Ran `test_walk_forward_csmr_benchmark_aware_commodity_real.py` (5 tests) on HEAD `d8ef0b6`: **5 passed, 30 warnings in 92.81s**. Signed benchmark-alpha criterion now exercised at runtime; verdict unchanged (NOT SUPPORTED).
+- No source/test/threshold/pin/fixture/CLI-default changes. Working tree clean except this handoff addendum.
+- Remaining: no bounded code task available offline (committed fixtures exhausted; carry data-blocked). Wait for network/data access for real carry/ETF provenance, or confirm no new committed-fixture gap before authoring V66+.
