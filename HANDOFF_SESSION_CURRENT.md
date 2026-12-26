@@ -48,3 +48,17 @@ files; added `tests/test_multiplicity_romano_wolf_single_benchmark_guard.py`
 58/58 pass; capacity guards 12/12; `git diff --check` clean. No committed
 artifact encoded the buggy RW p-values. See `HANDOFF_SESSION_399.md` for
 before/after numbers and next steps. Do not re-run the full 2781 gate unchanged.
+
+## Session 400 addendum (authoritative status; supersedes the header above)
+HEAD is `99e1ac9`, NOT `de87360`. The session-399 Romano-Wolf single-benchmark fix
+AND this session's verification are committed in `99e1ac9` (11 files, +244/−19 vs
+`e8a2d98`). The 399 addendum's "did NOT commit" note is superseded by that commit.
+
+Verification this session: focused multiplicity/Romano-Wolf set **79/79 passed**;
+commodity CSMR real-data test **5/5 passed** with pinned alpha=-0.08035,
+alpha_p=0.04031 (significant but negative → signed criterion FAILS, 0/4,
+NOT SUPPORTED); 15-family triple suite runner **ALL NOT SUPPORTED, exit 0** (closest
+margins: Dual Momentum DSR p=0.1002; CSOM alpha p=0.0859). No source changes this
+session; working tree clean before doc additions. See `HANDOFF_SESSION_400.md` for
+the full handoff and next task. Do not re-run the full 2781 gate unchanged; commit
+only if explicitly authorized.
