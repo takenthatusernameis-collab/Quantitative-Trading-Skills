@@ -5,9 +5,14 @@ No source/test/fixture/threshold/CLI-default changes. Working tree clean (`git s
 
 ## What was actually verified
 - `tests/test_walk_forward.py` (skill dir): **271 passed** in 422s — resolves the prior open item (full walk-forward suite previously only partially run).
-- Commodity fold-3 fixed-selection diagnostic (`test_commodity_fixed_selection_strict_monotonic_guard.py`): **7/7**, including `test_runner_reproduces_committed_metrics` which re-runs `audit_commodity_fixed_selection.py` to a temp path and byte-compares to `results/commodity_fixed_selection_fold3.json` (wall-clock `elapsed_s` excluded) — identical. Classification: **selection-induced** (fixed sharpes −0.2834 → −0.3192 → −0.3906 → −0.4620 strictly decreasing; uptick disappears). Strict-semantics addendum (`STRICT_SEMANTICS_ADDENDUM_COMMODITY_FOLD3.md`) tie rule confirmed.
-- All-class fixed-selection diagnostic (`test_root_fixed_selection_all_classes.py`): **5/5** — commodity c1 flips to PASS under frozen selection; futures/fx/sector_etf/index_etf/largecap_single_name robust (no selection changes, c1/c2 pass both modes); no row significant (DSR p ≥ 0.10, alpha p > 0.05). Re-ran `audit_fixed_selection_all_classes.py` to `/tmp/fixed_selection_all_classes_repro.json`: byte-identical to `results/fixed_selection_all_classes.json` excluding `elapsed_s`.
-- Borrow-cost audit guard (`test_borrow_cost_audit_strict_monotonic_guard.py`): 8/8 (session 407 fix confirmed).
+- Commodity fold-3 fixed-selection diagnostic (`test_commodity_fixed_selection_strict_monotonic_guard.py`): **7/7**, including `test_runner_reproduces_committed_metrics` byte-identical to `results/commodity_fixed_selection_fold3.json` (excluding `elapsed_s`). Classification: **selection-induced**; strict-semantics addendum tie rule confirmed.
+- All-class fixed-selection diagnostic (`test_root_fixed_selection_all_classes.py`): **5/5**; re-run byte-identical to `results/fixed_selection_all_classes.json` excluding `elapsed_s`.
+- Borrow-cost audit guard (`test_borrow_cost_audit_strict_monotonic_guard.py`): **8/8** (session 407 fix confirmed).
+- Baseline-verification trio (this session):
+  - `tests/test_panel_warmup_dilution_probe_doc_freshness.py`: **48 passed** in ~195s.
+  - `tests/test_panel_cold_start_dilution.py`: **3 passed**.
+  - `tests/test_panel_warmup_family_impact_reproducibility.py`: **2 passed** (~296s combined).
+- `git status --short` and `git diff --check`: clean.
 
 ## What remains unresolved
 - Full 2781-test gate not re-run (~2h deterministic blocker; explicitly deferred, low information; do not re-run unchanged).
@@ -15,10 +20,11 @@ No source/test/fixture/threshold/CLI-default changes. Working tree clean (`git s
 - Chronology-locked/blocked: resolution_floor code triage, §8.5 crypto funding-rate limitation, held-out `test_heldout_evaluation_top2_families.py`.
 
 ## Next precise task (next agent)
-Run the fast baseline-verification trio to confirm no regression after this session before any further change:
-```
-python3 -m pytest skills/quantitative-backtesting/tests/test_panel_warmup_dilution_probe_doc_freshness.py -q -p no:cacheprovider --tb=short   # expect 48 passed, ~111 s
-python3 -m pytest skills/quantitative-backtesting/tests/test_panel_cold_start_dilution.py -q -p no:cacheprovider --tb=short   # expect 3 passed
-python3 -m pytest skills/quantitative-backtesting/tests/test_panel_warmup_family_impact_reproducibility.py -q -p no:cacheprovider --tb=short   # expect 2 passed, ~140 s
-```
-Then `git status --short && git diff --check`. Commit only if explicitly authorized. Do not re-run the full gate unchanged, do not re-open carry sourcing offline or closed falsifications, do not move thresholds/pins/fixtures/CLI defaults, do not weaken validation. If real data access arrives, author a V66+ pre-registration with explicit falsification criteria before any code change.
+1. Run the static signed-alpha guards and SMA benchmark-aware triple test; confirm all green:
+   ```
+   python3 -m pytest skills/quantitative-backtesting/tests/test_benchmark_alpha_criterion_signed_guard.py skills/quantitative-backtesting/tests/test_benchmark_alpha_sign_consistency_guard.py skills/quantitative-backtesting/tests/test_example_benchmark_alpha_sign_guard.py -q -p no:cacheprovider --tb=short
+   python3 -m pytest skills/quantitative-backtesting/tests/test_sma_crossover_benchmark_aware_real_triple_aapl_msft_googl.py -q -p no:cacheprovider --tb=short
+   ```
+   Evidence from prior session: all example modules compile (44/44 via `test_examples_compile_guard.py`); SMA benchmark-aware triple: 3 passed; `git diff --check` clean.
+2. `git status --short && git diff --check`; commit only if explicitly authorized.
+3. Do not flip `panel_warmup`, move thresholds/pins/fixtures/CLI defaults, weaken validation, or re-run the full gate unchanged. If real data access arrives, author a V66+ pre-registration with explicit falsification criteria before any code change.
