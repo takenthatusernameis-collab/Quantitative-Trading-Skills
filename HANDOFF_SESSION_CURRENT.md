@@ -32,4 +32,31 @@ Executed the assigned fold-3-only task from `HANDOFF_SESSION_408.md` (follow-up 
 3. Run `git status --short && git diff --check`; commit only if explicitly authorized.
 4. Do not flip `panel_warmup`, move thresholds/pins/fixtures/CLI defaults, weaken validation, use synthetic carry, re-open the 64/64 chain, or edit canonical files (`audit_commodity_fixed_selection.py`, `FIXED_SELECTION_PREREGISTRATION_COMMODITY_FOLD3.md`, `results/commodity_fixed_selection_fold3.json`, `audit_cross_asset_borrow_cost_realism.py`, `results/cross_asset_borrow_cost_realism.json`).
 
+---
+
+## Follow-up executed this session (2026-12-26)
+
+The prior next-task items #1–#3 are complete. Evidence:
+
+- Determinism: second full run `python3 audit_commodity_fold3_only.py --output /tmp/fs_fold3_only_2.json` is identical to `results/commodity_fixed_selection_fold3_only.json` excluding per-row `elapsed_s` (8 rows; same classification `selection-induced`; fixed Sharpe max deviation 0.0 from canonical).
+- Addendum: appended a dated non-retroactive `### Addendum (2026-12-26, non-retroactive: commodity fold-3-only fixed selection)` to `AUDIT_CROSS_ASSET_BORROW_COST_REALISM.md` §6 (after the "No other class..." paragraph, before the `---` to §7). It records the pre-registration, runner, artifact, guard, result, interpretation, and verification. The historical table, locked grid, and all verdicts are untouched: `git diff --stat` shows 10 insertions, 0 deletions in that file; `git diff --check` exit 0.
+- Verification: `pytest .../test_commodity_fold3_only_strict_monotonic_guard.py .../test_commodity_fixed_selection_strict_monotonic_guard.py -q` → **14 passed** (7 + 7). No code changed by this follow-up.
+- Commit state: the four fold-3-only files were committed in `21f0b7e`. This session's only working-tree change is the uncommitted addendum to `AUDIT_CROSS_ASSET_BORROW_COST_REALISM.md`. No commit was made (no explicit authorization).
+
+## Next precise task (next agent) — supersedes the prior next-task list
+
+The prior list is exhausted: determinism done, addendum done, git check done, no commit authorized. Start the next bounded methodological study:
+
+### Fold-3 pin-sensitivity diagnostic (commodity only)
+
+Question: is the 0.00→0.01 uptick causally tied to fold 3's 126→63 switch, or does any fold-3 pin away from 63 remove it? The fold-3-only pre-registration pins fold 3 at 126 (frictionless) and shows the uptick disappears. A companion pin-sensitivity study pins fold 3 at 63 (the ≥0.01 selection), 126 (frictionless), and 252, with all other periods free selection.
+
+1. Author a dated pre-registration before any measurement (e.g. `FIXED_SELECTION_PREREGISTRATION_COMMODITY_FOLD3_PIN_SENSITIVITY.md`). Lock: commodity fixtures only (DBA, DBC, GLD, SLV, UNG, USO); TSMOM allow_short; lookback grid [63,126,252]; Protocol C 24/12/12; book pricing; 3 bps round-trip; borrow=funding ∈ {0.00,0.01,0.03,0.05}; deflation+PIT; `panel_warmup=false`; `held_out_start=null`. Design: three variants (fold 3 pinned at 63, 126, 252); periods 0,1,2,4,5,6,7 free selection. Precondition: free periods reproduce frictionless selection at every level; normal rows reproduce the locked audit pattern (fold 3 126 at 0.00 → 63 at ≥0.01) within 1e-9. Pre-register criteria: for each pin, fixed Sharpe/return sequence; strict monotonic down (F1), strict return monotonic down (F2), uptick disappears at 0.00→0.01 (F3, non-strict `<=`), remaining pairs decline (F4), c1 pass (F5); classification requires F1–F5 together. State the interpretation for each outcome: pin 63 reproduces the uptick → causal role of the 126→63 switch confirmed; pin 126 removes it → frictionless pin sufficient; pin 252 also removes it → any non-63 pin suffices (less specific), if pin 252 does not → 126 is special. No profitability claim.
+2. Implement a new runner (e.g. `audit_commodity_fold3_pin_sensitivity.py`) and artifact (`results/commodity_fixed_selection_fold3_pin_sensitivity.json`). Do **not** edit `audit_commodity_fold3_only.py`, its guard, or any canonical file. The runner loops over pins {63,126,252}, asserts free-period selection stability and normal-row reproduction, and asserts the pin-126 fixed sequence equals the fold-3-only canonical sequence within 1e-9 (internal consistency).
+3. Add a regression guard pinning pre-registration/runner/artifact SHAs and the pin structure/classification rule.
+4. Verify: new runner twice to `/tmp`, diff excluding `elapsed_s`; run new guard plus both existing strict-monotonic guards (expect 7+7+7 = 21 passed); `git diff --check`; no canonical edits.
+5. Report honestly: whether pin 63 reproduces the uptick, whether 126 uniquely removes it, whether 252 also removes it; classify per pre-registration; state what remains unresolved. No profitability claim.
+
+Constraints: offline/committed fixtures only; no synthetic/live data; `QUANT_ALLOW_HELDOUT` unset; no held-out evaluation; do not reopen carry sourcing, §8.5, V65/V66, or the 64/64 chain; do not re-run the full 2781 gate (~2h deterministic blocker, deferred); no threshold/pin/fixture/CLI-default moves; no `panel_warmup=True`; no weakening validation; no commits unless explicitly authorized.
+
 (End of file)

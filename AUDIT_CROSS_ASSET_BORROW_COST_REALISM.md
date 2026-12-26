@@ -180,6 +180,16 @@ This is a strong candidate mechanism: the cost change alters the training object
 
 No other class has selection changes, so their monotonic results are not contaminated by this mechanism (within the locked grid).
 
+### Addendum (2026-12-26, non-retroactive: commodity fold-3-only fixed selection)
+
+This addendum supplements the diagnostic above without altering its historical table, locked grid, or verdicts. It records a later, separately pre-registered fixed-selection diagnostic on the committed commodity fixtures only.
+
+- Pre-registration: `FIXED_SELECTION_PREREGISTRATION_COMMODITY_FOLD3_ONLY.md` — fold-3-only stitch (periods 0,1,2,4,5,6,7 free selection; period 3 pinned at lookback 126), committed commodity fixtures only, Protocol C 24/12/12, book pricing, 3 bps round-trip, borrow/funding {0.00, 0.01, 0.03, 0.05}, deflation + PIT, `panel_warmup=false`.
+- Runner: `audit_commodity_fold3_only.py` (new; the canonical runner is untouched). Result: `results/commodity_fixed_selection_fold3_only.json` (8 rows). Regression guard: `skills/quantitative-backtesting/tests/test_commodity_fold3_only_strict_monotonic_guard.py`.
+- Result: fold-3-only fixed Sharpe sequence −0.2834251087 → −0.3191507621 → −0.3905917502 → −0.4620181295, identical (max deviation 0.0) to the canonical all-period-fixed sequence in `results/commodity_fixed_selection_fold3.json`; fixed total return declines at every level (−0.113396 → −0.203192). Classification: selection-induced. Normal rows reproduce the locked audit commodity rows within 1e-9, including the fold-3 switch (lookback 126 at 0.00 → 63 at ≥0.01).
+- Interpretation: freezing the frictionless selection at fold 3 alone is sufficient to remove the 0.00 → 0.01 uptick; freezing all periods is not required. This is a diagnostic, not a re-evaluation: the locked audit used free selection, so the locked commodity c1 FAIL stands. The diagnostic does not rewrite the locked grid or this report's historical table.
+- Verification: a second full run to `/tmp` is identical excluding per-row `elapsed_s`; the new guard passes 7 tests and the canonical strict-monotonic guard passes 7 tests; `git diff --check` is clean.
+
 ---
 
 ## 7. Chronology, held-out window, and prior-table discrepancy
