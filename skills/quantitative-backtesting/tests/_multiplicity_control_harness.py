@@ -253,9 +253,12 @@ def run_family(signal, param_grid, build_fn, label_fn):
             strat_ex, bench_ex = _strategy_and_benchmark_excess(period["test_data"], build_fn, cfg)
             cols[label_fn(cfg)] = strat_ex
             if bench_ref is None:
+                # The benchmark is config-independent (built from the fold's
+                # test_data only), so reuse one copy; summing it across combos
+                # would scale the benchmark by the parameter count K and bias
+                # the Romano-Wolf null (romano_wolf_stepdown expects
+                # performance - benchmark, not performance - K*benchmark).
                 bench_ref = bench_ex
-            else:
-                bench_ref = bench_ref.add(bench_ex, fill_value=np.nan)
         perf_df = pd.concat(cols, axis=1)
         idx = perf_df.index.intersection(bench_ref.dropna().index)
         perf_df = perf_df.reindex(idx).dropna()

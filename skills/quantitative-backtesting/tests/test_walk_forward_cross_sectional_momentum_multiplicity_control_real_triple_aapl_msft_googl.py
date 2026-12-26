@@ -314,9 +314,13 @@ def _run_family():
                 period["test_data"], lookback
             )
             cols[f"lb{lookback}"] = strat_ex
-            bench_ref = bench_ex if bench_ref is None else bench_ref.add(
-                bench_ex, fill_value=np.nan
-            )
+            if bench_ref is None:
+                # The benchmark is config-independent (built from the fold's
+                # test_data only), so reuse one copy; summing it across combos
+                # would scale the benchmark by the parameter count K and bias
+                # the Romano-Wolf null (romano_wolf_stepdown expects
+                # performance - benchmark, not performance - K*benchmark).
+                bench_ref = bench_ex
         perf_df = pd.concat(cols, axis=1)
         idx = perf_df.index.intersection(bench_ref.dropna().index)
         perf_df = perf_df.reindex(idx).dropna()

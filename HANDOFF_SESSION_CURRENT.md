@@ -36,3 +36,15 @@ python3 -m pytest skills/quantitative-backtesting/tests/test_panel_book_normaliz
 git status --short
 git diff --check
 ```
+
+## Session 399 addendum (latest, authoritative for the bug fix)
+Fixed a real statistical bug this session and did NOT commit (commit only if
+explicitly authorized): the multiplicity-control studies passed `K * benchmark`
+to `romano_wolf_stepdown` instead of one config-independent benchmark, inflating
+Romano-Wolf adjusted p-values (overly conservative). Fixed in
+`tests/_multiplicity_control_harness.py` + 7 local `*_multiplicity_control_*`
+files; added `tests/test_multiplicity_romano_wolf_single_benchmark_guard.py`
+(static + dynamic). All 13 studies still 0 rejections / NOT SUPPORTED; combined
+58/58 pass; capacity guards 12/12; `git diff --check` clean. No committed
+artifact encoded the buggy RW p-values. See `HANDOFF_SESSION_399.md` for
+before/after numbers and next steps. Do not re-run the full 2781 gate unchanged.
