@@ -3,7 +3,7 @@
 **Date:** 2026-12-18
 **Status:** **Executed and reproducible.** Diagnostic sensitivity only; no profitability claim and no SUPPORTED/NOT SUPPORTED profitability verdict.
 **Pre-registration:** [`NEXT_DIRECTION_PREREGISTRATION_METHODOLOGICAL_COST_REALISM.md`](NEXT_DIRECTION_PREREGISTRATION_METHODOLOGICAL_COST_REALISM.md) (sha256 `80500a88fc16eb1e5922c46e8a53cb3e9a659bb8b76a61ae10593699e1702922`).
-**Runner:** [`audit_cross_asset_borrow_cost_realism.py`](audit_cross_asset_borrow_cost_realism.py) (sha256 `c7b72b7e158213fdf6ae90870a73b8e3e3d8aebb2a18058be8da0204352eebc0`).
+**Runner:** [`audit_cross_asset_borrow_cost_realism.py`](audit_cross_asset_borrow_cost_realism.py) (sha256 `6b8e5f99114f3eff8c540c44b677b5f1ba4bf7fa83fc0d0cfe51996e85201502`).
 **Raw results:** [`results/cross_asset_borrow_cost_realism.json`](results/cross_asset_borrow_cost_realism.json) (sha256 `7353efdcbf4bfdb4b0bdad38e73a40439187425b1e0ee8cb22fde23db66891a0`).
 **Chain tally:** 64/64 NOT SUPPORTED (V1–V64), unchanged. This audit is not a V-number and does not extend the chain.
 
@@ -137,6 +137,10 @@ All values are net OOS, book-priced, 3 bps round-trip, with borrow = funding at 
 - **No class is profitable and significant.** Even the two positive-Sharp classes have DSR p ≈ 0.74–0.82 and alpha p ≈ 0.29–0.38 at 0.00. The audit therefore makes **no profitability claim** and does not characterize any class as robust or production-ready.
 
 The commodity anomaly is reported honestly, not cherry-picked: its Sharpe rises at the first cost step while its return falls. It is the only class that fails c1, and the only class with cost-level parameter-selection changes (Section 6).
+
+### 4.1 Criterion strictness and regression guard
+
+The runner's `_criteria` originally used non-strict `>=` for criteria 1 and 2, which would have passed an equal adjacent cost level despite the pre-registration's requirement that Sharpe and total return decrease at every adjacent level pair. It now uses strict `>`. The committed JSON contains no adjacent ties in Sharpe or total return, so its matrix and the 5/6 directional tally are unchanged; a full re-run with the fixed runner reproduces the committed JSON exactly except for per-row wall-clock `elapsed_s`. `skills/quantitative-backtesting/tests/test_borrow_cost_audit_strict_monotonic_guard.py` pins tie/increase failures, strict thresholds, the JSON recomputation, and the documented artifact hashes.
 
 ---
 

@@ -172,8 +172,8 @@ def _run_level(panel: dict[str, pd.DataFrame], benchmark: pd.DataFrame, level: f
 
 
 def _criteria(rows: list[dict]) -> dict[str, bool]:
-    ok1 = all(a["sharpe_ratio"] >= b["sharpe_ratio"] for a, b in zip(rows, rows[1:]))
-    ok2 = all(a["total_return"] >= b["total_return"] for a, b in zip(rows, rows[1:]))
+    ok1 = all(a["sharpe_ratio"] > b["sharpe_ratio"] for a, b in zip(rows, rows[1:]))
+    ok2 = all(a["total_return"] > b["total_return"] for a, b in zip(rows, rows[1:]))
     ok3 = rows[0]["sharpe_ratio"] is not None and rows[0]["sharpe_ratio"] > 0
     ok4 = all(
         r["deflated_sharpe_pvalue"] is not None and r["deflated_sharpe_pvalue"] < 0.10
