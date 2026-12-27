@@ -1,68 +1,56 @@
-# Handoff — session (2026-12-27): stale nondeterminism allowlist fixed; assigned guard/inventory task verified complete
+# Handoff — session (2026-12-27): baseline re-confirmed green; carry prerequisite still absent; no bounded offline task
 
 ## What changed
 
-- Executed the task assigned by session 412 (held-out training-precondition inventory + regression guard). Both pieces were already present and committed: `test_heldout_training_precondition_guard.py` (b6b8f7d) and `HELDOUT_TRAINING_PRECONDITION_INVENTORY.md` + `test_committed_json_artifacts_nondeterminism_guard.py` (ab18962). Verified present and green.
-- Fixed one deterministic blocker: the nondeterminism guard's `ALLOWLISTED_NONDETERMINISTIC` still contained
-  `("results/commodity_fixed_selection_fold3_pin_sensitivity.json", "normal_rows.[].elapsed_s")`,
-  a key that no longer exists in the committed JSON (removed by 8b38b22). The guard failed on committed roots
-  with 1 stale allowlisted entry. Removed the stale entry so the allowlist equals the observed set exactly:
-  20 entries / 9 files / 111 raw hits, 0 new, 0 stale.
-- Updated `HELDOUT_TRAINING_PRECONDITION_INVENTORY.md` audit counts to match: 111 hits / 9 files / 20 distinct
-  (file, key-path) entries; removed the `normal_rows.[].elapsed_s` bullet. No metric, threshold, grid, fixture,
-  CLI-default, or JSON artifact change. Only the guard allowlist line and this inventory's counts changed.
-- Changes are **uncommitted** (no commit authorization was given): 2 files modified.
+- Nothing in source. Working tree is clean (`git status --short` empty, `git diff --check` exit 0).
+- Re-ran `results/carry_data_gap_356/probe.py` (conditional gate-first task from sessions 414/415): `gap_confirmed: true`, `real_carry_paths: []`, `real_market_files_with_carry: 0`, 125 csv / 74 real / 51 synthetic. Carry prerequisite still absent offline.
+- The probe rewrote `results/carry_data_gap_356/manifest.tsv` (trailing-whitespace / line-ending change); reverted with `git checkout --`. No other files touched. Nothing committed (no commit authorization given).
 
-## What was verified
+## What was actually verified (evidence, this session)
 
-- Four guards together:
-  `test_committed_json_artifacts_nondeterminism_guard.py`,
-  `test_heldout_training_precondition_guard.py`,
-  `test_heldout_durable_verdicts_guard.py`,
-  `test_benchmark_alpha_sign_consistency_guard.py`
-  → **32 passed in 3.04s** (the nondeterminism guard was red before the fix; green after).
-- `test_commodity_fold3_pin_sensitivity_strict_monotonic_guard.py` + the three capacity regression guards
-  → **19 passed in 32.05s**.
-- Held-out gate (`skills/quantitative-backtesting`): `QUANT_ALLOW_HELDOUT=1` → **2 passed in 4.02s**;
-  gate-off → **2 skipped in 0.82s**.
-- Independent regeneration check: re-ran `audit_commodity_fold3_pin_sensitivity.py --output /tmp/fold3_pin_repro.json`
-  (30.3s, 16 rows); after stripping `elapsed_s`/timestamp keys, the semantic content is byte-identical
-  (JSON-equal) to `results/commodity_fixed_selection_fold3_pin_sensitivity.json`. The strict monotonic guard
-  already performs this re-run and asserts `strip(repro) == strip(canonical)` (line 291), so determinism is
-  enforced by the suite, not just by this manual check.
-- `git diff --check`: exit 0. `git diff --stat`: 2 files changed, 2 insertions(+), 3 deletions(-).
+- Four-guard set: `test_committed_json_artifacts_nondeterminism_guard.py`, `test_heldout_training_precondition_guard.py`, `test_heldout_durable_verdicts_guard.py`, `test_benchmark_alpha_sign_consistency_guard.py` → **36 passed**.
+- Four regression guards: `test_commodity_fold3_pin_sensitivity_strict_monotonic_guard.py`, `test_capacity_normalization_all_artifacts_regression.py`, `test_capacity_sensitivity_normalized_regression.py`, `test_normalized_book_tsmom_artifacts_regression.py` → **19 passed**.
+- Interpreter: `/tmp/quant_venv/bin/python` (Python 3.14.4).
+- `git diff --check`: exit 0. `git status --short`: empty.
+- Carry probe (re-run): `gap_confirmed: true`, `real_carry_paths: []`. Matches session 415 observation exactly.
 
 ## What remains unresolved
 
-- The guard fix is uncommitted; commit only with explicit authorization.
-- Full 2781-test gate not run (~2h, deferred by prior handoff); do not re-run unchanged as busywork.
-- Carry is data-blocked offline; §8.5 funding rates are chronology/data-locked; the resolution_floor bisect is
-  not runnable in this shallow clone; V65/V66 are off-limits.
-- Held-out 2024-12-31..2025-12-31 never evaluated (correct: only triggered on SUPPORTED; no SUPPORTED verdict
-  exists for the held-out families).
-- No new bounded research task is available under current constraints (offline/committed fixtures only; no
-  V65/V66; no carry sourcing; no held-out evaluation trigger).
+- Carry is data-blocked offline: no real point-in-time `annualized_carry` fields in committed fixtures; `CarryStrategy` falls back to a 12-month momentum proxy (methodologically invalid, documented). `test_carry_strategy_requires_explicit_carry.py` pins the raise-by-default behavior.
+- §8.5 crypto funding-rate limitation: chronology/data-locked (Yahoo spot lacks funding rates).
+- Held-out 2024-12-31..2025-12-31 never evaluated (`QUANT_ALLOW_HELDOUT` unset; no SUPPORTED verdict exists for the held-out families).
+- resolution_floor bisect not runnable in this shallow clone; full 2781-test gate (~2h) not re-run (deferred, not evidence of failure).
+- V65/V66 not authorized; not authored.
+- Falsification chain: 64/64 NOT SUPPORTED (all pre-registered research complete and committed).
 
-## Next precise task (next agent)
+## Approaches already tried / failed (do not repeat)
 
-1. **With explicit commit authorization**, commit the two-line allowlist fix and the inventory count update with a
-   message referencing the stale allowlist entry and the 32-pass verification. Then re-run the four guards
-   (expect 32 passed) and confirm `git status --short` is clean.
-2. **Without commit authorization**, leave the working tree as-is, re-run the four guards (expect 32 passed),
-   and hand off the uncommitted diff (`git diff`) plus the inventory update.
-3. Do not re-run the full gate unchanged; do not re-open carry sourcing, §8.5, V65/V66, or the resolution_floor
-   bisect; do not edit held-out metrics, thresholds, grids, or the two held-out JSON artifacts.
+- Re-running the full 2781-test gate unchanged (~2h, low information).
+- Carry sourcing offline / synthetic carry (no real PIT carry fields; synthetic inadmissible).
+- Re-opening closed falsifications (64/64), V65/V66, resolution_floor bisect, §8.5, held-out metrics/thresholds/grids/JSON artifacts.
+- Weakening validation or moving pins/fixtures/CLI defaults.
+
+## One precise next task (next agent)
+
+**Conditional gate-first: re-confirm the carry prerequisite is still absent before any carry/V65-V66 work.**
+
+1. Re-run `results/carry_data_gap_356/probe.py` (expect `gap_confirmed: true`, `real_carry_paths: []`, `real_market_files_with_carry: 0`). Do NOT edit `manifest.tsv` or any fixture; if the probe rewrites line endings, revert with `git checkout --`.
+2. **Only if** real point-in-time carry fields appear offline OR real data/network becomes reachable: pursue the conditional higher-value path — acquire real PIT carry/ETF provenance with a documented source, survivorship controls, and chronological train/validation/test separation; author a V66+ pre-registration with explicit falsification criteria and cost/slippage/borrow assumptions BEFORE any code change; then run only focused tests. Do not tune to force SUPPORT.
+3. Otherwise (still offline/data-blocked): there is no bounded high-value task to implement this session. Do not re-run the full gate unchanged; do not re-open blocked lines; commit only if explicitly authorized. Report: baseline green, all pre-registered research complete, no bounded research task available under current constraints.
 
 ## Verification commands
 
 ```
+python3 results/carry_data_gap_356/probe.py
+# expect: exit 0, gap_confirmed true, real_carry_paths [], real_market_files_with_carry 0
+
 /tmp/quant_venv/bin/python -m pytest \
   skills/quantitative-backtesting/tests/test_committed_json_artifacts_nondeterminism_guard.py \
   skills/quantitative-backtesting/tests/test_heldout_training_precondition_guard.py \
   skills/quantitative-backtesting/tests/test_heldout_durable_verdicts_guard.py \
   skills/quantitative-backtesting/tests/test_benchmark_alpha_sign_consistency_guard.py \
   -q -p no:cacheprovider --tb=short
-# observed after fix: 32 passed in 3.04s
+# expect: 36 passed
 
 /tmp/quant_venv/bin/python -m pytest \
   skills/quantitative-backtesting/tests/test_commodity_fold3_pin_sensitivity_strict_monotonic_guard.py \
@@ -70,60 +58,12 @@
   skills/quantitative-backtesting/tests/test_capacity_sensitivity_normalized_regression.py \
   skills/quantitative-backtesting/tests/test_normalized_book_tsmom_artifacts_regression.py \
   -q -p no:cacheprovider --tb=short
-# observed: 19 passed in 32.05s
+# expect: 19 passed
 
-git diff --check
-git diff --stat
-# observed: exit 0; 2 files, 2 insertions(+), 3 deletions(-)
+git diff --check && git status --short
+# expect: exit 0; clean
 ```
 
-## Session 413 update (2026-12-27): fail-closed JSON parseability; handoff tally restored
+## Constraints
 
-Full detail: `HANDOFF_SESSION_413.md`.
-
-### What changed
-
-- Hardened the held-out training-precondition guard against a fail-open hole:
-  its scanner silently skipped any unparseable JSON. Added an explicit
-  allowlist for the two known ASCII diagnostic-log placeholders under
-  `results/n_trials_diag/` (misnamed `.json`, not data), an
-  `iter_unparseable_json` helper, and four tests: committed roots parse except
-  exactly those placeholders; the placeholders exist; a temp corrupt JSON is
-  detected; a valid temp tree is clean. The guard now fails if a new or corrupt
-  JSON appears outside the allowlist.
-- Added the fail-closed parseability audit to
-  `HELDOUT_TRAINING_PRECONDITION_INVENTORY.md`: 72 JSON files under the two
-  results roots, 70 parse, 2 known log placeholders.
-- Restored the closed-line status in this handoff: carry remains data-blocked
-  offline, **64/64 NOT SUPPORTED**, V65/V66 not authored.
-
-### What was verified
-
-- `test_heldout_training_precondition_guard.py`: **12 passed in 0.33s** (was 8).
-- `test_falsification_chain_inventory_regression.py`: **4 passed** after this
-  handoff update (the tally check now sees 64/64).
-- Four-guard set (nondeterminism, precondition, durable verdicts, benchmark
-  alpha sign): **36 passed in ~3s** (was 32).
-- `git diff --check`: exit 0.
-
-### What remains unresolved
-
-- Carry is data-blocked offline: 64/64 NOT SUPPORTED; V65/V66 not authored.
-  Do not reopen.
-- Full 2781-test gate not re-run (~2h deterministic blocker; deferred, not
-  evidence of failure).
-- resolution_floor bisect not runnable in the shallow clone; §8.5 funding-rate
-  limitation is chronology-locked; do not retry.
-- Changes are uncommitted (no commit authorization given).
-
-### Next precise task (next agent)
-
-1. With explicit commit authorization, commit the guard hardening, inventory
-   addendum, and this handoff update with a message referencing the fail-closed
-   parseability fix and the 12-pass guard. Then re-run the four-guard set
-   (expect 36 passed) and confirm `git status --short`.
-2. Without commit authorization, leave the working tree as-is, re-run the
-   four-guard set (expect 36 passed), and hand off the diff.
-3. Do not re-run the full gate unchanged; do not re-open carry sourcing, §8.5,
-   V65/V66, or the resolution_floor bisect; do not edit held-out
-   metrics/thresholds/grids/JSON artifacts; do not weaken validation.
+`QUANT_ALLOW_HELDOUT` unset in standard suites; offline/committed fixtures only; no synthetic/live data; no threshold/pin/fixture/CLI-default moves; no weakened validation; serial pytest only; commit only if explicitly authorized; do not re-open carry sourcing, §8.5, V65/V66, or the resolution_floor bisect without a full-history mirror.
