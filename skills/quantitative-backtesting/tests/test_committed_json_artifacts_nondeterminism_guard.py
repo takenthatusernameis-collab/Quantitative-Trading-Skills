@@ -58,7 +58,6 @@ ALLOWLISTED_NONDETERMINISTIC = {
     ("results/commodity_fixed_selection.json", "rows.[].elapsed_s"),
     ("results/commodity_fixed_selection_fold3.json", "rows.[].elapsed_s"),
     ("results/commodity_fixed_selection_fold3_only.json", "rows.[].elapsed_s"),
-    ("results/commodity_fixed_selection_fold3_pin_sensitivity.json", "normal_rows.[].elapsed_s"),
     ("results/commodity_fixed_selection_fold3_pin_sensitivity.json", "rows.[].elapsed_s"),
     ("results/cross_asset_borrow_cost_realism.json", "rows.[].elapsed_s"),
     ("results/fixed_selection_all_classes.json", "class_results.commodity.fixed_rows.[].elapsed_s"),

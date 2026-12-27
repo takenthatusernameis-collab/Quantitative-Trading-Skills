@@ -1,35 +1,78 @@
-# Handoff — session (2026-12-27): falsification-chain line closure confirmed (no V66)
+# Handoff — session (2026-12-27): stale nondeterminism allowlist fixed; assigned guard/inventory task verified complete
 
 ## What changed
 
-- Confirmed **line closure**: no V66 pre-registration direction is warranted. The real-market evaluative search space on current fixtures is exhausted (V1–V64 all NOT SUPPORTED; `crypto_real_expanded` 7/7 complete including V64 `cross_sectional_mean_reversion`, NOT SUPPORTED 0/4).
-- No code changes made; no threshold/pin/fixture/CLI-default moves; `panel_warmup` default unchanged; no validation weakened.
-- No V65/V66 authored (constraint: do not re-open closed falsifications / V65/V66).
+- Executed the task assigned by session 412 (held-out training-precondition inventory + regression guard). Both pieces were already present and committed: `test_heldout_training_precondition_guard.py` (b6b8f7d) and `HELDOUT_TRAINING_PRECONDITION_INVENTORY.md` + `test_committed_json_artifacts_nondeterminism_guard.py` (ab18962). Verified present and green.
+- Fixed one deterministic blocker: the nondeterminism guard's `ALLOWLISTED_NONDETERMINISTIC` still contained
+  `("results/commodity_fixed_selection_fold3_pin_sensitivity.json", "normal_rows.[].elapsed_s")`,
+  a key that no longer exists in the committed JSON (removed by 8b38b22). The guard failed on committed roots
+  with 1 stale allowlisted entry. Removed the stale entry so the allowlist equals the observed set exactly:
+  20 entries / 9 files / 111 raw hits, 0 new, 0 stale.
+- Updated `HELDOUT_TRAINING_PRECONDITION_INVENTORY.md` audit counts to match: 111 hits / 9 files / 20 distinct
+  (file, key-path) entries; removed the `normal_rows.[].elapsed_s` bullet. No metric, threshold, grid, fixture,
+  CLI-default, or JSON artifact change. Only the guard allowlist line and this inventory's counts changed.
+- Changes are **uncommitted** (no commit authorization was given): 2 files modified.
 
 ## What was verified
 
-- `HANDOFF_SESSION_CURRENT.md`, `HANDOFF_SESSION_NEXT_AGENT.md`, `NEXT_DIRECTION_PREREGISTRATION_V64.md`, `V64_COMPLETION_RECORD.md`, `FALSIFICATION_CHAIN_FINAL_REPORT.md` inspected (pre-registration precedes measurement; V64 grid locked before measurement, honest NOT SUPPORTED).
-- Baseline guards green:
-  - `tests/test_capacity_normalization_all_artifacts_regression.py`: 4/4 passed (standalone).
-  - `test_capacity_normalization_all_artifacts_regression.py` + `test_capacity_sensitivity_normalized_regression.py` + `test_normalized_book_tsmom_artifacts_regression.py`: 12 passed in 0.37s.
-- `git status --short`: empty; `git diff --check`: exit 0 (working tree clean at HEAD).
-- Independently re-verified this session: `test_capacity_normalization_all_artifacts_regression.py` 4/4 standalone; the three capacity regression guards 12 passed in 0.35s; `git status --short` empty; `git diff --check` exit 0.
+- Four guards together:
+  `test_committed_json_artifacts_nondeterminism_guard.py`,
+  `test_heldout_training_precondition_guard.py`,
+  `test_heldout_durable_verdicts_guard.py`,
+  `test_benchmark_alpha_sign_consistency_guard.py`
+  → **32 passed in 3.04s** (the nondeterminism guard was red before the fix; green after).
+- `test_commodity_fold3_pin_sensitivity_strict_monotonic_guard.py` + the three capacity regression guards
+  → **19 passed in 32.05s**.
+- Held-out gate (`skills/quantitative-backtesting`): `QUANT_ALLOW_HELDOUT=1` → **2 passed in 4.02s**;
+  gate-off → **2 skipped in 0.82s**.
+- Independent regeneration check: re-ran `audit_commodity_fold3_pin_sensitivity.py --output /tmp/fold3_pin_repro.json`
+  (30.3s, 16 rows); after stripping `elapsed_s`/timestamp keys, the semantic content is byte-identical
+  (JSON-equal) to `results/commodity_fixed_selection_fold3_pin_sensitivity.json`. The strict monotonic guard
+  already performs this re-run and asserts `strip(repro) == strip(canonical)` (line 291), so determinism is
+  enforced by the suite, not just by this manual check.
+- `git diff --check`: exit 0. `git diff --stat`: 2 files changed, 2 insertions(+), 3 deletions(-).
 
 ## What remains unresolved
 
-- **No bounded code task available under current constraints** (offline / committed fixtures only; real data only; no live network; no held-out; QUANT_ALLOW_HELDOUT unset; no V65/V66; no §8.1–§8.5 reopen — §8.1–8.4 completed, §8.5 off-limits; no resolution_floor recapture; no carry sourcing — probe confirms 0 real-market carry fields).
-- Held-out 2024-12-31..2025-12-31 never evaluated (correct: only triggered on SUPPORTED; no SUPPORTED verdict exists).
-- Next admissible action if network/data arrives: acquire real carry/ETF provenance and author a **methodological** pre-registration (not an evaluation) — per `FALSIFICATION_CHAIN_FINAL_REPORT.md` §12.
+- The guard fix is uncommitted; commit only with explicit authorization.
+- Full 2781-test gate not run (~2h, deferred by prior handoff); do not re-run unchanged as busywork.
+- Carry is data-blocked offline; §8.5 funding rates are chronology/data-locked; the resolution_floor bisect is
+  not runnable in this shallow clone; V65/V66 are off-limits.
+- Held-out 2024-12-31..2025-12-31 never evaluated (correct: only triggered on SUPPORTED; no SUPPORTED verdict
+  exists for the held-out families).
+- No new bounded research task is available under current constraints (offline/committed fixtures only; no
+  V65/V66; no carry sourcing; no held-out evaluation trigger).
 
-## Next precise task
+## Next precise task (next agent)
 
-None available under current constraints. Do not fabricate a bounded code task; do not re-run the full gate unchanged; do not re-open closed evaluations or resolution_floor/held-out/§8.5/V65. If network or real carry/ETF data with provenance arrives, author a methodological pre-registration before any code change; otherwise the session is complete with the baseline preserved and green.
+1. **With explicit commit authorization**, commit the two-line allowlist fix and the inventory count update with a
+   message referencing the stale allowlist entry and the 32-pass verification. Then re-run the four guards
+   (expect 32 passed) and confirm `git status --short` is clean.
+2. **Without commit authorization**, leave the working tree as-is, re-run the four guards (expect 32 passed),
+   and hand off the uncommitted diff (`git diff`) plus the inventory update.
+3. Do not re-run the full gate unchanged; do not re-open carry sourcing, §8.5, V65/V66, or the resolution_floor
+   bisect; do not edit held-out metrics, thresholds, grids, or the two held-out JSON artifacts.
 
 ## Verification commands
 
 ```
-python3 skills/quantitative-backtesting/tests/test_capacity_normalization_all_artifacts_regression.py  # expect 4/4
-python3 -m pytest skills/quantitative-backtesting/tests/test_capacity_normalization_all_artifacts_regression.py skills/quantitative-backtesting/tests/test_capacity_sensitivity_normalized_regression.py skills/quantitative-backtesting/tests/test_normalized_book_tsmom_artifacts_regression.py -q -p no:cacheprovider --tb=short  # expect 12 passed
-git status --short
+/tmp/quant_venv/bin/python -m pytest \
+  skills/quantitative-backtesting/tests/test_committed_json_artifacts_nondeterminism_guard.py \
+  skills/quantitative-backtesting/tests/test_heldout_training_precondition_guard.py \
+  skills/quantitative-backtesting/tests/test_heldout_durable_verdicts_guard.py \
+  skills/quantitative-backtesting/tests/test_benchmark_alpha_sign_consistency_guard.py \
+  -q -p no:cacheprovider --tb=short
+# observed after fix: 32 passed in 3.04s
+
+/tmp/quant_venv/bin/python -m pytest \
+  skills/quantitative-backtesting/tests/test_commodity_fold3_pin_sensitivity_strict_monotonic_guard.py \
+  skills/quantitative-backtesting/tests/test_capacity_normalization_all_artifacts_regression.py \
+  skills/quantitative-backtesting/tests/test_capacity_sensitivity_normalized_regression.py \
+  skills/quantitative-backtesting/tests/test_normalized_book_tsmom_artifacts_regression.py \
+  -q -p no:cacheprovider --tb=short
+# observed: 19 passed in 32.05s
+
 git diff --check
+git diff --stat
+# observed: exit 0; 2 files, 2 insertions(+), 3 deletions(-)
 ```

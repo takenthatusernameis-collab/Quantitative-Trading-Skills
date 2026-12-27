@@ -82,14 +82,14 @@ trees (planted `elapsed_s`/`generated_at_utc`/`wall_clock`/`run_at`/`executed_at
 - Roots scanned: `skills/quantitative-backtesting/results`, `results`
 - JSON files scanned: **72** (2 unparseable empty files under `results/n_trials_diag/` skipped)
 - Forbidden fragments checked: **8**
-- Total nondeterministic hits observed: **115** across **13 files** / **21 distinct (file, key-path)** entries — all pre-existing legacy fields (run timings `elapsed_s`, data-load stamps `load_timestamp`, generation stamp `generated_at`), documented in `ALLOWLISTED_NONDETERMINISTIC`
+- Total nondeterministic hits observed: **111** across **9 files** / **20 distinct (file, key-path)** entries — all pre-existing legacy fields (run timings `elapsed_s`, data-load stamps `load_timestamp`, generation stamp `generated_at`), documented in `ALLOWLISTED_NONDETERMINISTIC`
 - Unallowlisted hits: **0** → guard passes
 
 Pre-existing hits by file (all allowlisted):
 - `results/commodity_fixed_selection.json` — `rows.[].elapsed_s`
 - `results/commodity_fixed_selection_fold3.json` — `rows.[].elapsed_s`
 - `results/commodity_fixed_selection_fold3_only.json` — `rows.[].elapsed_s`
-- `results/commodity_fixed_selection_fold3_pin_sensitivity.json` — `normal_rows.[].elapsed_s`, `rows.[].elapsed_s`
+- `results/commodity_fixed_selection_fold3_pin_sensitivity.json` — `rows.[].elapsed_s`
 - `results/cross_asset_borrow_cost_realism.json` — `rows.[].elapsed_s`
 - `results/fixed_selection_all_classes.json` — `class_results.<class>.<free|fixed>_rows.[].elapsed_s` for classes commodity, futures, fx, index_etf, largecap_single_name, sector_etf
 - `results/simple_momentum_hypothesis.json` — `generated_at`
