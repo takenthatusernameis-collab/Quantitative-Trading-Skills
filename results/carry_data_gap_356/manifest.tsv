@@ -1,4 +1,6 @@
 path	asset_class	rows	first_date	last_date	n_columns	carry_columns	synthetic	provenance_json
+2026_oos/AAPL_2026.csv	2026_oos	247	2026-01-02	2026-12-24	6		no	PROVENANCE_2026_OOS.json
+2026_oos/MSFT_2026.csv	2026_oos	247	2026-01-02	2026-12-24	6		no	PROVENANCE_2026_OOS.json
 AAPL.csv	root	1507	2020-01-02	2025-12-30	6		yes	PROVENANCE.json|PROVENANCE_ETF.json
 DBC.csv	root	2608	2015-01-02	2024-12-31	6		yes	PROVENANCE.json|PROVENANCE_ETF.json
 EEM.csv	root	2608	2015-01-02	2024-12-31	6		yes	PROVENANCE.json|PROVENANCE_ETF.json
