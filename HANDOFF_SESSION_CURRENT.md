@@ -13,6 +13,7 @@
   - `tests/test_capacity_normalization_all_artifacts_regression.py`: 4/4 passed (standalone).
   - `test_capacity_normalization_all_artifacts_regression.py` + `test_capacity_sensitivity_normalized_regression.py` + `test_normalized_book_tsmom_artifacts_regression.py`: 12 passed in 0.37s.
 - `git status --short`: empty; `git diff --check`: exit 0 (working tree clean at HEAD).
+- Independently re-verified this session: `test_capacity_normalization_all_artifacts_regression.py` 4/4 standalone; the three capacity regression guards 12 passed in 0.35s; `git status --short` empty; `git diff --check` exit 0.
 
 ## What remains unresolved
 
