@@ -1,0 +1,77 @@
+{
+  "source": "Yahoo Finance chart API (v8/finance/chart) via skills/quantitative-backtesting/scripts/data_loader.fetch_ohlcv_yahoo",
+  "fetch_timestamp": "2026-12-27T16:43:34.176195Z",
+  "fetch_parameters": {
+    "start": "2020-01-02",
+    "end": "2026-12-27",
+    "interval": "1d",
+    "events": "div,splits",
+    "retries": 3,
+    "timeout": 30
+  },
+  "universe": "AAPL (strategy), MSFT (second benchmark)",
+  "price_basis": "total return: Yahoo adj_close (splits and dividends) applied to the committed split-adjusted price-only OHLCV; volume is share count",
+  "construction": "For each row, factor = adj_close / raw_close; open/high/low/close are scaled by factor; volume is unchanged; raw_close is retained. The 1754-date panel is identical to the price-only 2026 OOS panel (2020-01-02..2026-12-24); Yahoo's extra 2025-12-31 bar is excluded so both studies share one date index.",
+  "consistency_checks": {
+    "raw_close_matches_committed_and_snapshot": true,
+    "panel_rows": 1754,
+    "date_range": {
+      "start": "2020-01-02",
+      "end": "2026-12-24"
+    },
+    "max_abs_raw_close_mismatch": 0.0
+  },
+  "known_limitations": [
+    "Yahoo adj_close is adjusted using the dividend/split history available at fetch time; daily returns equal total returns including dividends paid in each interval.",
+    "Volume is unadjusted share volume; capacity for this study is computed on the raw-price basis because ADV is a raw-dollar quantity.",
+    "Single pair (AAPL vs MSFT), single ~1-year 2026 test window; not a cross-section and not a production-readiness claim."
+  ],
+  "files": {
+    "AAPL": {
+      "file": "AAPL.csv",
+      "sha256": "b83034f5fb7232c024263d55e27fbb6bae14946c1cee2fdd1ad08583fc718688",
+      "file_size_bytes": 196830,
+      "rows": 1754,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "raw_close"
+      ],
+      "date_range": {
+        "start": "2020-01-02",
+        "end": "2026-12-24"
+      },
+      "raw_close_sha256": "c11738a7db02b564ba3df3be32780c9e1c128889c34f86fb7f8ee65c43bbcc9a",
+      "snapshot_2026_sha256": "552817a8bb13d3b5ddca31ed1e21f7f18d864dd9298c217c79cfe85d3bf1fbf5",
+      "max_abs_raw_close_mismatch": 0.0,
+      "dividend_adjusted_rows": 1724
+    },
+    "MSFT": {
+      "file": "MSFT.csv",
+      "sha256": "5aef0c0100d4e01b6d886349d058133f00119d8b4bac3afc6c2d25d4d9ad490c",
+      "file_size_bytes": 195035,
+      "rows": 1754,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "raw_close"
+      ],
+      "date_range": {
+        "start": "2020-01-02",
+        "end": "2026-12-24"
+      },
+      "raw_close_sha256": "ef74c20de6cb8bebe1d97ca91857b82f96e523ee0ac349a2d671f0a17d24b253",
+      "snapshot_2026_sha256": "2fd0d1a4019f90110a3b7c5155612c2ce9c1d7c33ac359324c6f79700f769655",
+      "max_abs_raw_close_mismatch": 0.0,
+      "dividend_adjusted_rows": 1729
+    }
+  }
+}

@@ -1,0 +1,264 @@
+{
+  "schema_version": 1,
+  "kind": "pre_registered_2026_oos_total_return_record",
+  "preregistration": "PREREGISTRATION_2026_OOS_TOTAL_RETURN.md",
+  "status": "completed",
+  "hypothesis": "An SMA-crossover trend-following strategy produces positive out-of-sample risk-adjusted returns (Sharpe > 0) net of 3 bps round-trip trading costs on the held-out test set.",
+  "method": {
+    "strategy": "sma_crossover",
+    "fast_period": 10,
+    "slow_period": 30,
+    "commission": 0.0002,
+    "slippage": 0.0001,
+    "impact_coefficient": 0.1,
+    "initial_capital": 100000.0,
+    "benchmarks": [
+      "AAPL",
+      "MSFT"
+    ],
+    "primary_criteria": [
+      "oos_sharpe_gt_zero",
+      "oos_total_return_positive",
+      "deflated_alpha_ratio_gt_threshold",
+      "capacity_gt_initial_capital"
+    ],
+    "include_walk_forward_in_primary_verdict": false,
+    "price_basis": "total return for strategy/benchmark returns and signals; capacity from the raw-price panel (raw-dollar ADV)"
+  },
+  "data": {
+    "instruments": [
+      "AAPL",
+      "MSFT"
+    ],
+    "price_basis": "total return: Yahoo adj_close (splits and dividends) applied to the committed split-adjusted price-only OHLCV; volume is share count; raw_close retained for audit",
+    "total_return_sha256": {
+      "AAPL": "b83034f5fb7232c024263d55e27fbb6bae14946c1cee2fdd1ad08583fc718688",
+      "MSFT": "5aef0c0100d4e01b6d886349d058133f00119d8b4bac3afc6c2d25d4d9ad490c"
+    },
+    "committed_2020_2025_sha256": {
+      "AAPL": "c11738a7db02b564ba3df3be32780c9e1c128889c34f86fb7f8ee65c43bbcc9a",
+      "MSFT": "ef74c20de6cb8bebe1d97ca91857b82f96e523ee0ac349a2d671f0a17d24b253"
+    },
+    "snapshot_2026_sha256": {
+      "AAPL": "552817a8bb13d3b5ddca31ed1e21f7f18d864dd9298c217c79cfe85d3bf1fbf5",
+      "MSFT": "2fd0d1a4019f90110a3b7c5155612c2ce9c1d7c33ac359324c6f79700f769655"
+    },
+    "combined_panel_rows": 1754,
+    "combined_panel_range": [
+      "2020-01-02",
+      "2026-12-24"
+    ],
+    "split": {
+      "train": [
+        "2020-01-02",
+        "2023-12-29",
+        1006
+      ],
+      "validation": [
+        "2024-01-02",
+        "2025-12-30",
+        501
+      ],
+      "test": [
+        "2026-01-02",
+        "2026-12-24",
+        247
+      ],
+      "fractions": {
+        "train": 0.5738312428734321,
+        "validation": 0.2859179019384265,
+        "test": 0.1402508551881414
+      },
+      "engine_split": {
+        "train_start": "2020-01-02 00:00:00",
+        "train_end": "2023-12-29 00:00:00",
+        "val_start": "2024-01-02 00:00:00",
+        "val_end": "2025-12-30 00:00:00",
+        "test_start": "2026-01-02 00:00:00",
+        "test_end": "2026-12-24 00:00:00",
+        "train_size": 1006,
+        "val_size": 501,
+        "test_size": 247,
+        "train_frac": 0.5738312428734321,
+        "val_frac": 0.2859179019384265,
+        "test_frac": 0.1402508551881414,
+        "separation_check": {
+          "disjoint": true,
+          "chronological": true,
+          "train_val_overlap": 0,
+          "val_test_overlap": 0,
+          "train_test_overlap": 0,
+          "train_end": "2023-12-29 00:00:00",
+          "val_start": "2024-01-02 00:00:00",
+          "val_end": "2025-12-30 00:00:00",
+          "test_start": "2026-01-02 00:00:00",
+          "train_size": 1006,
+          "val_size": 501,
+          "test_size": 247
+        }
+      }
+    },
+    "capacity_cross_check": {
+      "total_return_run_capacity": 74609839.14400864,
+      "raw_price_run_capacity": 74609839.14400864,
+      "identical": true,
+      "note": "ADV is a raw-dollar quantity; the raw-price run's capacity is used for criterion 4. The two are identical because the point-in-time capacity reads the final 20-day ADV window, which is post-dividend with adjustment factor 1.0."
+    }
+  },
+  "primary_total_return_oos": {
+    "verdict": "NOT SUPPORTED",
+    "all_pass": false,
+    "criteria": [
+      {
+        "name": "oos_sharpe_gt_zero",
+        "description": "oos_sharpe > 0 (net of costs)",
+        "passed": true,
+        "observed": 0.8092810294836369,
+        "threshold": 0.0
+      },
+      {
+        "name": "oos_total_return_positive",
+        "description": "oos_total_return > 0 (net of costs)",
+        "passed": true,
+        "observed": 0.1704979482024811,
+        "threshold": 0.0
+      },
+      {
+        "name": "deflated_alpha_ratio_gt_threshold",
+        "description": "deflated_alpha_ratio > 0.5 (multiple-benchmark deflated alpha)",
+        "passed": false,
+        "observed": 0.25830879501770343,
+        "threshold": 0.5
+      },
+      {
+        "name": "capacity_gt_initial_capital",
+        "description": "strategy capacity (notional) > initial capital at advertised impact level",
+        "passed": true,
+        "observed": 74609839.14400864,
+        "threshold": 100000.0
+      }
+    ],
+    "metrics": {
+      "sharpe_ratio": 0.8092810294836369,
+      "total_return": 0.1704979482024811,
+      "benchmark_total_return": 0.27954751144285583,
+      "alpha": 0.00902185991605765,
+      "deflated_alpha": {
+        "deflated_alpha_ratio": 0.25830879501770343,
+        "p_value": 0.7416912049822966,
+        "alpha": 0.00902185991605765,
+        "expected_max_alpha": 0.14002065896502108,
+        "z_score": -0.6485680846395422,
+        "n_benchmarks": 2,
+        "n_observations": 246,
+        "skewness": -0.29934831959611113,
+        "kurtosis": 9.599473984777038
+      },
+      "capacity": 74609839.14400864,
+      "test_resolution": {
+        "n_test_observations": 246,
+        "n_parameter_trials": null,
+        "n_benchmarks": 2,
+        "target_p_value": 0.1,
+        "min_detectable_sharpe": null,
+        "min_detectable_alpha": 0.40822826444004257,
+        "observed_annualized_sharpe": null,
+        "observed_annualized_alpha": 0.00902185991605765,
+        "realized_annualized_volatility": 0.1990697238297718,
+        "sharpe_status": "not_applicable",
+        "alpha_status": "resolvable",
+        "sharpe_reason": null,
+        "alpha_reason": null,
+        "sharpe_beyond_plausible_bound": false,
+        "alpha_beyond_plausible_bound": true,
+        "plausible_max_annualized_sharpe": 2.0,
+        "plausible_max_annualized_alpha": 0.1,
+        "message": "With 246 test observation(s): the Deflated Alpha test can only confirm an annualized alpha of at least 40.82% (observed 0.90%). The Deflated Alpha threshold(s) exceed the stated plausibility bound, so at this sample size their outcome measures the sample, not the strategy."
+      },
+      "train_val_test_split": {
+        "train_start": "2020-01-02 00:00:00",
+        "train_end": "2023-12-29 00:00:00",
+        "val_start": "2024-01-02 00:00:00",
+        "val_end": "2025-12-30 00:00:00",
+        "test_start": "2026-01-02 00:00:00",
+        "test_end": "2026-12-24 00:00:00",
+        "train_size": 1006,
+        "val_size": 501,
+        "test_size": 247,
+        "train_frac": 0.5738312428734321,
+        "val_frac": 0.2859179019384265,
+        "test_frac": 0.1402508551881414,
+        "separation_check": {
+          "disjoint": true,
+          "chronological": true,
+          "train_val_overlap": 0,
+          "val_test_overlap": 0,
+          "train_test_overlap": 0,
+          "train_end": "2023-12-29 00:00:00",
+          "val_start": "2024-01-02 00:00:00",
+          "val_end": "2025-12-30 00:00:00",
+          "test_start": "2026-01-02 00:00:00",
+          "train_size": 1006,
+          "val_size": 501,
+          "test_size": 247
+        }
+      }
+    }
+  },
+  "raw_price_reference_run": {
+    "verdict": "NOT SUPPORTED",
+    "metrics": {
+      "sharpe_ratio": 0.7959094130553022,
+      "total_return": 0.1675257727571,
+      "deflated_alpha": {
+        "deflated_alpha_ratio": 0.2597434247268515,
+        "p_value": 0.7402565752731485,
+        "alpha": 0.008561972433250974,
+        "expected_max_alpha": 0.13872348232492301,
+        "z_score": -0.6441366141722278,
+        "n_benchmarks": 2,
+        "n_observations": 246,
+        "skewness": -0.2979579078824929,
+        "kurtosis": 9.583011766921278
+      },
+      "capacity": 74609839.14400864
+    },
+    "note": "Same fixed rule/split on the raw price-only panel, included to cross-check capacity and to confirm the price-only path is unchanged. This is not the price-only study record."
+  },
+  "price_only_reference_record": {
+    "path": "results/2026_oos/2026_oos_record.json",
+    "verdict": "NOT SUPPORTED",
+    "metrics": {
+      "sharpe_ratio": 0.7959094130553022,
+      "total_return": 0.1675257727571,
+      "deflated_alpha": {
+        "deflated_alpha_ratio": 0.2597434247268515,
+        "p_value": 0.7402565752731485,
+        "alpha": 0.008561972433250974,
+        "expected_max_alpha": 0.13872348232492301,
+        "z_score": -0.6441366141722278,
+        "n_benchmarks": 2,
+        "n_observations": 246,
+        "skewness": -0.2979579078824929,
+        "kurtosis": 9.583011766921278
+      },
+      "capacity": 74609839.14400864
+    },
+    "note": "Read-only reference; this runner does not modify it."
+  },
+  "secondary_walk_forward_total_return": {
+    "oos_sharpe": -0.2589186194900959,
+    "total_oos_return": -0.10808783137720068,
+    "n_periods": 37,
+    "note": "Whole-sample rolling walk-forward with per-window parameter selection on the total-return series; includes pre-2026 and 2026 data. Reported as a secondary robustness reading only; it is not a pure 2026 OOS estimate and does not determine the primary total-return verdict."
+  },
+  "interpretation": "Primary total-return 2026 OOS verdict is the conjunction of the four fixed criteria on the 2026 test slice, with returns/signals on the total-return series and capacity on the raw-price basis. SUPPORTED means only that those criteria passed under the pre-registered total-return, single-pair, 2-benchmark, fixed-cost assumptions; it is not a profitability or production-ready claim. NOT SUPPORTED means at least one primary criterion failed. This is a separate specification from the price-only 2026 record, which remains NOT SUPPORTED and is not modified.",
+  "limitations": [
+    "total returns include dividends; price-only returns exclude them",
+    "single pair (AAPL vs MSFT), single ~1-year test window",
+    "fixed costs/impact; no fill-latency or market-impact sweep in the primary run",
+    "walk-forward is whole-sample with in-window selection (secondary only)",
+    "Yahoo adj_close uses the dividend/split history available at fetch time",
+    "capacity is point-in-time at the window end and is cross-checked on the raw price basis"
+  ]
+}
