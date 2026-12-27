@@ -125,3 +125,54 @@ Session 411 executed the carry prerequisite re-confirmation (same evidence as li
 `skills/quantitative-backtesting/tests/test_heldout_durable_verdicts_guard.py` (untracked, uncommitted): 14 passed, plus a real-file mutation proof (flipping the dual-momentum artifact verdict to SUPPORTED made the guard fail; restore returned 14 passed). Focused baseline: new+signed guards 18 passed; held-out gate-on 2 passed with byte-identical artifacts; gate-off 2 skipped; carry slice 20 passed (3 intentional proxy warnings); commodity strict-monotonic guards 21 passed; capacity guards 11 passed; `git diff --check` clean.
 
 Next precise task: resolve the held-out gate/docstring governance inconsistency (document the explicit `QUANT_ALLOW_HELDOUT` diagnostic override and honest NOT SUPPORTED outcome, or enforce a pre-registered training-SUPPORTED marker) — see `HANDOFF_SESSION_411.md` for options (a)/(b) and the recommendation. Do not edit held-out metrics/thresholds/grids/JSON artifacts; do not re-open carry sourcing, §8.5, V65/V66, or the resolution_floor bisect without a full mirror; commit only if explicitly authorized.
+
+---
+
+## Latest session (412) — supersedes the held-out next-task item above
+
+Assigned task (a) was already implemented but **not documented**: commit `69c4a30f191123bd7d3b376c002bc935f84b8b90` (2026-12-27 02:56:32Z, 14 insertions / 3 deletions) edits only the docstring of `skills/quantitative-backtesting/tests/test_heldout_evaluation_top2_families.py`. It replaces the stale "must only be evaluated when a SUPPORTED verdict exists in the training window" sentence with the diagnostic-override semantics and adds a dated non-retroactive addendum. No code, metric, threshold, grid, CLI-default, or artifact change. No handoff references this commit, so this session verified it and recorded it rather than duplicating the edit.
+
+### What was actually verified (this session)
+
+- Committed docstring now states that `QUANT_ALLOW_HELDOUT=1` is an explicit diagnostic override, that the expected honest outcome without a training-window SUPPORTED verdict is NOT SUPPORTED, and that the durable artifacts record that outcome and must not be reinterpreted as SUPPORTED.
+- Guards: `test_heldout_durable_verdicts_guard.py` + `test_benchmark_alpha_sign_consistency_guard.py` → **18 passed in 2.48s**. New guard alone → **14 passed in 0.78s**.
+- Held-out test gate-on (`QUANT_ALLOW_HELDOUT=1`): **2 passed in 3.73s**. Gate-off: **2 skipped in 0.76s**.
+- Gate-on regeneration left both JSON artifacts byte-identical: `git status --short` empty for `skills/quantitative-backtesting/results/heldout_*.json`, `git diff --stat` empty.
+- Verdict-inventory audit (grounds the docstring's "no SUPPORTED verdict exists in the training window" for the held-out families): scanning every `*.json` under `skills/quantitative-backtesting/results/` and `results/` for exact `verdict == "SUPPORTED"` finds **36 records in exactly 2 files** — `results/sector_etf_csmom_capacity_joint_impact_threshold.json` and `results/sector_etf_csmom_capacity_threshold_sensitivity.json`. There are **0** such records for `dual_momentum` or `zscore_mean_reversion`; both held-out artifacts are `NOT SUPPORTED` and pinned by the new guard. (The 36 are multiple capacity/threshold scenarios in the two sector-ETF CSMOM files; they are unrelated to the held-out training families.)
+- `git diff --check` exit 0. No canonical file was modified by this session; only the two handoff files below (one modified, one new).
+
+### What remains unresolved
+
+- Carry is **data-blocked offline** (unchanged; do not reopen): no real PIT carry fields; 64/64 NOT SUPPORTED; V65/V66 not authored.
+- §8.5 crypto funding-rate limitation remains chronology/data-locked (Yahoo spot lacks funding rates); do not reopen.
+- resolution_floor bisect is not runnable in this 5-commit shallow clone; do not retry fetch-by-SHA or re-run without a full mirror/bundle.
+- Full 2781-test gate not re-run (~2h, explicitly deferred).
+- The docstring claim is now documented and grounded by the inventory audit, but **no dedicated regression guard yet enforces** the "no SUPPORTED verdict for the held-out families" invariant. That is the next task.
+- The docstring's phrase "in the training window" is broader than what the JSON audit proves; the audit covers all committed JSON results, which is the relevant evidence set. A future training-window SUPPORTED record outside those directories would not be caught until the guard exists.
+
+### Approaches already failed / do not repeat
+
+- Implementing option (b) (a pre-registered training-window SUPPORTED marker/precondition): rejected as speculative and higher risk; it would block the documented diagnostic path and requires its own artifact convention.
+- Retrying `git fetch origin <sha>` / re-running the resolution_floor bisect (shallow clone lacks the objects).
+- Re-opening carry sourcing or §8.5 funding rates offline.
+- Re-running the full 2781 gate unchanged (~2h blocker).
+- Relying on the docstring alone as enforcement; it is documentation, not an executable invariant.
+
+### Next precise task (next agent)
+
+**Held-out training-precondition inventory + regression guard.**
+
+Question: convert the docstring's "no SUPPORTED verdict exists in the training window" claim for the two held-out families into an executable invariant.
+
+1. Add `skills/quantitative-backtesting/tests/test_heldout_training_precondition_guard.py` with a pure scanner (e.g. `iter_exact_supported_verdicts(roots)` / `has_supported_for(records, family_substrings)`) and tests:
+   - clean committed roots (`skills/quantitative-backtesting/results`, `results`) → 0 exact SUPPORTED records whose family/name matches `dual_momentum` or `zscore_mean_reversion`;
+   - synthetic temp tree with a SUPPORTED `dual_momentum` record → scanner detects it (positive control);
+   - synthetic temp tree with a SUPPORTED `zscore_mean_reversion` record → detected;
+   - synthetic temp tree with an exact SUPPORTED `sector_etf_csmom` record → correctly not counted (family filter);
+   - synthetic temp tree with `"NOT SUPPORTED"` → not counted (exact-match guard);
+   - optional: assert the observed SUPPORTED file set is exactly the two known sector-ETF CSMOM capacity files, with an explicit allowlist so an unrelated new SUPPORTED record fails loudly.
+2. Record the audit method and result in a short dated `HELDOUT_TRAINING_PRECONDITION_INVENTORY.md` (or a non-retroactive addendum to the held-out test docstring): 36 exact SUPPORTED records / 2 files / 0 held-out-family matches, and the guard name.
+3. Verify: new guard passes; existing 18-guard set still passes; held-out gate-on 2 passed / gate-off 2 skipped; artifacts unchanged; `git diff --check` clean.
+4. Do not edit held-out metrics, thresholds, grids, or the two JSON artifacts; do not weaken validation; do not commit unless explicitly authorized; do not re-open carry sourcing, §8.5, V65/V66, or the resolution_floor bisect.
+
+No commit by this session (not authorized).
