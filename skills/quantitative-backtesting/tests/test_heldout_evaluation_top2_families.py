@@ -34,9 +34,20 @@ Benchmark: MSFT buy-and-hold.
 Offline, committed fixtures only; no live network; no tuning to force SUPPORT.
 
 GATE: This test is gated by the environment variable QUANT_ALLOW_HELDOUT=1.
-It MUST NOT run in standard pytest suites (blanket `pytest tests/`). The held-out
-period is genuinely out-of-sample and must only be evaluated when a SUPPORTED
-verdict exists in the training window (currently none exists).
+It MUST NOT run in standard pytest suites (blanket `pytest tests/`).
+QUANT_ALLOW_HELDOUT=1 is an explicit diagnostic override only: it permits running
+the held-out evaluation on genuine held-out data (Jan 2025 - Dec 2025) even
+though no SUPPORTED verdict exists in the training window (Jan 2020 - Dec 2024).
+The expected honest outcome when no training-window SUPPORTED verdict exists is
+NOT SUPPORTED; the durable artifacts
+(skills/quantitative-backtesting/results/heldout_<family>.json) record that
+outcome and must not be reinterpreted as a SUPPORTED verdict.
+
+### Addendum (2026-12-27, non-retroactive)
+Gate semantics corrected to match the implementation: _check_heldout_gate()
+admits evaluation solely on QUANT_ALLOW_HELDOUT=1 and does not itself require a
+training-window SUPPORTED verdict. No code, metric, threshold, grid, CLI-default,
+or artifact change was made; both durable artifacts remain NOT SUPPORTED.
 """
 import json
 import os
