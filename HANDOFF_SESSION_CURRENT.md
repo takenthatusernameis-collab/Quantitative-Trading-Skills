@@ -151,4 +151,17 @@ Verified:
 - Carry probe `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []` (0 real files with carry; 27 synthetic with carry).
 - Interpreter: `/tmp/quant_venv/bin/python` (Python 3.14.4, numpy 2.5.4, pandas 3.11.1, scipy 1.18.1).
 
-Standing state unchanged: baseline green, all pre-registered research complete, **no bounded research task available under current constraints** (offline/committed fixtures only; carry data-blocked; held-out gated; V65/V66 not authored; resolution_floor bisect not runnable in shallow clone). Do not invent a measurement, do not weaken validation, do not move thresholds/pins/fixtures/CLI defaults, do not commit unless explicitly authorized.
+## Session 423 update (2026-12-27): baseline re-confirmed; network now reachable
+
+Task: re-confirm the green baseline and document standing state (assigned via HANDOFF_SESSION_NEXT.md / HANDOFF_SESSION_CURRENT.md). No source/artifact/config changes made; working tree clean.
+
+Verified:
+- Recreated `/tmp/quant_venv` (Python 3.14.4) from `skills/quantitative-backtesting/requirements.txt` (numpy 2.5.4, pandas 3.1.1, scipy 1.18.1, matplotlib 3.11.2, pytest-xdist 3.8.0, pytest-timeout 2.4.0). Prior venv had been lost between sessions.
+- Four-guard set → **36 passed in 3.28s** (`test_committed_json_artifacts_nondeterminism_guard`, `test_heldout_training_precondition_guard`, `test_heldout_durable_verdicts_guard`, `test_benchmark_alpha_sign_consistency_guard`).
+- Regression guards + 2026 OOS guards → **31 passed in 55.48s** (`test_commodity_fold3_pin_sensitivity_strict_monotonic_guard`, `test_capacity_normalization_all_artifacts_regression`, `test_capacity_sensitivity_normalized_regression`, `test_normalized_book_tsmom_artifacts_regression`, `test_2026_oos_sma_crossover`, `test_2026_oos_total_return`).
+- `git diff --check`: exit 0. `git status --short`: empty. Branch `main` up to date with `origin/main` at `f4b6d54`.
+- Network reachability re-checked: `https://query1.finance.yahoo.com` responds (HTTP/2 429 rate-limited, i.e. reachable). This lifts the strict "offline/committed fixtures only" assumption carried in earlier sessions.
+
+Standing state unchanged otherwise: baseline green, all pre-registered research complete, **no bounded research task available under current constraints** (carry still needs real provenance + pre-registration + authorization before any code change; held-out gated; V65/V66 not authored; full 2781-test gate deferred; resolution_floor bisect not runnable in shallow clone). Do not invent a measurement, do not weaken validation, do not move thresholds/pins/fixtures/CLI defaults, do not commit unless explicitly authorized. Do not start a new study until authorized; any next research option needs its own pre-registration, real data, and explicit commit authorization.
+
+Interpreter: `/tmp/quant_venv/bin/python`.
