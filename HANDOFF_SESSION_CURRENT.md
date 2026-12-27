@@ -175,4 +175,49 @@ Question: convert the docstring's "no SUPPORTED verdict exists in the training w
 3. Verify: new guard passes; existing 18-guard set still passes; held-out gate-on 2 passed / gate-off 2 skipped; artifacts unchanged; `git diff --check` clean.
 4. Do not edit held-out metrics, thresholds, grids, or the two JSON artifacts; do not weaken validation; do not commit unless explicitly authorized; do not re-open carry sourcing, §8.5, V65/V66, or the resolution_floor bisect.
 
+---
+
+## Follow-up executed this session (held-out training-precondition guard)
+
+Completed the previous next-task item. Two new files, no existing file modified:
+
+- `HELDOUT_TRAINING_PRECONDITION_INVENTORY.md` — dated inventory: scanner over `skills/quantitative-backtesting/results` and `results`; 36 exact `verdict == "SUPPORTED"` records in exactly 2 files (`results/sector_etf_csmom_capacity_joint_impact_threshold.json`, `results/sector_etf_csmom_capacity_threshold_sensitivity.json`); 0 matches for held-out families `dual_momentum` / `zscore_mean_reversion` (those artifacts are NOT SUPPORTED).
+- `skills/quantitative-backtesting/tests/test_heldout_training_precondition_guard.py` — pure scanner (`iter_exact_supported_verdicts`, `record_matches_family`, `supported_records_for_families`, `all_supported_files`) with 8 tests: clean committed roots → 0 matches; synthetic `dual_momentum`/`zscore_mean_reversion` SUPPORTED records → detected (positive controls); synthetic `sector_etf_csmom` SUPPORTED → not counted; synthetic `"NOT SUPPORTED"` → not counted; observed SUPPORTED-bearing file set equals the explicit 2-file allowlist; case-sensitivity and non-string-field edge cases.
+
+## What was actually verified (this session)
+
+- New guard + `test_heldout_durable_verdicts_guard.py` + `test_benchmark_alpha_sign_consistency_guard.py` → **26 passed in 2.70s**.
+- Held-out gate-on (`QUANT_ALLOW_HELDOUT=1`): **2 passed**; gate-off: **2 skipped**.
+- Held-out JSON artifacts byte-identical after gate-on run; `git status` limited to the 2 new untracked files; `git diff --check` exit 0.
+- No commits made (not authorized). No canonical files modified.
+
+## What remains unresolved
+
+- Carry is **data-blocked offline** (unchanged; do not reopen): no real PIT carry fields; 64/64 NOT SUPPORTED; V65/V66 not authored.
+- §8.5 crypto funding-rate limitation remains chronology/data-locked (Yahoo spot lacks funding rates); do not reopen.
+- resolution_floor bisect is not runnable in this 5-commit shallow clone; do not retry fetch-by-SHA or re-run without a full mirror/bundle.
+- Full 2781-test gate not re-run (~2h, explicitly deferred).
+
+## Approaches already failed / do not repeat
+
+- Option (b) (pre-registered training-SUPPORTED marker/precondition): rejected as speculative and higher risk.
+- Retrying `git fetch origin <sha>` / re-running the resolution_floor bisect (shallow clone lacks the objects).
+- Re-opening carry sourcing or §8.5 funding rates offline.
+- Re-running the full 2781 gate unchanged (~2h blocker).
+- Relying on the docstring alone as enforcement; it is documentation, not an executable invariant.
+
+## Next precise task (next agent)
+
+**Nondeterminism artifact guard over all committed JSON results.**
+
+The durable-verdicts guard already rejects timestamp-like keys (`elapsed_s`, `timestamp`, `generated_at`, `created_at`, `wall_clock`) in held-out metric keys, and `test_committed_json_artifacts_strict.py` rejects NaN/Infinity/non-finite across all committed JSON under the skill. There is no guard yet preventing wall-clock / nondeterministic fields from appearing anywhere in the committed results corpus (`results/` and `skills/quantitative-backtesting/results/`), which undermines reproducible, diffable artifacts.
+
+1. Add `skills/quantitative-backtesting/tests/test_committed_json_artifacts_nondeterminism_guard.py` scanning every `*.json` under both results roots for forbidden key fragments (`elapsed`, `timestamp`, `generated_at`, `created_at`, `wall_clock`, `generated_at_utc`, `run_at`, `executed_at`) at any nesting depth; fail loudly on any hit, with synthetic temp-tree positive/negative controls (a record containing an `elapsed_s` key must be detected; a clean record must pass).
+2. Record the method and observed clean result in `HELDOUT_TRAINING_PRECONDITION_INVENTORY.md` (or a short addendum): number of JSON files scanned, fragments checked, 0 hits, guard name.
+3. Verify: new guard passes; existing 26-guard set still passes; held-out gate-on 2 passed / gate-off 2 skipped; artifacts unchanged; `git diff --check` clean.
+4. Constraints: offline/committed fixtures only; no synthetic/live data for backtests; do not edit held-out metrics/thresholds/grids/artifacts; do not weaken validation; do not commit unless explicitly authorized; do not re-open carry sourcing, §8.5, V65/V66, or the resolution_floor bisect.
+
+No commit unless explicitly authorized.
+
+
 No commit by this session (not authorized).
