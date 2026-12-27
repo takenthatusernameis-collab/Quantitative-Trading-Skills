@@ -111,5 +111,20 @@ resolution, and restored `_build_record`/`main` with `--output-json`. Pinned the
 2026 primary criterion names in its guard. Verified: 2026 guard 5 passed,
 four-guard 36, benchmark-aware 6, capacity 19, root PIT/real-data 16; full
 regeneration to /tmp matches the committed JSON except `generated_at` and one
-additive `metrics.train_val_test_split` field. Fix is uncommitted (no commit
-authorization); 2026 remains NOT SUPPORTED. See HANDOFF_SESSION_418.md.
+additive `metrics.train_val_test_split` field. Fix is committed as `232aa04`
+(blank message; cosmetic). 2026 remains NOT SUPPORTED. See HANDOFF_SESSION_418.md.
+
+## Session 419 update (2026-12-27)
+
+No source/artifact changes. Verified `232aa04` contains the 2026 OOS API/record
+restoration and the fixed-criteria pin. Focused suite: 5 + 36 + 6 + 19 + 16 =
+82 passed. Regeneration exits 0 and equals the committed default JSON
+semantically excluding `generated_at` and the additive `train_val_test_split`
+field (default/example data, NOT the 2026 OOS record). `git diff --check` exit
+0; tree clean before this handoff. 2026 remains NOT SUPPORTED (pre-registered:
+criteria 1/2/4 PASS, criterion 3 FAIL — underpowered, min detectable alpha
+0.4070 vs observed alpha 0.0086). Carry still data-blocked; held-out still
+gated; V65/V66 not authored; full gate deferred. Next: bounded total-return
+variant only if real dividend provenance exists offline, else document and
+stop; never tune thresholds/grids/pins to force SUPPORT. See
+HANDOFF_SESSION_419.md.
