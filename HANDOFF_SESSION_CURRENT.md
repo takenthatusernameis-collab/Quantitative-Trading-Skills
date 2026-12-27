@@ -73,4 +73,27 @@ git status --short # empty
 /tmp/quant_venv/bin/python results/carry_data_gap_356/probe.py  # gap_confirmed: true, real_carry_paths: []
 ```
 
-(End of file)
+---
+
+## Session 417 update (2026-12-27)
+
+Network is reachable (Yahoo responds), unlocking the conditional higher-value path.
+A pre-registered 2026 out-of-sample test was run: fixed SMA 10/30 rule on AAPL vs
+MSFT, train 2020-2023 / val 2024-2025 / test 2026, 2bp+1bp costs. Primary 2026
+verdict: **NOT SUPPORTED** (criteria 1,2,4 PASS; criterion 3 FAIL — deflated
+alpha ratio 0.2597 < 0.5, p=0.7403, 247 test obs, min detectable alpha 0.4070).
+Secondary walk-forward: OOS Sharpe -0.2506 (whole sample, in-window selection).
+
+Deliverables (all uncommitted): PREREGISTRATION_2026_OOS_SMA_CROSSOVER.md,
+run_2026_oos.py, 2026 snapshot + provenance under .../real_market_data/2026_oos/,
+backward-compatible date-split options in simple_momentum_hypothesis.py, guard
+test_2026_oos_sma_crossover.py (5 passed), results/2026_oos/ record + summary.
+
+Baseline: four-guard 36 passed, capacity 19 passed, 2026 guard 5 passed, real-data
+root guards 12 passed, git diff --check exit 0. Carry still data-blocked; held-out
+still gated; V65/V66 not authored; full 2781 gate deferred.
+
+Next task: commit the uncommitted changes if explicitly authorized; otherwise
+leave as-is and re-run the guards. Follow-ups (separate pre-registrations):
+total-return 2026 variant, real carry provenance, longer OOS window to resolve
+deflated-alpha underpowering. Do not tune to force SUPPORT.

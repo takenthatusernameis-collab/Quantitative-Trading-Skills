@@ -1,0 +1,55 @@
+{
+  "source": "Yahoo Finance chart API (v8/finance/chart) via skills/quantitative-backtesting/scripts/data_loader.fetch_ohlcv_yahoo",
+  "fetch_timestamp": "2026-12-27T14:51:48.018376Z",
+  "fetch_parameters": {
+    "start": "2026-01-01",
+    "end": "2026-12-27",
+    "interval": "1d",
+    "events": "none",
+    "retries": 2,
+    "timeout": 20
+  },
+  "universe": "AAPL (strategy), MSFT (second benchmark)",
+  "price_basis": "split-adjusted close, price returns only (dividends excluded); reduced to the committed OHLCV schema (date,open,high,low,close,volume)",
+  "consistency": "2020-01-02..2025-12-30 comes from committed price-only fixtures; 2026 rows are appended so the combined panel is on one split-adjusted price basis",
+  "held_out_period": "2026-01-02..2026-12-24 (the OOS test window; not used for selection)",
+  "survivorship": "AAPL and MSFT are persistent large-caps; no delisting survivorship issue in this window",
+  "files": {
+    "AAPL": {
+      "file": "AAPL_2026.csv",
+      "sha256": "552817a8bb13d3b5ddca31ed1e21f7f18d864dd9298c217c79cfe85d3bf1fbf5",
+      "file_size_bytes": 22199,
+      "rows": 247,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume"
+      ],
+      "date_range": {
+        "start": "2026-01-02",
+        "end": "2026-12-24"
+      }
+    },
+    "MSFT": {
+      "file": "MSFT_2026.csv",
+      "sha256": "2fd0d1a4019f90110a3b7c5155612c2ce9c1d7c33ac359324c6f79700f769655",
+      "file_size_bytes": 22007,
+      "rows": 247,
+      "columns": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume"
+      ],
+      "date_range": {
+        "start": "2026-01-02",
+        "end": "2026-12-24"
+      }
+    }
+  }
+}

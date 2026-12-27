@@ -216,7 +216,17 @@ def _extract_benchmark_metrics(metrics):
     return alpha, bench_return
 
 
-def run_hypothesis_test(data_path, benchmark_path=None, impact_coefficient=0.1):
+def run_hypothesis_test(data_path, benchmark_path=None, impact_coefficient=0.1,
+                        train_frac=0.6, val_frac=0.2, test_frac=0.2,
+                        include_walk_forward=True):
+    """Run the fixed SMA-crossover falsification test.
+
+    train_frac/val_frac/test_frac default to the historical 0.6/0.2/0.2
+    chronological split. include_walk_forward=False omits criterion 5 (the
+    per-window re-selected walk-forward) so the verdict rests on the fixed-rule
+    headline criteria only; the walk-forward result is then reported separately.
+    Defaults preserve existing behavior exactly.
+    """
     scripts_dir = Path(__file__).resolve().parent / "skills" / "quantitative-backtesting" / "scripts"
     data_path = Path(data_path)
     bench_paths = _resolve_benchmarks(data_path, benchmark_path)
@@ -231,7 +241,7 @@ def run_hypothesis_test(data_path, benchmark_path=None, impact_coefficient=0.1):
           f"(capacity sweep advertised setting)")
     print(f"Data: {data_path}")
     print(f"Benchmarks ({len(bench_paths)}): {[str(p) for p in bench_paths]}")
-    print("Split: train/val/test = 0.6/0.2/0.2 (test split only)")
+    print(f"Split: train/val/test = {train_frac}/{val_frac}/{test_frac} (test split only)")
     print("=" * 80)
 
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -246,9 +256,9 @@ def run_hypothesis_test(data_path, benchmark_path=None, impact_coefficient=0.1):
             "--params", '{"fast_period": 10, "slow_period": 30}',
             "--commission", str(COMMISSION),
             "--slippage", str(SLIPPAGE),
-            "--train-frac", "0.6",
-            "--val-frac", "0.2",
-            "--test-frac", "0.2",
+            "--train-frac", str(train_frac),
+            "--val-frac", str(val_frac),
+            "--test-frac", str(test_frac),
             "--run-split", "test",
             "--output", str(out_path),
             "--validate-point-in-time",
@@ -382,22 +392,24 @@ def run_hypothesis_test(data_path, benchmark_path=None, impact_coefficient=0.1):
     print(f"  [{'PASS' if ok4 else 'FAIL'}] {CRITERIA[3][0]}: {CRITERIA[3][1]} "
           f"(capacity={_fmt_num(capacity)})")
 
-    # Walk-forward robustness layer (criterion 5). The headline criteria above
-    # are measured on a single held-out split; this criterion asks whether the
-    # same strategy's out-of-sample Sharpe survives a rolling chronological
-    # walk-forward across the sample. It is a genuine out-of-sample reading,
-    # not a parameter-tuned one: the in-sample grid is re-selected per window.
-    wf = run_walk_forward_robustness(data_path, impact_coefficient=impact_coefficient)
-    ok5 = wf["ok"]
-    passes.append(ok5)
-    criterion_results.append({
-        "name": CRITERIA[4][0],
-        "description": CRITERIA[4][1],
-        "passed": bool(ok5),
-        "observed": wf["oos_sharpe"],
-    })
-    print(f"  [{'PASS' if ok5 else 'FAIL'}] {CRITERIA[4][0]}: {CRITERIA[4][1]} "
-          f"(oos_sharpe={_fmt_num(wf['oos_sharpe'])})")
+    wf = None
+    if include_walk_forward:
+        # Walk-forward robustness layer (criterion 5). The headline criteria above
+        # are measured on a single held-out split; this criterion asks whether the
+        # same strategy's out-of-sample Sharpe survives a rolling chronological
+        # walk-forward across the sample. It is a genuine out-of-sample reading,
+        # not a parameter-tuned one: the in-sample grid is re-selected per window.
+        wf = run_walk_forward_robustness(data_path, impact_coefficient=impact_coefficient)
+        ok5 = wf["ok"]
+        passes.append(ok5)
+        criterion_results.append({
+            "name": CRITERIA[4][0],
+            "description": CRITERIA[4][1],
+            "passed": bool(ok5),
+            "observed": wf["oos_sharpe"],
+        })
+        print(f"  [{'PASS' if ok5 else 'FAIL'}] {CRITERIA[4][0]}: {CRITERIA[4][1]} "
+              f"(oos_sharpe={_fmt_num(wf['oos_sharpe'])})")
 
     all_pass = all(passes)
     verdict = "SUPPORTED" if all_pass else "NOT SUPPORTED"
@@ -422,11 +434,13 @@ def run_hypothesis_test(data_path, benchmark_path=None, impact_coefficient=0.1):
             "deflated_alpha": metrics.get('deflated_alpha'),
             "capacity": capacity,
             "test_resolution": test_resolution,
+            "train_val_test_split": metrics.get("train_val_test_split"),
         },
     }
 
 
-def _run_backtest_metrics(data_path, benchmark_path, commission, slippage, tmpdir_path, impact_coefficient=0.1):
+def _run_backtest_metrics(data_path, benchmark_path, commission, slippage, tmpdir_path, impact_coefficient=0.1,
+                        train_frac=0.6, val_frac=0.2, test_frac=0.2):
     """Run run_backtest.py at the given cost/impact settings and return parsed metrics."""
     scripts_dir = Path(__file__).resolve().parent / "skills" / "quantitative-backtesting" / "scripts"
     bench_paths = _resolve_benchmarks(data_path, benchmark_path)
@@ -439,9 +453,9 @@ def _run_backtest_metrics(data_path, benchmark_path, commission, slippage, tmpdi
         "--params", '{"fast_period": 10, "slow_period": 30}',
         "--commission", str(commission),
         "--slippage", str(slippage),
-        "--train-frac", "0.6",
-        "--val-frac", "0.2",
-        "--test-frac", "0.2",
+        "--train-frac", str(train_frac),
+        "--val-frac", str(val_frac),
+        "--test-frac", str(test_frac),
         "--run-split", "test",
         "--output", str(tmpdir_path / "results"),
         "--validate-point-in-time",
