@@ -54,3 +54,53 @@ Tests:
 - Do not weaken validation; do not commit unless explicitly authorized.
 - Do not re-open carry sourcing, §8.5 funding rates, V65/V66, or the resolution_floor bisect.
 - `QUANT_ALLOW_HELDOUT` stays unset in standard suites.
+
+---
+
+## Addendum (2026-12-27): committed JSON nondeterminism guard
+
+Guard: `skills/quantitative-backtesting/tests/test_committed_json_artifacts_nondeterminism_guard.py`
+
+### Audit method
+
+Scanner: `iter_nondeterministic_keys(roots)` recursively walks every `*.json`
+under the committed results roots `skills/quantitative-backtesting/results` and
+`results`, and collects every dict key whose lowercased name contains any of
+the 8 forbidden fragments (`elapsed`, `timestamp`, `generated_at`,
+`created_at`, `wall_clock`, `generated_at_utc`, `run_at`, `executed_at`) at any
+nesting depth. List indices are normalized to `[]` so paths are stable across
+re-runs. Files that do not parse as JSON are skipped (counted, not failed).
+
+The guard passes only when the observed set of
+(relative file path, normalized key path) equals the documented allowlist
+`ALLOWLISTED_NONDETERMINISTIC` exactly: any new hit, or any allowlisted entry
+that no longer appears, fails loudly. Positive/negative controls run in temp
+trees (planted `elapsed_s`/`generated_at_utc`/`wall_clock`/`run_at`/`executed_at`/`created_at`/`timestamp` detected; clean record not flagged; case-insensitive key match).
+
+### Audit result (2026-12-27)
+
+- Roots scanned: `skills/quantitative-backtesting/results`, `results`
+- JSON files scanned: **72** (2 unparseable empty files under `results/n_trials_diag/` skipped)
+- Forbidden fragments checked: **8**
+- Total nondeterministic hits observed: **115** across **13 files** / **21 distinct (file, key-path)** entries — all pre-existing legacy fields (run timings `elapsed_s`, data-load stamps `load_timestamp`, generation stamp `generated_at`), documented in `ALLOWLISTED_NONDETERMINISTIC`
+- Unallowlisted hits: **0** → guard passes
+
+Pre-existing hits by file (all allowlisted):
+- `results/commodity_fixed_selection.json` — `rows.[].elapsed_s`
+- `results/commodity_fixed_selection_fold3.json` — `rows.[].elapsed_s`
+- `results/commodity_fixed_selection_fold3_only.json` — `rows.[].elapsed_s`
+- `results/commodity_fixed_selection_fold3_pin_sensitivity.json` — `normal_rows.[].elapsed_s`, `rows.[].elapsed_s`
+- `results/cross_asset_borrow_cost_realism.json` — `rows.[].elapsed_s`
+- `results/fixed_selection_all_classes.json` — `class_results.<class>.<free|fixed>_rows.[].elapsed_s` for classes commodity, futures, fx, index_etf, largecap_single_name, sector_etf
+- `results/simple_momentum_hypothesis.json` — `generated_at`
+- `skills/quantitative-backtesting/results/benchmark_provenance.json` — `load_timestamp`
+- `skills/quantitative-backtesting/results/data_provenance.json` — `load_timestamp`
+
+### Guard tests
+
+- committed roots → observed set equals allowlist exactly (0 unallowlisted, 0 stale);
+- substantial committed corpus (>10 JSON files);
+- temp-tree `elapsed_s` detected (positive control);
+- temp-tree all 8 fragments detected (positive control);
+- temp-tree clean record not flagged (negative control);
+- case-insensitive key match.
