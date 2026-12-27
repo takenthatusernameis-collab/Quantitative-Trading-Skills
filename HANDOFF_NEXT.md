@@ -13,3 +13,7 @@ Note: surfaces differ — `benchmark_metrics` and the per-benchmark list live on
 
 ## Constraints (unchanged)
 `QUANT_ALLOW_HELDOUT` unset; do not author V65; do not weaken validation, flip `panel_warmup=True`, move thresholds/pins/fixtures, or change CLI defaults; real data only; tally stays 64/64.
+
+## Session completion
+- test_oos_list_real_split_benchmark_common_recomputes_from_helper already present and passing.
+- Full suite: 29/29 pass; git diff --check clean.
