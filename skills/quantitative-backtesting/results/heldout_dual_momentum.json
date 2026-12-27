@@ -1,0 +1,38 @@
+{
+  "criteria": {
+    "benchmark_alpha_pvalue_lt_0.05": true,
+    "deflated_sharpe_pvalue_lt_0.10": false,
+    "oos_sharpe_gt_zero": true,
+    "oos_total_return_gt_benchmark": false
+  },
+  "family": "dual_momentum",
+  "metrics": {
+    "alpha": 0.0410713259685019,
+    "alpha_pvalue": 1.3664402942481502e-11,
+    "benchmark_annualized_return": 0.14238460008191756,
+    "benchmark_total_return": 0.13937128440377933,
+    "beta": 0.07194264060212674,
+    "correlation_with_benchmark": 0.1890936291232712,
+    "deflated_sharpe_pvalue": 0.5036397531957465,
+    "deflated_sharpe_ratio": 0.4963602468042535,
+    "expected_max_sharpe": 0.3626268034432739,
+    "n_observations": 247,
+    "n_trials": 2,
+    "oos_sharpe": 0.353502991366815,
+    "r_squared": 0.03575640057500924,
+    "total_oos_return": 0.048673807383437184
+  },
+  "params": {
+    "lookback": [
+      189,
+      252
+    ],
+    "risk_free_rate": [
+      0.0
+    ],
+    "top_quantile": [
+      0.5
+    ]
+  },
+  "verdict": "NOT SUPPORTED"
+}

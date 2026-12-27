@@ -73,6 +73,38 @@ HELDOUT_SKIP_REASON = (
     "No SUPPORTED verdict exists in training window; held-out must not be evaluated casually."
 )
 
+# Durable verdict recording (mirrors the audit_*.py results/ artifact convention).
+# Only written when the held-out gate is on; never in standard pytest suites.
+# Records contain no wall-clock fields so re-runs are byte-identical.
+HELDOUT_RESULTS_DIR = SKILLS_DIR / "results"
+
+
+def _clean_metrics(metrics):
+    """Cast numeric metric values to native Python types for stable JSON."""
+    cleaned = {}
+    for key, value in metrics.items():
+        if isinstance(value, (np.integer,)):
+            cleaned[key] = int(value)
+        elif isinstance(value, (np.floating,)):
+            cleaned[key] = float(value)
+        else:
+            cleaned[key] = value
+    return cleaned
+
+
+def _record_result(family, params, metrics, verdict, criteria):
+    """Record the held-out verdict durably (deterministic, no timestamps)."""
+    record = {
+        "family": family,
+        "params": params,
+        "verdict": verdict,
+        "criteria": {key: bool(value) for key, value in criteria.items()},
+        "metrics": _clean_metrics(metrics),
+    }
+    path = HELDOUT_RESULTS_DIR / f"heldout_{family}.json"
+    path.write_text(json.dumps(record, indent=2, default=str, sort_keys=True) + "\n")
+
+
 # No module-level skip: keep test functions collectible (anti-vacuous guard).
 # Each test function gates itself via _check_heldout_gate() above.
 
@@ -355,13 +387,11 @@ def test_heldout_dual_momentum():
     assert metrics["n_observations"] > 0
     assert metrics["deflated_sharpe_pvalue"] is not None
 
-    # Record honest verdict
+    _record_result("dual_momentum", PARAM_GRID, metrics, verdict, criteria)
     if verdict == "NOT SUPPORTED":
         print("Honest verdict recorded: NOT SUPPORTED")
     else:
         print("WARNING: All criteria passed - SUPPORTED (unexpected)")
-
-    return metrics, verdict
 
 
 def test_heldout_zscore_mean_reversion():
@@ -431,13 +461,13 @@ def test_heldout_zscore_mean_reversion():
     assert metrics["n_observations"] > 0
     assert metrics["deflated_sharpe_pvalue"] is not None
 
+    _record_result("zscore_mean_reversion", PARAM_GRID, metrics, verdict, criteria)
+
     # Record honest verdict
     if verdict == "NOT SUPPORTED":
         print("Honest verdict recorded: NOT SUPPORTED")
     else:
         print("WARNING: All criteria passed - SUPPORTED (unexpected)")
-
-    return metrics, verdict
 
 
 if __name__ == "__main__":
@@ -452,24 +482,25 @@ if __name__ == "__main__":
         print("Exiting without evaluation (exit code 0).")
         sys.exit(0)
 
-    # Run both evaluations
-    dm_metrics, dm_verdict = test_heldout_dual_momentum()
+    # Run both evaluations (each records its results JSON durably)
+    test_heldout_dual_momentum()
     print("\n" + "=" * 60)
-    zs_metrics, zs_verdict = test_heldout_zscore_mean_reversion()
+    test_heldout_zscore_mean_reversion()
 
-    # Summary
+    # Summary from durable artifacts
     print("\n" + "=" * 60)
     print("SUMMARY")
     print("=" * 60)
-    print(f"Dual Momentum:              {dm_verdict}")
-    print(f"  OOS Sharpe: {dm_metrics['oos_sharpe']:.4f}, Total Return: {dm_metrics['total_oos_return']:.4f}, Benchmark Return: {dm_metrics['benchmark_total_return']:.4f}")
-    print(f"  DSR p-value: {dm_metrics['deflated_sharpe_pvalue']:.4f}, Alpha p-value: {dm_metrics['alpha_pvalue']:.4f}")
+    for family in ("dual_momentum", "zscore_mean_reversion"):
+        record = json.loads((HELDOUT_RESULTS_DIR / f"heldout_{family}.json").read_text())
+        m = record["metrics"]
+        print(f"{family:32s} {record['verdict']}")
+        print(f"  OOS Sharpe: {m['oos_sharpe']:.4f}, Total Return: {m['total_oos_return']:.4f}, Benchmark Return: {m['benchmark_total_return']:.4f}")
+        print(f"  DSR p-value: {m['deflated_sharpe_pvalue']:.4f}, Alpha p-value: {m['alpha_pvalue']:.4f}")
 
-    print(f"Z-Score Mean Reversion:     {zs_verdict}")
-    print(f"  OOS Sharpe: {zs_metrics['oos_sharpe']:.4f}, Total Return: {zs_metrics['total_oos_return']:.4f}, Benchmark Return: {zs_metrics['benchmark_total_return']:.4f}")
-    print(f"  DSR p-value: {zs_metrics['deflated_sharpe_pvalue']:.4f}, Alpha p-value: {zs_metrics['alpha_pvalue']:.4f}")
-
-    if dm_verdict == "NOT SUPPORTED" and zs_verdict == "NOT SUPPORTED":
+    dm_record = json.loads((HELDOUT_RESULTS_DIR / "heldout_dual_momentum.json").read_text())
+    zs_record = json.loads((HELDOUT_RESULTS_DIR / "heldout_zscore_mean_reversion.json").read_text())
+    if dm_record["verdict"] == "NOT SUPPORTED" and zs_record["verdict"] == "NOT SUPPORTED":
         print("\nBOTH FAMILIES: NOT SUPPORTED on held-out period.")
         sys.exit(0)
     else:

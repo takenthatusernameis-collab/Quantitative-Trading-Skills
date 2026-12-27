@@ -1,0 +1,40 @@
+{
+  "criteria": {
+    "benchmark_alpha_pvalue_lt_0.05": false,
+    "deflated_sharpe_pvalue_lt_0.10": false,
+    "oos_sharpe_gt_zero": false,
+    "oos_total_return_gt_benchmark": false
+  },
+  "family": "zscore_mean_reversion",
+  "metrics": {
+    "alpha": -0.04218523048579547,
+    "alpha_pvalue": 0.0,
+    "benchmark_annualized_return": 0.14238460008191756,
+    "benchmark_total_return": 0.13937128440377933,
+    "beta": 0.07244162885772173,
+    "correlation_with_benchmark": 0.2324074386444684,
+    "deflated_sharpe_pvalue": 0.861951407915972,
+    "deflated_sharpe_ratio": 0.13804859208402798,
+    "expected_max_sharpe": 0.4279466456059853,
+    "n_observations": 247,
+    "n_trials": 6,
+    "oos_sharpe": -0.6644322879756331,
+    "r_squared": 0.05401321753728234,
+    "total_oos_return": -0.03211559463100777
+  },
+  "params": {
+    "entry_z": [
+      1.5,
+      2.0,
+      2.5
+    ],
+    "exit_z": [
+      0.5
+    ],
+    "period": [
+      15,
+      20
+    ]
+  },
+  "verdict": "NOT SUPPORTED"
+}
