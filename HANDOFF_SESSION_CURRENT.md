@@ -128,3 +128,8 @@ gated; V65/V66 not authored; full gate deferred. Next: bounded total-return
 variant only if real dividend provenance exists offline, else document and
 stop; never tune thresholds/grids/pins to force SUPPORT. See
 HANDOFF_SESSION_419.md.
+
+## Session 420 update (2026-12-27)
+
+Baseline re-confirmed, no changes made. Four-guard set: 36 passed (3.49s).
+Four regression guards: 19 passed (32.72s). Carry probe `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []` (0 real files with carry; 27 synthetic). `git status --short` empty; `git diff --check` exit 0. Interpreter: `/tmp/quant_venv/bin/python` (Python 3.14.4). Standing state unchanged: no bounded research task available under current constraints (offline/committed fixtures only; carry data-blocked; held-out gated; V65/V66 not authored; full 2781-test gate deferred). Do not invent a measurement, do not weaken validation, do not move thresholds/pins/fixtures/CLI defaults, do not commit unless explicitly authorized.
