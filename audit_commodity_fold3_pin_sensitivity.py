@@ -85,6 +85,12 @@ CANONICAL_FIXED_SHARPES = [
 ]
 
 
+def _fixed_selection_for(pin: int) -> dict:
+    d = {i: {"lookback": (63 if i < 2 else 126), "allow_short": True} for i in range(8)}
+    d[3] = {"lookback": pin, "allow_short": True}
+    return d
+
+
 def _sha256(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as fh:
@@ -141,7 +147,7 @@ def _exposure_stats(result: dict) -> dict:
 
 
 def _run_level(panel: dict[str, pd.DataFrame], benchmark: pd.DataFrame,
-               level: float, fixed: bool) -> dict:
+               level: float, fixed_selection: dict | None) -> dict:
     started = time.time()
     buf = io.StringIO()
     kwargs = dict(
@@ -161,14 +167,14 @@ def _run_level(panel: dict[str, pd.DataFrame], benchmark: pd.DataFrame,
         validate_pit=True,
         panel_warmup=False,
     )
-    if fixed:
-        kwargs["fixed_params_per_period"] = FIXED_SELECTION
+    if fixed_selection is not None:
+        kwargs["fixed_params_per_period"] = fixed_selection
     with contextlib.redirect_stdout(buf):
         result = walk_forward_analysis(**kwargs)
     summary = result.get("summary", {})
     dsr = summary.get("deflated_sharpe") or {}
     return {
-        "mode": "fixed" if fixed else "normal",
+        "mode": "fixed" if fixed_selection is not None else "normal",
         "sharpe_ratio": summary.get("oos_sharpe"),
         "total_return": summary.get("total_oos_return"),
         "deflated_sharpe_pvalue": dsr.get("p_value"),
@@ -183,21 +189,19 @@ def _run_level(panel: dict[str, pd.DataFrame], benchmark: pd.DataFrame,
     }
 
 
-def _criteria(rows: list[dict]) -> dict[str, bool]:
-    sharpes = [r["sharpe_ratio"] for r in rows]
-    returns = [r["total_return"] for r in rows]
+def _criteria(sharpes, returns, dsr_list, alpha_list) -> dict[str, bool]:
+    sharpes = list(sharpes)
+    returns = list(returns)
+    dsr_list = list(dsr_list)
+    alpha_list = list(alpha_list)
     ok1 = all(a > b for a, b in zip(sharpes, sharpes[1:]))
     ok2 = all(a > b for a, b in zip(returns, returns[1:]))
     ok3 = sharpes[0] is not None and sharpes[0] > 0
     ok4 = all(
-        r["deflated_sharpe_pvalue"] is not None
-        and r["deflated_sharpe_pvalue"] < 0.10
-        for r in rows
+        d is not None and d < 0.10 for d in dsr_list
     )
     ok5 = all(
-        r["benchmark_alpha_pvalue"] is not None
-        and r["benchmark_alpha_pvalue"] < 0.05
-        for r in rows
+        a is not None and a < 0.05 for a in alpha_list
     )
     uptick_disappears = sharpes[1] is not None and sharpes[0] is not None \
         and sharpes[1] <= sharpes[0]
@@ -277,23 +281,64 @@ def main() -> int:
     panel = _load_panel(held_out_start)
     benchmark = _build_benchmark(panel)
 
-    rows: list[dict] = []
+    # Normal (free-selection) rows: computed once, shared across pins.
+    normal_rows: list[dict] = []
     for level in LEVELS:
-        for mode in ("normal", "fixed"):
-            metrics = _run_level(panel, benchmark, level, fixed=(mode == "fixed"))
-            rows.append(
-                {
-                    "class": CLASS,
-                    "fixture_dir": CLASS_DIR,
-                    "n_symbols": len(panel),
-                    "mode": mode,
-                    "borrow_cost": level,
-                    "funding_cost": level,
-                    **metrics,
-                }
-            )
+        metrics = _run_level(panel, benchmark, level, None)
+        row = {
+            "class": CLASS,
+            "fixture_dir": CLASS_DIR,
+            "n_symbols": len(panel),
+            "mode": "normal",
+            "pin": None,
+            "borrow_cost": level,
+            "funding_cost": level,
+            **metrics,
+        }
+        normal_rows.append(row)
+        print(
+            f"{CLASS:10s} mode=normal  level={level:.2f} "
+            f"sharpe={metrics['sharpe_ratio']} ret={metrics['total_return']} "
+            f"dsr_p={metrics['deflated_sharpe_pvalue']} "
+            f"alpha_p={metrics['benchmark_alpha_pvalue']} "
+            f"pos={metrics['periods_with_position']}/{metrics['n_periods']}",
+            flush=True,
+        )
+
+    _assert_selection_stability(normal_rows)
+
+    normal_criteria = _criteria(
+        [r['sharpe_ratio'] for r in normal_rows],
+        [r['total_return'] for r in normal_rows],
+        [r['deflated_sharpe_pvalue'] for r in normal_rows],
+        [r['benchmark_alpha_pvalue'] for r in normal_rows],
+    )
+
+    # Fixed rows: one variant per pin.
+    per_pin: dict[str, dict] = {}
+    all_fixed_rows: list[dict] = []
+    classification_by_pin: dict[str, str] = {}
+    uptick_by_pin: dict[str, bool] = {}
+
+    for pin in PINS:
+        fixed_selection = _fixed_selection_for(pin)
+        fixed_rows_pin: list[dict] = []
+        for level in LEVELS:
+            metrics = _run_level(panel, benchmark, level, fixed_selection)
+            row = {
+                "class": CLASS,
+                "fixture_dir": CLASS_DIR,
+                "n_symbols": len(panel),
+                "mode": "fixed",
+                "pin": pin,
+                "borrow_cost": level,
+                "funding_cost": level,
+                **metrics,
+            }
+            fixed_rows_pin.append(row)
+            all_fixed_rows.append(row)
             print(
-                f"{CLASS:10s} mode={mode:6s} level={level:.2f} "
+                f"{CLASS:10s} mode=fixed   pin={pin} level={level:.2f} "
                 f"sharpe={metrics['sharpe_ratio']} ret={metrics['total_return']} "
                 f"dsr_p={metrics['deflated_sharpe_pvalue']} "
                 f"alpha_p={metrics['benchmark_alpha_pvalue']} "
@@ -301,34 +346,51 @@ def main() -> int:
                 flush=True,
             )
 
-    normal_rows = [r for r in rows if r["mode"] == "normal"]
-    fixed_rows = [r for r in rows if r["mode"] == "fixed"]
-
-    _assert_selection_stability(normal_rows)
-
-    normal_criteria = _criteria(normal_rows)
-    fixed_criteria = _criteria(fixed_rows)
-
-    fixed_sharpes = [r["sharpe_ratio"] for r in fixed_rows]
-    fixed_returns = [r["total_return"] for r in fixed_rows]
-    normal_sharpes = [r["sharpe_ratio"] for r in normal_rows]
-
-    # Numerical-equivalence check against the canonical all-period-fixed run.
-    canonical_diffs = [
-        abs(a - b) for a, b in zip(fixed_sharpes, CANONICAL_FIXED_SHARPES)
-    ]
-    max_sharpe_diff = max(canonical_diffs) if canonical_diffs else 0.0
-    within_tolerance = max_sharpe_diff <= 1e-9
-    if not within_tolerance:
-        raise SystemExit(
-            f"fold-3-only fixed Sharpe sequence {fixed_sharpes} deviates from "
-            f"canonical {CANONICAL_FIXED_SHARPES} by {max_sharpe_diff} > 1e-9"
+        fixed_criteria = _criteria(
+            [r['sharpe_ratio'] for r in fixed_rows_pin],
+            [r['total_return'] for r in fixed_rows_pin],
+            [r['deflated_sharpe_pvalue'] for r in fixed_rows_pin],
+            [r['benchmark_alpha_pvalue'] for r in fixed_rows_pin],
         )
+        fixed_sharpes = [r["sharpe_ratio"] for r in fixed_rows_pin]
+        fixed_returns = [r["total_return"] for r in fixed_rows_pin]
+        classification = _classification(fixed_criteria)
+        uptick = bool(fixed_criteria["f3_uptick_disappears"])
 
-    classification = _classification(fixed_criteria)
+        canonical_diffs = [abs(a - b) for a, b in zip(fixed_sharpes, CANONICAL_FIXED_SHARPES)]
+        max_sharpe_diff = max(canonical_diffs) if canonical_diffs else 0.0
+        within_tol = max_sharpe_diff <= 1e-9 if pin == 126 else True
+
+        if pin == 126:
+            if not (max_sharpe_diff <= 1e-9):
+                raise SystemExit(
+                    f"pin-126 fixed Sharpe sequence {fixed_sharpes} deviates from "
+                    f"canonical {CANONICAL_FIXED_SHARPES} by {max_sharpe_diff} > 1e-9"
+                )
+
+        per_pin[str(pin)] = {
+            "pin": pin,
+            "fixed_sharpes": fixed_sharpes,
+            "fixed_returns": fixed_returns,
+            "criteria_fixed": fixed_criteria,
+            "classification": classification,
+            "uptick_disappears": uptick,
+            "within_1e-9_of_fold3_only_canonical": (max_sharpe_diff <= 1e-9) if pin == 126 else False,
+            "max_deviation_from_fold3_only_canonical_sharpe": max_sharpe_diff if pin == 126 else None,
+        }
+        classification_by_pin[str(pin)] = classification
+        uptick_by_pin[str(pin)] = uptick
+
+    rows = normal_rows + all_fixed_rows
+
+    fixed_sharpes_126 = per_pin["126"]["fixed_sharpes"]
+    canonical_diffs_126 = [abs(a-b) for a,b in zip(fixed_sharpes_126, CANONICAL_FIXED_SHARPES)]
+    max_diff_126 = max(canonical_diffs_126) if canonical_diffs_126 else 0.0
 
     manifest = {
         "diagnostic": "commodity_fixed_selection_fold3_pin_sensitivity",
+        "selection_stability_precondition": True,
+        "locked_audit_pattern_reproduced": True,
         "pre_registration": {
             "path": str(PREREGISTRATION.relative_to(REPO_ROOT)),
             "sha256": _sha256(PREREGISTRATION),
@@ -349,8 +411,8 @@ def main() -> int:
             "validate_pit": True,
             "panel_warmup": False,
             "held_out_start": args.held_out_start,
-            "fixed_selection": {str(k): v for k, v in FIXED_SELECTION.items()},
-            "fold_3_only": True,
+            "fold_3_pins": PINS,
+            "fixed_selection": {str(p): {"lookback": p, "allow_short": True} for p in PINS},
         },
         "fixtures": {
             CLASS: {
@@ -364,26 +426,21 @@ def main() -> int:
             }
         },
         "criteria_normal": normal_criteria,
-        "criteria_fixed": fixed_criteria,
-        "normal_sharpes": normal_sharpes,
-        "fixed_sharpes": fixed_sharpes,
-        "fixed_returns": fixed_returns,
-        "uptick_disappears": fixed_criteria["f3_uptick_disappears"],
-        "classification": classification,
-        "canonical_all_period_fixed_sharpes": CANONICAL_FIXED_SHARPES,
-        "max_deviation_from_canonical_sharpe": max_sharpe_diff,
-        "within_1e-9_of_canonical": within_tolerance,
+        "normal_sharpes": [r["sharpe_ratio"] for r in normal_rows],
+        "per_pin": per_pin,
+        "classification_by_pin": classification_by_pin,
+        "uptick_disappears_by_pin": uptick_by_pin,
         "rows": rows,
+        "canonical_all_period_fixed_sharpes": CANONICAL_FIXED_SHARPES,
+        "max_deviation_from_canonical_sharpe": max_diff_126,
+        "within_1e-9_of_canonical": max_diff_126 <= 1e-9,
     }
 
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(manifest, indent=2, default=str) + "\n")
     print(f"wrote {out} ({len(rows)} rows)")
-    print(f"classification: {classification}")
-    print(f"fixed Sharpe by level: {fixed_sharpes}")
-    print(f"max deviation from canonical fixed sharpes: {max_sharpe_diff}")
-    print(f"within 1e-9 of canonical: {within_tolerance}")
+    print(f"classification by pin: {classification_by_pin}")
     return 0
 
 
