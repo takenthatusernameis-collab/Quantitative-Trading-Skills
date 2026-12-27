@@ -101,3 +101,16 @@ One precise next task: confirm prerequisites for a different blocked item before
 Constraints: do not regenerate or overwrite committed artifacts under `results/resolution_floor/` or `results/resolution_floor_HEAD_20261218/`; do not make speculative code changes (triage found no regression); no commit unless explicitly authorized; `QUANT_ALLOW_HELDOUT` stays unset; no held-out evaluation; no carry work until real PIT carry fields exist offline.
 
 No commit unless explicitly authorized.
+
+---
+
+## Follow-up executed this session (resolution_floor prerequisite confirmation)
+
+Prerequisite confirmation for the resolution_floor code triage (per previous next-task):
+
+1. Git commits (6415fba1, 42e7ebda, 40c48c2b): ALREADY PRESENT LOCALLY — `git cat-file -t` returns `commit` for each. `git fetch origin <sha>` fails ("couldn't find remote ref") because origin does not expose them by SHA, but the objects exist in the local object store, so no fetch is needed. Base-good/base-bad anchors are usable.
+2. E_mid environment (py3.12.3/np2.5.5/pd3.1.2): NOT AVAILABLE. Only python 3.14.4 is installed. Docker (29.4.2) is available but no pinned image exists (docker images: only dependabot/firewall/github-mcp images). No in-repo Dockerfile for E_mid. Network to PyPI is reachable (https://pypi.org 200), so a pinned image could be built, but that is a separate, non-trivial provisioning step not performed this session.
+3. Conclusion: the bisect predicate (locked WF command under E_mid) cannot be run yet; blocked on E_mid provisioning. No code changed, no artifacts touched, no commits.
+
+### Next precise task (next agent)
+Provision E_mid (build a pinned image/container with py3.12.3, numpy 2.5.5, pandas 3.1.2, plus repo deps) using available network, then run the git bisect per RESOLUTION_FLOOR_CODE_TRIAGE.md §"Definitive next step" between 6415fba1 (good) and 40c48c2b (bad) with the locked WF command, comparing sweeps[].min_detectable_sharpe/expected_max_sharpe/n_test_observations to the committed Oct capture. Do not regenerate committed artifacts; no commits unless authorized.
