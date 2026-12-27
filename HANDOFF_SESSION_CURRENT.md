@@ -76,3 +76,54 @@ git diff --check
 git diff --stat
 # observed: exit 0; 2 files, 2 insertions(+), 3 deletions(-)
 ```
+
+## Session 413 update (2026-12-27): fail-closed JSON parseability; handoff tally restored
+
+Full detail: `HANDOFF_SESSION_413.md`.
+
+### What changed
+
+- Hardened the held-out training-precondition guard against a fail-open hole:
+  its scanner silently skipped any unparseable JSON. Added an explicit
+  allowlist for the two known ASCII diagnostic-log placeholders under
+  `results/n_trials_diag/` (misnamed `.json`, not data), an
+  `iter_unparseable_json` helper, and four tests: committed roots parse except
+  exactly those placeholders; the placeholders exist; a temp corrupt JSON is
+  detected; a valid temp tree is clean. The guard now fails if a new or corrupt
+  JSON appears outside the allowlist.
+- Added the fail-closed parseability audit to
+  `HELDOUT_TRAINING_PRECONDITION_INVENTORY.md`: 72 JSON files under the two
+  results roots, 70 parse, 2 known log placeholders.
+- Restored the closed-line status in this handoff: carry remains data-blocked
+  offline, **64/64 NOT SUPPORTED**, V65/V66 not authored.
+
+### What was verified
+
+- `test_heldout_training_precondition_guard.py`: **12 passed in 0.33s** (was 8).
+- `test_falsification_chain_inventory_regression.py`: **4 passed** after this
+  handoff update (the tally check now sees 64/64).
+- Four-guard set (nondeterminism, precondition, durable verdicts, benchmark
+  alpha sign): **36 passed in ~3s** (was 32).
+- `git diff --check`: exit 0.
+
+### What remains unresolved
+
+- Carry is data-blocked offline: 64/64 NOT SUPPORTED; V65/V66 not authored.
+  Do not reopen.
+- Full 2781-test gate not re-run (~2h deterministic blocker; deferred, not
+  evidence of failure).
+- resolution_floor bisect not runnable in the shallow clone; §8.5 funding-rate
+  limitation is chronology-locked; do not retry.
+- Changes are uncommitted (no commit authorization given).
+
+### Next precise task (next agent)
+
+1. With explicit commit authorization, commit the guard hardening, inventory
+   addendum, and this handoff update with a message referencing the fail-closed
+   parseability fix and the 12-pass guard. Then re-run the four-guard set
+   (expect 36 passed) and confirm `git status --short`.
+2. Without commit authorization, leave the working tree as-is, re-run the
+   four-guard set (expect 36 passed), and hand off the diff.
+3. Do not re-run the full gate unchanged; do not re-open carry sourcing, §8.5,
+   V65/V66, or the resolution_floor bisect; do not edit held-out
+   metrics/thresholds/grids/JSON artifacts; do not weaken validation.

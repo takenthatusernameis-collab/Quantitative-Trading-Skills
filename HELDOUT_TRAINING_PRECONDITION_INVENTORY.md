@@ -104,3 +104,19 @@ Pre-existing hits by file (all allowlisted):
 - temp-tree all 8 fragments detected (positive control);
 - temp-tree clean record not flagged (negative control);
 - case-insensitive key match.
+
+### Fail-closed JSON parseability (2026-12-27)
+
+The verdict scanner previously skipped any file that failed to parse, which
+would let a corrupted results JSON escape silently. It now has an explicit
+fail-closed check:
+
+- 72 JSON files under the two results roots; 70 parse; 2 do not.
+- The 2 are ASCII diagnostic logs (`results/n_trials_diag/panel_warmup_true_2500_noeffect_oos.json`
+  and `results/n_trials_diag/tsmom_grid_2500_noeffect_oos.json`) with prose
+  headers/tracebacks, misnamed `.json`, not data. They are the sole allowlisted
+  non-JSON files.
+- `test_committed_results_json_are_parseable_except_known_log_placeholders`
+  fails if any unparseable JSON appears outside that allowlist or if an
+  allowlisted placeholder disappears; positive/negative controls cover a temp
+  corrupt JSON and a valid JSON tree.

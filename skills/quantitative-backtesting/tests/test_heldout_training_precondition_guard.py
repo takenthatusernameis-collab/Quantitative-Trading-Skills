@@ -10,7 +10,10 @@ substrings (``dual_momentum``, ``zscore_mean_reversion``) in their
 
 It does not re-run any backtest or held-out evaluation; it is a pure scanner
 over committed artifacts plus synthetic positive/negative controls in temp
-trees. Run with:
+trees. It fails closed on unparseable JSON: the only allowed non-parseable
+files are two known ASCII diagnostic-log placeholders under
+`results/n_trials_diag/`, so a corrupted results JSON cannot silently escape
+the verdict scan. Run with:
     python3 -m pytest tests/test_heldout_training_precondition_guard.py -q
 """
 
@@ -33,6 +36,15 @@ HELDOUT_FAMILY_SUBSTRINGS = ("dual_momentum", "zscore_mean_reversion")
 ALLOWLISTED_SUPPORTED_FILES = (
     REPO_ROOT / "results" / "sector_etf_csmom_capacity_joint_impact_threshold.json",
     REPO_ROOT / "results" / "sector_etf_csmom_capacity_threshold_sensitivity.json",
+)
+
+# Two files under results/n_trials_diag/ are ASCII diagnostic logs (prose
+# headers plus tracebacks/snippets) misnamed *.json, not JSON data. They are
+# allowlisted only so the fail-closed parseability check does not flag them;
+# any other unparseable .json is corruption and must fail loudly.
+NON_JSON_ALLOWLIST = (
+    REPO_ROOT / "results/n_trials_diag/panel_warmup_true_2500_noeffect_oos.json",
+    REPO_ROOT / "results/n_trials_diag/tsmom_grid_2500_noeffect_oos.json",
 )
 
 
@@ -86,6 +98,19 @@ def supported_records_for_families(roots, family_substrings):
 def all_supported_files(roots):
     """Sorted set of file path strings containing at least one SUPPORTED record."""
     return sorted({str(path) for path, _ in iter_exact_supported_verdicts(roots)})
+
+
+def iter_unparseable_json(roots):
+    """Yield every *.json under roots that fails to parse as JSON."""
+    for root in roots:
+        root = Path(root)
+        if not root.exists():
+            continue
+        for path in sorted(root.rglob("*.json")):
+            try:
+                json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                yield path
 
 
 TEST_ROOTS = RESULTS_ROOTS
@@ -173,3 +198,30 @@ def test_record_matches_family_requires_string_field():
     assert record_matches_family({"family": None, "verdict": "SUPPORTED"}, HELDOUT_FAMILY_SUBSTRINGS) is False
     assert record_matches_family({"family": 123, "verdict": "SUPPORTED"}, HELDOUT_FAMILY_SUBSTRINGS) is False
     assert record_matches_family({"family": "dual_momentum", "verdict": "SUPPORTED"}, HELDOUT_FAMILY_SUBSTRINGS) is True
+
+
+def test_committed_results_json_are_parseable_except_known_log_placeholders():
+    observed = sorted(str(p) for p in iter_unparseable_json(TEST_ROOTS))
+    allowed = sorted(str(p) for p in NON_JSON_ALLOWLIST if p.exists())
+    assert observed == allowed, (
+        f"unparseable JSON {observed} != known non-JSON log placeholders {allowed}; "
+        "a corrupt results JSON must fail the held-out precondition guard."
+    )
+
+
+def test_known_non_json_log_placeholders_exist():
+    for path in NON_JSON_ALLOWLIST:
+        assert path.exists(), f"missing known non-JSON log placeholder: {path}"
+
+
+def test_unparseable_json_outside_allowlist_is_detected():
+    with tempfile.TemporaryDirectory() as tmp:
+        bad = Path(tmp) / "corrupt.json"
+        bad.write_text("{not json", encoding="utf-8")
+        assert list(iter_unparseable_json([Path(tmp)])) == [bad]
+
+
+def test_valid_json_tree_is_not_flagged_unparseable():
+    with tempfile.TemporaryDirectory() as tmp:
+        _write_temp_json(tmp, "ok.json", {"verdict": "NOT SUPPORTED"})
+        assert list(iter_unparseable_json([Path(tmp)])) == []
