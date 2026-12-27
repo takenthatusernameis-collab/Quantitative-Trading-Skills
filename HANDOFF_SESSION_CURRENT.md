@@ -114,3 +114,14 @@ Prerequisite confirmation for the resolution_floor code triage (per previous nex
 
 ### Next precise task (next agent)
 Provision E_mid (build a pinned image/container with py3.12.3, numpy 2.5.5, pandas 3.1.2, plus repo deps) using available network, then run the git bisect per RESOLUTION_FLOOR_CODE_TRIAGE.md §"Definitive next step" between 6415fba1 (good) and 40c48c2b (bad) with the locked WF command, comparing sweeps[].min_detectable_sharpe/expected_max_sharpe/n_test_observations to the committed Oct capture. Do not regenerate committed artifacts; no commits unless authorized.
+
+---
+
+## Latest session (411) — supersedes the E_mid provisioning item above
+
+The resolution_floor E_mid provisioning/bisect item is **not actionable in this checkout**: `git cat-file -t` returns "Not a valid object name" for 6415fba1, 42e7ebda, 40c48c2b, and 4d09a205 (this is a 5-commit shallow clone), contrary to the claim at lines 111-113 that the objects are present. The bisect result is documented in `RESOLUTION_FLOOR_BISECT_RESULT.md` and already folded into `RESOLUTION_FLOOR_DISPOSITION.md` and `results/resolution_floor_HEAD_20261218/comparison_HEAD_vs_October.md`; do not retry fetch-by-SHA or re-run the bisect without a full-history mirror/bundle.
+
+Session 411 executed the carry prerequisite re-confirmation (same evidence as lines 80-84) and added
+`skills/quantitative-backtesting/tests/test_heldout_durable_verdicts_guard.py` (untracked, uncommitted): 14 passed, plus a real-file mutation proof (flipping the dual-momentum artifact verdict to SUPPORTED made the guard fail; restore returned 14 passed). Focused baseline: new+signed guards 18 passed; held-out gate-on 2 passed with byte-identical artifacts; gate-off 2 skipped; carry slice 20 passed (3 intentional proxy warnings); commodity strict-monotonic guards 21 passed; capacity guards 11 passed; `git diff --check` clean.
+
+Next precise task: resolve the held-out gate/docstring governance inconsistency (document the explicit `QUANT_ALLOW_HELDOUT` diagnostic override and honest NOT SUPPORTED outcome, or enforce a pre-registered training-SUPPORTED marker) — see `HANDOFF_SESSION_411.md` for options (a)/(b) and the recommendation. Do not edit held-out metrics/thresholds/grids/JSON artifacts; do not re-open carry sourcing, §8.5, V65/V66, or the resolution_floor bisect without a full mirror; commit only if explicitly authorized.
