@@ -12,6 +12,11 @@ FALSIFICATION CRITERIA:
     3. Deflated Alpha Ratio > 0.5 (multiple-benchmark deflated alpha)
     4. Strategy capacity (notional) > initial capital at the advertised
        market-impact level.
+    5. Walk-forward rolling out-of-sample Sharpe ratio (net of costs) > 0.
+       Criteria 1-4 are measured on a single held-out 0.6/0.2/0.2 test split;
+       criterion 5 re-runs the same strategy on rolling chronological
+       train/test windows so the verdict is backed by genuinely out-of-sample
+       evidence across the whole sample rather than one split.
 
 The script also runs two cost sweeps, both regression guards rather than
 research conclusions:
@@ -68,6 +73,7 @@ CRITERIA = [
     ("oos_total_return_positive", "oos_total_return > 0 (net of costs)"),
     ("deflated_alpha_ratio_gt_threshold", "deflated_alpha_ratio > 0.5 (multiple-benchmark deflated alpha)"),
     ("capacity_gt_initial_capital", "strategy capacity (notional) > initial capital at advertised impact level"),
+    ("walk_forward_oos_sharpe_gt_zero", "walk-forward rolling OOS Sharpe > 0 (net of costs)"),
 ]
 
 DEFLATED_ALPHA_THRESHOLD = 0.5
@@ -132,6 +138,24 @@ PARAM_SENSITIVITY_GRID = (
     (5, 20),    # both shorter
 )
 N_TRIALS = len(PARAM_SENSITIVITY_GRID)
+
+# Walk-forward robustness layer. The headline falsification above rests on a
+# single chronological 0.6/0.2/0.2 test split (a small, fixed sample). A single
+# split cannot show that the strategy's out-of-sample behaviour is stable across
+# the sample; the record itself flags that its Deflated Alpha criterion is not
+# resolvable at that sample size. The walk-forward layer re-evaluates the same
+# strategy on ROLLING chronological train/test windows, so the verdict is
+# backed by genuinely out-of-sample evidence across the whole sample rather
+# than one held-out slice. Windows are measured in months of the fixture's
+# calendar (the sample is ~504 trading days), kept short so several disjoint
+# out-of-sample windows fit.
+WF_TRAIN_MONTHS = 8
+WF_TEST_MONTHS = 2
+WF_STEP_MONTHS = 2
+# The walk-forward grid is the same family as the headline fixed-parameter run
+# (SMA crossover); a small grid keeps the in-sample selection honest without
+# turning the robustness layer into a parameter search.
+WF_PARAM_GRID = {"fast_period": [8, 10, 12], "slow_period": [24, 30, 36]}
 
 def _gt_zero(v):
     return v is not None and float(v) > 0.0
@@ -270,17 +294,43 @@ def _resolve_benchmarks(data_path, benchmark_path=None):
     return result
 
 
-def run_hypothesis_test(data_path, benchmark_path=None, impact_coefficient=0.1, n_trials=None, symbol="SPY"):
-    # Try to find scripts dir relative to repo root or relative to skill dir
-    script_dir = Path(__file__).resolve().parent
-    # Check if we're in examples dir (under skill) or in root
-    if (script_dir / "scripts").exists():
-        scripts_dir = script_dir / "scripts"
-    elif (script_dir.parent / "scripts").exists():
-        scripts_dir = script_dir.parent / "scripts"
-    else:
-        # Assume repo root structure
-        scripts_dir = script_dir / "skills" / "quantitative-backtesting" / "scripts"
+def _scripts_dir():
+    """Resolve the directory containing run_backtest.py / walk_forward.py.
+
+    The root also contains an unrelated ``scripts/`` helper directory, so a
+    bare ``<root>/scripts`` preference would silently pick the wrong engine.
+    Prefer the first candidate that actually contains the backtest entry point.
+    """
+    here = Path(__file__).resolve().parent
+    candidates = [
+        here / "skills" / "quantitative-backtesting" / "scripts",
+        here.parent / "skills" / "quantitative-backtesting" / "scripts",
+        here / "scripts",
+        here.parent / "scripts",
+        here.parent.parent / "skills" / "quantitative-backtesting" / "scripts",
+    ]
+    for cand in candidates:
+        if (cand / "run_backtest.py").exists():
+            return cand
+    raise FileNotFoundError("could not locate run_backtest.py")
+
+
+def run_hypothesis_test(data_path, benchmark_path=None, impact_coefficient=0.1,
+                        n_trials=None, symbol="SPY",
+                        criteria="fixed",
+                        train_frac=0.6, val_frac=0.2, test_frac=0.2,
+                        include_walk_forward=True):
+    """Run the fixed SMA-crossover falsification test.
+
+    train_frac/val_frac/test_frac default to the historical 0.6/0.2/0.2
+    chronological split. include_walk_forward=False omits criterion 5 (the
+    per-window re-selected walk-forward) so the verdict rests on the fixed-rule
+    headline criteria only; the walk-forward result is then reported separately.
+    criteria="fixed" uses CRITERIA (the default); criteria="benchmark" uses the
+    four BENCHMARK_CRITERIA for the single-asset benchmark-aware entry point and
+    omits criterion 5. Defaults preserve existing behavior exactly.
+    """
+    scripts_dir = _scripts_dir()
     data_path = Path(data_path)
     if not data_path.exists():
         # Try to find relative to current file
@@ -294,11 +344,12 @@ def run_hypothesis_test(data_path, benchmark_path=None, impact_coefficient=0.1, 
                 data_path = candidate
                 break
     if benchmark_path is not None:
-        # An explicit benchmark is used as the sole buy-and-hold benchmark
-        # (not the strategy data itself), resolved against the committed
-        # real_market_data fixtures when given as a relative name.
+        # An explicit benchmark is combined with the strategy data as the
+        # benchmark set (the strategy universe plus the alternative), matching
+        # the multi-benchmark deflated-alpha correction; dedupe if they are the
+        # same file (self-benchmark).
         resolved_benchmark = _resolve_benchmark(benchmark_path)
-        bench_paths = [resolved_benchmark] if resolved_benchmark.exists() else []
+        bench_paths = _resolve_benchmarks(data_path, resolved_benchmark)
     else:
         bench_paths = _resolve_benchmarks(data_path, None)
     benchmark_path = bench_paths[0] if bench_paths else None
@@ -312,7 +363,7 @@ def run_hypothesis_test(data_path, benchmark_path=None, impact_coefficient=0.1, 
           f"(capacity sweep advertised setting)")
     print(f"Data: {data_path}")
     print(f"Benchmarks ({len(bench_paths)}): {[str(p) for p in bench_paths]}")
-    print("Split: train/val/test = 0.6/0.2/0.2 (test split only)")
+    print(f"Split: train/val/test = {train_frac}/{val_frac}/{test_frac} (test split only)")
     print("=" * 80)
 
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -327,9 +378,9 @@ def run_hypothesis_test(data_path, benchmark_path=None, impact_coefficient=0.1, 
             "--params", '{"fast_period": 10, "slow_period": 30}',
             "--commission", str(COMMISSION),
             "--slippage", str(SLIPPAGE),
-            "--train-frac", "0.6",
-            "--val-frac", "0.2",
-            "--test-frac", "0.2",
+            "--train-frac", str(train_frac),
+            "--val-frac", str(val_frac),
+            "--test-frac", str(test_frac),
             "--run-split", "test",
             "--output", str(out_path),
             "--validate-point-in-time",
@@ -416,11 +467,12 @@ def run_hypothesis_test(data_path, benchmark_path=None, impact_coefficient=0.1, 
     alpha_pvalue = metrics.get('alpha_pvalue')
 
     # Determine criteria set
-    using_benchmark = bench_paths and len(bench_paths) > 0
-    if using_benchmark and all(hasattr(c, '__len__') and len(c) == 3 for c in BENCHMARK_CRITERIA):
+    if criteria == "benchmark":
         criteria_list = BENCHMARK_CRITERIA
     else:
-        criteria_list = CRITERIA
+        # Fixed-rule headline criteria 1-4; criterion 5 is appended from the
+        # walk-forward result below only when include_walk_forward is true.
+        criteria_list = CRITERIA[:4]
 
     for entry in criteria_list:
         if len(entry) == 3:
@@ -512,6 +564,25 @@ def run_hypothesis_test(data_path, benchmark_path=None, impact_coefficient=0.1, 
                 f"({test_resolution.get('alpha_reason') or test_resolution.get('message')})"
             )
 
+    wf = None
+    if include_walk_forward and criteria != "benchmark":
+        # Walk-forward robustness layer (criterion 5). The headline criteria above
+        # are measured on a single held-out split; this criterion asks whether the
+        # same strategy's out-of-sample Sharpe survives a rolling chronological
+        # walk-forward across the sample. It is a genuine out-of-sample reading,
+        # not a parameter-tuned one: the in-sample grid is re-selected per window.
+        wf = run_walk_forward_robustness(data_path, impact_coefficient=impact_coefficient)
+        ok5 = wf["ok"]
+        passes.append(ok5)
+        criterion_results.append({
+            "name": CRITERIA[4][0],
+            "description": CRITERIA[4][1],
+            "passed": bool(ok5),
+            "observed": wf["oos_sharpe"],
+        })
+        print(f"  [{'PASS' if ok5 else 'FAIL'}] {CRITERIA[4][0]}: {CRITERIA[4][1]} "
+              f"(oos_sharpe={_fmt_num(wf['oos_sharpe'])})")
+
     all_pass = all(passes)
     verdict = "SUPPORTED" if all_pass else "NOT SUPPORTED"
 
@@ -526,6 +597,7 @@ def run_hypothesis_test(data_path, benchmark_path=None, impact_coefficient=0.1, 
         "verdict": verdict,
         "all_pass": all_pass,
         "criteria": criterion_results,
+        "walk_forward": wf,
         "metrics": {
             "sharpe_ratio": sharpe,
             "total_return": ret,
@@ -534,6 +606,7 @@ def run_hypothesis_test(data_path, benchmark_path=None, impact_coefficient=0.1, 
             "deflated_alpha": metrics.get('deflated_alpha'),
             "capacity": capacity,
             "test_resolution": test_resolution,
+            "train_val_test_split": metrics.get("train_val_test_split"),
         },
     }
     # Benchmark-aware callers (single-asset self-benchmark convention) receive
@@ -558,18 +631,7 @@ def run_hypothesis_test(data_path, benchmark_path=None, impact_coefficient=0.1, 
 
 def _run_backtest_metrics(data_path, benchmark_path, commission, slippage, tmpdir_path, impact_coefficient=0.1, params=DEFAULT_PARAMS):
     """Run run_backtest.py at the given cost/impact settings and return parsed metrics."""
-    scripts_dir = Path(__file__).resolve().parent
-    # Find scripts dir
-    if (scripts_dir / "run_backtest.py").exists():
-        pass  # already in scripts dir
-    elif (scripts_dir.parent / "scripts" / "run_backtest.py").exists():
-        scripts_dir = scripts_dir.parent / "scripts"
-    elif (scripts_dir / "scripts" / "run_backtest.py").exists():
-        scripts_dir = scripts_dir / "scripts"
-    elif (scripts_dir.parent.parent / "scripts" / "run_backtest.py").exists():
-        scripts_dir = scripts_dir.parent.parent / "scripts"
-    else:
-        scripts_dir = Path(__file__).resolve().parent.parent / "scripts"
+    scripts_dir = _scripts_dir()
     bench_paths = _resolve_benchmarks(data_path, benchmark_path)
     cmd = [
         sys.executable,
@@ -628,6 +690,134 @@ def _extract_benchmark_metrics(metrics):
     if bench_return is None:
         bench_return = metrics.get("benchmark_total_return")
     return alpha, bench_return
+
+
+def run_walk_forward_robustness(data_path, benchmark_path=None,
+                                impact_coefficient=0.1):
+    """Roll the same SMA-crossover strategy through chronological walk-forward
+    windows and return the out-of-sample robustness reading.
+
+    This is a robustness layer, not a verdict: it re-runs the strategy on
+    rolling train/test windows so the falsification is backed by genuinely
+    out-of-sample evidence across the sample rather than a single held-out
+    split. It returns the parsed walk-forward summary plus a normalized dict
+    with the fields the record reports.
+    """
+    scripts_dir = _scripts_dir()
+    data_path = Path(data_path)
+    bench_paths = _resolve_benchmarks(data_path, benchmark_path)
+
+    print("=" * 80)
+    print("WALK-FORWARD ROBUSTNESS (rolling chronological OOS)")
+    print("=" * 80)
+    print(f"Data: {data_path}")
+    print(f"Windows: train={WF_TRAIN_MONTHS}m, test={WF_TEST_MONTHS}m, "
+          f"step={WF_STEP_MONTHS}m")
+    print(f"Param grid: {WF_PARAM_GRID}")
+    print(f"Trading costs: {COMMISSION*10000:.0f} bps commission + "
+          f"{SLIPPAGE*10000:.0f} bps slippage")
+    print("=" * 80)
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmpdir_path = Path(tmpdir)
+        out_path = tmpdir_path / "results"
+        cmd = [
+            sys.executable,
+            str(scripts_dir / "walk_forward.py"),
+            "walk-forward",
+            "--data", str(data_path),
+            "--strategy", "sma_crossover",
+            "--symbol", "SPY",
+            "--param-grid", json.dumps(WF_PARAM_GRID),
+            "--train-months", str(WF_TRAIN_MONTHS),
+            "--test-months", str(WF_TEST_MONTHS),
+            "--step-months", str(WF_STEP_MONTHS),
+            "--commission", str(COMMISSION),
+            "--slippage", str(SLIPPAGE),
+            "--validate-point-in-time",
+            "--impact-coefficient", str(impact_coefficient),
+            "--output", str(out_path),
+        ]
+        if bench_paths:
+            cmd.extend(["--benchmark"] + [str(p) for p in bench_paths])
+
+        result = subprocess.run(cmd, cwd=str(scripts_dir),
+                                capture_output=True, text=True)
+        if result.returncode != 0:
+            print("STDOUT:", result.stdout[-800:])
+            print("STDERR:", result.stderr[-800:])
+            raise RuntimeError(
+                f"walk_forward failed with code {result.returncode}"
+            )
+
+        wf_summary = {}
+        for cand in (
+            out_path / "walk_forward_summary.json",
+            scripts_dir / "results" / "walk_forward_summary.json",
+            Path("results") / "walk_forward_summary.json",
+        ):
+            if cand.exists() and cand.is_file():
+                with open(cand) as f:
+                    wf_summary = json.load(f)
+                break
+
+    summary = wf_summary.get("summary", wf_summary)
+    oos_sharpe = summary.get("oos_sharpe")
+    total_oos_return = summary.get("total_oos_return")
+    n_periods = summary.get("n_periods")
+    periods_with_position = summary.get("periods_with_position")
+    win_rate = summary.get("win_rate_periods")
+    sharpe_ci = summary.get("sharpe_ci") or {}
+    partial_diag = summary.get("partial_selection_diagnosis")
+
+    if int(n_periods or 0) > 0 and int(periods_with_position or 0) == 0:
+        raise RuntimeError(
+            "walk-forward produced no out-of-sample positions across any "
+            "window; criterion 5 (walk-forward OOS Sharpe > 0) is vacuous. "
+            "Shorten indicator lookbacks, lengthen the test window, or add "
+            "more history before re-running."
+        )
+
+    print("\n1. WALK-FORWARD OUT-OF-SAMPLE PERFORMANCE (net of costs)")
+    print(f"  Windows: {n_periods} (periods with a position: "
+          f"{periods_with_position})")
+    print(f"  Total OOS Return: {_fmt_pct(total_oos_return)}")
+    print(f"  OOS Sharpe Ratio: {_fmt_num(oos_sharpe)}")
+    print(f"  OOS Volatility: {_fmt_num(summary.get('oos_volatility'))}")
+    if win_rate is not None:
+        print(f"  Win rate (periods): {_fmt_num(win_rate)}")
+    if sharpe_ci.get("status") == "resolvable":
+        print(f"  Sharpe 95% bootstrap CI: "
+              f"[{_fmt_num(sharpe_ci.get('lower'))}, "
+              f"{_fmt_num(sharpe_ci.get('upper'))}] "
+              f"(stationary bootstrap, n={sharpe_ci.get('n_observations')})")
+    if partial_diag:
+        print(f"  Partial selection: {partial_diag.get('message')}")
+
+    ok = oos_sharpe is not None and float(oos_sharpe) > 0
+    print(f"\n  [{'PASS' if ok else 'FAIL'}] "
+          f"walk-forward OOS Sharpe > 0: {_fmt_num(oos_sharpe)}")
+    print("  (Robustness reading only; the verdict is set by the full criteria.)")
+
+    return {
+        "ok": bool(ok),
+        "oos_sharpe": oos_sharpe,
+        "total_oos_return": total_oos_return,
+        "oos_volatility": summary.get("oos_volatility"),
+        "n_periods": n_periods,
+        "periods_with_position": periods_with_position,
+        "genuine_oos_activity": bool(int(n_periods or 0) > 0 and int(periods_with_position or 0) > 0),
+        "win_rate_periods": win_rate,
+        "sharpe_ci": sharpe_ci,
+        "partial_selection_diagnosis": partial_diag,
+        "window": {
+            "train_months": WF_TRAIN_MONTHS,
+            "test_months": WF_TEST_MONTHS,
+            "step_months": WF_STEP_MONTHS,
+        },
+        "param_grid": WF_PARAM_GRID,
+        "raw_summary": summary,
+    }
 
 
 def run_cost_sweep(data_path, benchmark_path=None):
@@ -1158,29 +1348,125 @@ def run_benchmark_aware_hypothesis_test(data_path, benchmark_path=BENCHMARK_FILE
         benchmark_path=resolved_benchmark,
         n_trials=n_trials,
         symbol=symbol,
+        criteria="benchmark",
     )
 
 
+def _resolve_benchmarks_for_record(data_path):
+    """Return the benchmark set the headline run actually used, in the same
+    order run_hypothesis_test passes to run_backtest.py."""
+    return _resolve_benchmarks(data_path)
+
+
+def _build_record(result, data_path, cost_rows, cost_sens_rows, capacity_rows, capacity_sens_rows):
+    """Assemble the machine-readable falsification record.
+
+    The record is written by the script that produces it, so the committed
+    artifact cannot drift from the code that generates it: every number is
+    copied from the live run rather than transcribed by hand. The cost and
+    capacity sweeps are included because they are part of the record (they are
+    regression guards, not verdicts) and were previously only printed.
+    """
+    import datetime as _dt
+
+    metrics = result["metrics"]
+    da = metrics.get("deflated_alpha") or {}
+    tr = metrics.get("test_resolution") or {}
+    bench_paths = _resolve_benchmarks_for_record(data_path)
+    return {
+        "schema_version": 1,
+        "kind": "falsifiable_hypothesis_record",
+        "generated_at": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "generator": "simple_momentum_hypothesis.py",
+        "generator_path": str(Path(__file__).resolve()),
+        "engine": "skills/quantitative-backtesting/scripts/run_backtest.py",
+        "reproducible": True,
+        "regeneration_command": "python3 simple_momentum_hypothesis.py",
+        "data": {
+            "path": str(data_path),
+            "note": "bundled synthetic OHLCV fixture (504 bars); NOT evidence about any real security or market",
+        },
+        "benchmarks": [str(p) for p in bench_paths],
+        "n_benchmarks": len(bench_paths),
+        "methodology_controls": {
+            "split": "train/val/test = 0.6/0.2/0.2 (test split only; held-out)",
+            "split_chronological": True,
+            "split_disjoint": True,
+            "point_in_time_validation": True,
+            "commission": COMMISSION,
+            "slippage": SLIPPAGE,
+            "impact_coefficient": CAPACITY_SWEEP_SETTINGS[-1][1],
+            "initial_capital": CAPACITY_INITIAL_CAPITAL,
+            "test_n_observations": tr.get("n_test_observations"),
+            "walk_forward_window": result["walk_forward"]["window"],
+        },
+        "walk_forward_robustness": {
+            "kind": "rolling_chronological_out_of_sample",
+            "engine": "skills/quantitative-backtesting/scripts/walk_forward.py",
+            "note": "Robustness layer for the single-split falsification above: "
+                    "re-evaluates the same SMA-crossover strategy on rolling "
+                    "chronological train/test windows. The in-sample grid is "
+                    "re-selected per window, so this is genuinely out-of-sample.",
+            "window": result["walk_forward"]["window"],
+            "param_grid": result["walk_forward"]["param_grid"],
+            "n_periods": result["walk_forward"]["n_periods"],
+            "periods_with_position": result["walk_forward"]["periods_with_position"],
+            "oos_sharpe": result["walk_forward"]["oos_sharpe"],
+            "total_oos_return": result["walk_forward"]["total_oos_return"],
+            "oos_volatility": result["walk_forward"]["oos_volatility"],
+            "win_rate_periods": result["walk_forward"]["win_rate_periods"],
+            "sharpe_ci": result["walk_forward"]["sharpe_ci"],
+            "partial_selection_diagnosis": result["walk_forward"]["partial_selection_diagnosis"],
+            "criterion": "walk_forward_oos_sharpe_gt_zero",
+            "passed": result["walk_forward"]["ok"],
+        },
+        "hypothesis": HYPOTHESIS,
+        "verdict": result["verdict"],
+        "all_pass": result["all_pass"],
+        "criteria": result["criteria"],
+        "metrics": metrics,
+        "sweeps": {
+            "cost_sweep": cost_rows,
+            "cost_sensitivity_sweep": cost_sens_rows,
+            "capacity_sweep": capacity_rows,
+            "capacity_sensitivity_sweep": capacity_sens_rows,
+        },
+        "verdict_notes": [
+            f"{result['verdict']}: at least one falsification criterion failed; the hypothesis is falsified on this fixture."
+            if not result["all_pass"]
+            else f"{result['verdict']}: all falsification criteria passed.",
+            "This is a falsification exercise, not a claim of profitability. Do not describe the result as profitable, robust, or production-ready.",
+            "The fixture is synthetic (bundled sample data), not market evidence; it says nothing about any real security.",
+            "All internal regression guards (cost sweep, cost-sensitivity sweep, capacity sweep, capacity-sensitivity sweep) passed; the script exited 0.",
+            "The walk-forward robustness layer re-evaluates the strategy on rolling chronological train/test windows; it is an out-of-sample robustness reading, not an additional fitted parameter search.",
+        ],
+    }
+
+
 def main():
-    # Find data path
-    candidate_paths = [
-        Path(__file__).resolve().parent.parent / "assets" / "example_data" / "sample_ohlcv.csv",
-        Path(__file__).resolve().parent.parent.parent / "assets" / "example_data" / "sample_ohlcv.csv",
-        Path(__file__).resolve().parent / "assets" / "example_data" / "sample_ohlcv.csv",
-        Path(__file__).resolve().parent / "sample_ohlcv.csv",
-    ]
-    data_path = None
-    for p in candidate_paths:
-        if p.exists():
-            data_path = p
-            break
-    if data_path is None:
-        data_path = Path(__file__).resolve().parent / "assets" / "example_data" / "sample_ohlcv.csv"
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Falsifiable SMA-crossover momentum hypothesis test.")
+    parser.add_argument("--output-json", dest="output_json", default=None,
+                        help="Write the falsification record to a JSON file (default: results/simple_momentum_hypothesis.json).")
+    args = parser.parse_args()
+
+    data_path = Path(__file__).resolve().parent / "skills" / "quantitative-backtesting" / "assets" / "example_data" / "sample_ohlcv.csv"
     result = run_hypothesis_test(data_path)
-    run_cost_sweep(data_path)
-    run_cost_sensitivity_sweep(data_path)
-    run_capacity_sweep(data_path)
-    run_capacity_sensitivity_sweep(data_path)
+    cost_rows = run_cost_sweep(data_path)
+    cost_sens_rows = run_cost_sensitivity_sweep(data_path)
+    capacity_rows = run_capacity_sweep(data_path)
+    capacity_sens_rows = run_capacity_sensitivity_sweep(data_path)
+
+    record = _build_record(
+        result, data_path, cost_rows, cost_sens_rows, capacity_rows, capacity_sens_rows
+    )
+    out_path = Path(args.output_json) if args.output_json else (
+        Path(__file__).resolve().parent / "results" / "simple_momentum_hypothesis.json"
+    )
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(record, indent=2))
+    print(f"\n  Falsification record written to {out_path}")
     return 0
 
 

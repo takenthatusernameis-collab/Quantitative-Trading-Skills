@@ -97,3 +97,19 @@ Next task: commit the uncommitted changes if explicitly authorized; otherwise
 leave as-is and re-run the guards. Follow-ups (separate pre-registrations):
 total-return 2026 variant, real carry provenance, longer OOS window to resolve
 deflated-alpha underpowering. Do not tune to force SUPPORT.
+
+---
+
+## Session 418 update (2026-12-27)
+
+Commit `5ce325f` had removed the date-split/walk-forward API and the record
+builder from `simple_momentum_hypothesis.py`, breaking `run_2026_oos.py` and
+3/5 2026 guard tests, and pointed `main()` at a nonexistent data path. Restored
+the API (split fractions, `include_walk_forward`, CRITERIA #5,
+`run_walk_forward_robustness`, `train_val_test_split`), fixed engine/benchmark
+resolution, and restored `_build_record`/`main` with `--output-json`. Pinned the
+2026 primary criterion names in its guard. Verified: 2026 guard 5 passed,
+four-guard 36, benchmark-aware 6, capacity 19, root PIT/real-data 16; full
+regeneration to /tmp matches the committed JSON except `generated_at` and one
+additive `metrics.train_val_test_split` field. Fix is uncommitted (no commit
+authorization); 2026 remains NOT SUPPORTED. See HANDOFF_SESSION_418.md.

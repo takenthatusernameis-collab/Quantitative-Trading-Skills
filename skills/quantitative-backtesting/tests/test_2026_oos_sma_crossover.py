@@ -81,6 +81,15 @@ def test_2026_oos_pinned_metrics():
     da = m.get("deflated_alpha") or {}
     assert abs(da.get("deflated_alpha_ratio", 0) - PINNED["deflated_alpha_ratio"]) < 1e-3
     assert abs(m.get("capacity", 0) - PINNED["capacity"]) < 1e3
+    # Pin the pre-registered fixed-rule criteria (not the benchmark-aware set):
+    # criterion 3 is the multiple-benchmark Deflated Alpha Ratio, and the
+    # primary total-return criterion is > 0, not > benchmark.
+    assert {c["name"] for c in primary["criteria"]} == {
+        "oos_sharpe_gt_zero",
+        "oos_total_return_positive",
+        "deflated_alpha_ratio_gt_threshold",
+        "capacity_gt_initial_capital",
+    }
 
 
 def test_2026_oos_record_consistent():
