@@ -325,3 +325,30 @@ One precise next task (next agent):
 Approaches already failed / cautions: sessions 431-447 were control-marker-only loops (re-run suite/carry probe, re-stage/restore manifest) with no new research result — do not repeat that loop as progress. Do not treat `lookback 126` as an SMA parameter (ignored; fast 20/slow 50 apply). Do not infer a universal warmup rule from one family/window; the sign flips and DMOM DSR movement are family/window-specific.
 
 Interpreter: `python3` (system Python 3.14.4).
+
+
+---
+
+## Session 449 update (2026-12-28): baseline re-verified green; added a real ETF provenance regression guard for previously unguarded committed fixtures
+
+Task: execute session 448's assignment (maintain baseline green; do NOT re-run the full 2781-test gate unchanged; do NOT fabricate a bounded research task; no commit authorization). During that inspection I found one concrete, bounded gap: the committed real-market index ETF (`index_etf_real`, 6 symbols) and sector ETF (`sector_etf`, 9 symbols) fixtures — 15 files, 2765 rows each, all sharing one date index, used by the real-market walk-forward tests — have provenance manifests with sha256/size/rows/date ranges but NO regression guard, so a silent fixture swap/regeneration would change those verdicts undetected. Added one guard file.
+
+Verified:
+- New `skills/quantitative-backtesting/tests/test_real_etf_provenance_regression.py` → **7/7 passed** standalone (`python3 .../test_real_etf_provenance_regression.py`, exit 0) and via pytest (7 passed in 0.72s). It pins both manifests' schema/source/fetch/held-out metadata, every file's sha256/size/rows/columns/date range, OHLC/volume sanity, date-only ascending unique indices, the identical common index across all 15 fixtures (index == sector), and that held-out rows (2024-01-01..2025-12-31) are present in every raw file.
+- Mutation proof: set index `SPY.csv` sha256 to 64 zeros → **3 failed** (`test_index_fixtures_match_manifest`, `test_common_index_identical_across_all_symbols`, `test_held_out_rows_present_in_raw_data_for_every_fixture`); restored the manifest with `git checkout --`; re-run **7/7 passed**; `git diff --check` exit 0; manifest clean. No fixture/manifest content was left modified.
+- Focused suite (same 10 files: four guards 36, four regressions 19, `test_2026_oos_sma_crossover` 5, `test_2026_oos_total_return` 7) → **67 passed in 59.76s**.
+- Collection/provenance cluster (`test_anti_vacuous_collection_guard.py` + `test_real_market_data_provenance.py` + new test) → **16 passed in 3.90s** (new file is collectable and not allowlisted).
+- Earlier this session: locked warmup test → **3 passed in 77.13s**; root guards (`test_root_debug_scripts.py`, `test_root_scripts_pit_bias_controls.py`, `test_root_fixed_selection_all_classes.py`) → **17 passed in 19.15s**. No changes to those files since.
+
+What changed: one new untracked test file (322 lines, 7 tests). No results JSON, manifest, fixture, or production code was modified; the mutated manifest was restored from git. The file is NOT committed (no commit authorization).
+
+What remains unresolved: the new guard is uncommitted; commit only it if explicitly authorized (verify the diff contains only that file). Full 2781-test gate still deferred (~2h, not evidence of failure); carry data-blocked; V66 not authored (no data/pre-registration basis). The residual SMA artifact `config.data` ephemeral `/tmp` path wart remains deliberately untouched per the prior session's decision (documented in `RESULTS_PROVENANCE.md`; editing canonical JSON would change hashes and risk determinism guards).
+
+One precise next task (next agent):
+1. If commit authorization is available: review `git diff`, stage/commit ONLY `skills/quantitative-backtesting/tests/test_real_etf_provenance_regression.py` (repo pattern uses empty subjects; no amend/rebase), then re-run the new test (expect 7/7) and the focused 67 (expect 67 passed), `git diff --check` exit 0, and confirm the commit contains only that file. If not authorized, leave it untracked and say so.
+2. Re-run the new test (expect 7/7) and focused 67 (expect 67 passed) after any change; confirm `git diff --check` exit 0 and `git status --short` shows only the new untracked file and/or the uncommitted `HANDOFF_SESSION_CURRENT.md` control marker. Do NOT re-run the full 2781-test gate unchanged.
+3. Do not edit canonical `results/*.json`, manifests, fixtures, thresholds/pins/fixtures/CLI defaults, or weaken validation. Conditional (only if real point-in-time carry/ETF data or network access becomes available AND authorized): acquire real PIT carry/ETF provenance with documented source/survivorship controls and chronological train/validation/test separation; author a V66+ pre-registration with explicit falsification criteria and cost/slippage/borrow assumptions BEFORE any code change; then run only focused tests.
+
+Approaches already failed / cautions: sessions 431-448 were control-marker-only loops with no new research result — do not repeat that loop as progress. The new guard is a provenance regression lock, NOT a research result or verdict; do not describe it as evidence of strategy performance. Do not "fix" the new guard by weakening sha256/row/date assertions or by deleting the mutation-proof expectation. Do not treat `lookback 126` as an SMA parameter (ignored; fast 20/slow 50 apply).
+
+Interpreter: `python3` (system Python 3.14.4).
