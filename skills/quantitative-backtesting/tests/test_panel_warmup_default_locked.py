@@ -82,6 +82,18 @@ BASELINE_CONFIGS = [
         "sign_flip": False,
     },
     {
+        "family": "dual_momentum",
+        "protocol": {"train_months": 24, "test_months": 12, "step_months": 12},
+        "param_grid": {
+            "lookback": [189, 252],
+            "top_quantile": [0.5],
+            "risk_free_rate": [0.0],
+        },
+        "expected_delta_sharpe": -0.5904968320540276,
+        "expected_delta_return": 0.03146702086255804,
+        "sign_flip": False,  # warm +0.3939 vs cold +0.9844; DSR p 0.11305 -> 0.89265
+    },
+    {
         "family": "multi_pair_zscore_mean_reversion",
         "protocol": {"train_months": 24, "test_months": 12, "step_months": 12},
         "param_grid": {"period": [20], "entry_z": [2.0], "exit_z": [0.5]},
