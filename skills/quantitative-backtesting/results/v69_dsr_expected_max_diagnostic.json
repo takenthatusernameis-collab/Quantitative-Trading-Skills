@@ -1,0 +1,830 @@
+{
+  "line": "V69",
+  "title": "Corrected expected-max estimator diagnostic for the Deflated Sharpe Ratio",
+  "pre_registration": "NEXT_DIRECTION_PREREGISTRATION_V69.md",
+  "design": {
+    "t_observations": [
+      250,
+      500,
+      1000,
+      2500
+    ],
+    "n_trials": [
+      5,
+      20,
+      100,
+      1000
+    ],
+    "m_replications_by_n_trials": {
+      "5": 2000,
+      "20": 2000,
+      "100": 2000,
+      "1000": 500
+    },
+    "alpha": 0.1,
+    "master_seed": 20261228,
+    "annualized_vol": 0.1,
+    "risk_free_rate": 0.0,
+    "annualization_factor": 252.0,
+    "variants": [
+      "C1",
+      "C2",
+      "C3"
+    ],
+    "exploratory_n_trials": [
+      1000
+    ],
+    "expected_max_moments": "exact via numerical integration of N * Phi(x)^(N-1) * phi(x)",
+    "c1": "exact E[M_N]/sqrt(T) with repo z formula",
+    "c2": "exact E[M_N]/sqrt(T) standardized by sd[M_N]/sqrt(T)",
+    "c3": "exact max-of-N p-value 1 - Phi(SR_annualized)^N",
+    "cell_order": "T outer ascending (250, 500, 1000, 2500), N inner ascending (5, 20, 100, 1000)"
+  },
+  "library_versions": {
+    "python": "3.14.4",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scipy": "1.18.1"
+  },
+  "subset": false,
+  "overall": null,
+  "cells": [
+    {
+      "cell_index": 0,
+      "t_observations": 250,
+      "n_trials": 5,
+      "m_replications": 2000,
+      "is_primary": true,
+      "expected_max_sharpe": 1.1629644736405196,
+      "sd_max_sharpe": 0.6689798719099569,
+      "blocks": {
+        "C1": {
+          "variant": "C1",
+          "rejections": 70,
+          "empirical_size": 0.035,
+          "wilson95_low": 0.027795569156293554,
+          "wilson95_high": 0.04398728481527167,
+          "median_p_value": 0.5060854901149763,
+          "min_p_value": 0.0020599448871563286,
+          "classification": "CONSERVATIVE",
+          "expected_max_sharpe_annualized": 1.1629644736405196
+        },
+        "C2": {
+          "variant": "C2",
+          "rejections": 213,
+          "empirical_size": 0.1065,
+          "wilson95_low": 0.09372694290202033,
+          "wilson95_high": 0.12078177330832571,
+          "median_p_value": 0.5091207166697796,
+          "min_p_value": 4.103804764787888e-06,
+          "classification": "CONSISTENT_WITH_NOMINAL",
+          "expected_max_sharpe_annualized": 1.1629644736405196,
+          "sd_max_sharpe_annualized": 0.6689798719099569
+        },
+        "C3": {
+          "variant": "C3",
+          "rejections": 208,
+          "empirical_size": 0.104,
+          "wilson95_low": 0.09137205082544919,
+          "wilson95_high": 0.1181462506213031,
+          "median_p_value": 0.48594440653459553,
+          "min_p_value": 7.853334806240397e-05,
+          "classification": "CONSISTENT_WITH_NOMINAL",
+          "formula": "1 - Phi(SR_annualized)^N"
+        }
+      }
+    },
+    {
+      "cell_index": 1,
+      "t_observations": 250,
+      "n_trials": 20,
+      "m_replications": 2000,
+      "is_primary": true,
+      "expected_max_sharpe": 1.8674750597983214,
+      "sd_max_sharpe": 0.525068200921108,
+      "blocks": {
+        "C1": {
+          "variant": "C1",
+          "rejections": 40,
+          "empirical_size": 0.02,
+          "wilson95_low": 0.014721726201265444,
+          "wilson95_high": 0.027118639188737373,
+          "median_p_value": 0.5059399005064696,
+          "min_p_value": 0.004301576644946348,
+          "classification": "CONSERVATIVE",
+          "expected_max_sharpe_annualized": 1.8674750597983214
+        },
+        "C2": {
+          "variant": "C2",
+          "rejections": 225,
+          "empirical_size": 0.1125,
+          "wilson95_low": 0.09938800020119438,
+          "wilson95_high": 0.12709771144177662,
+          "median_p_value": 0.5114016428409509,
+          "min_p_value": 2.4325942127312317e-07,
+          "classification": "CONSISTENT_WITH_NOMINAL",
+          "expected_max_sharpe_annualized": 1.8674750597983214,
+          "sd_max_sharpe_annualized": 0.525068200921108
+        },
+        "C3": {
+          "variant": "C3",
+          "rejections": 216,
+          "empirical_size": 0.108,
+          "wilson95_low": 0.0951409941930465,
+          "wilson95_high": 0.12236197087545578,
+          "median_p_value": 0.47226228049644753,
+          "min_p_value": 5.971612760446998e-05,
+          "classification": "CONSISTENT_WITH_NOMINAL",
+          "formula": "1 - Phi(SR_annualized)^N"
+        }
+      }
+    },
+    {
+      "cell_index": 2,
+      "t_observations": 250,
+      "n_trials": 100,
+      "m_replications": 2000,
+      "is_primary": true,
+      "expected_max_sharpe": 2.507593636441684,
+      "sd_max_sharpe": 0.4294238158111684,
+      "blocks": {
+        "C1": {
+          "variant": "C1",
+          "rejections": 22,
+          "empirical_size": 0.011,
+          "wilson95_low": 0.007275425411318251,
+          "wilson95_high": 0.016599446829747115,
+          "median_p_value": 0.5127368697255641,
+          "min_p_value": 0.007694330637430635,
+          "classification": "CONSERVATIVE",
+          "expected_max_sharpe_annualized": 2.507593636441684
+        },
+        "C2": {
+          "variant": "C2",
+          "rejections": 237,
+          "empirical_size": 0.1185,
+          "wilson95_low": 0.10506147973311827,
+          "wilson95_high": 0.1334012273424777,
+          "median_p_value": 0.5303013601498041,
+          "min_p_value": 3.061950248905987e-09,
+          "classification": "INFLATED",
+          "expected_max_sharpe_annualized": 2.507593636441684,
+          "sd_max_sharpe_annualized": 0.4294238158111684
+        },
+        "C3": {
+          "variant": "C3",
+          "rejections": 233,
+          "empirical_size": 0.1165,
+          "wilson95_low": 0.10316899183684573,
+          "wilson95_high": 0.13130138342787528,
+          "median_p_value": 0.47805004121386985,
+          "min_p_value": 2.5308636666498963e-05,
+          "classification": "INFLATED",
+          "formula": "1 - Phi(SR_annualized)^N"
+        }
+      }
+    },
+    {
+      "cell_index": 3,
+      "t_observations": 250,
+      "n_trials": 1000,
+      "m_replications": 500,
+      "is_primary": false,
+      "expected_max_sharpe": 3.2414357691334343,
+      "sd_max_sharpe": 0.3513622306024952,
+      "blocks": {
+        "C1": {
+          "variant": "C1",
+          "rejections": 1,
+          "empirical_size": 0.002,
+          "wilson95_low": 0.00035313639455927456,
+          "wilson95_high": 0.011240706705146758,
+          "median_p_value": 0.5006538270515852,
+          "min_p_value": 0.09073658676508312,
+          "classification": "CONSERVATIVE",
+          "expected_max_sharpe_annualized": 3.2414357691334343
+        },
+        "C2": {
+          "variant": "C2",
+          "rejections": 62,
+          "empirical_size": 0.124,
+          "wilson95_low": 0.09794609113930344,
+          "wilson95_high": 0.15578741288778383,
+          "median_p_value": 0.501833956424963,
+          "min_p_value": 8.911247242227027e-05,
+          "classification": "CONSISTENT_WITH_NOMINAL",
+          "expected_max_sharpe_annualized": 3.2414357691334343,
+          "sd_max_sharpe_annualized": 0.3513622306024952
+        },
+        "C3": {
+          "variant": "C3",
+          "rejections": 62,
+          "empirical_size": 0.124,
+          "wilson95_low": 0.09794609113930344,
+          "wilson95_high": 0.15578741288778383,
+          "median_p_value": 0.4353931007903963,
+          "min_p_value": 0.002360734181205748,
+          "classification": "CONSISTENT_WITH_NOMINAL",
+          "formula": "1 - Phi(SR_annualized)^N"
+        }
+      }
+    },
+    {
+      "cell_index": 4,
+      "t_observations": 500,
+      "n_trials": 5,
+      "m_replications": 2000,
+      "is_primary": true,
+      "expected_max_sharpe": 1.1629644736405196,
+      "sd_max_sharpe": 0.6689798719099569,
+      "blocks": {
+        "C1": {
+          "variant": "C1",
+          "rejections": 82,
+          "empirical_size": 0.041,
+          "wilson95_low": 0.03315349074927443,
+          "wilson95_high": 0.05060635865491575,
+          "median_p_value": 0.5064800727036673,
+          "min_p_value": 0.00019754971259511311,
+          "classification": "CONSERVATIVE",
+          "expected_max_sharpe_annualized": 1.1629644736405196
+        },
+        "C2": {
+          "variant": "C2",
+          "rejections": 232,
+          "empirical_size": 0.116,
+          "wilson95_low": 0.10269607466146108,
+          "wilson95_high": 0.13077621765054118,
+          "median_p_value": 0.5096975790784501,
+          "min_p_value": 4.377904416763556e-08,
+          "classification": "INFLATED",
+          "expected_max_sharpe_annualized": 1.1629644736405196,
+          "sd_max_sharpe_annualized": 0.6689798719099569
+        },
+        "C3": {
+          "variant": "C3",
+          "rejections": 27,
+          "empirical_size": 0.0135,
+          "wilson95_low": 0.009294493997659236,
+          "wilson95_high": 0.019570793006999862,
+          "median_p_value": 0.6879867132716218,
+          "min_p_value": 0.001899157819141184,
+          "classification": "CONSERVATIVE",
+          "formula": "1 - Phi(SR_annualized)^N"
+        }
+      }
+    },
+    {
+      "cell_index": 5,
+      "t_observations": 500,
+      "n_trials": 20,
+      "m_replications": 2000,
+      "is_primary": true,
+      "expected_max_sharpe": 1.8674750597983214,
+      "sd_max_sharpe": 0.525068200921108,
+      "blocks": {
+        "C1": {
+          "variant": "C1",
+          "rejections": 31,
+          "empirical_size": 0.0155,
+          "wilson95_low": 0.010940972933704062,
+          "wilson95_high": 0.021916645881830028,
+          "median_p_value": 0.5262951475071349,
+          "min_p_value": 0.010400553184444106,
+          "classification": "CONSERVATIVE",
+          "expected_max_sharpe_annualized": 1.8674750597983214
+        },
+        "C2": {
+          "variant": "C2",
+          "rejections": 200,
+          "empirical_size": 0.1,
+          "wilson95_low": 0.08760922541834984,
+          "wilson95_high": 0.11392441240665252,
+          "median_p_value": 0.5498967436633403,
+          "min_p_value": 4.8097804705715674e-06,
+          "classification": "CONSISTENT_WITH_NOMINAL",
+          "expected_max_sharpe_annualized": 1.8674750597983214,
+          "sd_max_sharpe_annualized": 0.525068200921108
+        },
+        "C3": {
+          "variant": "C3",
+          "rejections": 5,
+          "empirical_size": 0.0025,
+          "wilson95_low": 0.0010683087284139143,
+          "wilson95_high": 0.005839153316432755,
+          "median_p_value": 0.8796146587320064,
+          "min_p_value": 0.028852778837430315,
+          "classification": "CONSERVATIVE",
+          "formula": "1 - Phi(SR_annualized)^N"
+        }
+      }
+    },
+    {
+      "cell_index": 6,
+      "t_observations": 500,
+      "n_trials": 100,
+      "m_replications": 2000,
+      "is_primary": true,
+      "expected_max_sharpe": 2.507593636441684,
+      "sd_max_sharpe": 0.4294238158111684,
+      "blocks": {
+        "C1": {
+          "variant": "C1",
+          "rejections": 21,
+          "empirical_size": 0.0105,
+          "wilson95_low": 0.006877887380873443,
+          "wilson95_high": 0.015998901907473176,
+          "median_p_value": 0.5127565399129048,
+          "min_p_value": 0.015166190306140082,
+          "classification": "CONSERVATIVE",
+          "expected_max_sharpe_annualized": 2.507593636441684
+        },
+        "C2": {
+          "variant": "C2",
+          "rejections": 227,
+          "empirical_size": 0.1135,
+          "wilson95_low": 0.10033274067558606,
+          "wilson95_high": 0.12814913687282245,
+          "median_p_value": 0.5298516544552737,
+          "min_p_value": 1.3339697524372696e-07,
+          "classification": "INFLATED",
+          "expected_max_sharpe_annualized": 2.507593636441684,
+          "sd_max_sharpe_annualized": 0.4294238158111684
+        },
+        "C3": {
+          "variant": "C3",
+          "rejections": 4,
+          "empirical_size": 0.002,
+          "wilson95_low": 0.0007780273070510575,
+          "wilson95_high": 0.005131351785076866,
+          "median_p_value": 0.9820909964720469,
+          "min_p_value": 0.039765626255854225,
+          "classification": "CONSERVATIVE",
+          "formula": "1 - Phi(SR_annualized)^N"
+        }
+      }
+    },
+    {
+      "cell_index": 7,
+      "t_observations": 500,
+      "n_trials": 1000,
+      "m_replications": 500,
+      "is_primary": false,
+      "expected_max_sharpe": 3.2414357691334343,
+      "sd_max_sharpe": 0.3513622306024952,
+      "blocks": {
+        "C1": {
+          "variant": "C1",
+          "rejections": 0,
+          "empirical_size": 0.0,
+          "wilson95_low": 4.336808689942018e-19,
+          "wilson95_high": 0.007624340461552241,
+          "median_p_value": 0.5272832447721866,
+          "min_p_value": 0.12543891021700948,
+          "classification": "CONSERVATIVE",
+          "expected_max_sharpe_annualized": 3.2414357691334343
+        },
+        "C2": {
+          "variant": "C2",
+          "rejections": 59,
+          "empirical_size": 0.118,
+          "wilson95_low": 0.09259300825150649,
+          "wilson95_high": 0.14923198786111944,
+          "median_p_value": 0.5773806811204832,
+          "min_p_value": 0.0004837887233145599,
+          "classification": "CONSISTENT_WITH_NOMINAL",
+          "expected_max_sharpe_annualized": 3.2414357691334343,
+          "sd_max_sharpe_annualized": 0.3513622306024952
+        },
+        "C3": {
+          "variant": "C3",
+          "rejections": 0,
+          "empirical_size": 0.0,
+          "wilson95_low": 4.336808689942018e-19,
+          "wilson95_high": 0.007624340461552241,
+          "median_p_value": 0.9999950675352482,
+          "min_p_value": 0.5899783809456525,
+          "classification": "CONSERVATIVE",
+          "formula": "1 - Phi(SR_annualized)^N"
+        }
+      }
+    },
+    {
+      "cell_index": 8,
+      "t_observations": 1000,
+      "n_trials": 5,
+      "m_replications": 2000,
+      "is_primary": true,
+      "expected_max_sharpe": 1.1629644736405196,
+      "sd_max_sharpe": 0.6689798719099569,
+      "blocks": {
+        "C1": {
+          "variant": "C1",
+          "rejections": 71,
+          "empirical_size": 0.0355,
+          "wilson95_low": 0.028239876230264,
+          "wilson95_high": 0.04454106069401996,
+          "median_p_value": 0.5136304453439735,
+          "min_p_value": 0.0032841932252667405,
+          "classification": "CONSERVATIVE",
+          "expected_max_sharpe_annualized": 1.1629644736405196
+        },
+        "C2": {
+          "variant": "C2",
+          "rejections": 224,
+          "empirical_size": 0.112,
+          "wilson95_low": 0.09891575901603857,
+          "wilson95_high": 0.12657186967421372,
+          "median_p_value": 0.5203669300938305,
+          "min_p_value": 2.2083652628124284e-05,
+          "classification": "CONSISTENT_WITH_NOMINAL",
+          "expected_max_sharpe_annualized": 1.1629644736405196,
+          "sd_max_sharpe_annualized": 0.6689798719099569
+        },
+        "C3": {
+          "variant": "C3",
+          "rejections": 0,
+          "empirical_size": 0.0,
+          "wilson95_low": 1.0842021724855044e-19,
+          "wilson95_high": 0.001917047281252934,
+          "median_p_value": 0.813754577459648,
+          "min_p_value": 0.12009043914479,
+          "classification": "CONSERVATIVE",
+          "formula": "1 - Phi(SR_annualized)^N"
+        }
+      }
+    },
+    {
+      "cell_index": 9,
+      "t_observations": 1000,
+      "n_trials": 20,
+      "m_replications": 2000,
+      "is_primary": true,
+      "expected_max_sharpe": 1.8674750597983214,
+      "sd_max_sharpe": 0.525068200921108,
+      "blocks": {
+        "C1": {
+          "variant": "C1",
+          "rejections": 37,
+          "empirical_size": 0.0185,
+          "wilson95_low": 0.013451349814109871,
+          "wilson95_high": 0.025394766717736703,
+          "median_p_value": 0.5148461268643034,
+          "min_p_value": 0.002073579797921332,
+          "classification": "CONSERVATIVE",
+          "expected_max_sharpe_annualized": 1.8674750597983214
+        },
+        "C2": {
+          "variant": "C2",
+          "rejections": 219,
+          "empirical_size": 0.1095,
+          "wilson95_low": 0.09655586386639291,
+          "wilson95_high": 0.12394135006026562,
+          "median_p_value": 0.5282915150145948,
+          "min_p_value": 1.9434862830181032e-08,
+          "classification": "CONSISTENT_WITH_NOMINAL",
+          "expected_max_sharpe_annualized": 1.8674750597983214,
+          "sd_max_sharpe_annualized": 0.525068200921108
+        },
+        "C3": {
+          "variant": "C3",
+          "rejections": 0,
+          "empirical_size": 0.0,
+          "wilson95_low": 1.0842021724855044e-19,
+          "wilson95_high": 0.001917047281252934,
+          "median_p_value": 0.9806943122597434,
+          "min_p_value": 0.15719130282927818,
+          "classification": "CONSERVATIVE",
+          "formula": "1 - Phi(SR_annualized)^N"
+        }
+      }
+    },
+    {
+      "cell_index": 10,
+      "t_observations": 1000,
+      "n_trials": 100,
+      "m_replications": 2000,
+      "is_primary": true,
+      "expected_max_sharpe": 2.507593636441684,
+      "sd_max_sharpe": 0.4294238158111684,
+      "blocks": {
+        "C1": {
+          "variant": "C1",
+          "rejections": 12,
+          "empirical_size": 0.006,
+          "wilson95_low": 0.003435594376936234,
+          "wilson95_high": 0.010458448336941664,
+          "median_p_value": 0.5072220506178939,
+          "min_p_value": 0.02440551373088895,
+          "classification": "CONSERVATIVE",
+          "expected_max_sharpe_annualized": 2.507593636441684
+        },
+        "C2": {
+          "variant": "C2",
+          "rejections": 225,
+          "empirical_size": 0.1125,
+          "wilson95_low": 0.09938800020119438,
+          "wilson95_high": 0.12709771144177662,
+          "median_p_value": 0.5168527335413406,
+          "min_p_value": 1.967492132992632e-06,
+          "classification": "CONSISTENT_WITH_NOMINAL",
+          "expected_max_sharpe_annualized": 2.507593636441684,
+          "sd_max_sharpe_annualized": 0.4294238158111684
+        },
+        "C3": {
+          "variant": "C3",
+          "rejections": 0,
+          "empirical_size": 0.0,
+          "wilson95_low": 1.0842021724855044e-19,
+          "wilson95_high": 0.001917047281252934,
+          "median_p_value": 0.9999859382950893,
+          "min_p_value": 0.7043080797545481,
+          "classification": "CONSERVATIVE",
+          "formula": "1 - Phi(SR_annualized)^N"
+        }
+      }
+    },
+    {
+      "cell_index": 11,
+      "t_observations": 1000,
+      "n_trials": 1000,
+      "m_replications": 500,
+      "is_primary": false,
+      "expected_max_sharpe": 3.2414357691334343,
+      "sd_max_sharpe": 0.3513622306024952,
+      "blocks": {
+        "C1": {
+          "variant": "C1",
+          "rejections": 2,
+          "empirical_size": 0.004,
+          "wilson95_low": 0.0010976305226827934,
+          "wilson95_high": 0.014465715215177033,
+          "median_p_value": 0.5124053628331231,
+          "min_p_value": 0.05376762136390645,
+          "classification": "CONSERVATIVE",
+          "expected_max_sharpe_annualized": 3.2414357691334343
+        },
+        "C2": {
+          "variant": "C2",
+          "rejections": 56,
+          "empirical_size": 0.112,
+          "wilson95_low": 0.08726280019410226,
+          "wilson95_high": 0.1426536880040623,
+          "median_p_value": 0.5353255109255978,
+          "min_p_value": 2.3430773916643943e-06,
+          "classification": "CONSISTENT_WITH_NOMINAL",
+          "expected_max_sharpe_annualized": 3.2414357691334343,
+          "sd_max_sharpe_annualized": 0.3513622306024952
+        },
+        "C3": {
+          "variant": "C3",
+          "rejections": 0,
+          "empirical_size": 0.0,
+          "wilson95_low": 4.336808689942018e-19,
+          "wilson95_high": 0.007624340461552241,
+          "median_p_value": 1.0,
+          "min_p_value": 0.9994353572530441,
+          "classification": "CONSERVATIVE",
+          "formula": "1 - Phi(SR_annualized)^N"
+        }
+      }
+    },
+    {
+      "cell_index": 12,
+      "t_observations": 2500,
+      "n_trials": 5,
+      "m_replications": 2000,
+      "is_primary": true,
+      "expected_max_sharpe": 1.1629644736405196,
+      "sd_max_sharpe": 0.6689798719099569,
+      "blocks": {
+        "C1": {
+          "variant": "C1",
+          "rejections": 66,
+          "empirical_size": 0.033,
+          "wilson95_low": 0.026022752700289677,
+          "wilson95_high": 0.041767769460400554,
+          "median_p_value": 0.5150156960811653,
+          "min_p_value": 0.010267902361656422,
+          "classification": "CONSERVATIVE",
+          "expected_max_sharpe_annualized": 1.1629644736405196
+        },
+        "C2": {
+          "variant": "C2",
+          "rejections": 173,
+          "empirical_size": 0.0865,
+          "wilson95_low": 0.07495944584682306,
+          "wilson95_high": 0.0996259522547731,
+          "median_p_value": 0.5224441979814425,
+          "min_p_value": 0.0002613454587547803,
+          "classification": "CONSERVATIVE",
+          "expected_max_sharpe_annualized": 1.1629644736405196,
+          "sd_max_sharpe_annualized": 0.6689798719099569
+        },
+        "C3": {
+          "variant": "C3",
+          "rejections": 0,
+          "empirical_size": 0.0,
+          "wilson95_low": 1.0842021724855044e-19,
+          "wilson95_high": 0.001917047281252934,
+          "median_p_value": 0.8929971120230962,
+          "min_p_value": 0.5139561559284175,
+          "classification": "CONSERVATIVE",
+          "formula": "1 - Phi(SR_annualized)^N"
+        }
+      }
+    },
+    {
+      "cell_index": 13,
+      "t_observations": 2500,
+      "n_trials": 20,
+      "m_replications": 2000,
+      "is_primary": true,
+      "expected_max_sharpe": 1.8674750597983214,
+      "sd_max_sharpe": 0.525068200921108,
+      "blocks": {
+        "C1": {
+          "variant": "C1",
+          "rejections": 37,
+          "empirical_size": 0.0185,
+          "wilson95_low": 0.013451349814109871,
+          "wilson95_high": 0.025394766717736703,
+          "median_p_value": 0.5106386426221025,
+          "min_p_value": 0.018888205673245895,
+          "classification": "CONSERVATIVE",
+          "expected_max_sharpe_annualized": 1.8674750597983214
+        },
+        "C2": {
+          "variant": "C2",
+          "rejections": 228,
+          "empirical_size": 0.114,
+          "wilson95_low": 0.10080523897679412,
+          "wilson95_high": 0.12867472152433315,
+          "median_p_value": 0.5202809137540996,
+          "min_p_value": 3.6988452018826834e-05,
+          "classification": "INFLATED",
+          "expected_max_sharpe_annualized": 1.8674750597983214,
+          "sd_max_sharpe_annualized": 0.525068200921108
+        },
+        "C3": {
+          "variant": "C3",
+          "rejections": 0,
+          "empirical_size": 0.0,
+          "wilson95_low": 1.0842021724855044e-19,
+          "wilson95_high": 0.001917047281252934,
+          "median_p_value": 0.9985774035809704,
+          "min_p_value": 0.8912389298132322,
+          "classification": "CONSERVATIVE",
+          "formula": "1 - Phi(SR_annualized)^N"
+        }
+      }
+    },
+    {
+      "cell_index": 14,
+      "t_observations": 2500,
+      "n_trials": 100,
+      "m_replications": 2000,
+      "is_primary": true,
+      "expected_max_sharpe": 2.507593636441684,
+      "sd_max_sharpe": 0.4294238158111684,
+      "blocks": {
+        "C1": {
+          "variant": "C1",
+          "rejections": 17,
+          "empirical_size": 0.0085,
+          "wilson95_low": 0.005313767739685552,
+          "wilson95_high": 0.013570689737786079,
+          "median_p_value": 0.5227197594053568,
+          "min_p_value": 0.022567928540936366,
+          "classification": "CONSERVATIVE",
+          "expected_max_sharpe_annualized": 2.507593636441684
+        },
+        "C2": {
+          "variant": "C2",
+          "rejections": 211,
+          "empirical_size": 0.1055,
+          "wilson95_low": 0.0927847041684807,
+          "wilson95_high": 0.11972784613642784,
+          "median_p_value": 0.5528760173691333,
+          "min_p_value": 1.4661359726275691e-06,
+          "classification": "CONSISTENT_WITH_NOMINAL",
+          "expected_max_sharpe_annualized": 2.507593636441684,
+          "sd_max_sharpe_annualized": 0.4294238158111684
+        },
+        "C3": {
+          "variant": "C3",
+          "rejections": 0,
+          "empirical_size": 0.0,
+          "wilson95_low": 1.0842021724855044e-19,
+          "wilson95_high": 0.001917047281252934,
+          "median_p_value": 0.9999999999798124,
+          "min_p_value": 0.9996246261395699,
+          "classification": "CONSERVATIVE",
+          "formula": "1 - Phi(SR_annualized)^N"
+        }
+      }
+    },
+    {
+      "cell_index": 15,
+      "t_observations": 2500,
+      "n_trials": 1000,
+      "m_replications": 500,
+      "is_primary": false,
+      "expected_max_sharpe": 3.2414357691334343,
+      "sd_max_sharpe": 0.3513622306024952,
+      "blocks": {
+        "C1": {
+          "variant": "C1",
+          "rejections": 3,
+          "empirical_size": 0.006,
+          "wilson95_low": 0.0020425962719602363,
+          "wilson95_high": 0.01749025210405338,
+          "median_p_value": 0.5064988309954317,
+          "min_p_value": 0.048931391509907995,
+          "classification": "CONSERVATIVE",
+          "expected_max_sharpe_annualized": 3.2414357691334343
+        },
+        "C2": {
+          "variant": "C2",
+          "rejections": 56,
+          "empirical_size": 0.112,
+          "wilson95_low": 0.08726280019410226,
+          "wilson95_high": 0.1426536880040623,
+          "median_p_value": 0.5185154608871252,
+          "min_p_value": 1.1655012503997142e-06,
+          "classification": "CONSISTENT_WITH_NOMINAL",
+          "expected_max_sharpe_annualized": 3.2414357691334343,
+          "sd_max_sharpe_annualized": 0.3513622306024952
+        },
+        "C3": {
+          "variant": "C3",
+          "rejections": 0,
+          "empirical_size": 0.0,
+          "wilson95_low": 4.336808689942018e-19,
+          "wilson95_high": 0.007624340461552241,
+          "median_p_value": 1.0,
+          "min_p_value": 1.0,
+          "classification": "CONSERVATIVE",
+          "formula": "1 - Phi(SR_annualized)^N"
+        }
+      }
+    }
+  ],
+  "summary": {
+    "C1": {
+      "variant": "C1",
+      "n_cells": 16,
+      "n_conservative": 16,
+      "n_inflated": 0,
+      "n_consistent_with_nominal": 0,
+      "max_empirical_size": 0.041,
+      "max_wilson95_high": 0.05060635865491575,
+      "min_wilson95_low": 4.336808689942018e-19,
+      "any_inflated": false,
+      "classification_counts": {
+        "CONSERVATIVE": 16,
+        "INFLATED": 0,
+        "CONSISTENT_WITH_NOMINAL": 0
+      }
+    },
+    "C2": {
+      "variant": "C2",
+      "n_cells": 16,
+      "n_conservative": 1,
+      "n_inflated": 4,
+      "n_consistent_with_nominal": 11,
+      "max_empirical_size": 0.124,
+      "max_wilson95_high": 0.15578741288778383,
+      "min_wilson95_low": 0.07495944584682306,
+      "any_inflated": true,
+      "classification_counts": {
+        "CONSERVATIVE": 1,
+        "INFLATED": 4,
+        "CONSISTENT_WITH_NOMINAL": 11
+      }
+    },
+    "C3": {
+      "variant": "C3",
+      "n_cells": 16,
+      "n_conservative": 12,
+      "n_inflated": 1,
+      "n_consistent_with_nominal": 3,
+      "max_empirical_size": 0.124,
+      "max_wilson95_high": 0.15578741288778383,
+      "min_wilson95_low": 1.0842021724855044e-19,
+      "any_inflated": true,
+      "classification_counts": {
+        "CONSERVATIVE": 12,
+        "INFLATED": 1,
+        "CONSISTENT_WITH_NOMINAL": 3
+      }
+    }
+  },
+  "limitations": [
+    "Synthetic i.i.d. normal null data only; no strategy, asset class, capacity, or cost realism.",
+    "Only the normal null and the three expected-max variants; serial correlation, cross-correlation, fat tails, and E2 are out of scope.",
+    "N=1000 uses M=500 and has a wider interval; reported descriptively.",
+    "Validates null behavior under these conditions only; does not validate any backtest or make any V1-V68 verdict positive.",
+    "No estimator or documentation change follows from this line without a separate methodology review and explicit authorization."
+  ]
+}
