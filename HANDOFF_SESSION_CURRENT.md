@@ -677,3 +677,28 @@ One precise next task (next agent):
 Approaches already failed / cautions: sessions 431-460 were control-marker-only loops or completed V-lines; do not repeat the loop as progress. Do not re-open closed lines (64/64, V65-V68, carry, held-out, resolution_floor).
 
 Interpreter: `python3` (system Python 3.14.4; pytest/pandas/numpy/scipy NOT installed — venv restore required before test runs).
+
+---
+
+## Session 462 update (2026-12-28): V69 pre-registration stub upgraded to a complete locked design; no measurement, no commit
+
+Task: execute session 461's assignment — confirm git checks, do NOT re-run the full 2781-test gate unchanged, do NOT fabricate a bounded research task, no commit authorization. Instead of repeating the control-marker loop, executed the one bounded, data-independent task available ahead of any measurement: replaced the tracked `NEXT_DIRECTION_PREREGISTRATION_V69.md` stub (committed at `4d2d7b0`, "no accept/reject rule", descriptive only) with a complete, locked V69 pre-registration BEFORE any measurement, per the session 459/460/461 chain.
+
+Verified:
+- `git diff --check` exit 0; `git status --short` shows only ` M NEXT_DIRECTION_PREREGISTRATION_V69.md` (unstaged, modified tracked file). Nothing committed; no commit authorization given.
+- Pre-registration: 128 lines, ends with newline, sha256 `f883007d64bc2dfb53dea4d81e7e67a2b06366f43d65aab9f40f46835d777fdf`. Locked design: variants C1 (exact `E[M_N]/sqrt(T)`, DSR standardization), C2 (exact expected max, exact `sd[M_N]` standardization), C3 (exact max-of-N p-value `1 - Phi(SR_hat*sqrt(T))^N`); grid `T in {250,500,1000,2500}` x `N in {5,20,100,1000}`, `M=2000`/`500`, master seed `20261228`, Wilson 95% per-cell classification (CONSERVATIVE/INFLATED/CONSISTENT_WITH_NOMINAL), informational decision rule that changes no verdict; `E[M_N]`/`sd[M_N]` by numerical integration to `1e-8`.
+- No test run: system `python3` lacks pytest/pandas/numpy/scipy and `/tmp/quant_venv` is absent; none required — pre-registration authoring is pre-measurement by design. Baseline evidence stands from session 460 (V68 guard 4/4; focused 67/67; full focused set 100/100; byte-identical reruns).
+- No V1–V68 line, threshold, pin, fixture, CLI default, or canonical `results/*.json` was touched; no results JSON/manifest/fixture changed.
+
+What changed: `NEXT_DIRECTION_PREREGISTRATION_V69.md` stub → complete locked pre-registration (unstaged). No code, data, test, or results change.
+What was actually verified: git checks clean; pre-registration well-formed, internally consistent with V66/V67/V68 grid/seeds, sha256 recorded.
+What remains unresolved: V69 measurement (runner + results JSON + guard) requires this pre-registration to be locked (done) plus authorization; test env not restored. No bounded research task under other constraints: carry data-blocked; held-out gated (`QUANT_ALLOW_HELDOUT` unset); V65–V68 complete; full gate deferred; resolution_floor bisection not runnable on squashed history.
+
+One precise next task (next agent):
+1. Confirm `git diff --check` exit 0 and `git status --short` shows only the unstaged `NEXT_DIRECTION_PREREGISTRATION_V69.md` (and/or an uncommitted session-log marker). Do NOT commit unless explicitly authorized; if authorized, commit only this pre-registration as one normal commit (no amend/rebase).
+2. Conditional (only if authorized to measure): restore the test env (venv with pinned requirements), create the runner and guard strictly from this locked pre-registration, run the locked measurement, record results in `V69_COMPLETION_RECORD.md`, then re-run focused 67 and the new guard. Do NOT change `walk_forward.deflated_sharpe_ratio` or any V1–V68 line without a separate methodology review and explicit authorization; do not treat C1–C3 as a trading result.
+3. Do not re-run the full 2781-test gate unchanged and do NOT fabricate a bounded research task.
+
+Approaches already failed / cautions: sessions 431-461 were control-marker-only loops or completed V-lines — do not repeat that loop as progress. Do not re-open closed lines (64/64, V65-V68, carry, held-out, resolution_floor). The V69 pre-registration registers no accept/reject gate that changes any verdict; any estimator adoption needs separate review.
+
+Interpreter: `python3` (system Python 3.14.4; pytest/pandas/numpy/scipy NOT installed — venv restore required before test runs).

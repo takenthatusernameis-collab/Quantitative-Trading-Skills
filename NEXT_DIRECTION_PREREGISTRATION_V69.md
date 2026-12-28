@@ -1,139 +1,128 @@
-# Methodological Pre-registration: V69 — corrected expected-max estimator diagnostic for the Deflated Sharpe Ratio
+# V69 Pre-registration — corrected expected-max estimator diagnostic
 
 **Repository:** Quantitative-Trading-Skills
 **Skill:** `skills/quantitative-backtesting/`
-**Line:** V69 (V68 — DSR mechanism decomposition — is COMPLETE; prior chain V1–V68 is 64/64 NOT SUPPORTED plus V66/V67/V68 methodology calibrations)
-**Authored:** 2026-12-28, **before any measurement for this line**
-**Status:** PRE-REGISTERED — the design, seeds, sample size, variants, and decision rule below are locked before the runner is executed. Any change after seeing results requires a new pre-registration and must be reported as a deviation.
+**Line:** V69 (V68 — mechanism decomposition, PARTIAL_MECHANISM — is COMPLETE; prior chain V1–V64 is 64/64 NOT SUPPORTED)
+**Authored:** 2026-12-28, **before any V69 measurement**
+**Status:** PRE-REGISTERED — the design, seeds, replication counts, variants, and decision rule below are locked before the runner is executed for any recorded result. Any change after seeing a valid result requires a new pre-registration and must be reported as a deviation.
+
+**sha256 of this file at authoring:** recorded in the session log (HANDOFF_SESSION_CURRENT.md session 462) and in V69_COMPLETION_RECORD.md after the locked run.
 
 ---
 
-## 1. Question and why it matters
+## 0. Prior work and scope
 
-V66 measured the Deflated Sharpe Ratio (DSR) size (empirical false-positive rate at `alpha = 0.10`) under a known i.i.d. normal null and found it far below nominal (0.0000–0.0035). V67 confirmed uniform conservatism across `T in {250, 500, 1000, 2500}` and `N in {5, 20, 100}`. V68 decomposed the mechanism: the repo DSR's expected-max benchmark `SR* = sqrt(2 * ln(N) / T)` (the i.i.d.-normal approximation) and the variance-shrinkage term both push size below nominal.
+V66 measured the Deflated Sharpe Ratio (DSR) empirical size under a synthetic i.i.d. normal null and found it far below nominal (0.0015–0.0035 at `T=500`; 0/500 at `N=1000`), with a locked rule that tested only for inflation. V67 measured conservatism across `T x N` and found 12/12 primary cells CONSERVATIVE (sizes 0.0000–0.0060), without identifying the cause. V68 decomposed the conservatism into (A) asymptotic expected-max `SR*` bias and (B) max-of-N variance shrinkage; H1 and H2 held, H3 failed only as a zero-count finite-sample artifact at `N=1000` (overall PARTIAL_MECHANISM), and V68 explicitly did not implement a corrected estimator, deferring any such study to a new pre-registration.
 
-The `sqrt(2 * ln(N) / T)` expected-max is itself an approximation to `E[max of N standard normals] / sqrt(T)`. For finite `N` it is known to overstate `E[M_N]`, which would make the DSR conservative. V69 asks: if we replace that approximation with the **exact** expected maximum `E[M_N]` (and, in one variant, standardize by the exact `sd[M_N]`), does the empirical size move toward the nominal 0.10 without inflating above it?
+This V69 is that diagnostic study. It is **not** a strategy evaluation and **not** a change to the repository's methodology. It does not modify `walk_forward.deflated_sharpe_ratio` (`skills/quantitative-backtesting/scripts/walk_forward.py:2850`), any threshold, pin, fixture, CLI default, or canonical `results/*.json`. It tests three corrected expected-max estimators (C1–C3) under the same synthetic null as V66–V68 and reports whether any moves the empirical size at `alpha = 0.10` toward nominal without inflating above it. No V1–V68 verdict is changed and no estimator is adopted by this study.
 
-This is a **methodology diagnostic**, not a strategy evaluation. It uses simulated i.i.d. null data with a known null. It produces no strategy, no universe, no economic result, and no profitability claim. It cannot and must not be reported as evidence that any strategy is profitable, robust, or production-ready. No change to `walk_forward.py::deflated_sharpe_ratio`, to any V1–V68 line, or to any verdict follows from this line without a separate methodology review and explicit authorization.
+## 1. Question
 
----
+Does replacing the repository's asymptotic `SR* = sqrt(2 ln N / T)` with the exact expected maximum `E[M_N]/sqrt(T)`, and/or standardizing by `sd[M_N]`, move the DSR's false-positive rate at `alpha = 0.10` toward nominal? Does the exact max-of-N p-value calibrate at nominal? All results are simulated under an i.i.d. normal null; no strategy, universe, or economic result is produced, and nothing here may be reported as evidence about any trading strategy.
 
-## 2. Pre-registered hypotheses (descriptive; no pass/fail claim)
+## 2. Why it matters
 
-Because the direction of the effect is not known up front and the purpose is diagnostic, V69 registers **no accept/reject rule**. It registers a **classification and reporting rule** (section 4) applied descriptively:
+The 64/64 NOT SUPPORTED chain relies on DSR `p < 0.10` gates. V67/V68 show those gates are conservative in this design (a power loss, not a validity threat). If a corrected estimator is materially closer to nominal without inflation, that is a methodology finding that could inform a future, separately pre-registered estimator review; if all variants remain conservative or any inflates, no estimator change is supported. This study only quantifies; it does not adopt, and it cannot change any V1–V68 line without a separate methodology review and explicit authorization.
 
-- For each variant (C1, C2, C3) and each cell, classify the empirical size at `alpha = 0.10` as `CONSERVATIVE` (Wilson 95% upper < 0.10), `INFLATED` (Wilson 95% lower > 0.10), or `CONSISTENT_WITH_NOMINAL` (otherwise).
-- Report, per variant: the count in each class, the maximum empirical size and its Wilson upper bound across the 16 cells, and whether any cell is `INFLATED`.
-- Report whether size moves toward 0.10 as `T` and `N` grow (largest vs smallest `T` within each `N`; largest vs smallest `N` within each `T`), and how each variant compares to the repo's `sqrt(2 * ln(N) / T)` estimator (E1) measured in V66/V67.
-- State explicitly whether any variant moves size toward 0.10 without inflating above it — this is the criterion for whether a follow-up estimator/documentation review might be warranted (outside this line).
+## 3. Estimators and decision rule
 
----
+Let `k_v` be the number of rejections for variant `v` in `M` independent replications of a cell, and `[L_v, U_v]` the 95% Wilson score interval (no continuity correction) for `k_v/M`.
 
-## 3. Locked design
+**Baseline (reference only):** repo DSR E1 (`trial_sharpes=None`), rejection rate computed from the same replications as an uncontrolled reference (V67/V68 already measured it). It is not classified and cannot change any conclusion.
 
-**Return process (all cells).**
-- Daily observations, `T in {250, 500, 1000, 2500}` business-day observations on a business-day `DatetimeIndex` (so `_annualization_factor` returns 252).
-- Target annualized volatility = 0.10; risk-free = 0; per-period sd = 0.10 / sqrt(252).
-- Each replication draws `N` independent standard-normal series of length `T`, then scales the pooled matrix (using its `std(ddof=1)`) so the realized matrix volatility is exactly 0.10 annualized. This preserves each series' shape and sets the scale once per replication, as in V66/V67.
-- Annualized Sharpe of each trial: `mean / std(ddof=1) * sqrt(252)` (rf = 0). Best trial: maximum annualized Sharpe.
+**Variants (all in per-period units; `SR_hat` = best trial's per-period Sharpe = annualized best Sharpe / sqrt(252)):**
 
-**Expected-max constants (exact).**
-For `N` i.i.d. standard normals, let `M_N = max(X_1, ..., X_N)`. Its density is `f_N(x) = N * Phi(x)^(N-1) * phi(x)`. Locked values:
-- `E[M_N] = integral x * f_N(x) dx`
-- `sd[M_N] = sqrt(integral x^2 * f_N(x) dx - E[M_N]^2)`
-Both are computed by deterministic numerical integration (`scipy.integrate.quad`) over a fixed finite window that contains the mass for all locked `N` (see runner). No Monte Carlo is used for these constants; the same integration code runs in the runner and the guard.
+- **C1 — exact expected max, DSR standardization:**
+  `z = (SR_hat - E[M_N]/sqrt(T)) * sqrt(T-1) / sqrt(variance_term)`,
+  where `variance_term = 1 - skew * SR_hat + ((kurt - 1) / 4) * SR_hat^2` is computed from the best-return series exactly as `deflated_sharpe_ratio` does (skew raw; kurt = excess + 3), and `E[M_N]` is the exact expected maximum of N i.i.d. standard normals. Reject if `z > Phi^{-1}(0.90)` (equivalently variant-DSR > 0.90, p < 0.10).
+- **C2 — exact expected max, exact max standard deviation:**
+  `z = (SR_hat - E[M_N]/sqrt(T)) * sqrt(T) / sd[M_N]`.
+  Reject if `z > Phi^{-1}(0.90)`.
+- **C3 — exact max-of-N p-value:**
+  `p = 1 - Phi(SR_hat * sqrt(T))^N`.
+  Reject if `p < 0.10`, equivalently `SR_hat * sqrt(T) > Phi^{-1}(0.90^(1/N))`.
 
-**Variants (locked).** All three variants are evaluated on the **same** replications within each cell.
-- **C1 (exact expected max, repo z formula):** `sr_star = E[M_N] / sqrt(T)` (per-period). `z = (sr - sr_star) * sqrt(T - 1) / sqrt(1 - skew*sr + ((kurt - 1) / 4) * sr^2)`, `DSR = Phi(z)`. Identical to the repo DSR except `SR*` is the exact `E[M_N]/sqrt(T)` instead of `sqrt(2 * ln(N) / T)`.
-- **C2 (exact expected max + sd standardization):** `z = (sr - E[M_N] / sqrt(T)) * sqrt(T) / sd[M_N]` = `(sr - E[M_N]/sqrt(T)) / (sd[M_N] / sqrt(T))`. No skew/kurtosis denominator; the max's own sampling dispersion standardizes the distance.
-- **C3 (exact max-of-N p-value):** `p_value = 1 - Phi(sr * sqrt(T))^N` = `1 - Phi(SR_annualized)^N` (each trial's annualized null Sharpe ~ N(0, 1)); `DSR = Phi(SR_annualized)^N`. Exact under the i.i.d. normal null; no skew/kurtosis correction, no `sqrt(T - 1)`.
+`M_N` = maximum of N i.i.d. standard normals. `E[M_N]` and `sd[M_N]` are computed by numerical integration of the max density `N * phi(x) * Phi(x)^(N-1)` over `[-10, 10]` (split at 0), with a fine-grid cross-check; the two must agree to `1e-8` or the run fails and is not recorded.
 
-**Grid and replication counts.**
-- `T in {250, 500, 1000, 2500}` × `N in {5, 20, 100, 1000}` = 16 cells.
-- `M = 2000` replications for `N in {5, 20, 100}`; `M = 500` for `N = 1000` (matches V66/V67/V68; wider interval at N=1000).
-- All three variants computed on the same `M` replications per cell.
-- `alpha = 0.10` for all cells.
-
-**Fixed cell order (indices 0–15; seeds depend on this order).**
-`T` is the outer loop (ascending: 250, 500, 1000, 2500), `N` is the inner loop (ascending: 5, 20, 100, 1000):
-
-| Index | T | N | M |
-|---|---|---|---|
-| 0 | 250 | 5 | 2000 |
-| 1 | 250 | 20 | 2000 |
-| 2 | 250 | 100 | 2000 |
-| 3 | 250 | 1000 | 500 |
-| 4 | 500 | 5 | 2000 |
-| 5 | 500 | 20 | 2000 |
-| 6 | 500 | 100 | 2000 |
-| 7 | 500 | 1000 | 500 |
-| 8 | 1000 | 5 | 2000 |
-| 9 | 1000 | 20 | 2000 |
-| 10 | 1000 | 100 | 2000 |
-| 11 | 1000 | 1000 | 500 |
-| 12 | 2500 | 5 | 2000 |
-| 13 | 2500 | 20 | 2000 |
-| 14 | 2500 | 100 | 2000 |
-| 15 | 2500 | 1000 | 500 |
-
-**Seeds and determinism.**
-- Master seed = 20261228 (same as V66/V67/V68).
-- Cell index is the fixed position in the table above. Replication index `r in [0, M)`.
-- Per-replication RNG: `numpy.random.default_rng(numpy.random.SeedSequence([20261228, cell_index, r]))`.
-- No re-runs with different seeds, no optional stopping, no post-hoc exclusions, no changes to M after the locked run.
-
-**Metric and interval.**
-- Empirical false-positive rate (size) = (# replications with variant `p_value < 0.10`) / M.
-- 95% Wilson score interval (no continuity correction, z = 1.959963984540054) for the binomial proportion.
-
-**Library versions** are recorded in the JSON at execution time (Python, numpy, pandas, scipy).
-
----
-
-## 4. Pre-registered classification and reporting rule (descriptive)
-
-For every variant block in every cell, with Wilson 95% interval `[L, U]` at `alpha = 0.10`:
-- `CONSERVATIVE` if `U < 0.10`;
-- `INFLATED` if `L > 0.10`;
+**Per-cell classification (each variant, each cell):**
+- `CONSERVATIVE` if `U < 0.10` (entire interval below nominal);
+- `INFLATED` if `L > 0.10` (entire interval above nominal);
 - `CONSISTENT_WITH_NOMINAL` otherwise (`L <= 0.10 <= U`).
 
-Per variant, report: `n_conservative`, `n_inflated`, `n_consistent`, `max_empirical_size`, `max_wilson_high`, `any_inflated`, and the size at the smallest vs largest `T` (within each `N`) and smallest vs largest `N` (within each `T`) to describe movement toward 0.10.
+**Decision rule (informational; changes nothing):**
+- Report per variant per cell: rejection count, size, Wilson interval, classification.
+- State whether any variant has no `INFLATED` cell and at least one primary cell `CONSISTENT_WITH_NOMINAL`, and descriptively whether any variant moves size toward 0.10 relative to the repo DSR reference.
+- If no variant approaches nominal without inflation, record that no corrected estimator is supported by this design.
+- No overall pass/fail gate, no optional stopping, no `M`/seed changes after a valid run, no cell exclusion.
 
-No cell is classified pass/fail, no overall claim is accepted or rejected, and the result does not override any V1–V68 verdict. The pre-registration is applied to the locked run, not to a re-selected run.
+## 4. Locked design
+
+Identical grid and counts to V67/V68 so results sit on the same footing:
+
+- `T in {250, 500, 1000, 2500}` business-day observations; `N in {5, 20, 100, 1000}` trials; 16 cells in the fixed order below.
+- `M = 2000` for `N in {5, 20, 100}`, `M = 500` for `N = 1000`.
+- Primary cells: 12 (`N in {5, 20, 100}`); exploratory: 4 (`N = 1000`, wider intervals, reported but not driving the conclusion).
+
+**Fixed cell order (indices 0–15; seeds depend on this order):**
+
+| Index | T | N | Role | M |
+|---|---|---|---|---|
+| 0 | 500 | 5 | primary | 2000 |
+| 1 | 500 | 20 | primary | 2000 |
+| 2 | 500 | 100 | primary | 2000 |
+| 3 | 500 | 1000 | exploratory | 500 |
+| 4 | 250 | 5 | primary | 2000 |
+| 5 | 250 | 20 | primary | 2000 |
+| 6 | 250 | 100 | primary | 2000 |
+| 7 | 250 | 1000 | exploratory | 500 |
+| 8 | 1000 | 5 | primary | 2000 |
+| 9 | 1000 | 20 | primary | 2000 |
+| 10 | 1000 | 100 | primary | 2000 |
+| 11 | 1000 | 1000 | exploratory | 500 |
+| 12 | 2500 | 5 | primary | 2000 |
+| 13 | 2500 | 20 | primary | 2000 |
+| 14 | 2500 | 100 | primary | 2000 |
+| 15 | 2500 | 1000 | exploratory | 500 |
+
+**Return process:**
+- Business-day `DatetimeIndex` (annualization factor 252).
+- Target annualized volatility 0.10; risk-free 0; per-period sd = 0.10 / sqrt(252).
+- Each replication draws N independent standard-normal series of length T, then scales the pooled matrix by its `std(ddof=1)` so realized annualized volatility is exactly 0.10, preserving each series' shape and setting scale once per replication (same as V66/V67).
+
+**Per-replication statistics:**
+- Annualized Sharpe of each trial: `mean / std(ddof=1) * sqrt(252)` (rf=0); best trial = maximum annualized Sharpe.
+- `SR_hat` per-period = best annualized Sharpe / sqrt(252); skew and kurtosis (excess + 3) of the best series via pandas.
+- All four statistics (repo-DSR reference, C1, C2, C3) are computed from the same replication; `E[M_N]`/`sd[M_N]` are computed once per N.
+
+**Seeds and determinism:**
+- Master seed `20261228` (same as V66/V67/V68).
+- Per-replication RNG: `numpy.random.default_rng(numpy.random.SeedSequence([20261228, cell_index, r]))`, `r in [0, M)`.
+- No re-runs with different seeds, no optional stopping, no post-hoc exclusions, no changes to M/T/N/alpha after a valid run.
+- Library versions (Python, numpy, pandas, scipy) recorded in the results JSON at execution time.
 
 ---
 
 ## 5. Artifacts and reproduction
 
-- Pre-registration: this file (sha256 recorded in the completion record).
-- Runner: `skills/quantitative-backtesting/scripts/v69_dsr_expected_max_diagnostic.py`
-- Results: `skills/quantitative-backtesting/results/v69_dsr_expected_max_diagnostic.json`
-- Guard: `skills/quantitative-backtesting/tests/test_v69_dsr_expected_max_diagnostic.py`
-- Completion record: `V69_COMPLETION_RECORD.md`
+- Pre-registration: this file.
+- Runner: `skills/quantitative-backtesting/scripts/v69_dsr_expected_max_diagnostic.py` (created only when measurement is authorized; not part of this pre-registration).
+- Results: `skills/quantitative-backtesting/results/v69_dsr_expected_max_diagnostic.json`.
+- Guard: `skills/quantitative-backtesting/tests/test_v69_dsr_expected_max_diagnostic.py`.
+- Completion record: `V69_COMPLETION_RECORD.md`.
 
-Reproduce:
-```
-python3 skills/quantitative-backtesting/scripts/v69_dsr_expected_max_diagnostic.py
-```
-(writes the JSON; deterministic given the pinned seeds and library versions).
-
-Dev subset (guard only): `--indices i,j,...` runs a locked subset of cell indices with `subset: true` and `overall: null`; used by the guard to assert 1e-12 reproduction without re-running all 16 cells.
-
-The runner records: library versions, the master seed, per-cell T/N/M/variant, the exact `E[M_N]` and `sd[M_N]` used, rejections, empirical rate, Wilson interval, and the locked classification. It must not write any file outside the results path above.
+Reproduction (future, after the runner exists): `python3 skills/quantitative-backtesting/scripts/v69_dsr_expected_max_diagnostic.py` with no subset/max-replication flags for the locked run. The guard validates the committed JSON, recomputes every Wilson interval and classification from counts, recomputes `E[M_N]`/`sd[M_N]`, and reruns a locked subset of cells with locked seeds.
 
 ---
 
 ## 6. What this study cannot show (stated up front)
 
-- Synthetic i.i.d. normal null data only; no strategy, asset class, capacity, transaction-cost, or borrow realism.
-- Only the normal null and the three expected-max variants. Serial correlation, cross-correlation, fat tails, and the E2 (cross-sectional dispersion) estimator are out of scope (separate pre-registration required).
-- `N = 1000` uses M = 500 and has a wider interval; it is reported descriptively.
-- A size result validates the DSR's null behavior under these conditions only. It does not validate any backtest, does not make any V1–V68 verdict positive, and says nothing about economic significance.
-- The study cannot detect selection beyond the N-trial maximum it simulates (e.g. data snooping across many datasets or protocol selection), which is out of scope.
-- `sd[M_N] = 0` cannot occur for the locked `N` (N ≥ 5), so C2 is well defined on the whole grid.
+- Synthetic i.i.d. normal null only; no fat tails, serial correlation, cross-correlation, strategy, asset class, capacity, transaction-cost, or borrow realism.
+- Only variants C1–C3 versus the repo-DSR reference. No corrected estimator is implemented or adopted here.
+- `N = 1000` cells use `M = 500` (exploratory, wider intervals).
+- Validates null behavior under these conditions only; it says nothing about any backtest, makes no V1–V68 verdict positive, and says nothing about economic significance.
 
 ---
 
 ## 7. No post-hoc changes
 
-No threshold, alpha, M, T, N, seed, variant, window, or classification rule may be changed after the runner first executes. If an implementation defect is found before the locked run, fix it, re-run from the locked seeds, and record the deviation plus both result sets in the completion record. The pre-registered classification is applied to the locked run, not to a re-selected run.
+No variant, `T`, `N`, `M`, seed, alpha, distribution, variance-term handling, or classification threshold may be changed after the locked run. If an implementation defect is found before the locked run, fix it, re-run from the locked seeds, and record the deviation and both result sets in the completion record. The pre-registered rule is applied to the locked run, not to a re-selected run.
