@@ -384,3 +384,27 @@ One precise next task (next agent):
 Approaches already failed / cautions: sessions 431-449 were control-marker-only loops with no new research result — do not repeat that loop as progress. The new broad guard is a provenance regression lock, NOT a research result or verdict. Do not treat `lookback 126` as an SMA parameter (ignored; fast 20/slow 50 apply). Do not overwrite canonical `results/*.json` with ephemeral `/tmp` runs. Committed heredoc-style test files must pass collection before being trusted; the `PY` artifact is a reminder to run collection on any newly added test file.
 
 Interpreter: `python3` (system Python 3.14.4).
+
+---
+
+## Session 451 update (2026-12-28): previous agent's assignment executed; baseline green; working tree clean
+
+Task: execute session 450's next task — re-confirm the committed baseline is green, confirm git checks, and report standing state. No commit authorization given; nothing committed; no code or data changes made this session.
+
+Verified:
+- Four-guard set → **36 passed in 3.46s** (`test_committed_json_artifacts_nondeterminism_guard`, `test_heldout_training_precondition_guard`, `test_heldout_durable_verdicts_guard`, `test_benchmark_alpha_sign_consistency_guard`).
+- Regression guards + `test_2026_oos_sma_crossover.py` → **24 passed in 43.28s** (`test_commodity_fold3_pin_sensitivity_strict_monotonic_guard`, `test_capacity_normalization_all_artifacts_regression`, `test_capacity_sensitivity_normalized_regression`, `test_normalized_book_tsmom_artifacts_regression`, `test_2026_oos_sma_crossover`).
+- Carry prerequisite re-confirmed via `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []` (real-market files with carry: 0; synthetic with carry: 27). Manifest left unmodified.
+- `git diff --check` exit 0; `git status --short` empty; working tree clean at HEAD `0b20c96` == `origin/main`. (Stale reference to commit `681a56e` in older handoff sections: that object does not exist in current history; the broad-guard `PY` fix from session 450 is already committed in history, e.g. `495e400`/`b1ad5c6`.)
+
+What changed: no code or data changes this session; baseline only re-confirmed green.
+What was actually verified: 36/36 four guards, 24/24 regressions+OOS, carry probe gap confirmed true, git clean, diff --check clean.
+What remains unresolved: no bounded research task available under current constraints — carry data-blocked (`load_data` does not add `annualized_carry`; momentum fallback invalid); held-out gated (`QUANT_ALLOW_HELDOUT` unset, no SUPPORTED verdict); V66 not authored (no data/pre-registration basis); full 2781-test gate deferred (~2h, not evidence of failure); `resolution_floor` bisect not runnable in shallow clone.
+Approaches already failed / cautions: sessions 431-450 were control-marker-only loops with no new research result — do not repeat that loop as progress. Do not invent a measurement, do not weaken validation, do not move thresholds/pins/fixtures/CLI defaults, do not flip `panel_warmup`, do not re-open closed lines (64/64 NOT SUPPORTED, V65/V66, resolution_floor/§8.5, held-out) without real data and explicit authorization.
+
+One precise next task (next agent):
+1. Maintain baseline green; do NOT re-run the full 2781-test gate unchanged and do NOT fabricate a bounded research task. Re-run the focused 67-test suite (expect 67 passed) and confirm `git diff --check` exit 0 / `git status --short` empty only if a change is made.
+2. Conditional (only if real point-in-time carry/ETF data or network access becomes available AND authorized): acquire real PIT carry/ETF provenance with a documented source, survivorship controls, and chronological train/validation/test separation; author a V66+ pre-registration with explicit falsification criteria and cost/slippage/borrow assumptions BEFORE any code change; then run only focused tests.
+3. Do not commit unless explicitly authorized.
+
+Interpreter: `python3` (system Python 3.14.4).
