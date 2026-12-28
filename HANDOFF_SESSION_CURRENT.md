@@ -300,11 +300,28 @@ Verified:
 What changed: no code or data changes this session; baseline only re-confirmed green.
 What was actually verified: 67/67 focused suite, 3/3 locked warmup, 17/17 root guards, git clean, diff --check clean.
 What remains unresolved: no bounded research task under current constraints — carry data-blocked; held-out gated (`QUANT_ALLOW_HELDOUT` unset); V65 complete, V66 not authored (no data/pre-registration basis); full 2781-test gate deferred (~2h, not evidence of failure); `resolution_floor` bisect not runnable in shallow clone.
+---
+
+## Session 448 update (2026-12-28): baseline re-verified green (67/67, 3/3, 17/17); no bounded research task and no commit
+
+Task: execute session 447's next task — maintain baseline green; do NOT re-run the full 2781-test gate unchanged; do NOT fabricate a bounded research task. Confirm `git diff --check` exit 0 and `git status --short` empty (or only an uncommitted session-log control marker). No commit authorization given; nothing committed; no code or data changes made this session.
+
+Verified:
+- Focused suite (same 10 files: four guards 36 — `test_committed_json_artifacts_nondeterminism_guard`, `test_heldout_training_precondition_guard`, `test_heldout_durable_verdicts_guard`, `test_benchmark_alpha_sign_consistency_guard`; four regressions 19 — `test_commodity_fold3_pin_sensitivity_strict_monotonic_guard`, `test_capacity_normalization_all_artifacts_regression`, `test_capacity_sensitivity_normalized_regression`, `test_normalized_book_tsmom_artifacts_regression`; plus `test_2026_oos_sma_crossover` 5, `test_2026_oos_total_return` 7) → **67 passed in 71.06s** (`python3 -m pytest ... -q -p no:cacheprovider --tb=short`, system Python 3.14.4).
+- Locked warmup test `skills/quantitative-backtesting/tests/test_panel_warmup_default_locked.py` → **3 passed in 88.24s**; re-derives/pins SMA, TSMOM, DMOM train12 + train24, and multi-pair z-score warm-vs-cold deltas and asserts the default is off.
+- Root methodology guards `test_root_debug_scripts.py` + `test_root_scripts_pit_bias_controls.py` + `test_root_fixed_selection_all_classes.py` → **17 passed in 25.33s** (PIT validation engaged, chronological 0.6/0.2/0.2 split pre-registered, advertised 2bp/1bp costs applied, capacity sweep live).
+- `git status --short` empty; `git diff --check` exit 0; working tree clean at HEAD `a354e06` == local `main`. (No `origin/main` comparison made this session.)
+
+What changed: no code or data changes this session; baseline only re-confirmed green.
+What was actually verified: 67/67 focused suite, 3/3 locked warmup, 17/17 root guards, git clean, diff --check clean.
+What remains unresolved: no bounded research task under current constraints — carry data-blocked; held-out gated (`QUANT_ALLOW_HELDOUT` unset); V65 complete, V66 not authored (no data/pre-registration basis); full 2781-test gate deferred (~2h, not evidence of failure); `resolution_floor` bisect not runnable in shallow clone.
 
 One precise next task (next agent):
-1. Maintain baseline green; do NOT re-run the full 2781-test gate unchanged and do NOT fabricate a bounded research task. Confirm `git diff --check` exit 0 and `git status --short` empty (or only an uncommitted session-log control marker).
+1. Maintain baseline green; do NOT re-run the full 2781-test gate unchanged and do NOT fabricate a bounded research task. Re-run focused 67-test suite (expect 67 passed), locked warmup test (expect 3 passed), and root guards (expect 17 passed) only if a change was made; otherwise confirm `git diff --check` exit 0 and `git status --short` empty (or only an uncommitted session-log control marker).
 2. Do not commit unless explicitly authorized; if authorized, commit only this session-log as a separate control-marker commit — not research data, not canonical results.
 3. Conditional (only if real point-in-time carry/ETF data or network access becomes available AND authorized): acquire real PIT carry/ETF provenance with a documented source, survivorship controls, and chronological train/validation/test separation; author a V66+ pre-registration with explicit falsification criteria and cost/slippage/borrow assumptions BEFORE any code change; then run only focused tests.
 4. Do not re-open closed lines (64/64 NOT SUPPORTED, V65/V66, resolution_floor/§8.5, held-out), do not flip `panel_warmup`, do not move thresholds/pins/fixtures/CLI defaults, do not weaken validation, and do not overwrite canonical `results/*.json` with ephemeral `/tmp` runs.
+
+Approaches already failed / cautions: sessions 431-447 were control-marker-only loops (re-run suite/carry probe, re-stage/restore manifest) with no new research result — do not repeat that loop as progress. Do not treat `lookback 126` as an SMA parameter (ignored; fast 20/slow 50 apply). Do not infer a universal warmup rule from one family/window; the sign flips and DMOM DSR movement are family/window-specific.
 
 Interpreter: `python3` (system Python 3.14.4).
