@@ -208,3 +208,27 @@ One precise next task (next agent):
 3. Conditional (only if real point-in-time carry/ETF data or network access becomes available and authorized): acquire real PIT carry/ETF provenance with a documented source, survivorship controls, and chronological train/validation/test separation; author a V66+ pre-registration with explicit falsification criteria and cost/slippage/borrow assumptions BEFORE any code change; then run only focused tests.
 
 Interpreter: `python3` (system Python 3.14.4).
+
+---
+
+## Session 443 update (2026-12-28): baseline re-verified green; no bounded research task available under constraints
+
+Task: execute the previous agent's assignment (re-run focused 67-test suite + locked warmup test + confirm git checks). No commit authorization given; nothing committed. Per the mission, did NOT repeat the sessions 431-442 control-marker loop as "progress" and did NOT fabricate a bounded research task or re-open closed lines without real data/authorization.
+
+Verified:
+- Focused suite (same 10 files: four guards 36, four regressions 19, `test_2026_oos_sma_crossover` 5, `test_2026_oos_total_return` 7) → **67 passed in 50.02s** (`python3 -m pytest skills/quantitative-backtesting/tests/<10 files> -q -p no:cacheprovider --tb=short`).
+- Locked warmup test `skills/quantitative-backtesting/tests/test_panel_warmup_default_locked.py` → **3 passed in 75.84s**; re-derives/pins SMA, DMOM train24, and z-score warmup deltas exactly.
+- Root methodology guards `test_root_debug_scripts.py` → **2/2 passed**; `test_root_scripts_pit_bias_controls.py` → **10/10 passed** (PIT validation engaged, chronological 0.6/0.2/0.2 split pre-registered, advertised 2bp/1bp costs actually applied, capacity sweep live, test-resolution block reported).
+- `git status --short` empty; `git diff --check` exit 0; working tree clean at HEAD `2c4d437` == local `main`. (No `origin/main` comparison made this session.)
+
+What changed: no code or data changes this session; baseline only re-confirmed green.
+What was actually verified: 67/67 focused suite, 3/3 locked warmup, 2/2 root debug guards, 10/10 PIT-bias controls, git clean.
+What remains unresolved: no bounded research task under current constraints (carry data-blocked; held-out gated; V65 complete, V66 not authored — no data/pre-registration basis; full 2781-test gate deferred; resolution_floor bisect not runnable in shallow clone).
+Approaches already failed / cautions: sessions 431-442 were control-marker-only loops (re-run suite/carry probe, re-stage/restore manifest) with no new research result — do not repeat. Do not invent a measurement, do not weaken validation, do not move thresholds/pins/fixtures/CLI defaults, do not flip `panel_warmup`, do not re-open closed lines (64/64 NOT SUPPORTED, V65/V66, resolution_floor/§8.5, held-out) without real data and explicit authorization.
+
+One precise next task (next agent):
+1. Maintain baseline green; do NOT re-run the full 2781-test gate unchanged; do NOT fabricate a bounded research task.
+2. Conditional (only if real point-in-time carry/ETF data or network access becomes available AND authorized): acquire real PIT carry/ETF provenance with a documented source, survivorship controls, and chronological train/validation/test separation; author a V66+ pre-registration with explicit falsification criteria and cost/slippage/borrow assumptions BEFORE any code change; then run only focused tests.
+3. Do not commit unless explicitly authorized; if authorized, commit only this session-log as a separate control-marker commit — not research data.
+
+Interpreter: `python3` (system Python 3.14.4).
