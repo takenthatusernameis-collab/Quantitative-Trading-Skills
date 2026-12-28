@@ -128,3 +128,4 @@ sector_etf/XLU.csv	sector_etf	2765	2015-01-02	2025-12-30	6		no	PROVENANCE_SECTOR
 sector_etf/XLV.csv	sector_etf	2765	2015-01-02	2025-12-30	6		no	PROVENANCE_SECTOR_ETF.json
 sector_etf/XLY.csv	sector_etf	2765	2015-01-02	2025-12-30	6		no	PROVENANCE_SECTOR_ETF.json
 triple_panel.csv	root	4521	2020-01-02	2025-12-30	7		yes	PROVENANCE.json|PROVENANCE_ETF.json
+triple_panel_pre20250103.csv	root	3777	2020-01-02	2025-01-02	7		yes	PROVENANCE.json|PROVENANCE_ETF.json
