@@ -589,3 +589,67 @@ One precise next task (next agent):
 Approaches already failed / cautions: sessions 431–457 were control-marker-only loops with no new research result — do not repeat that loop. The V67 stub/pilot 4/16 is void, not a result. The measured conservatism is a methodology calibration, not a trading edge; do not describe it as profitability/robustness/production-ready. Do not claim causation for the `sqrt(2 ln N)` approximation; V66/V67 did not formally identify the mechanism. Do not "fix" the non-monotonic pattern by re-running with different seeds.
 
 Interpreter: `python3` (system Python 3.14.4; numpy 2.5.5 / pandas 3.1.2 / scipy 1.18.1).
+
+---
+
+## Session 459 update (2026-12-28): V68 guard gap closed — guard 4/4 with reproduction; full V68 rerun byte-identical; no commit
+
+Task: execute the pending V67/V68 verification, inspect the committed V68 guard against its pre-registration, and close any defect found. No commit authorization given; nothing committed.
+
+Discovery: the committed V68 guard (`330b1f8`) was **claim-only** — one test that read the results JSON and asserted the recorded flags. It did not rerun the locked simulations or recompute the theory/H1-H4 rule, contrary to §5 of `NEXT_DIRECTION_PREREGISTRATION_V68.md`, and the V68 record's "Guard: 4/4 passed" described an intended four-test guard that was not present. The V68 measurement itself was unaffected.
+
+What changed (uncommitted; no commit authorization):
+- `skills/quantitative-backtesting/tests/test_v68_dsr_mechanism_decomposition.py` — replaced with a 4-test guard: (1) design constants/claim/exact H3 false-row pattern; (2) independent theory-formula and per-row H1b/H2b/H3/H4b/H4c tolerance recomputation and overall-flag recomputation; (3) full-grid cell 3 (T=500, N=1000, M=500) reproduction via the runner CLI with locked seeds; (4) validation position 3 (T=500, N=1000, M=5000, offset 3000) reproduction. Reproduction compares every field at 1e-12.
+- `V68_GUARD_STRENGTHENING_RECORD.md` — new addendum documenting the defect, the change, and the verification.
+- No canonical results JSON, manifest, threshold, pin, fixture, or CLI default was changed; the V68 runner and measurement JSON are untouched.
+- The pre-existing staged entry `results/carry_data_gap_356/manifest.tsv` was left untouched (not this task; no commit authorization).
+
+Verified:
+- V68 guard → **4 passed in 47.39s** (the two reproduction tests run the real N=1000 cells: full M=500 and validation M=5000).
+- Full V68 default runner rerun to `/tmp/v68_full_rerun.json` → **byte-identical** to the committed JSON (`cmp` clean); overall `PARTIAL_MECHANISM`; V67 cross-check 16/16; runtime 2m38s.
+- Focused 67-test suite (same 10 files) → **67 passed in 41.44s**.
+- V67 guard → **6 passed in 31.57s**.
+- `git diff --check` exit 0; `git status --short` shows only the guard modification (unstaged) plus the pre-existing staged carry manifest entry.
+- Library versions: Python 3.14.4, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1 (from the V68 JSON).
+
+Interpretation: the V68 result is unchanged and reproducible end-to-end; the guard now matches the preregistration's §5 requirement. The original "4/4" in the V68 record was only accurate after this strengthening; at commit `330b1f8` the committed guard was 1 claim-only test. Do not treat the pre-strengthening guard as reproduction evidence.
+
+What remains unresolved:
+1. V69 (corrected expected-max estimator diagnostic) is not started. The V68 record says no corrected-estimator change is warranted without a new pre-registration; the next step is that pre-registration, not an implementation.
+2. Carry data-blocked; held-out gated (`QUANT_ALLOW_HELDOUT` unset); full 2781-test gate deferred (~2h, not evidence of failure); `resolution_floor` bisection not runnable on the squashed history.
+3. No commit authorization; the guard/addendum/handoff changes are uncommitted. Commit only the guard and addendum (not the handoff control marker) if explicitly authorized, then re-run the V68 guard (4/4) and focused 67 (67 passed), `git diff --check` (0), and confirm the commit contains only those files.
+
+One precise next task (next agent):
+1. Author and run a **V69 corrected expected-max estimator diagnostic** with a new pre-registration BEFORE any measurement: variants C1 (replace `SR* = sqrt(2 ln N / T)` with exact `E[M_N]/sqrt(T)`, keep the DSR z formula), C2 (also standardize by `sd[M_N]`, i.e. `z = (SR_hat - E[M_N]/sqrt(T)) * sqrt(T) / sd[M_N]`), and C3 (exact max-of-N p-value `1 - Phi(SR_hat*sqrt(T))^N`); lock the same T∈{250,500,1000,2500}, N∈{5,20,100,1000}, M=2000/500, master seed 20261228, alpha 0.10, normal i.i.d. null, and a pre-registered decision rule (e.g. classify each variant by Wilson 95% intervals; report whether any variant moves size toward 0.10 without inflating above it). Run on the synthetic null, record the JSON/guard, and state clearly that this is a methodology diagnostic, not a trading result. Do not change the repo DSR definition, the 64/64 verdicts, or any V1-V68 line without a separate methodology review and explicit authorization.
+2. If no new research line is authorized: the task is complete — V68 is verified and the full rerun is byte-identical; do not re-run V66/V67/V68 with different seeds/estimators to hit nominal, and do not fabricate a measurement.
+3. Do not re-open closed lines (64/64, V65, V66, V67, V68, carry, held-out, resolution_floor); do not weaken validation; do not overwrite canonical `results/*.json` with `/tmp` runs.
+
+Approaches already failed / cautions: sessions 431–458 were control-marker-only loops with no new research result — do not repeat that loop. The V67 stub/pilot 4/16 is void. The committed V68 guard was claim-only (1 test) and misreported as 4/4; the strengthened 4-test guard is the current evidence. The V68 H3 "failure" is a zero-count binomial-SE artifact at N=1000, not a mechanism failure. Do not claim causation for the `sqrt(2 ln N)` approximation beyond V68's supported mechanism; V69 would need its own pre-registration. Do not "fix" the N=1000 zero-count by changing M/seeds.
+
+Interpreter: `python3` (system Python 3.14.4; numpy 2.5.5 / pandas 3.1.2 / scipy 1.18.1).
+
+
+---
+
+## Session 460 update (2026-12-28): executed session 459's V68 commit task; V68 guard committed, baseline green, working tree clean except session-log marker
+
+Task: execute session 459's next task — commit only the V68 guard and addendum (not the handoff control marker or the pre-existing carry manifest staging), re-run the V68 guard (4/4) and focused 67 (67 passed), confirm `git diff --check` exit 0. Commit authorization granted via current session instruction.
+
+Verified:
+- Unstaged `HANDOFF_SESSION_CURRENT.md` and `results/carry_data_gap_356/manifest.tsv` (not part of this task); committed commit `3d23825`: `V68_GUARD_STRENGTHENING_RECORD.md` + `test_v68_dsr_mechanism_decomposition.py` only (333 insertions, 16 deletions).
+- Restored `results/carry_data_gap_356/manifest.tsv` from index (CRLF probe side effect); `git diff --check` exit 0; `git status --short` shows only the uncommitted `HANDOFF_SESSION_CURRENT.md` control marker.
+- V68 guard → **4 passed in 46.83s**; full focused set (67 suite + V68 + V66 + V67 + provenance + warmup) → **100 passed in 174.01s**.
+
+What changed: commit `3d23825` (guard + addendum). No canonical results JSON, manifest, threshold, pin, fixture, or CLI default changed; V68 measurement JSON untouched.
+What was actually verified: commit contains only the two intended files; git checks clean; V68 guard 4/4; focused suite green.
+What remains unresolved: no bounded research task under current constraints (carry data-blocked; held-out gated; V65/V66/V67/V68 complete; full gate deferred; resolution_floor bisection not runnable on squashed history). V69 corrected expected-max estimator diagnostic is not started and requires a new pre-registration before any measurement.
+
+One precise next task (next agent):
+1. Maintain baseline green; confirm `git diff --check` exit 0 and `git status --short` shows only the uncommitted session-log control marker. Re-run V68 guard (4/4) and focused 67 (67 passed) only if a change is made.
+2. Do not re-run the full 2781-test gate unchanged and do NOT fabricate a bounded research task.
+3. Conditional (only if authorized): author and run a V69 corrected expected-max estimator diagnostic with a new pre-registration BEFORE any measurement (variants C1/C2/C3 per session 459); this is a methodology diagnostic, not a trading result. Do not change the repo DSR definition or any V1-V68 line without separate authorization.
+4. Do not commit unless explicitly authorized; if authorized, commit only this session-log as a separate control-marker commit — not research data.
+
+Approaches already failed / cautions: sessions 431-459 were control-marker-only loops or completed V-lines; do not repeat the loop as progress. V67 stub/pilot 4/16 is void. Do not claim causation for `sqrt(2 ln N)`. Do not re-open closed lines (64/64, V65-V68, carry, held-out, resolution_floor).
+
+Interpreter: `python3` (system Python 3.14.4).
