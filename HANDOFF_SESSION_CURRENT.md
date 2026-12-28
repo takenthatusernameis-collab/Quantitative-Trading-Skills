@@ -450,3 +450,25 @@ One precise next task (next agent):
 3. Do not commit unless explicitly authorized.
 
 Interpreter: `python3` (system Python 3.14.4).
+
+---
+
+## Session 454 update (2026-12-28): previous agent's assignment executed; baseline green (67/67); working tree clean; no bounded research task and no commit
+
+Task: execute session 453's assignment — re-confirm baseline green, confirm git checks (`git diff --check` exit 0, `git status --short` empty), re-run focused 67-test suite only if a change is made, and prepare the next task. No commit authorization given; nothing committed; no code or data changes made this session.
+
+Verified:
+- Focused suite (same 10 files: four guards 36, four regressions 19, `test_2026_oos_sma_crossover` 5, `test_2026_oos_total_return` 7) → **67 passed in 59.48s** (`python3 -m pytest ... -q -p no:cacheprovider --tb=short`, system Python 3.14.4).
+- `git status --short` empty; `git diff --check` exit 0; working tree clean at HEAD `4ac006b` == `origin/main` (0 commits ahead).
+
+What changed: no code or data changes this session; baseline only re-confirmed green.
+What was actually verified: 67/67 focused suite, git clean, diff --check clean.
+What remains unresolved: no bounded research task available under current constraints — carry data-blocked; held-out gated (`QUANT_ALLOW_HELDOUT` unset); V66 not authored (no data/pre-registration basis); full 2781-test gate deferred (~2h, not evidence of failure); `resolution_floor` bisect not runnable in shallow clone.
+Approaches already failed / cautions: sessions 431-453 were control-marker-only loops with no new research result — do not repeat that loop as progress. Do not invent a measurement, do not weaken validation, do not move thresholds/pins/fixtures/CLI defaults, do not flip `panel_warmup`, do not re-open closed lines (64/64 NOT SUPPORTED, V65/V66, resolution_floor/§8.5, held-out) without real data and explicit authorization.
+
+One precise next task (next agent):
+1. Maintain baseline green; do NOT re-run the full 2781-test gate unchanged and do NOT fabricate a bounded research task. Confirm `git diff --check` exit 0 and `git status --short` empty. Re-run focused 67-test suite (expect 67 passed) only if a change is made.
+2. Conditional (only if real point-in-time carry/ETF data or network access becomes available AND authorized): acquire real PIT carry/ETF provenance with a documented source, survivorship controls, and chronological train/validation/test separation; author a V66+ pre-registration with explicit falsification criteria and cost/slippage/borrow assumptions BEFORE any code change; then run only focused tests.
+3. Do not commit unless explicitly authorized; if authorized, commit only this session-log as a separate control-marker commit — not research data, not canonical results.
+
+Interpreter: `python3` (system Python 3.14.4).
