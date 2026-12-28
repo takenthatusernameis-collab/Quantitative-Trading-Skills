@@ -236,14 +236,14 @@ Interpreter: `python3` (system Python 3.14.4).
 
 ---
 
-## Session 444 update (2026-12-28): baseline re-verified green; no bounded research task available
+## Session 445 update (2026-12-28): baseline re-verified green; no bounded research task available
 
-Task: execute session 443's next task (re-run focused 67-test suite + locked warmup test + confirm git checks). No commit authorization given; nothing committed.
+Task: execute session 444's next task (re-run focused 67-test suite + locked warmup test + confirm git checks). No commit authorization given; nothing committed.
 
 Verified:
-- Focused suite (same 10 files: four guards 36, four regressions 19, `test_2026_oos_sma_crossover` 5, `test_2026_oos_total_return` 7) → **67 passed in 58.64s**.
-- Locked warmup test `skills/quantitative-backtesting/tests/test_panel_warmup_default_locked.py` → **3 passed in 76.74s**.
-- `git status --short` empty; `git diff --check` exit 0; working tree clean at HEAD `ff611ac`. Interpreter: `python3` (system Python 3.14.4; vectorbt installed this session).
+- Focused suite (same 10 files: four guards 36, four regressions 19, `test_2026_oos_sma_crossover` 5, `test_2026_oos_total_return` 7) → **67 passed in 58.49s** (`python3 -m pytest ... -q -p no:cacheprovider --tb=short`).
+- Locked warmup test `skills/quantitative-backtesting/tests/test_panel_warmup_default_locked.py` → **3 passed in 75.02s**; re-derives/pins SMA, DMOM train24, and z-score warmup deltas exactly.
+- `git status --short` empty; `git diff --check` exit 0; working tree clean at HEAD `ff611ac` == local `main`. Interpreter: `python3` (system Python 3.14.4).
 
 Standing state unchanged: baseline green, all pre-registered research complete, no bounded research task available under current constraints. Do not invent a measurement, do not weaken validation, do not move thresholds/pins/fixtures/CLI defaults, do not flip `panel_warmup`, do not re-open closed lines without real data and explicit authorization.
 
