@@ -232,3 +232,24 @@ One precise next task (next agent):
 3. Do not commit unless explicitly authorized; if authorized, commit only this session-log as a separate control-marker commit — not research data.
 
 Interpreter: `python3` (system Python 3.14.4).
+
+
+---
+
+## Session 444 update (2026-12-28): baseline re-verified green; no bounded research task available
+
+Task: execute session 443's next task (re-run focused 67-test suite + locked warmup test + confirm git checks). No commit authorization given; nothing committed.
+
+Verified:
+- Focused suite (same 10 files: four guards 36, four regressions 19, `test_2026_oos_sma_crossover` 5, `test_2026_oos_total_return` 7) → **67 passed in 58.64s**.
+- Locked warmup test `skills/quantitative-backtesting/tests/test_panel_warmup_default_locked.py` → **3 passed in 76.74s**.
+- `git status --short` empty; `git diff --check` exit 0; working tree clean at HEAD `ff611ac`. Interpreter: `python3` (system Python 3.14.4; vectorbt installed this session).
+
+Standing state unchanged: baseline green, all pre-registered research complete, no bounded research task available under current constraints. Do not invent a measurement, do not weaken validation, do not move thresholds/pins/fixtures/CLI defaults, do not flip `panel_warmup`, do not re-open closed lines without real data and explicit authorization.
+
+One precise next task (next agent):
+1. Re-run the focused 67-test suite (expect 67 passed) and the locked warmup test (expect 3 passed); confirm `git diff --check` exit 0 and `git status --short` empty. Do NOT re-run the full 2781-test gate unchanged.
+2. Do not fabricate a bounded research task and do not re-open carry sourcing offline, closed falsifications, V65/V66, resolution_floor, §8.5, or held-out evaluation without real data and explicit authorization.
+3. Conditional (only if real point-in-time carry/ETF data or network access becomes available AND authorized): acquire real PIT carry/ETF provenance with a documented source, survivorship controls, and chronological train/validation/test separation; author a V66+ pre-registration with explicit falsification criteria and cost/slippage/borrow assumptions BEFORE any code change; then run only focused tests.
+
+Interpreter: `python3` (system Python 3.14.4).
