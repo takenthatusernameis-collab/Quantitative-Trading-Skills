@@ -106,3 +106,22 @@ One precise next task (next agent):
 2. Do not commit unless explicitly authorized. If authorized, commit only `HANDOFF_SESSION_CURRENT.md` (session log) as a separate control-marker commit — not research data.
 
 Interpreter: `/tmp/quant_venv/bin/python`.
+
+---
+
+## Session 438 update (2026-12-28): session 437 task re-executed; 67/67 green, carry gap re-confirmed, manifest restored
+
+Task: execute session 437's next task (re-run the 67-test focused suite, re-run the carry probe, confirm git checks). No commit authorization given; nothing committed.
+
+Verified:
+- Focused suite (same 10 files: four guards 36, four regressions 19, `test_2026_oos_sma_crossover` 5, `test_2026_oos_total_return` 7) → **67 passed in 57.82s** (`/tmp/quant_venv/bin/python -m pytest ... -q -p no:cacheprovider --tb=short`).
+- Carry probe `results/carry_data_gap_356/probe.py` (exit 0): `gap_confirmed: true`, `real_market_files_with_carry: 0`, `synthetic_files_with_carry: 27`, `csv_files: 129`, `real_market_files: 78`, `synthetic_files: 51`.
+- Probe CRLF side effect: re-running the probe rewrote `results/carry_data_gap_356/manifest.tsv` with CRLF terminators. Restored from index with `git checkout -- results/carry_data_gap_356/manifest.tsv`; after restore `git diff --check` exit 0, `git status --short` empty. Working tree clean at HEAD `211fa3f` (== `origin/main`); branch not ahead of origin. Interpreter: `/tmp/quant_venv/bin/python` (Python 3.14.4).
+
+Standing state unchanged: baseline green, all pre-registered research complete, **no bounded research task available under current constraints** (carry data-blocked; held-out gated; V65/V66 not authored; full 2781-test gate deferred; resolution_floor bisect not runnable in shallow clone). Do not invent a measurement, do not weaken validation, do not move thresholds/pins/fixtures/CLI defaults, and do not commit unless explicitly authorized.
+
+One precise next task (next agent):
+1. Re-run the 67-test focused suite (expect 67 passed) and the carry probe (expect `gap_confirmed: true`, exit 0); after any probe run restore the manifest from the index (`git checkout -- results/carry_data_gap_356/manifest.tsv`) to undo the CRLF side effect. Confirm `git diff --check` exit 0 and `git status --short` empty.
+2. Do not commit unless explicitly authorized. If authorized, commit only `HANDOFF_SESSION_CURRENT.md` (session log) as a separate control-marker commit — not research data.
+
+Interpreter: `/tmp/quant_venv/bin/python`.
