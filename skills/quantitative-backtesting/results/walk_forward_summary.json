@@ -732,7 +732,7 @@
     "regime_impact_coefficients": null,
     "regime_cost_multipliers": null,
     "max_impact": null,
-    "data": "/tmp/wf_sweep/triple_panel.csv",
+    "data": "skills/quantitative-backtesting/assets/example_data/real_market_data/triple_panel_pre20250103.csv",
     "warmup_convention": "walk_forward_drop_undefined",
     "execution_warmup_bars": 2
   },

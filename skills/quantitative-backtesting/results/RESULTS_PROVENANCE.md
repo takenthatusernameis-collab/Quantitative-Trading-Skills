@@ -34,14 +34,14 @@ this group share one run: SMA crossover (fast_period 20 / slow_period 50) on the
 Exact reproduction command (from repo root):
 
 ```
-# the committed input vintage ended 2025-01-02; the current
-# triple_panel.csv extends to 2025-12-30 and would add a 4th test window,
-# so truncate to the committed vintage first (rows with date < 2025-01-03;
-# the single 2025-01-02 boundary bar emits the [2024-01-02, 2025-01-02)
-# window but contributes no 2025 return — 747 obs, as committed):
-python3 -c "import pandas as pd; df = pd.read_csv('skills/quantitative-backtesting/assets/example_data/real_market_data/triple_panel.csv'); df[pd.to_datetime(df['date']) < '2025-01-03'].to_csv('/tmp/triple_panel_pre20250103.csv', index=False)"
+# `triple_panel_pre20250103.csv` is the committed input vintage: an exact
+# prefix of `triple_panel.csv` containing rows with date < 2025-01-03. The
+# full fixture extends to 2025-12-30 and would add a 4th test window
+# (2025-01-02 -> 2026-01-02); the truncated vintage has 3777 rows and
+# reproduces the committed 747-observation OOS sample.
 python3 skills/quantitative-backtesting/scripts/walk_forward.py walk-forward \
-  --data /tmp/triple_panel_pre20250103.csv --strategy sma_crossover \
+  --data skills/quantitative-backtesting/assets/example_data/real_market_data/triple_panel_pre20250103.csv \
+  --strategy sma_crossover \
   --symbol SPY --multi-symbol --train-months 24 --test-months 12 --step-months 12 \
   --param-grid '{"fast_period": [20], "slow_period": [50]}' \
   --panel-pricing book --panel-warmup --output /tmp/wf_out
@@ -52,11 +52,19 @@ Verified 2026-12-11: `metrics.json`, `survivorship_bias.json`, `report.txt`,
 copies (the stationary-bootstrap Sharpe CI is seeded/deterministic — it also
 reproduced exactly). Every numeric leaf of the two summaries is identical.
 
+Re-verified 2026-12-28 from the committed fixture: all 577 leaves of
+`walk_forward_summary.json` reproduce exactly (the only prior difference was
+the ephemeral `config.data` path, now updated to the committed fixture), and
+`metrics.json` is byte-identical. The truncated fixture is guarded to be the
+exact `date < 2025-01-03` prefix of the full `triple_panel.csv`, and
+`test_walk_forward_sma_provenance.py` reruns the CLI from the committed file
+and compares the artifact leaves.
+
 Normalized fields (the only differences; keys added to the schema after the
 committed capture, all carrying their unset defaults):
 
-- `walk_forward_summary.json`: `config.data` (absent committed; the temp
-  input path in a rerun), `config.impact_aggregation` (`panel`),
+- `walk_forward_summary.json`: `config.data` (committed
+  `triple_panel_pre20250103.csv`), `config.impact_aggregation` (`panel`),
   `config.max_impact` (`null`), `config.panel_pricing` (`book`),
   `config.regime_cost_multipliers` (`null`),
   `config.regime_impact_coefficients` (`null`),
