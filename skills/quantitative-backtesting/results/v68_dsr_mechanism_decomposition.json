@@ -1,0 +1,1637 @@
+{
+  "line": "V68",
+  "title": "Mechanism decomposition of DSR conservatism: asymptotic SR* bias vs max-of-N variance shrinkage",
+  "pre_registration": "NEXT_DIRECTION_PREREGISTRATION_V68.md",
+  "design": {
+    "t_observations": [
+      250,
+      500,
+      1000,
+      2500
+    ],
+    "n_trials": [
+      5,
+      20,
+      100,
+      1000
+    ],
+    "m_replications_by_n_trials_full_grid": {
+      "5": 2000,
+      "20": 2000,
+      "100": 2000,
+      "1000": 500
+    },
+    "validation_m_replications": {
+      "0": {
+        "full_cell_index": 0,
+        "t_observations": 500,
+        "n_trials": 5,
+        "m_replications": 20000
+      },
+      "1": {
+        "full_cell_index": 1,
+        "t_observations": 500,
+        "n_trials": 20,
+        "m_replications": 20000
+      },
+      "2": {
+        "full_cell_index": 2,
+        "t_observations": 500,
+        "n_trials": 100,
+        "m_replications": 20000
+      },
+      "3": {
+        "full_cell_index": 3,
+        "t_observations": 500,
+        "n_trials": 1000,
+        "m_replications": 5000
+      },
+      "4": {
+        "full_cell_index": 4,
+        "t_observations": 250,
+        "n_trials": 5,
+        "m_replications": 20000
+      },
+      "5": {
+        "full_cell_index": 12,
+        "t_observations": 2500,
+        "n_trials": 5,
+        "m_replications": 20000
+      }
+    },
+    "alpha": 0.1,
+    "master_seed": 20261228,
+    "validation_seed_offset": 3000,
+    "annualized_vol": 0.1,
+    "risk_free_rate": 0.0,
+    "annualization_factor": 252.0,
+    "estimator": "E1 only (trial_sharpes=None), repository deflated_sharpe_ratio",
+    "sharpe_convention": "annualized = mean/std(ddof=1)*sqrt(252), rf=0",
+    "scaling": "each replication's pooled matrix scaled to exactly 10% annualized vol",
+    "cell_order": [
+      {
+        "cell_index": 0,
+        "t_observations": 500,
+        "n_trials": 5
+      },
+      {
+        "cell_index": 1,
+        "t_observations": 500,
+        "n_trials": 20
+      },
+      {
+        "cell_index": 2,
+        "t_observations": 500,
+        "n_trials": 100
+      },
+      {
+        "cell_index": 3,
+        "t_observations": 500,
+        "n_trials": 1000
+      },
+      {
+        "cell_index": 4,
+        "t_observations": 250,
+        "n_trials": 5
+      },
+      {
+        "cell_index": 5,
+        "t_observations": 250,
+        "n_trials": 20
+      },
+      {
+        "cell_index": 6,
+        "t_observations": 250,
+        "n_trials": 100
+      },
+      {
+        "cell_index": 7,
+        "t_observations": 250,
+        "n_trials": 1000
+      },
+      {
+        "cell_index": 8,
+        "t_observations": 1000,
+        "n_trials": 5
+      },
+      {
+        "cell_index": 9,
+        "t_observations": 1000,
+        "n_trials": 20
+      },
+      {
+        "cell_index": 10,
+        "t_observations": 1000,
+        "n_trials": 100
+      },
+      {
+        "cell_index": 11,
+        "t_observations": 1000,
+        "n_trials": 1000
+      },
+      {
+        "cell_index": 12,
+        "t_observations": 2500,
+        "n_trials": 5
+      },
+      {
+        "cell_index": 13,
+        "t_observations": 2500,
+        "n_trials": 20
+      },
+      {
+        "cell_index": 14,
+        "t_observations": 2500,
+        "n_trials": 100
+      },
+      {
+        "cell_index": 15,
+        "t_observations": 2500,
+        "n_trials": 1000
+      }
+    ],
+    "validation_cells": [
+      {
+        "validation_position": 0,
+        "full_cell_index": 0,
+        "t_observations": 500,
+        "n_trials": 5,
+        "m_replications": 20000,
+        "label": "N=5 T=500"
+      },
+      {
+        "validation_position": 1,
+        "full_cell_index": 1,
+        "t_observations": 500,
+        "n_trials": 20,
+        "m_replications": 20000,
+        "label": "N=20 T=500"
+      },
+      {
+        "validation_position": 2,
+        "full_cell_index": 2,
+        "t_observations": 500,
+        "n_trials": 100,
+        "m_replications": 20000,
+        "label": "N=100 T=500"
+      },
+      {
+        "validation_position": 3,
+        "full_cell_index": 3,
+        "t_observations": 500,
+        "n_trials": 1000,
+        "m_replications": 5000,
+        "label": "N=1000 T=500"
+      },
+      {
+        "validation_position": 4,
+        "full_cell_index": 4,
+        "t_observations": 250,
+        "n_trials": 5,
+        "m_replications": 20000,
+        "label": "N=5 T=250"
+      },
+      {
+        "validation_position": 5,
+        "full_cell_index": 12,
+        "t_observations": 2500,
+        "n_trials": 5,
+        "m_replications": 20000,
+        "label": "N=5 T=2500"
+      }
+    ],
+    "decision_tolerances": {
+      "h1b_z_mean_abs_diff": 0.1,
+      "h2b_z_sd_abs_diff": 0.05,
+      "h3_h4_size_abs_diff_over_binomial_se": 4.0,
+      "h4a_n5_theory_spread": 0.0001,
+      "moment_quadrature_grid_agreement": 1e-08
+    }
+  },
+  "library_versions": {
+    "python": "3.14.4",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scipy": "1.18.1"
+  },
+  "subset": {
+    "full_grid": false,
+    "validation": false
+  },
+  "theory": [
+    {
+      "t_observations": 500,
+      "n_trials": 5,
+      "e_max_normal": 1.162964473640521,
+      "sd_max_normal": 0.6689798719099543,
+      "e_max_normal_grid": 1.1629644736405196,
+      "sd_max_normal_grid": 0.6689798719099568,
+      "moment_quadrature_grid_agreement": 2.4424906541753444e-15,
+      "analytic_sr_sigma": 1.7941225779941015,
+      "sr_bias_sigma": 0.6311581043535806,
+      "z_mean_pred": -0.6305266303542008,
+      "z_sd_pred": 0.6683105572131999,
+      "threshold": 3.0769576206410907,
+      "theory_size": 0.005217203867201242
+    },
+    {
+      "t_observations": 500,
+      "n_trials": 20,
+      "e_max_normal": 1.8674750597983205,
+      "sd_max_normal": 0.5250682009210631,
+      "e_max_normal_grid": 1.8674750597983203,
+      "sd_max_normal_grid": 0.5250682009211105,
+      "moment_quadrature_grid_agreement": 4.7406523151494184e-14,
+      "analytic_sr_sigma": 2.4477468306808166,
+      "sr_bias_sigma": 0.580271770882496,
+      "z_mean_pred": -0.579691208685229,
+      "z_sd_pred": 0.5245428699231789,
+      "threshold": 3.7305818733278056,
+      "theory_size": 0.00190864793646651
+    },
+    {
+      "t_observations": 500,
+      "n_trials": 100,
+      "e_max_normal": 2.5075936364416864,
+      "sd_max_normal": 0.42942381581116423,
+      "e_max_normal_grid": 2.5075936364416864,
+      "sd_max_normal_grid": 0.42942381581116423,
+      "moment_quadrature_grid_agreement": 0.0,
+      "analytic_sr_sigma": 3.034854258770293,
+      "sr_bias_sigma": 0.5272606223286065,
+      "z_mean_pred": -0.5267330978120064,
+      "z_sd_pred": 0.4289941770684645,
+      "threshold": 4.317689301417282,
+      "theory_size": 0.0007880482597131424
+    },
+    {
+      "t_observations": 500,
+      "n_trials": 1000,
+      "e_max_normal": 3.241435769133443,
+      "sd_max_normal": 0.35136223060245475,
+      "e_max_normal_grid": 3.2414357691334423,
+      "sd_max_normal_grid": 0.3513622306024573,
+      "moment_quadrature_grid_agreement": 2.55351295663786e-15,
+      "analytic_sr_sigma": 3.7169221888498383,
+      "sr_bias_sigma": 0.4754864197163955,
+      "z_mean_pred": -0.47501069531542844,
+      "z_sd_pred": 0.35101069251483596,
+      "threshold": 4.999757231496828,
+      "theory_size": 0.00028697157665674835
+    },
+    {
+      "t_observations": 250,
+      "n_trials": 5,
+      "e_max_normal": 1.162964473640521,
+      "sd_max_normal": 0.6689798719099543,
+      "e_max_normal_grid": 1.1629644736405196,
+      "sd_max_normal_grid": 0.6689798719099568,
+      "moment_quadrature_grid_agreement": 2.4424906541753444e-15,
+      "analytic_sr_sigma": 1.7941225779941015,
+      "sr_bias_sigma": 0.6311581043535806,
+      "z_mean_pred": -0.629894523297703,
+      "z_sd_pred": 0.6676405715237625,
+      "threshold": 3.078244961700248,
+      "theory_size": 0.005194763899969183
+    },
+    {
+      "t_observations": 250,
+      "n_trials": 20,
+      "e_max_normal": 1.8674750597983205,
+      "sd_max_normal": 0.5250682009210631,
+      "e_max_normal_grid": 1.8674750597983203,
+      "sd_max_normal_grid": 0.5250682009211105,
+      "moment_quadrature_grid_agreement": 4.7406523151494184e-14,
+      "analytic_sr_sigma": 2.4477468306808166,
+      "sr_bias_sigma": 0.580271770882496,
+      "z_mean_pred": -0.5791100644702832,
+      "z_sd_pred": 0.5240170122772809,
+      "threshold": 3.7318692143869634,
+      "theory_size": 0.0018989268590565295
+    },
+    {
+      "t_observations": 250,
+      "n_trials": 100,
+      "e_max_normal": 2.5075936364416864,
+      "sd_max_normal": 0.42942381581116423,
+      "e_max_normal_grid": 2.5075936364416864,
+      "sd_max_normal_grid": 0.42942381581116423,
+      "moment_quadrature_grid_agreement": 0.0,
+      "analytic_sr_sigma": 3.034854258770293,
+      "sr_bias_sigma": 0.5272606223286065,
+      "z_mean_pred": -0.5262050444483748,
+      "z_sd_pred": 0.42856410760990876,
+      "threshold": 4.318976642476439,
+      "theory_size": 0.0007834678474284182
+    },
+    {
+      "t_observations": 250,
+      "n_trials": 1000,
+      "e_max_normal": 3.241435769133443,
+      "sd_max_normal": 0.35136223060245475,
+      "e_max_normal_grid": 3.2414357691334423,
+      "sd_max_normal_grid": 0.3513622306024573,
+      "moment_quadrature_grid_agreement": 2.55351295663786e-15,
+      "analytic_sr_sigma": 3.7169221888498383,
+      "sr_bias_sigma": 0.4754864197163955,
+      "z_mean_pred": -0.4745344939974094,
+      "z_sd_pred": 0.35065880200781624,
+      "threshold": 5.001044572555985,
+      "theory_size": 0.0002850620369593904
+    },
+    {
+      "t_observations": 1000,
+      "n_trials": 5,
+      "e_max_normal": 1.162964473640521,
+      "sd_max_normal": 0.6689798719099543,
+      "e_max_normal_grid": 1.1629644736405196,
+      "sd_max_normal_grid": 0.6689798719099568,
+      "moment_quadrature_grid_agreement": 2.4424906541753444e-15,
+      "analytic_sr_sigma": 1.7941225779941015,
+      "sr_bias_sigma": 0.6311581043535806,
+      "z_mean_pred": -0.6308424463671687,
+      "z_sd_pred": 0.668645298309678,
+      "threshold": 3.076315400304147,
+      "theory_size": 0.00522843169881276
+    },
+    {
+      "t_observations": 1000,
+      "n_trials": 20,
+      "e_max_normal": 1.8674750597983205,
+      "sd_max_normal": 0.5250682009210631,
+      "e_max_normal_grid": 1.8674750597983203,
+      "sd_max_normal_grid": 0.5250682009211105,
+      "moment_quadrature_grid_agreement": 4.7406523151494184e-14,
+      "analytic_sr_sigma": 2.4477468306808166,
+      "sr_bias_sigma": 0.580271770882496,
+      "z_mean_pred": -0.5799815624267938,
+      "z_sd_pred": 0.5248056011542402,
+      "threshold": 3.729939652990862,
+      "theory_size": 0.001913514974113986
+    },
+    {
+      "t_observations": 1000,
+      "n_trials": 100,
+      "e_max_normal": 2.5075936364416864,
+      "sd_max_normal": 0.42942381581116423,
+      "e_max_normal_grid": 2.5075936364416864,
+      "sd_max_normal_grid": 0.42942381581116423,
+      "moment_quadrature_grid_agreement": 0.0,
+      "analytic_sr_sigma": 3.034854258770293,
+      "sr_bias_sigma": 0.5272606223286065,
+      "z_mean_pred": -0.52699692607689,
+      "z_sd_pred": 0.4292090501984259,
+      "threshold": 4.3170470810803385,
+      "theory_size": 0.0007903428349473262
+    },
+    {
+      "t_observations": 1000,
+      "n_trials": 1000,
+      "e_max_normal": 3.241435769133443,
+      "sd_max_normal": 0.35136223060245475,
+      "e_max_normal_grid": 3.2414357691334423,
+      "sd_max_normal_grid": 0.3513622306024573,
+      "moment_quadrature_grid_agreement": 2.55351295663786e-15,
+      "analytic_sr_sigma": 3.7169221888498383,
+      "sr_bias_sigma": 0.4754864197163955,
+      "z_mean_pred": -0.47524861704099836,
+      "z_sd_pred": 0.35118650554490083,
+      "threshold": 4.999115011159883,
+      "theory_size": 0.0002879287992088452
+    },
+    {
+      "t_observations": 2500,
+      "n_trials": 5,
+      "e_max_normal": 1.162964473640521,
+      "sd_max_normal": 0.6689798719099543,
+      "e_max_normal_grid": 1.1629644736405196,
+      "sd_max_normal_grid": 0.6689798719099568,
+      "moment_quadrature_grid_agreement": 2.4424906541753444e-15,
+      "analytic_sr_sigma": 1.7941225779941015,
+      "sr_bias_sigma": 0.6311581043535806,
+      "z_mean_pred": -0.6310318601070225,
+      "z_sd_pred": 0.6688460625532984,
+      "threshold": 3.0759305307705445,
+      "theory_size": 0.005235170898363984
+    },
+    {
+      "t_observations": 2500,
+      "n_trials": 20,
+      "e_max_normal": 1.8674750597983205,
+      "sd_max_normal": 0.5250682009210631,
+      "e_max_normal_grid": 1.8674750597983203,
+      "sd_max_normal_grid": 0.5250682009211105,
+      "moment_quadrature_grid_agreement": 4.7406523151494184e-14,
+      "analytic_sr_sigma": 2.4477468306808166,
+      "sr_bias_sigma": 0.580271770882496,
+      "z_mean_pred": -0.5801557049205625,
+      "z_sd_pred": 0.5249631767774141,
+      "threshold": 3.7295547834572598,
+      "theory_size": 0.0019164372715374282
+    },
+    {
+      "t_observations": 2500,
+      "n_trials": 100,
+      "e_max_normal": 2.5075936364416864,
+      "sd_max_normal": 0.42942381581116423,
+      "e_max_normal_grid": 2.5075936364416864,
+      "sd_max_normal_grid": 0.42942381581116423,
+      "moment_quadrature_grid_agreement": 0.0,
+      "analytic_sr_sigma": 3.034854258770293,
+      "sr_bias_sigma": 0.5272606223286065,
+      "z_mean_pred": -0.5271551596568188,
+      "z_sd_pred": 0.42933792245780755,
+      "threshold": 4.316662211546737,
+      "theory_size": 0.0007917209762573699
+    },
+    {
+      "t_observations": 2500,
+      "n_trials": 1000,
+      "e_max_normal": 3.241435769133443,
+      "sd_max_normal": 0.35136223060245475,
+      "e_max_normal_grid": 3.2414357691334423,
+      "sd_max_normal_grid": 0.3513622306024573,
+      "moment_quadrature_grid_agreement": 2.55351295663786e-15,
+      "analytic_sr_sigma": 3.7169221888498383,
+      "sr_bias_sigma": 0.4754864197163955,
+      "z_mean_pred": -0.47539131292082143,
+      "z_sd_pred": 0.35129195112768385,
+      "threshold": 4.9987301416262815,
+      "theory_size": 0.00028850391715521485
+    }
+  ],
+  "full_grid": [
+    {
+      "cell_index": 0,
+      "t_observations": 500,
+      "n_trials": 5,
+      "m_replications": 2000,
+      "is_primary_e1": true,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 6,
+        "empirical_size": 0.003,
+        "binomial_se": 0.0012229063741758812,
+        "wilson95_low": 0.0013756299236301083,
+        "wilson95_high": 0.006529915073935308,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.7440668204109174,
+        "min_p_value": 0.05203368488324733
+      },
+      "z_mean": -0.6247851824039933,
+      "z_sd": 0.657048926507924,
+      "max_sigma_mean": 1.1686528657989899,
+      "max_sigma_sd": 0.658112388019907
+    },
+    {
+      "cell_index": 1,
+      "t_observations": 500,
+      "n_trials": 20,
+      "m_replications": 2000,
+      "is_primary_e1": true,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 7,
+        "empirical_size": 0.0035,
+        "binomial_se": 0.0013205585939290994,
+        "wilson95_low": 0.0016964316970424177,
+        "wilson95_high": 0.007207196253241745,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.7338106617125312,
+        "min_p_value": 0.04099109405815571
+      },
+      "z_mean": -0.5731474334892777,
+      "z_sd": 0.5364642273828215,
+      "max_sigma_mean": 1.8735564719970605,
+      "max_sigma_sd": 0.5378110939164824
+    },
+    {
+      "cell_index": 2,
+      "t_observations": 500,
+      "n_trials": 100,
+      "m_replications": 2000,
+      "is_primary_e1": true,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 3,
+        "empirical_size": 0.0015,
+        "binomial_se": 0.0008653756409791069,
+        "wilson95_low": 0.0005102635836384819,
+        "wilson95_high": 0.004401032555770693,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.7141471547874718,
+        "min_p_value": 0.07392986456546358
+      },
+      "z_mean": -0.5278130264048078,
+      "z_sd": 0.42967423613710387,
+      "max_sigma_mean": 2.5054686554089556,
+      "max_sigma_sd": 0.43141590701348814
+    },
+    {
+      "cell_index": 3,
+      "t_observations": 500,
+      "n_trials": 1000,
+      "m_replications": 500,
+      "is_primary_e1": false,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 0,
+        "empirical_size": 0.0,
+        "binomial_se": 0.0,
+        "wilson95_low": 4.336808689942018e-19,
+        "wilson95_high": 0.007624340461552241,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.6903222195814732,
+        "min_p_value": 0.10476496561262505
+      },
+      "z_mean": -0.457841794956384,
+      "z_sd": 0.3553498429714512,
+      "max_sigma_mean": 3.256617488886156,
+      "max_sigma_sd": 0.3576100588522696
+    },
+    {
+      "cell_index": 4,
+      "t_observations": 250,
+      "n_trials": 5,
+      "m_replications": 2000,
+      "is_primary_e1": true,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 12,
+        "empirical_size": 0.006,
+        "binomial_se": 0.0017268468374467957,
+        "wilson95_low": 0.003435594376936234,
+        "wilson95_high": 0.010458448336941664,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.742812246055642,
+        "min_p_value": 0.01321818496229632
+      },
+      "z_mean": -0.6082669800259755,
+      "z_sd": 0.6732085044235201,
+      "max_sigma_mean": 1.1846469674335367,
+      "max_sigma_sd": 0.6756883700829048
+    },
+    {
+      "cell_index": 5,
+      "t_observations": 250,
+      "n_trials": 20,
+      "m_replications": 2000,
+      "is_primary_e1": true,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 5,
+        "empirical_size": 0.0025,
+        "binomial_se": 0.001116635571706365,
+        "wilson95_low": 0.0010683087284139143,
+        "wilson95_high": 0.005839153316432755,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.7279760807001484,
+        "min_p_value": 0.03083482105487978
+      },
+      "z_mean": -0.5718420559578236,
+      "z_sd": 0.5253027599426825,
+      "max_sigma_mean": 1.8736787996146935,
+      "max_sigma_sd": 0.5278873282169124
+    },
+    {
+      "cell_index": 6,
+      "t_observations": 250,
+      "n_trials": 100,
+      "m_replications": 2000,
+      "is_primary_e1": true,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 3,
+        "empirical_size": 0.0015,
+        "binomial_se": 0.0008653756409791069,
+        "wilson95_low": 0.0005102635836384819,
+        "wilson95_high": 0.004401032555770693,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.7058068281588198,
+        "min_p_value": 0.040510154068058135
+      },
+      "z_mean": -0.49622582928982983,
+      "z_sd": 0.44981498294484473,
+      "max_sigma_mean": 2.5357257767411716,
+      "max_sigma_sd": 0.45318395916060317
+    },
+    {
+      "cell_index": 7,
+      "t_observations": 250,
+      "n_trials": 1000,
+      "m_replications": 500,
+      "is_primary_e1": false,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 0,
+        "empirical_size": 0.0,
+        "binomial_se": 0.0,
+        "wilson95_low": 4.336808689942018e-19,
+        "wilson95_high": 0.007624340461552241,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.6816652903817295,
+        "min_p_value": 0.145446443813823
+      },
+      "z_mean": -0.4259046838101916,
+      "z_sd": 0.3760546954031009,
+      "max_sigma_mean": 3.2866664137591757,
+      "max_sigma_sd": 0.3800267946975871
+    },
+    {
+      "cell_index": 8,
+      "t_observations": 1000,
+      "n_trials": 5,
+      "m_replications": 2000,
+      "is_primary_e1": true,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 9,
+        "empirical_size": 0.0045,
+        "binomial_se": 0.0014966211945579282,
+        "wilson95_low": 0.0023692806369618345,
+        "wilson95_high": 0.008530513218759823,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.7469269150238159,
+        "min_p_value": 0.0183017344676214
+      },
+      "z_mean": -0.6243711878616127,
+      "z_sd": 0.6762966539810025,
+      "max_sigma_mean": 1.1694216126675547,
+      "max_sigma_sd": 0.676902593239615
+    },
+    {
+      "cell_index": 9,
+      "t_observations": 1000,
+      "n_trials": 20,
+      "m_replications": 2000,
+      "is_primary_e1": true,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 6,
+        "empirical_size": 0.003,
+        "binomial_se": 0.0012229063741758812,
+        "wilson95_low": 0.0013756299236301083,
+        "wilson95_high": 0.006529915073935308,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.7313557754702003,
+        "min_p_value": 0.01100222309961163
+      },
+      "z_mean": -0.5679321342567205,
+      "z_sd": 0.5250431871280524,
+      "max_sigma_mean": 1.8792636481221805,
+      "max_sigma_sd": 0.5257684398052972
+    },
+    {
+      "cell_index": 10,
+      "t_observations": 1000,
+      "n_trials": 100,
+      "m_replications": 2000,
+      "is_primary_e1": true,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 2,
+        "empirical_size": 0.001,
+        "binomial_se": 0.0007067531393633848,
+        "wilson95_low": 0.0002742789176520342,
+        "wilson95_high": 0.003638934269038394,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.7065866320942364,
+        "min_p_value": 0.07408476590896895
+      },
+      "z_mean": -0.5099421720991574,
+      "z_sd": 0.4281315144361083,
+      "max_sigma_mean": 2.5240778896619593,
+      "max_sigma_sd": 0.4289568436635312
+    },
+    {
+      "cell_index": 11,
+      "t_observations": 1000,
+      "n_trials": 1000,
+      "m_replications": 500,
+      "is_primary_e1": false,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 0,
+        "empirical_size": 0.0,
+        "binomial_se": 0.0,
+        "wilson95_low": 4.336808689942018e-19,
+        "wilson95_high": 0.007624340461552241,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.6935044430807653,
+        "min_p_value": 0.1284652021430015
+      },
+      "z_mean": -0.46299506504161786,
+      "z_sd": 0.34922202895383314,
+      "max_sigma_mean": 3.252585064758774,
+      "max_sigma_sd": 0.350260420992616
+    },
+    {
+      "cell_index": 12,
+      "t_observations": 2500,
+      "n_trials": 5,
+      "m_replications": 2000,
+      "is_primary_e1": true,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 11,
+        "empirical_size": 0.0055,
+        "binomial_se": 0.0016537457482938543,
+        "wilson95_low": 0.003073897009543817,
+        "wilson95_high": 0.009822062751615332,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.7481451601078228,
+        "min_p_value": 0.0458603326967324
+      },
+      "z_mean": -0.6355697128093831,
+      "z_sd": 0.6487989520051011,
+      "max_sigma_mean": 1.1584302852472668,
+      "max_sigma_sd": 0.6490527098703476
+    },
+    {
+      "cell_index": 13,
+      "t_observations": 2500,
+      "n_trials": 20,
+      "m_replications": 2000,
+      "is_primary_e1": true,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 3,
+        "empirical_size": 0.0015,
+        "binomial_se": 0.0008653756409791069,
+        "wilson95_low": 0.0005102635836384819,
+        "wilson95_high": 0.004401032555770693,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.7278093544246649,
+        "min_p_value": 0.0670647461161622
+      },
+      "z_mean": -0.5607038420098085,
+      "z_sd": 0.527482693466824,
+      "max_sigma_mean": 1.88681919945432,
+      "max_sigma_sd": 0.527773602167997
+    },
+    {
+      "cell_index": 14,
+      "t_observations": 2500,
+      "n_trials": 100,
+      "m_replications": 2000,
+      "is_primary_e1": true,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 2,
+        "empirical_size": 0.001,
+        "binomial_se": 0.0007067531393633848,
+        "wilson95_low": 0.0002742789176520342,
+        "wilson95_high": 0.003638934269038394,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.720207267525067,
+        "min_p_value": 0.06980057740632217
+      },
+      "z_mean": -0.5363543467220243,
+      "z_sd": 0.4383853464744802,
+      "max_sigma_mean": 2.4981333921797426,
+      "max_sigma_sd": 0.43872921037279367
+    },
+    {
+      "cell_index": 15,
+      "t_observations": 2500,
+      "n_trials": 1000,
+      "m_replications": 500,
+      "is_primary_e1": false,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 0,
+        "empirical_size": 0.0,
+        "binomial_se": 0.0,
+        "wilson95_low": 4.336808689942018e-19,
+        "wilson95_high": 0.007624340461552241,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.6883286490261991,
+        "min_p_value": 0.11881065745265551
+      },
+      "z_mean": -0.46072207237600354,
+      "z_sd": 0.36990169552450464,
+      "max_sigma_mean": 3.255710569264557,
+      "max_sigma_sd": 0.37032857794968305
+    }
+  ],
+  "v67_cross_check": [
+    {
+      "cell_index": 0,
+      "matches_v67": true,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "rejections": 0.0,
+        "empirical_size": 0.0,
+        "wilson95_low": 0.0,
+        "wilson95_high": 0.0,
+        "median_p_value": 0.0,
+        "min_p_value": 0.0
+      }
+    },
+    {
+      "cell_index": 1,
+      "matches_v67": true,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "rejections": 0.0,
+        "empirical_size": 0.0,
+        "wilson95_low": 0.0,
+        "wilson95_high": 0.0,
+        "median_p_value": 0.0,
+        "min_p_value": 0.0
+      }
+    },
+    {
+      "cell_index": 2,
+      "matches_v67": true,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "rejections": 0.0,
+        "empirical_size": 0.0,
+        "wilson95_low": 0.0,
+        "wilson95_high": 0.0,
+        "median_p_value": 0.0,
+        "min_p_value": 0.0
+      }
+    },
+    {
+      "cell_index": 3,
+      "matches_v67": true,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "rejections": 0.0,
+        "empirical_size": 0.0,
+        "wilson95_low": 0.0,
+        "wilson95_high": 0.0,
+        "median_p_value": 0.0,
+        "min_p_value": 0.0
+      }
+    },
+    {
+      "cell_index": 4,
+      "matches_v67": true,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "rejections": 0.0,
+        "empirical_size": 0.0,
+        "wilson95_low": 0.0,
+        "wilson95_high": 0.0,
+        "median_p_value": 0.0,
+        "min_p_value": 0.0
+      }
+    },
+    {
+      "cell_index": 5,
+      "matches_v67": true,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "rejections": 0.0,
+        "empirical_size": 0.0,
+        "wilson95_low": 0.0,
+        "wilson95_high": 0.0,
+        "median_p_value": 0.0,
+        "min_p_value": 0.0
+      }
+    },
+    {
+      "cell_index": 6,
+      "matches_v67": true,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "rejections": 0.0,
+        "empirical_size": 0.0,
+        "wilson95_low": 0.0,
+        "wilson95_high": 0.0,
+        "median_p_value": 0.0,
+        "min_p_value": 0.0
+      }
+    },
+    {
+      "cell_index": 7,
+      "matches_v67": true,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "rejections": 0.0,
+        "empirical_size": 0.0,
+        "wilson95_low": 0.0,
+        "wilson95_high": 0.0,
+        "median_p_value": 0.0,
+        "min_p_value": 0.0
+      }
+    },
+    {
+      "cell_index": 8,
+      "matches_v67": true,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "rejections": 0.0,
+        "empirical_size": 0.0,
+        "wilson95_low": 0.0,
+        "wilson95_high": 0.0,
+        "median_p_value": 0.0,
+        "min_p_value": 0.0
+      }
+    },
+    {
+      "cell_index": 9,
+      "matches_v67": true,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "rejections": 0.0,
+        "empirical_size": 0.0,
+        "wilson95_low": 0.0,
+        "wilson95_high": 0.0,
+        "median_p_value": 0.0,
+        "min_p_value": 0.0
+      }
+    },
+    {
+      "cell_index": 10,
+      "matches_v67": true,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "rejections": 0.0,
+        "empirical_size": 0.0,
+        "wilson95_low": 0.0,
+        "wilson95_high": 0.0,
+        "median_p_value": 0.0,
+        "min_p_value": 0.0
+      }
+    },
+    {
+      "cell_index": 11,
+      "matches_v67": true,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "rejections": 0.0,
+        "empirical_size": 0.0,
+        "wilson95_low": 0.0,
+        "wilson95_high": 0.0,
+        "median_p_value": 0.0,
+        "min_p_value": 0.0
+      }
+    },
+    {
+      "cell_index": 12,
+      "matches_v67": true,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "rejections": 0.0,
+        "empirical_size": 0.0,
+        "wilson95_low": 0.0,
+        "wilson95_high": 0.0,
+        "median_p_value": 0.0,
+        "min_p_value": 0.0
+      }
+    },
+    {
+      "cell_index": 13,
+      "matches_v67": true,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "rejections": 0.0,
+        "empirical_size": 0.0,
+        "wilson95_low": 0.0,
+        "wilson95_high": 0.0,
+        "median_p_value": 0.0,
+        "min_p_value": 0.0
+      }
+    },
+    {
+      "cell_index": 14,
+      "matches_v67": true,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "rejections": 0.0,
+        "empirical_size": 0.0,
+        "wilson95_low": 0.0,
+        "wilson95_high": 0.0,
+        "median_p_value": 0.0,
+        "min_p_value": 0.0
+      }
+    },
+    {
+      "cell_index": 15,
+      "matches_v67": true,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "rejections": 0.0,
+        "empirical_size": 0.0,
+        "wilson95_low": 0.0,
+        "wilson95_high": 0.0,
+        "median_p_value": 0.0,
+        "min_p_value": 0.0
+      }
+    }
+  ],
+  "validation": [
+    {
+      "validation_position": 0,
+      "full_cell_index": 0,
+      "label": "N=5 T=500",
+      "t_observations": 500,
+      "n_trials": 5,
+      "m_replications": 20000,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 95,
+        "empirical_size": 0.00475,
+        "binomial_se": 0.0004861809076876631,
+        "wilson95_low": 0.003887565478015252,
+        "wilson95_high": 0.00580264623555638,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.7454404257783925,
+        "min_p_value": 0.00806319210026829
+      },
+      "z_mean": -0.625139105523272,
+      "z_sd": 0.6736585916243922,
+      "max_sigma_mean": 1.1683543993158476,
+      "max_sigma_sd": 0.6748578116846408
+    },
+    {
+      "validation_position": 1,
+      "full_cell_index": 1,
+      "label": "N=20 T=500",
+      "t_observations": 500,
+      "n_trials": 20,
+      "m_replications": 20000,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 41,
+        "empirical_size": 0.00205,
+        "binomial_se": 0.0003198278833998061,
+        "wilson95_low": 0.0015115810586180745,
+        "wilson95_high": 0.0027796676496565226,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.7298747338609259,
+        "min_p_value": 0.010840134500988308
+      },
+      "z_mean": -0.5709893236632649,
+      "z_sd": 0.5280348089147606,
+      "max_sigma_mean": 1.8757001566593898,
+      "max_sigma_sd": 0.5294513020608598
+    },
+    {
+      "validation_position": 2,
+      "full_cell_index": 2,
+      "label": "N=100 T=500",
+      "t_observations": 500,
+      "n_trials": 100,
+      "m_replications": 20000,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 14,
+        "empirical_size": 0.0007,
+        "binomial_se": 0.00018701737887159045,
+        "wilson95_low": 0.00041703692288281327,
+        "wilson95_high": 0.0011747302827432658,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.7126657549179171,
+        "min_p_value": 0.025615508176614066
+      },
+      "z_mean": -0.518009904823553,
+      "z_sd": 0.43105859145733355,
+      "max_sigma_mean": 2.5151703049366354,
+      "max_sigma_sd": 0.432677429741753
+    },
+    {
+      "validation_position": 3,
+      "full_cell_index": 3,
+      "label": "N=1000 T=500",
+      "t_observations": 500,
+      "n_trials": 1000,
+      "m_replications": 5000,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 4,
+        "empirical_size": 0.0008,
+        "binomial_se": 0.00039983996798719363,
+        "wilson95_low": 0.00031114697610156263,
+        "wilson95_high": 0.0020553266458434704,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.6935568796581675,
+        "min_p_value": 0.03607702073220209
+      },
+      "z_mean": -0.4570413288302213,
+      "z_sd": 0.3610570774163961,
+      "max_sigma_mean": 3.257508148428363,
+      "max_sigma_sd": 0.3631692643896822
+    },
+    {
+      "validation_position": 4,
+      "full_cell_index": 4,
+      "label": "N=5 T=250",
+      "t_observations": 250,
+      "n_trials": 5,
+      "m_replications": 20000,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 115,
+        "empirical_size": 0.00575,
+        "binomial_se": 0.0005346464953593168,
+        "wilson95_low": 0.004792836464323753,
+        "wilson95_high": 0.006896991177135669,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.7461459701493672,
+        "min_p_value": 0.0018569721640757653
+      },
+      "z_mean": -0.6275851772715864,
+      "z_sd": 0.6721920009276074,
+      "max_sigma_mean": 1.165311727926905,
+      "max_sigma_sd": 0.6747618659374559
+    },
+    {
+      "validation_position": 5,
+      "full_cell_index": 12,
+      "label": "N=5 T=2500",
+      "t_observations": 2500,
+      "n_trials": 5,
+      "m_replications": 20000,
+      "e1": {
+        "estimator": "E1",
+        "rejections": 112,
+        "empirical_size": 0.0056,
+        "binomial_se": 0.0005276665613813329,
+        "wilson95_low": 0.004656485228974206,
+        "wilson95_high": 0.006733400023302048,
+        "classification": "CONSERVATIVE",
+        "median_p_value": 0.7469937144962601,
+        "min_p_value": 0.0013883533922686153
+      },
+      "z_mean": -0.6290097297927263,
+      "z_sd": 0.6729289172996665,
+      "max_sigma_mean": 1.1649883421218739,
+      "max_sigma_sd": 0.6731679465233498
+    }
+  ],
+  "overall": {
+    "claim": "PARTIAL_MECHANISM",
+    "H1a_sr_bias_at_least_0_25": true,
+    "H1b_z_mean_within_0_10": true,
+    "H2a_sd_max_below_1": true,
+    "H2b_z_sd_within_0_05": true,
+    "H3_full_grid_and_validation_within_4se": false,
+    "H4a_n5_theoretical_t_spread_below_0_0001": true,
+    "H4b_n5_full_grid_within_4se": true,
+    "H4c_n5_validation_within_4se": true,
+    "h1b_rows": [
+      {
+        "validation_position": 0,
+        "full_cell_index": 0,
+        "t_observations": 500,
+        "n_trials": 5,
+        "predicted_z_mean": -0.6305266303542008,
+        "observed_z_mean": -0.625139105523272,
+        "abs_diff": 0.005387524830928747,
+        "pass": true
+      },
+      {
+        "validation_position": 1,
+        "full_cell_index": 1,
+        "t_observations": 500,
+        "n_trials": 20,
+        "predicted_z_mean": -0.579691208685229,
+        "observed_z_mean": -0.5709893236632649,
+        "abs_diff": 0.008701885021964118,
+        "pass": true
+      },
+      {
+        "validation_position": 2,
+        "full_cell_index": 2,
+        "t_observations": 500,
+        "n_trials": 100,
+        "predicted_z_mean": -0.5267330978120064,
+        "observed_z_mean": -0.518009904823553,
+        "abs_diff": 0.008723192988453365,
+        "pass": true
+      },
+      {
+        "validation_position": 3,
+        "full_cell_index": 3,
+        "t_observations": 500,
+        "n_trials": 1000,
+        "predicted_z_mean": -0.47501069531542844,
+        "observed_z_mean": -0.4570413288302213,
+        "abs_diff": 0.01796936648520714,
+        "pass": true
+      },
+      {
+        "validation_position": 4,
+        "full_cell_index": 4,
+        "t_observations": 250,
+        "n_trials": 5,
+        "predicted_z_mean": -0.629894523297703,
+        "observed_z_mean": -0.6275851772715864,
+        "abs_diff": 0.0023093460261166543,
+        "pass": true
+      },
+      {
+        "validation_position": 5,
+        "full_cell_index": 12,
+        "t_observations": 2500,
+        "n_trials": 5,
+        "predicted_z_mean": -0.6310318601070225,
+        "observed_z_mean": -0.6290097297927263,
+        "abs_diff": 0.002022130314296211,
+        "pass": true
+      }
+    ],
+    "h2b_rows": [
+      {
+        "validation_position": 0,
+        "full_cell_index": 0,
+        "t_observations": 500,
+        "n_trials": 5,
+        "predicted_z_sd": 0.6683105572131999,
+        "observed_z_sd": 0.6736585916243922,
+        "abs_diff": 0.0053480344111923594,
+        "pass": true
+      },
+      {
+        "validation_position": 1,
+        "full_cell_index": 1,
+        "t_observations": 500,
+        "n_trials": 20,
+        "predicted_z_sd": 0.5245428699231789,
+        "observed_z_sd": 0.5280348089147606,
+        "abs_diff": 0.0034919389915817334,
+        "pass": true
+      },
+      {
+        "validation_position": 2,
+        "full_cell_index": 2,
+        "t_observations": 500,
+        "n_trials": 100,
+        "predicted_z_sd": 0.4289941770684645,
+        "observed_z_sd": 0.43105859145733355,
+        "abs_diff": 0.0020644143888690625,
+        "pass": true
+      },
+      {
+        "validation_position": 3,
+        "full_cell_index": 3,
+        "t_observations": 500,
+        "n_trials": 1000,
+        "predicted_z_sd": 0.35101069251483596,
+        "observed_z_sd": 0.3610570774163961,
+        "abs_diff": 0.010046384901560124,
+        "pass": true
+      },
+      {
+        "validation_position": 4,
+        "full_cell_index": 4,
+        "t_observations": 250,
+        "n_trials": 5,
+        "predicted_z_sd": 0.6676405715237625,
+        "observed_z_sd": 0.6721920009276074,
+        "abs_diff": 0.004551429403844898,
+        "pass": true
+      },
+      {
+        "validation_position": 5,
+        "full_cell_index": 12,
+        "t_observations": 2500,
+        "n_trials": 5,
+        "predicted_z_sd": 0.6688460625532984,
+        "observed_z_sd": 0.6729289172996665,
+        "abs_diff": 0.004082854746368159,
+        "pass": true
+      }
+    ],
+    "h3_rows": [
+      {
+        "scope": "validation",
+        "validation_position": 0,
+        "full_cell_index": 0,
+        "t_observations": 500,
+        "n_trials": 5,
+        "predicted_theory_size": 0.005217203867201242,
+        "simulated_size": 0.00475,
+        "abs_diff": 0.0004672038672012425,
+        "binomial_se": 0.0004861809076876631,
+        "within_4se": true
+      },
+      {
+        "scope": "validation",
+        "validation_position": 1,
+        "full_cell_index": 1,
+        "t_observations": 500,
+        "n_trials": 20,
+        "predicted_theory_size": 0.00190864793646651,
+        "simulated_size": 0.00205,
+        "abs_diff": 0.00014135206353349007,
+        "binomial_se": 0.0003198278833998061,
+        "within_4se": true
+      },
+      {
+        "scope": "validation",
+        "validation_position": 2,
+        "full_cell_index": 2,
+        "t_observations": 500,
+        "n_trials": 100,
+        "predicted_theory_size": 0.0007880482597131424,
+        "simulated_size": 0.0007,
+        "abs_diff": 8.804825971314245e-05,
+        "binomial_se": 0.00018701737887159045,
+        "within_4se": true
+      },
+      {
+        "scope": "validation",
+        "validation_position": 3,
+        "full_cell_index": 3,
+        "t_observations": 500,
+        "n_trials": 1000,
+        "predicted_theory_size": 0.00028697157665674835,
+        "simulated_size": 0.0008,
+        "abs_diff": 0.0005130284233432517,
+        "binomial_se": 0.00039983996798719363,
+        "within_4se": true
+      },
+      {
+        "scope": "validation",
+        "validation_position": 4,
+        "full_cell_index": 4,
+        "t_observations": 250,
+        "n_trials": 5,
+        "predicted_theory_size": 0.005194763899969183,
+        "simulated_size": 0.00575,
+        "abs_diff": 0.0005552361000308167,
+        "binomial_se": 0.0005346464953593168,
+        "within_4se": true
+      },
+      {
+        "scope": "validation",
+        "validation_position": 5,
+        "full_cell_index": 12,
+        "t_observations": 2500,
+        "n_trials": 5,
+        "predicted_theory_size": 0.005235170898363984,
+        "simulated_size": 0.0056,
+        "abs_diff": 0.0003648291016360161,
+        "binomial_se": 0.0005276665613813329,
+        "within_4se": true
+      },
+      {
+        "scope": "full_grid",
+        "cell_index": 0,
+        "t_observations": 500,
+        "n_trials": 5,
+        "predicted_theory_size": 0.005217203867201242,
+        "simulated_size": 0.003,
+        "abs_diff": 0.0022172038672012423,
+        "binomial_se": 0.0012229063741758812,
+        "within_4se": true
+      },
+      {
+        "scope": "full_grid",
+        "cell_index": 1,
+        "t_observations": 500,
+        "n_trials": 20,
+        "predicted_theory_size": 0.00190864793646651,
+        "simulated_size": 0.0035,
+        "abs_diff": 0.00159135206353349,
+        "binomial_se": 0.0013205585939290994,
+        "within_4se": true
+      },
+      {
+        "scope": "full_grid",
+        "cell_index": 2,
+        "t_observations": 500,
+        "n_trials": 100,
+        "predicted_theory_size": 0.0007880482597131424,
+        "simulated_size": 0.0015,
+        "abs_diff": 0.0007119517402868576,
+        "binomial_se": 0.0008653756409791069,
+        "within_4se": true
+      },
+      {
+        "scope": "full_grid",
+        "cell_index": 3,
+        "t_observations": 500,
+        "n_trials": 1000,
+        "predicted_theory_size": 0.00028697157665674835,
+        "simulated_size": 0.0,
+        "abs_diff": 0.00028697157665674835,
+        "binomial_se": 0.0,
+        "within_4se": false
+      },
+      {
+        "scope": "full_grid",
+        "cell_index": 4,
+        "t_observations": 250,
+        "n_trials": 5,
+        "predicted_theory_size": 0.005194763899969183,
+        "simulated_size": 0.006,
+        "abs_diff": 0.0008052361000308169,
+        "binomial_se": 0.0017268468374467957,
+        "within_4se": true
+      },
+      {
+        "scope": "full_grid",
+        "cell_index": 5,
+        "t_observations": 250,
+        "n_trials": 20,
+        "predicted_theory_size": 0.0018989268590565295,
+        "simulated_size": 0.0025,
+        "abs_diff": 0.0006010731409434706,
+        "binomial_se": 0.001116635571706365,
+        "within_4se": true
+      },
+      {
+        "scope": "full_grid",
+        "cell_index": 6,
+        "t_observations": 250,
+        "n_trials": 100,
+        "predicted_theory_size": 0.0007834678474284182,
+        "simulated_size": 0.0015,
+        "abs_diff": 0.0007165321525715819,
+        "binomial_se": 0.0008653756409791069,
+        "within_4se": true
+      },
+      {
+        "scope": "full_grid",
+        "cell_index": 7,
+        "t_observations": 250,
+        "n_trials": 1000,
+        "predicted_theory_size": 0.0002850620369593904,
+        "simulated_size": 0.0,
+        "abs_diff": 0.0002850620369593904,
+        "binomial_se": 0.0,
+        "within_4se": false
+      },
+      {
+        "scope": "full_grid",
+        "cell_index": 8,
+        "t_observations": 1000,
+        "n_trials": 5,
+        "predicted_theory_size": 0.00522843169881276,
+        "simulated_size": 0.0045,
+        "abs_diff": 0.0007284316988127601,
+        "binomial_se": 0.0014966211945579282,
+        "within_4se": true
+      },
+      {
+        "scope": "full_grid",
+        "cell_index": 9,
+        "t_observations": 1000,
+        "n_trials": 20,
+        "predicted_theory_size": 0.001913514974113986,
+        "simulated_size": 0.003,
+        "abs_diff": 0.0010864850258860141,
+        "binomial_se": 0.0012229063741758812,
+        "within_4se": true
+      },
+      {
+        "scope": "full_grid",
+        "cell_index": 10,
+        "t_observations": 1000,
+        "n_trials": 100,
+        "predicted_theory_size": 0.0007903428349473262,
+        "simulated_size": 0.001,
+        "abs_diff": 0.00020965716505267381,
+        "binomial_se": 0.0007067531393633848,
+        "within_4se": true
+      },
+      {
+        "scope": "full_grid",
+        "cell_index": 11,
+        "t_observations": 1000,
+        "n_trials": 1000,
+        "predicted_theory_size": 0.0002879287992088452,
+        "simulated_size": 0.0,
+        "abs_diff": 0.0002879287992088452,
+        "binomial_se": 0.0,
+        "within_4se": false
+      },
+      {
+        "scope": "full_grid",
+        "cell_index": 12,
+        "t_observations": 2500,
+        "n_trials": 5,
+        "predicted_theory_size": 0.005235170898363984,
+        "simulated_size": 0.0055,
+        "abs_diff": 0.00026482910163601586,
+        "binomial_se": 0.0016537457482938543,
+        "within_4se": true
+      },
+      {
+        "scope": "full_grid",
+        "cell_index": 13,
+        "t_observations": 2500,
+        "n_trials": 20,
+        "predicted_theory_size": 0.0019164372715374282,
+        "simulated_size": 0.0015,
+        "abs_diff": 0.00041643727153742815,
+        "binomial_se": 0.0008653756409791069,
+        "within_4se": true
+      },
+      {
+        "scope": "full_grid",
+        "cell_index": 14,
+        "t_observations": 2500,
+        "n_trials": 100,
+        "predicted_theory_size": 0.0007917209762573699,
+        "simulated_size": 0.001,
+        "abs_diff": 0.00020827902374263017,
+        "binomial_se": 0.0007067531393633848,
+        "within_4se": true
+      },
+      {
+        "scope": "full_grid",
+        "cell_index": 15,
+        "t_observations": 2500,
+        "n_trials": 1000,
+        "predicted_theory_size": 0.00028850391715521485,
+        "simulated_size": 0.0,
+        "abs_diff": 0.00028850391715521485,
+        "binomial_se": 0.0,
+        "within_4se": false
+      }
+    ],
+    "h4a_n5_theory_spread": 4.0406998394800636e-05,
+    "h4b_rows": [
+      {
+        "cell_index": 0,
+        "t_observations": 500,
+        "n_trials": 5,
+        "predicted_theory_size": 0.005217203867201242,
+        "simulated_size": 0.003,
+        "abs_diff": 0.0022172038672012423,
+        "binomial_se": 0.0012229063741758812,
+        "within_4se": true
+      },
+      {
+        "cell_index": 4,
+        "t_observations": 250,
+        "n_trials": 5,
+        "predicted_theory_size": 0.005194763899969183,
+        "simulated_size": 0.006,
+        "abs_diff": 0.0008052361000308169,
+        "binomial_se": 0.0017268468374467957,
+        "within_4se": true
+      },
+      {
+        "cell_index": 8,
+        "t_observations": 1000,
+        "n_trials": 5,
+        "predicted_theory_size": 0.00522843169881276,
+        "simulated_size": 0.0045,
+        "abs_diff": 0.0007284316988127601,
+        "binomial_se": 0.0014966211945579282,
+        "within_4se": true
+      },
+      {
+        "cell_index": 12,
+        "t_observations": 2500,
+        "n_trials": 5,
+        "predicted_theory_size": 0.005235170898363984,
+        "simulated_size": 0.0055,
+        "abs_diff": 0.00026482910163601586,
+        "binomial_se": 0.0016537457482938543,
+        "within_4se": true
+      }
+    ],
+    "h4c_rows": [
+      {
+        "validation_position": 0,
+        "full_cell_index": 0,
+        "t_observations": 500,
+        "n_trials": 5,
+        "predicted_theory_size": 0.005217203867201242,
+        "simulated_size": 0.00475,
+        "abs_diff": 0.0004672038672012425,
+        "binomial_se": 0.0004861809076876631,
+        "within_4se": true
+      },
+      {
+        "validation_position": 4,
+        "full_cell_index": 4,
+        "t_observations": 250,
+        "n_trials": 5,
+        "predicted_theory_size": 0.005194763899969183,
+        "simulated_size": 0.00575,
+        "abs_diff": 0.0005552361000308167,
+        "binomial_se": 0.0005346464953593168,
+        "within_4se": true
+      },
+      {
+        "validation_position": 5,
+        "full_cell_index": 12,
+        "t_observations": 2500,
+        "n_trials": 5,
+        "predicted_theory_size": 0.005235170898363984,
+        "simulated_size": 0.0056,
+        "abs_diff": 0.0003648291016360161,
+        "binomial_se": 0.0005276665613813329,
+        "within_4se": true
+      }
+    ]
+  },
+  "limitations": [
+    "Synthetic i.i.d. normal null only; no fat tails, serial/cross-correlation, strategy, asset class, capacity, transaction-cost, or borrow realism.",
+    "The theoretical moments assume per-trial Sharpes are i.i.d. normal with per-period std 1/sqrt(T); the repository's pooled scaling, ddof=1, and annualization introduce small deviations quantified by the validation subset.",
+    "The theoretical size is a prediction for the repository's finite-sample estimator, validated on the subset; it is not a calibration claim at other N, T, or return distributions.",
+    "No corrected estimator is implemented; no V1-V65 or V67 verdict is changed or made positive.",
+    "The full grid is a reproduction check against V67 (same seeds/M), not an independent estimate; the validation subset provides the precise z-mean/z-sd and size checks."
+  ]
+}
