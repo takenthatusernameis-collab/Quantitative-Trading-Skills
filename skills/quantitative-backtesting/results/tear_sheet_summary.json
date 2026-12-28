@@ -588,13 +588,16 @@
     },
     "best_params_per_period": [
       {
-        "lookback": 126
+        "fast_period": 20,
+        "slow_period": 50
       },
       {
-        "lookback": 126
+        "fast_period": 20,
+        "slow_period": 50
       },
       {
-        "lookback": 126
+        "fast_period": 20,
+        "slow_period": 50
       }
     ]
   },

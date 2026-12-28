@@ -29,11 +29,7 @@ Generator: `scripts/walk_forward.py` `walk-forward` subcommand
 `survivorship_bias.json` and then `metrics.json`/`report.txt`
 (`generate_report`) and `tear_sheet_summary.json`/`tear_sheet.html`/PNGs
 (`generate_tear_sheet`) from the same in-memory run. All committed files in
-this group share one run: cross-sectional momentum on the AAPL/GOOGL/MSFT
-panel, train 24 / test 12 / step 12 months, grid
-`lookback ∈ {10,20}, top_quantile 0.4, bottom_quantile 0.2`, `--deflate`,
-book panel pricing, 2 bps commission + 1 bp slippage, pooled OOS Sharpe
-−0.7956966106824311 over 747 observations (3 periods ending 2025-01-02).
+this group share one run: SMA crossover (fast_period 20 / slow_period 50) on the\nAAPL/GOOGL/MSFT panel, train 24 / test 12 / step 12 months, book panel pricing,\n2 bps commission + 1 bp slippage, panel_warmup=True (warmup convention\nwalk_forward_drop_undefined, 2 execution warmup bars), pooled OOS Sharpe\n−0.026002775432157444 (total return 0.011896416474446836) over 747 observations\n(3 periods ending 2025-01-02). In-sample Sharpe per period: 1.4365 / 0.4053 /\n0.5562. Pooled OOS result is negative (NOT SUPPORTED vs zero; p=0.5179).\nNote: a prior version of this section mislabelled the artifact as cross-sectional\nmomentum lookback {10, 20} with Sharpe −0.7956966106824311; the committed\nmetrics are the SMA fast/slow 20/50 warmup-ON run above.
 
 Exact reproduction command (from repo root):
 
@@ -45,10 +41,10 @@ Exact reproduction command (from repo root):
 # window but contributes no 2025 return — 747 obs, as committed):
 python3 -c "import pandas as pd; df = pd.read_csv('skills/quantitative-backtesting/assets/example_data/real_market_data/triple_panel.csv'); df[pd.to_datetime(df['date']) < '2025-01-03'].to_csv('/tmp/triple_panel_pre20250103.csv', index=False)"
 python3 skills/quantitative-backtesting/scripts/walk_forward.py walk-forward \
-  --data /tmp/triple_panel_pre20250103.csv --strategy cross_sectional_momentum \
+  --data /tmp/triple_panel_pre20250103.csv --strategy sma_crossover \
   --symbol SPY --multi-symbol --train-months 24 --test-months 12 --step-months 12 \
-  --param-grid '{"lookback": [10, 20], "top_quantile": [0.4], "bottom_quantile": [0.2]}' \
-  --panel-pricing book --deflate --output /tmp/wf_out
+  --param-grid '{"fast_period": [20], "slow_period": [50]}' \
+  --panel-pricing book --panel-warmup --output /tmp/wf_out
 ```
 
 Verified 2026-12-11: `metrics.json`, `survivorship_bias.json`, `report.txt`,
