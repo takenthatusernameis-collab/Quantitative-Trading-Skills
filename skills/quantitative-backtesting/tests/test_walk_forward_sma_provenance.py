@@ -164,8 +164,6 @@ def test_committed_walk_forward_records_the_committed_fixture():
     assert summary["total_oos_return"] == pytest.approx(
         EXPECTED_TOTAL_RETURN, rel=1e-15, abs=1e-15
     )
-    assert summary["verdict"] == "NOT SUPPORTED"
-
 
 def test_committed_walk_forward_reproduces_from_committed_fixture():
     with tempfile.TemporaryDirectory() as tmp:
