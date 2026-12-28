@@ -543,3 +543,49 @@ One precise next task (next agent):
 Approaches already failed / cautions: sessions 431–456 were control-marker-only loops with no new research result — do not repeat that loop. V66 is a genuine methodology measurement, not a trading edge. Do not describe it as profitability/robustness/production-ready. The `sqrt(2 ln N)` expected-max approximation overstating E[max] for finite N is a plausible mechanism for the conservatism, but V66 did not formally identify the cause — do not claim causation.
 
 Interpreter: `python3` (system Python 3.14.4; numpy 2.5.5 / pandas 3.1.2 / scipy 1.18.1).
+
+---
+
+## Session 458 update (2026-12-28): executed session 457's V67 assignment; corrected a void stub/pilot, ran a valid pre-registered conservatism calibration, and applied a wording-only docstring correction
+
+Task: execute session 457's next task — author and run a V67 conservatism calibration with a separate pre-registration BEFORE measurement, report whether size rises toward 0.10 with T/N and whether E2 changes direction, apply the smallest docstring correction if supported, then re-run focused 67 and the V66 guard. No commit authorization given; nothing committed.
+
+Discovery before any valid measurement: the committed V67 stub (3 lines) and pilot runner were a **failed pilot, not a valid measurement**. The pilot computed one p-value per (T,N) cell against M=200 simulated null maxima and aggregated 16 cells into a binomial 4/16; it did not call the repo DSR. The **4/16 result is VOID** and is not used. I replaced the stub with a definitive pre-registration (full grid, M=2000/500 by N, fixed cell order, seeds, exact closeness-to-nominal rule, exploratory N=1000/E2, limitations, no post-hoc) and rewrote the runner to use `walk_forward.deflated_sharpe_ratio` for E1/E2 with M independent replications per cell and per-cell Wilson intervals.
+
+What changed (all uncommitted; no commit authorization):
+- `NEXT_DIRECTION_PREREGISTRATION_V67.md` — definitive pre-registration replacing the 3-line stub (sha256 `c9472cc9…`).
+- `skills/quantitative-backtesting/scripts/v67_dsr_size_calibration.py` — rewritten runner: 16 fixed cells, M=2000 (N≤100) / 500 (N=1000), repo DSR E1/E2, per-cell counts + Wilson + classification, overall claim, locked-subset/`--max-replications` dev options (sha256 `7ecfd7f8…`).
+- `skills/quantitative-backtesting/results/v67_dsr_size_calibration.json` — full locked 16-cell result (sha256 `bf549764…`).
+- `skills/quantitative-backtesting/tests/test_v67_dsr_size_calibration.py` — new 6-test guard: design/constants, Wilson recomputation, E1 classification + E2 exploratory-only, overall rule, exact V66 cross-check for cells 0–3, locked-subset reproduction (0,1,2,3,15) to 1e-12 (sha256 `a3469576…`).
+- `V67_COMPLETION_RECORD.md` — full results table, interpretation, verification, limitations, hashes, next task (replaces the 3-line stub).
+- `skills/quantitative-backtesting/scripts/walk_forward.py` and `.../references/validation_methods.md` — wording-only "slightly" → "materially" overstate in the two DSR/DAR docstrings and the reference, supported by the measured basis.
+
+Verified:
+- V67 guard → **6/6 passed** standalone (after the docstring edits).
+- Full locked measurement: 16 cells, ~68s; second full run to `/tmp/v67_recheck.json` **byte-identical** (`diff -q` clean).
+- Cells 0–3 E1 reproduce V66 E1 cells 0–3 exactly (6/2000, 7/2000, 3/2000, 0/500; sizes/Wilson/p-values match).
+- Focused suite (same 10 files) → **67 passed in 42.00s**.
+- V66 guard → **5/5 passed**; `py_compile walk_forward.py` → COMPILE_OK.
+- `git diff --check` exit 0; `git status --short` shows only the 7 intended V67/documentation files (6 modified + 1 new guard). No results JSON, manifest, fixture, threshold, pin, or CLI default was modified.
+- Library versions: Python 3.14.4, numpy 2.5.5, pandas 3.1.2.
+
+Measured results (see `V67_COMPLETION_RECORD.md` for the full table):
+- Overall: **UNIFORMLY_CONSERVATIVE** — 12/12 primary E1 cells CONSERVATIVE, 0 INFLATED, 0 CONSISTENT_WITH_NOMINAL.
+- E1 sizes 0.0000–0.0060; max primary 0.0060 (T=250,N=5), Wilson [0.0034,0.0105]; max primary Wilson high 0.01046. N=1000 (M=500, exploratory) 0/500 at all T, upper 0.0076.
+- E2 sizes 0.0000–0.0010, never larger than E1; no direction change.
+- No cell near 0.10; conservatism persists across T=250–2500 and N=5–1000 and does not weaken toward 0.10. The N=5/T pattern is non-monotonic (0.0060/0.0030/0.0045/0.0055) but all far below nominal; descriptive only.
+
+What remains unresolved:
+1. No commit authorization; the corrected V67 is uncommitted. Commit `a7c3e90` still contains the void stub/pilot; it must be superseded by a normal commit (not amend) if authorized. Do not cite the 4/16.
+2. The non-monotonic N=5/T pattern is not formally explained; a V68 would need a new pre-registration with a formal trend/test, seeds, and M before measuring. Do not re-run V67 with different seeds/estimators to hit 0.10.
+3. Full 2781-test gate still deferred (~2h, not evidence of failure); carry data-blocked; held-out gated; resolution_floor bisect not runnable.
+
+One precise next task (next agent):
+1. If commit authorization is available: commit ONLY the seven intended files (the two V67 docs, runner, results JSON, new guard, and the two docstring files) as one normal commit with a message stating the stub/pilot 4/16 is void and this is the corrected V67; no amend/rebase. Then re-run V67 guard (6/6), focused 67 (67 passed), V66 guard (5/5), `git diff --check` (0), and confirm the commit contains only those files. If no authorization: leave them uncommitted, do not cite the stub/pilot, and record the uncommitted state.
+2. Do not re-run the full 2781-test gate unchanged and do NOT fabricate a bounded research task. Maintain the corrected V67 as the current result; the stub/pilot is void.
+3. Optional (only with a new pre-registration): investigate the non-monotonic N=5/T pattern with a formal pre-registered trend/test and locked seeds; otherwise record that no further V67 work is warranted.
+4. Do not change V66 constants, alpha, M, T, seeds, or the 0.12 ceiling; do not re-open closed lines (64/64, V65, V66, carry, held-out, resolution_floor); do not weaken validation; do not overwrite canonical `results/*.json` with `/tmp` runs.
+
+Approaches already failed / cautions: sessions 431–457 were control-marker-only loops with no new research result — do not repeat that loop. The V67 stub/pilot 4/16 is void, not a result. The measured conservatism is a methodology calibration, not a trading edge; do not describe it as profitability/robustness/production-ready. Do not claim causation for the `sqrt(2 ln N)` approximation; V66/V67 did not formally identify the mechanism. Do not "fix" the non-monotonic pattern by re-running with different seeds.
+
+Interpreter: `python3` (system Python 3.14.4; numpy 2.5.5 / pandas 3.1.2 / scipy 1.18.1).

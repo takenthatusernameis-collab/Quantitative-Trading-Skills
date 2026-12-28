@@ -415,7 +415,7 @@ DSR = Phi( (SR_hat - SR*) * sqrt(T - 1)
 Sharpe ratios when those are available (`SR* = std(SR_trials) *
 sqrt(2 * ln(N))`), and otherwise from the i.i.d.-normal null
 approximation (`SR* = sqrt(2 * ln(N) / T)`). Both estimators are
-conservative: they slightly overstate the Sharpe attainable from
+conservative: they materially overstate the Sharpe attainable from
 luck, so the correction errs against claiming skill.
 
 ### Interpretation

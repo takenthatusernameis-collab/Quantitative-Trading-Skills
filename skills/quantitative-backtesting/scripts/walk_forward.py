@@ -2876,7 +2876,7 @@ def deflated_sharpe_ratio(
     ratios when `trial_sharpes` is provided (SR* = std(SR_trials) *
     sqrt(2 * ln(N))), and otherwise from the i.i.d.-normal null approximation
     (SR* = sqrt(2 * ln(N) / T)). Both estimators are conservative: they
-    slightly overstate the Sharpe attainable from luck.
+    materially overstate the Sharpe attainable from luck.
 
     Args:
         sharpe_ratio: Annualized Sharpe ratio of the strategy being evaluated.
