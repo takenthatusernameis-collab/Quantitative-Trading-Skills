@@ -653,3 +653,27 @@ One precise next task (next agent):
 Approaches already failed / cautions: sessions 431-459 were control-marker-only loops or completed V-lines; do not repeat the loop as progress. V67 stub/pilot 4/16 is void. Do not claim causation for `sqrt(2 ln N)`. Do not re-open closed lines (64/64, V65-V68, carry, held-out, resolution_floor).
 
 Interpreter: `python3` (system Python 3.14.4).
+
+---
+
+## Session 461 update (2026-12-28): executed session 460's assignment; git checks clean; test env unavailable this session
+
+Task: execute session 460's assignment — confirm `git diff --check` exit 0 and `git status --short` shows only the uncommitted session-log control marker; maintain baseline green; re-run focused 67 / V68 guard only if a change is made; do not commit unless authorized; do not fabricate a bounded research task.
+
+Verified:
+- `git diff --check` exit 0; `git status --short` empty (working tree clean at HEAD `4d2d7b0` == `origin/main`, 0 commits ahead); `HANDOFF_SESSION_CURRENT.md` is tracked and clean before this entry. This entry is appended as the uncommitted session-log control marker; nothing committed.
+- Focused suite / V68 guard NOT re-run: no repo change was made this session, so per the handoff no re-run is required. Fresh test execution is additionally not possible in this session: system `python3` (3.14.4) has no pytest/pandas/numpy/scipy and `/tmp/quant_venv` is absent; baseline evidence stands from session 460 (V68 guard 4/4; focused 67/67; full focused set 100/100; byte-identical reruns).
+
+What changed: only this session-log entry appended (uncommitted). No code, data, test, pin, fixture, results JSON, manifest, threshold, or CLI-default change.
+What was actually verified: git clean, diff --check exit 0, HEAD == origin/main.
+What remains unresolved: no bounded research task under current constraints (carry data-blocked; held-out gated `QUANT_ALLOW_HELDOUT` unset; V65-V68 complete; full gate deferred; resolution_floor bisection not runnable on squashed history). V69 corrected expected-max estimator diagnostic not started; requires a new pre-registration before any measurement. Test environment (venv with pinned requirements: pytest, pandas, numpy, scipy) must be restored before any focused re-run.
+
+One precise next task (next agent):
+1. Confirm `git diff --check` exit 0 and `git status --short` shows only the uncommitted `HANDOFF_SESSION_CURRENT.md` control marker.
+2. Do not re-run the full 2781-test gate unchanged and do NOT fabricate a bounded research task. Re-run focused 67 (expect 67 passed) and V68 guard (expect 4/4) only if a change is made AND after restoring the test env (python3 venv with pinned requirements).
+3. Conditional (only if authorized): author V69 corrected expected-max estimator diagnostic pre-registration BEFORE any measurement (variants C1/C2/C3 per session 459); methodology diagnostic, not a trading result; do not change the repo DSR definition or any V1-V68 line without separate authorization.
+4. Do not commit unless explicitly authorized; if authorized, commit only this session-log as a separate control-marker commit — not research data.
+
+Approaches already failed / cautions: sessions 431-460 were control-marker-only loops or completed V-lines; do not repeat the loop as progress. Do not re-open closed lines (64/64, V65-V68, carry, held-out, resolution_floor).
+
+Interpreter: `python3` (system Python 3.14.4; pytest/pandas/numpy/scipy NOT installed — venv restore required before test runs).
