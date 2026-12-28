@@ -352,3 +352,35 @@ One precise next task (next agent):
 Approaches already failed / cautions: sessions 431-448 were control-marker-only loops with no new research result — do not repeat that loop as progress. The new guard is a provenance regression lock, NOT a research result or verdict; do not describe it as evidence of strategy performance. Do not "fix" the new guard by weakening sha256/row/date assertions or by deleting the mutation-proof expectation. Do not treat `lookback 126` as an SMA parameter (ignored; fast 20/slow 50 apply).
 
 Interpreter: `python3` (system Python 3.14.4).
+
+
+---
+
+## Session 450 update (2026-12-28): fixed an uncollectable committed broad real-market provenance guard; baseline green
+
+Task: execute session 449's next task. Inspection found that commit `495e400` added `skills/quantitative-backtesting/tests/test_real_market_provenance_regression.py` (8 tests, six `_real` families: commodity_real, crypto_real, futures_real, fx_real, largecap_single_name_real, crypto_real_expanded) but the file ended with a stray heredoc terminator `PY` (no trailing newline). That made the module uncollectable: `NameError: name 'PY' is not defined` at import (pytest collection error; the standalone runner also fails). Removed the `PY` line and added a trailing newline. No other content changed.
+
+Verified:
+- Broad guard standalone (`python3 .../test_real_market_provenance_regression.py`) → **8/8 passed**; via pytest → **8 passed in 0.69s**. It pins both manifest schemas/source notes, per-file sha256/size/rows/columns/date ranges, COMMON_DATE_INDEX equality, and held-out counts for all six families.
+- Mutation proof: set GLD.csv sha256 to 64 zeros in the commodity manifest → **1 failed / 7 passed** (`test_commodity_fixtures_match_manifest`); restored with `git checkout --` → **8 passed in 0.68s**; manifest clean. No fixture/manifest content left modified.
+- ETF guard `test_real_etf_provenance_regression.py` → **7/7 passed**; combined broad+ETF → **15 passed in 1.36s**.
+- Focused suite (same 10 files: four guards 36, four regressions 19, `test_2026_oos_sma_crossover` 5, `test_2026_oos_total_return` 7) → **67 passed in 58.27s**.
+- Root methodology guards (`test_root_debug_scripts.py`, `test_root_scripts_pit_bias_controls.py`, `test_root_fixed_selection_all_classes.py`) → **17 passed in 18.75s**.
+- `git diff --check` exit 0; `git status --short` shows only `M skills/quantitative-backtesting/tests/test_real_market_provenance_regression.py` (the fix is uncommitted; no commit authorization). The 2026 OOS manifest and all fixtures/manifests are clean.
+
+What changed: one deletion (stray `PY`) plus a trailing newline in the new broad guard. No results JSON, manifest, fixture, or production code was modified.
+
+Coverage matrix (all real-market families now guarded): root `PROVENANCE.json` (AAPL/MSFT/GOOGL/sample) → `test_real_market_data_provenance.py`; `PROVENANCE_ETF.json` (synthetic ETF) → `test_etf_provenance_regression.py`; `index_etf_real` + `sector_etf` (real) → new ETF guard; six `_real` families → new broad guard; 2026 OOS data → sha256-pinned in `test_2026_oos_*`. The older `crypto`/`futures`/`fx` universes are explicitly synthetic and not part of this real-market guard.
+
+Correction: session 449's statement that the ETF guard was "NOT committed" was stale — it is committed in `80528d8` together with that handoff entry. Do not re-claim it as uncommitted.
+
+What remains unresolved: the `PY` fix is uncommitted; commit only that file if explicitly authorized, then re-run broad guard (8/8) and focused 67 (67 passed), confirm the commit contains only the guard, and update the handoff. Do NOT re-run the full 2781-test gate unchanged. No bounded research task under current constraints: carry data-blocked; held-out gated; V65 complete/V66 not authored (no data/pre-registration basis); full gate deferred (~2h, not evidence of failure); resolution_floor bisect not runnable in shallow clone.
+
+One precise next task (next agent):
+1. If commit authorization is available: `git diff` (should show only the `PY` deletion/EOF newline), commit ONLY `skills/quantitative-backtesting/tests/test_real_market_provenance_regression.py` (empty subject; no amend/rebase), then re-run the broad guard (expect 8/8) and focused 67 (expect 67 passed), `git diff --check` exit 0, and confirm the commit contains only that file. If not authorized, leave it uncommitted and say so.
+2. Re-run the broad guard (expect 8/8) and focused 67 (expect 67 passed) after any change; confirm `git diff --check` exit 0 and `git status --short` shows only the guard fix and/or the uncommitted `HANDOFF_SESSION_CURRENT.md` control marker.
+3. Do not edit canonical `results/*.json`, manifests, fixtures, thresholds/pins/fixtures/CLI defaults, or weaken validation. Do not add the broad guard in a way that weakens the mutation-proof expectation. Conditional (only if real point-in-time carry/ETF data or network access becomes available AND authorized): acquire real PIT carry/ETF provenance with documented source/survivorship controls and chronological train/validation/test separation; author a V66+ pre-registration with explicit falsification criteria and cost/slippage/borrow assumptions BEFORE any code change; then run only focused tests.
+
+Approaches already failed / cautions: sessions 431-449 were control-marker-only loops with no new research result — do not repeat that loop as progress. The new broad guard is a provenance regression lock, NOT a research result or verdict. Do not treat `lookback 126` as an SMA parameter (ignored; fast 20/slow 50 apply). Do not overwrite canonical `results/*.json` with ephemeral `/tmp` runs. Committed heredoc-style test files must pass collection before being trusted; the `PY` artifact is a reminder to run collection on any newly added test file.
+
+Interpreter: `python3` (system Python 3.14.4).
