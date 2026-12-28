@@ -702,3 +702,7 @@ One precise next task (next agent):
 Approaches already failed / cautions: sessions 431-461 were control-marker-only loops or completed V-lines — do not repeat that loop as progress. Do not re-open closed lines (64/64, V65-V68, carry, held-out, resolution_floor). The V69 pre-registration registers no accept/reject gate that changes any verdict; any estimator adoption needs separate review.
 
 Interpreter: `python3` (system Python 3.14.4; pytest/pandas/numpy/scipy NOT installed — venv restore required before test runs).
+
+---
+
+## Session 463 update (2026-12-28): V69 measurement verified green in restored env; pre-registration documentation typos logged; nothing committed

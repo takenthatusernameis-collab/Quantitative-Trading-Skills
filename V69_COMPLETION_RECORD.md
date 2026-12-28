@@ -52,10 +52,21 @@ V69 corrected expected-max estimator diagnostic (synthetic i.i.d. normal null; n
 - Validates null behavior under these conditions only; does not validate any backtest or make any V1–V68 verdict positive.
 - No estimator or documentation change follows without a separate methodology review and explicit authorization.
 
+## Known documentation issue (pre-registration text vs implementation)
+
+The locked pre-registration `NEXT_DIRECTION_PREREGISTRATION_V69.md` (sha256 f883007d…) contains two internal inconsistencies with the committed implementation. Neither affects any number: the runner, guard, and results JSON are mutually consistent and follow the design intent.
+
+1. Section 4 fixed-cell-order table lists `T` order {500, 250, 1000, 2500} (index 0 = (500, 5)); the section's own design text ("T outer ascending (250, 500, 1000, 2500)") and the implementation use ascending {250, 500, 1000, 2500}. All 16 cells are run as a set, so only cell indexing differs, not the results.
+2. Section 3 C3 formula writes `p = 1 - Phi(SR_hat * sqrt(T))^N`; the implementation uses `1 - Phi(SR_annualized)^N` = `1 - Phi(SR_hat * sqrt(252))^N`, matching the pre-registration's own `= 1 - Phi(SR_annualized)^N` equation and the results JSON design text. The `sqrt(T)` is a slip since `T != 252` generally.
+
+Resolution: correct via a new pre-registration plus a methodology review and explicit authorization. Do not silently edit the locked pre-registration or re-run to chase nominal after seeing results; do not change any V1–V68 line or verdict.
+
 ## Next task
 
 None required from this line. V69 is complete and verified. The next agent should maintain the baseline green (focused 67 + V66–V69 guards), confirm `git diff --check` exit 0 and `git status --short` clean (or only new intended files), and not re-run V66–V69 with different seeds/estimators. Any future line (e.g. a V-level study) requires real point-in-time data and explicit authorization; do not fabricate a bounded research task.
 
 ## Commit
 
-Nothing committed. All four V69 files are untracked. Commit only if explicitly authorized, as one normal commit containing only the four V69 files (no amend/rebase), then re-run the V69 guard (5/5) and focused 67 (67 passed).
+All four V69 files are committed (base commit 4d2d7b0) and the pre-registration is committed (e186450); working tree clean, `git diff --check` exit 0, no untracked files. This session re-verified in a restored environment (numpy 2.5.4, pandas 3.1.1, scipy 1.18.1, pytest 9.2.0 per the skill's requirements.txt): V69 guard 5/5 standalone and via pytest; full study re-run to /tmp/v69_rerun.json is numerically byte-identical to the committed JSON (only `library_versions` strings differ due to the env restore to pinned versions); artifact sha256s match this record (runner 2f0baae1…, results 6dd50e3…, guard 302e13ad…, pre-registration f883007d…); focused set 87/87 (67 suite + V66 5 + V67 6 + V68 4 + V69 5).
+
+Do not commit unless explicitly authorized. No new V69 files are pending — the line is complete. A future commit would only be for documentation corrections (see "Known documentation issue" below) and requires explicit authorization.
