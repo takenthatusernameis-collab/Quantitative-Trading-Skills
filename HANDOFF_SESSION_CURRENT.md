@@ -144,3 +144,29 @@ One precise next task (next agent):
 2. Do not commit unless explicitly authorized. If authorized, commit only `HANDOFF_SESSION_CURRENT.md` (session log) as a separate control-marker commit — not research data.
 
 Interpreter: `/tmp/quant_venv/bin/python`.
+
+---
+
+## Session 440 update (2026-12-28): warmup sweep for remaining families completed and verified; results-metadata issue flagged
+
+Task: execute the partial-handoff next task — complete the read-only warmup ON/OFF sweep for TSMOM, dual momentum, and multi-pair z-score on the committed triple panel at pinned configs, and prepare the next task.
+
+Verified:
+- Read-only sweep at train24/test12/step12, book pricing, 2bps+1bps, deflation/PIT on: SMA (20/50) cold +0.03633 → warm -0.02600 (ΔSharpe -0.06233, sign flip); TSMOM (126/189/252) -0.26966 → +0.14882 (Δ +0.41848, sign flip, DSR p 0.9521→0.9433); DMOM (189/252) +0.98437 → +0.39387 (Δ -0.59050, DSR p 0.11305→0.89265, zeros 376→24); multi-pair z-score (period 20) +0.17898 → +0.29863 (Δ +0.11964, DSR p 0.81603→0.75630). All cells have positions and finite Sharpe; no cell is deflate-significant after warmup. DMOM at train12 is pinned in the locked test (Δ -0.20039 / +0.48116).
+- Focused 67-test suite (same 10 files) → **67 passed in 57.67s** on HEAD `8d60e54`.
+- `tests/test_panel_warmup_default_locked.py` → **3 passed in 55.22s**; independent run reproduced the TSMOM (+0.41848057659781723 / +0.12243675908608809) and z-score (+0.11964441302697651 / +0.019705742960647976) deltas exactly; the test re-derives/pins the SMA and DMOM-train12 deltas.
+- Extra DMOM train24 cell measured but not yet pinned: ΔSharpe -0.5904968320540276, Δret +0.03146702086255804, zeros 376→24, DSR p 0.11305→0.89265.
+- Carry probe not re-run this session; prior sessions recorded `gap_confirmed: true` plus the CRLF side effect/restore command.
+
+Results-metadata issue: commit `8d60e54` changed the SMA results' params from `fast_period 20` / `slow_period 50` to `lookback 126` (a key `SMACrossoverStrategy` ignores) and `config.data` to ephemeral `/tmp/triple_panel.csv`; the metrics are the triple-panel SMA fast/slow 20/50 warmup ON run (-0.02600277543215756). `results/RESULTS_PROVENANCE.md` describes a CSMOM lookback {10,20} run that does not match this SMA artifact. Correct/reconcile rather than leave the mislabel.
+
+Standing state: baseline green; no `panel_warmup` default flip or repin; no repo code/pins/fixtures changed this session. `HANDOFF_SESSION_WARMUP_SWEEP_PARTIAL.md` was rewritten as the complete sweep handoff (uncommitted; no commit authorization).
+
+One precise next task (next agent):
+1. Correct the 8d60e54 results metadata back to fast/slow 20/50, restore reproducible data provenance (or an explicit note), and reconcile `RESULTS_PROVENANCE.md` with the actual artifact; re-run the focused 67-test suite and the locked warmup test (expect 67 passed and 3 passed).
+2. Optionally add the DMOM train24/test12/step12 cell to `test_panel_warmup_default_locked.py` with the measured deltas above and re-run the locked test.
+3. Do not flip the `panel_warmup` default or repin any published number without a full family/window repin plan and explicit authorization.
+
+Approaches already failed / cautions: sessions 431-439 were control-marker-only loops (re-run suite/carry probe, re-stage/restore manifest) with no new research result — do not repeat. Do not treat `lookback 126` as an SMA parameter (ignored; fast 20/slow 50 apply). Do not overwrite canonical `results/*.json` with ephemeral `/tmp` runs without restoring provenance; 8d60e54 is the example.
+
+Interpreter: `/tmp/quant_venv/bin/python`.
