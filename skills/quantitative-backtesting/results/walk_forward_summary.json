@@ -552,14 +552,9 @@
     "n_periods": 3,
     "n_valid_periods": 3,
     "param_stability": {
-      "fast_period": {
+      "lookback": {
         "unique_values": 1,
-        "most_common": 20,
-        "stability_ratio": 0.6666666666666667
-      },
-      "slow_period": {
-        "unique_values": 1,
-        "most_common": 50,
+        "most_common": 126,
         "stability_ratio": 0.6666666666666667
       }
     },
@@ -570,16 +565,13 @@
   },
   "best_params_per_period": [
     {
-      "fast_period": 20,
-      "slow_period": 50
+      "lookback": 126
     },
     {
-      "fast_period": 20,
-      "slow_period": 50
+      "lookback": 126
     },
     {
-      "fast_period": 20,
-      "slow_period": 50
+      "lookback": 126
     }
   ],
   "capacity_per_period": [
@@ -705,11 +697,8 @@
     "fill_rate": 1.0,
     "deflate": false,
     "param_grid": {
-      "fast_period": [
-        20
-      ],
-      "slow_period": [
-        50
+      "lookback": [
+        126
       ]
     },
     "point_in_time_validation": {
@@ -732,7 +721,7 @@
     "regime_impact_coefficients": null,
     "regime_cost_multipliers": null,
     "max_impact": null,
-    "data": "/tmp/wf_sweep/triple_panel.csv",
+    "data": "/tmp/triple_panel.csv",
     "warmup_convention": "walk_forward_drop_undefined",
     "execution_warmup_bars": 2
   },

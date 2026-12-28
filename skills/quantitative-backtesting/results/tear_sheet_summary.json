@@ -21,7 +21,11 @@
     "tail_ratio": 1.0861489951573855,
     "initial_capital": 100000
   },
-  "plot_files": [],
+  "plot_files": [
+    "equity_curve.png",
+    "returns_distribution.png",
+    "walk_forward_equity_curve.png"
+  ],
   "probabilistic_sharpe": {
     "probabilistic_sharpe_ratio": 0.4821498401920794,
     "p_value": 0.5178501598079206,
@@ -584,16 +588,13 @@
     },
     "best_params_per_period": [
       {
-        "fast_period": 20,
-        "slow_period": 50
+        "lookback": 126
       },
       {
-        "fast_period": 20,
-        "slow_period": 50
+        "lookback": 126
       },
       {
-        "fast_period": 20,
-        "slow_period": 50
+        "lookback": 126
       }
     ]
   },

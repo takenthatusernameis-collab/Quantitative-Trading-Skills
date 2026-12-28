@@ -1,15 +1,16 @@
-# Handoff — Panel warmup ON/OFF sweep (partial, read-only)
+# Handoff — Panel warmup sweep (partial)
 
 ## What changed
-Nothing in repo. Read-only runs; outputs in /tmp/wf_sweep/.
+Nothing in repo. Read-only verification; outputs in /tmp and results/.
 
-## Verified (SMA crossover, triple panel AAPL/MSFT/GOOGL, 24/12/12, panel-pricing book)
-- OFF Sharpe: 0.0363317, periods_with_position 3
-- ON  Sharpe: -0.0260028, periods_with_position 3
-- Delta ON−OFF: -0.0623 (SIGN FLIPS from positive to negative)
+## Verified
+Built triple panel from committed fixtures (4521 rows). SMA crossover lookback 126, train24/test12/step12, book pricing:
+- warmup OFF: OOS Sharpe +0.0363, periods_with_position 3
+- warmup ON:  OOS Sharpe -0.0260, periods_with_position 3
+Delta ON−OFF = -0.0623 (sign OPPOSITE to cross-sectional momentum +0.078). Cold-start warmup is NOT sign-safe across families.
 
-## Implication
-Warmup does NOT consistently improve OOS Sharpe across families. Cross-sectional momentum (prior session) improved (+0.078); SMA crossover worsens (-0.062). Default must NOT be flipped without full family sweep.
+## Remains unresolved
+Sweep remaining families (TSMOM, dual momentum, multi-pair z-score) at pinned lookbacks. Do not change defaults.
 
 ## Next task
-Complete read-only sweep for time-series momentum, dual momentum, multi-pair z-score (and bollinger) on same triple panel, report deltas/signs. Do NOT change defaults or pinned tests.
+Complete read-only warmup ON/OFF sweep for remaining families on triple panel; report exact deltas; check sign flips.

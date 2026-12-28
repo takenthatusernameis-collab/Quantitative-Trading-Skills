@@ -98,9 +98,9 @@
 <p><em>The reported P&amp;L is the true per-asset book return sum_i w_i r_i, and the costs are charged on the book: commission and slippage on its gross turnover sum_i |dw_i|, borrow on its short legs, funding on its gross exposure, and market impact per asset against that asset's own ADV. Residual approximation: the impact is the equal-weighted mean of the per-asset impacts over the whole panel (so a period in which only some names trade is charged less than the participation actually consumed). The capacity is reported twice: the basket-based estimate (an equal-weight basket that rebalances 1/n per constituent, least liquid name binding) and, next to it, the book-based estimate computed from the strategy's own trade sizes. The impact participation measurement in the panel book diagnostic above quantifies the residual approximation of the impact model (the equal-weighted mean of the per-asset impacts over the whole panel).</em></p>
 <h3>Best Parameters Per Period</h3>
 <table><tr><th>Period</th><th>Best Params</th><th>In-Sample Sharpe</th><th>Capacity (Notional)</th><th>Capacity Min (Notional)</th></tr>
-<tr><td>1</td><td>fast_period=20, slow_period=50</td><td class='metric'>1.4365</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
-<tr><td>2</td><td>fast_period=20, slow_period=50</td><td class='metric'>0.4053</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
-<tr><td>3</td><td>fast_period=20, slow_period=50</td><td class='metric'>0.5562</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
+<tr><td>1</td><td>lookback=126</td><td class='metric'>1.4365</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
+<tr><td>2</td><td>lookback=126</td><td class='metric'>0.4053</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
+<tr><td>3</td><td>lookback=126</td><td class='metric'>0.5562</td><td class='metric'>N/A</td><td class='metric'>N/A</td></tr>
 </table>
 <h2>Regime Analysis</h2>
 <h3>Regime Distribution</h3>
@@ -176,6 +176,9 @@
 <tr><td>insufficient_data</td><td class='metric'>[]</td></tr>
 <tr><td>large_gaps</td><td class='metric'>[]</td></tr>
 </table>
+<div class='chart'><img src='equity_curve.png' alt='equity_curve'></div>
+<div class='chart'><img src='returns_distribution.png' alt='returns_distribution'></div>
+<div class='chart'><img src='walk_forward_equity_curve.png' alt='walk_forward_equity_curve'></div>
 
 </div>
 </body>
