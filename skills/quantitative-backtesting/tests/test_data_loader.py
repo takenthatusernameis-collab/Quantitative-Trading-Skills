@@ -1485,6 +1485,42 @@ def test_align_data_inner_outer_left_no_lookahead_value_fidelity():
                 )
 
 
+def test_align_data_rejects_unknown_method():
+    """An unknown alignment method must fail loudly, not silently fall back
+    to a left join anchored on the first key (which would silently change
+    the backtest sample on a typo)."""
+    panel = _make_dilution_panel()
+    for bad in ("inner_typo", "right", "", None):
+        try:
+            align_data(panel, method=bad)
+        except ValueError as exc:
+            assert "unknown alignment method" in str(exc), str(exc)
+        else:
+            raise AssertionError(f"method={bad!r} should raise ValueError")
+
+    try:
+        align_data({}, method="bogus")
+    except ValueError as exc:
+        assert "unknown alignment method" in str(exc), str(exc)
+    else:
+        raise AssertionError("empty mapping with invalid method should raise ValueError")
+
+
+def test_align_data_left_anchors_on_first_key():
+    """'left' anchors on the first key's index (dict insertion order), as
+    documented in align_data. Reordering the mapping changes the anchor, so
+    callers needing a different date basis must reorder or use inner/outer."""
+    panel = _make_dilution_panel()
+
+    aligned = align_data(panel, method="left")
+    assert aligned["SURV"].index.equals(panel["SURV"].index)
+
+    reordered = {"LATE": panel["LATE"], "EARLY": panel["EARLY"], "SURV": panel["SURV"]}
+    aligned_reordered = align_data(reordered, method="left")
+    assert aligned_reordered["LATE"].index.equals(panel["LATE"].index)
+    assert not aligned_reordered["SURV"].index.equals(panel["SURV"].index)
+
+
 def test_align_data_outer_padding_masks_late_entry_survivorship_artifact():
     """Outer alignment pads a late-entering symbol's index to the full range
     with leading NaNs, so detect_survivorship_bias on the ALIGNED output no
@@ -1592,6 +1628,8 @@ TEST_REGISTRY = [
     ("test_real_market_panel_matches_resolution_fixtures", test_real_market_panel_matches_resolution_fixtures),
     ("test_load_multi_symbol_builds_real_market_panel_without_dropping_symbols", test_load_multi_symbol_builds_real_market_panel_without_dropping_symbols),
     ("test_align_data_inner_outer_left_no_lookahead_value_fidelity", test_align_data_inner_outer_left_no_lookahead_value_fidelity),
+    ("test_align_data_rejects_unknown_method", test_align_data_rejects_unknown_method),
+    ("test_align_data_left_anchors_on_first_key", test_align_data_left_anchors_on_first_key),
     ("test_align_data_outer_padding_masks_late_entry_survivorship_artifact", test_align_data_outer_padding_masks_late_entry_survivorship_artifact),
 ]
 

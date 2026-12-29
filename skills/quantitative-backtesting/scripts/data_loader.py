@@ -907,11 +907,22 @@ def align_data(data_dict: dict, method: str = "inner") -> dict:
 
     Args:
         data_dict: Dictionary of symbol -> DataFrame
-        method: Join method ('inner', 'outer', 'left')
+        method: Join method ('inner', 'outer', 'left'). ``left`` anchors on
+            the first key's index (dict insertion order); callers needing a
+            different anchor must reorder the mapping or use inner/outer.
+
+    Raises:
+        ValueError: If ``method`` is not one of 'inner', 'outer', 'left'.
 
     Returns:
         Dictionary with aligned DataFrames
     """
+    if method not in ("inner", "outer", "left"):
+        raise ValueError(
+            f"align_data: unknown alignment method {method!r}; expected one of "
+            "('inner', 'outer', 'left')"
+        )
+
     if not data_dict:
         return {}
 
