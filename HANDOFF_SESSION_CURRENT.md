@@ -66,9 +66,42 @@ Every cell has C1 PASS, C2 PASS, C3 FAIL, C4 PASS, verdict `NOT SUPPORTED`. Capa
 
 Standing blockers remain: carry data-blocked offline; held-out evaluation now completed for 2025 SMA (NOT SUPPORTED on C3); resolution_floor bisect not runnable in shallow clone; full 2781-test gate deferred. Highest-value next step: run the top-2 held-out families' guards / refresh any pending durable verdict artifacts, or tackle the resolution_floor bisect with a full-history mirror. Do not commit unless explicitly authorized.
 
-Verification commands (for this session's work):
+## Addendum — baseline re-confirmation (this session)
+
+Environment was reset since the last handoff: `/tmp/quant_venv` was absent; recreated it with `python3 -m venv /tmp/quant_venv && pip install numpy pandas scipy pytest matplotlib` (Python 3.14.4, numpy 2.6.0, pandas 3.1.2, scipy 1.18.1, pytest 9.2.0). Commit `681a56e` referenced in `HANDOFF_SESSION_NEXT.md` is not a valid object in this repo (stale reference from a prior environment); HEAD is `1d53496a`.
+
+- Four-guard set: **36 passed** (`test_committed_json_artifacts_nondeterminism_guard`, `test_heldout_training_precondition_guard`, `test_heldout_durable_verdicts_guard`, `test_benchmark_alpha_sign_consistency_guard`), 2.65s.
+- Regression guards + `test_2026_oos_sma_crossover`: **24 passed** (`test_commodity_fold3_pin_sensitivity_strict_monotonic_guard`, `test_capacity_normalization_all_artifacts_regression`, `test_capacity_sensitivity_normalized_regression`, `test_normalized_book_tsmom_artifacts_regression`, `test_2026_oos_sma_crossover`), 29.57s.
+- Carry prerequisite re-confirmed via `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []` (0 real-market carry files; 27 synthetic inadmissible). Manifest unmodified.
+- `git diff --check`: exit 0. `git status --short`: empty. Working tree clean at `1d53496a`.
+
+Standing state unchanged: no bounded research task available under current constraints (carry data-blocked offline; held-out gated `QUANT_ALLOW_HELDOUT` unset; resolution_floor bisect not runnable in shallow clone; full 2781-test gate ~2h deferred; 64/64 NOT SUPPORTED exhausted; no V65/V66). Do not invent a measurement, weaken validation, move thresholds/pins/fixtures/CLI defaults, or commit unless explicitly authorized.
+
+## One precise next task (next agent)
+
+Re-confirm the green baseline and document standing state (same as `HANDOFF_SESSION_NEXT.md`):
+
+1. Run the four-guard set (expect 36 passed) and the four regression guards plus `test_2026_oos_sma_crossover.py` (expect 24 passed) with `/tmp/quant_venv/bin/python -m pytest ... -q -p no:cacheprovider --tb=short`.
+2. Confirm `git diff --check` exit 0 and `git status --short` empty.
+3. Re-confirm carry prerequisite absent via `python3 results/carry_data_gap_356/probe.py` (expect `gap_confirmed: true`, `real_carry_paths: []`).
+4. Report: baseline green, **no bounded research task available under current constraints**. A new task becomes available only if carry sourcing is resolved, `QUANT_ALLOW_HELDOUT` is set with a SUPPORTED verdict, V65/V66 is authorized, or a full clone enables the resolution_floor bisect.
+
+Verification commands:
 ```
-/tmp/quant_venv/bin/python run_2026_oos_joint_cost_impact.py   # P1 SUPPORTED, P2 SUPPORTED, P3 none, P4 True
-/tmp/quant_venv/bin/python -m pytest skills/quantitative-backtesting/tests/test_2026_oos_joint_cost_impact.py -q -p no:cacheprovider --tb=short   # 13 passed
-git diff --check; git status --short                            # exit 0; only 4 new untracked paths
+/tmp/quant_venv/bin/python -m pytest \
+  skills/quantitative-backtesting/tests/test_committed_json_artifacts_nondeterminism_guard.py \
+  skills/quantitative-backtesting/tests/test_heldout_training_precondition_guard.py \
+  skills/quantitative-backtesting/tests/test_heldout_durable_verdicts_guard.py \
+  skills/quantitative-backtesting/tests/test_benchmark_alpha_sign_consistency_guard.py \
+  -q -p no:cacheprovider --tb=short   # 36 passed
+/tmp/quant_venv/bin/python -m pytest \
+  skills/quantitative-backtesting/tests/test_commodity_fold3_pin_sensitivity_strict_monotonic_guard.py \
+  skills/quantitative-backtesting/tests/test_capacity_normalization_all_artifacts_regression.py \
+  skills/quantitative-backtesting/tests/test_capacity_sensitivity_normalized_regression.py \
+  skills/quantitative-backtesting/tests/test_normalized_book_tsmom_artifacts_regression.py \
+  skills/quantitative-backtesting/tests/test_2026_oos_sma_crossover.py \
+  -q -p no:cacheprovider --tb=short   # 24 passed
+git diff --check                      # exit 0
+git status --short                    # empty
+/tmp/quant_venv/bin/python results/carry_data_gap_356/probe.py   # gap_confirmed: true, real_carry_paths: []
 ```
