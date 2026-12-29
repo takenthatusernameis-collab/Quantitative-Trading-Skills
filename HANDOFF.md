@@ -1,14 +1,15 @@
 # Handoff
 
 ## Verified
-- Repo baseline clean (main, up to date at `2ffd192`; working tree clean).
-- `skills/quantitative-backtesting/tests/test_data_loader.py`: **65/65 passed**, including `test_align_data_inner_outer_left_no_lookahead_value_fidelity` (inner/outer/left value fidelity — every observed value equals the source value at the same date; no look-ahead, no fabrication, no NaN padding on inner) and `test_align_data_outer_padding_masks_late_entry_survivorship_artifact`.
+- Repo baseline clean (main, up to date at `79f7831`; working tree clean).
+- `skills/quantitative-backtesting/tests/test_data_loader.py`: **70/70 passed**, including `test_align_data_inner_outer_left_no_lookahead_value_fidelity` (inner/outer/left value fidelity — every observed value equals the source value at the same date; no look-ahead, no fabrication, no NaN padding on inner) and `test_align_data_outer_padding_masks_late_entry_survivorship_artifact`.
+- The `align_data` explicit-`anchor` migration (rejects unknown methods, `anchor` defaults to first key by insertion order, invalid anchor raises) is committed in `b30575e`/`79f7831`; new tests `test_align_data_rejects_unknown_method`, `test_align_data_left_anchors_on_first_key`, `test_align_data_anchor_explicit_key`, `test_align_data_anchor_invalid_key_raises`, `test_align_data_anchor_migration_guard` all pass.
 - Real-market panel guards pass: MSFT/GOOGL/AAPL load (1507 bars each, 2020-01-02 -> 2025-12-30, sorted, no duplicates/nulls); PIT controls clean; `adjustment_integrity_guard` passes; `detect_survivorship_bias` bias_score 0.0, all surviving; `load_multi_symbol` retains all 3 symbols with checksum + date-range provenance; fixtures cross-referenced.
 - `test_panel_cold_start_dilution.py`: **3/3 passed** (TSMOM/DMOM lookback=126 pinned with ~50% cold-start dilution; CSMOM dilution below band).
 - `test_panel_warmup_eliminates_cold_start_flat.py`: **OK** (cold-start leading flat > 0 per period; warm-start == 0.0 per period; warmup changes OOS record).
 
 ## Changed
-- None this session. HANDOFF.md's previous next task (align_data regression guards) was already implemented and committed; verified green above. No tracked file modified.
+- `align_data` explicit-`anchor` migration committed in `b30575e`/`79f7831` (no tracked file modified this session beyond those commits; working tree clean at `79f7831`).
 
 ## The "late entry flagged under outer" sub-task: cannot hold as written
 `detect_survivorship_bias` keys entry/exit on each symbol's index min/max. `align_data(method="outer")` reindexes the late symbol onto the global union index, so its padded index starts at the global start and entry is masked (bias_score 0.0 on the aligned frame). That behavior is deliberately pinned by `test_align_data_outer_padding_masks_late_entry_survivorship_artifact`: survivorship screening must run on the RAW panel before alignment, not re-screened on outer-aligned output. A test asserting late entry is flagged on the outer-aligned frame would contradict the implementation and the pinned guard; do not add it.
@@ -24,7 +25,7 @@
 ## Next task (next agent)
 Re-confirm the green baseline and document standing state (no bounded research task available until one constraint lifts: carry sourcing resolved, `QUANT_ALLOW_HELDOUT` set with a SUPPORTED verdict, V65/V66 authorized, or full clone for resolution_floor bisect):
 
-1. `/tmp/quant_venv/bin/python skills/quantitative-backtesting/tests/test_data_loader.py` — expect 65/65 passed.
+1. `/tmp/quant_venv/bin/python skills/quantitative-backtesting/tests/test_data_loader.py` — expect **70/70** passed.
 2. `/tmp/quant_venv/bin/python skills/quantitative-backtesting/tests/test_panel_cold_start_dilution.py` — expect 3/3 passed.
 3. `/tmp/quant_venv/bin/python skills/quantitative-backtesting/tests/test_panel_warmup_eliminates_cold_start_flat.py` — expect OK.
 4. `git diff --check` exit 0; `git status --short` empty.
