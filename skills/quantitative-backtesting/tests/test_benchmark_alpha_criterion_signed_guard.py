@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 TESTS_DIR = Path(__file__).resolve().parent
+SCRIPTS_DIR = Path(__file__).resolve().parent.parent.parent.parent / "scripts"
 
 KEY = "benchmark_alpha_pvalue_lt_0.05"
 
@@ -42,6 +43,14 @@ COVERED = [
 P_VALUE_ONLY_EXPRESSION = (
     "alpha_pvalue < 0.05 if alpha_pvalue is not None else False"
 )
+
+# Canonical consolidated runners under scripts/ have historically carried a
+# separate copy of the criteria logic that was not covered by TESTS_DIR. They
+# must use the same signed alpha rule.
+SCRIPTS_COVERED = [
+    "run_benchmark_aware_etf_suite.py",
+    "run_benchmark_aware_futures_suite.py",
+]
 
 
 def _criterion_value_nodes(tree):
@@ -73,29 +82,38 @@ def _criterion_sources(path: Path):
     ]
 
 
-@pytest.mark.parametrize("name", COVERED)
-def test_alpha_criterion_requires_positive_alpha(name):
-    path = TESTS_DIR / name
-    assert path.exists(), f"{name}: missing"
+def _assert_signed_alpha_criterion(path: Path):
+    assert path.exists(), f"{path}: missing"
     sources = _criterion_sources(path)
-    assert sources, f"{name}: alpha criterion entry not found"
+    assert sources, f"{path}: alpha criterion entry not found"
     for source in sources:
         assert "alpha" in source, (
-            f"{name}: alpha criterion does not reference alpha:\n{source}"
+            f"{path}: alpha criterion does not reference alpha:\n{source}"
         )
         assert "float(alpha) > 0.0" in source, (
-            f"{name}: alpha criterion is not signed (missing alpha > 0):\n{source}"
+            f"{path}: alpha criterion is not signed (missing alpha > 0):\n{source}"
         )
         assert "float(alpha_pvalue) < 0.05" in source, (
-            f"{name}: alpha criterion is not significant (missing p < 0.05):\n{source}"
+            f"{path}: alpha criterion is not significant (missing p < 0.05):\n{source}"
         )
+
+
+@pytest.mark.parametrize("name", COVERED)
+def test_alpha_criterion_requires_positive_alpha(name):
+    _assert_signed_alpha_criterion(TESTS_DIR / name)
+
+
+@pytest.mark.parametrize("name", SCRIPTS_COVERED)
+def test_alpha_criterion_requires_positive_alpha_scripts_runner(name):
+    _assert_signed_alpha_criterion(SCRIPTS_DIR / name)
 
 
 def test_no_p_value_only_alpha_rule_remains():
     """The old p-value-only expression must not survive in any covered file."""
-    for name in COVERED:
-        text = (TESTS_DIR / name).read_text(encoding="utf-8")
-        assert P_VALUE_ONLY_EXPRESSION not in text, (
-            f"{name} still uses a p-value-only alpha rule; a significant "
-            "negative alpha would be miscounted as passing"
-        )
+    for base, names in ((TESTS_DIR, COVERED), (SCRIPTS_DIR, SCRIPTS_COVERED)):
+        for name in names:
+            text = (base / name).read_text(encoding="utf-8")
+            assert P_VALUE_ONLY_EXPRESSION not in text, (
+                f"{base / name} still uses a p-value-only alpha rule; a "
+                "significant negative alpha would be miscounted as passing"
+            )

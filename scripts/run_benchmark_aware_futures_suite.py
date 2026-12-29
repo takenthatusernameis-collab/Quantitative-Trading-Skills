@@ -134,6 +134,7 @@ def run_hypothesis_test(module, param_grid_key: str):
         total_oos_return = summary.get("total_oos_return")
         benchmark_total_return = summary.get("benchmark_total_return")
         deflated_sharpe_pvalue = dsr.get("p_value")
+        alpha = summary.get("alpha")
         alpha_pvalue = summary.get("alpha_pvalue")
 
         # Determine verdict: NOT SUPPORTED if any criterion fails
@@ -141,7 +142,8 @@ def run_hypothesis_test(module, param_grid_key: str):
         # 1. oos_sharpe > 0
         # 2. total_oos_return > benchmark_total_return
         # 3. deflated_sharpe_pvalue < 0.10
-        # 4. alpha_pvalue < 0.05
+        # 4. alpha > 0 AND alpha_pvalue < 0.05 (signed: a significant
+        #    negative alpha must not count as passing)
         criteria = {
             "oos_sharpe_gt_zero": oos_sharpe > 0.0 if oos_sharpe is not None else False,
             "oos_total_return_gt_benchmark": (
@@ -153,7 +155,10 @@ def run_hypothesis_test(module, param_grid_key: str):
                 deflated_sharpe_pvalue < 0.10 if deflated_sharpe_pvalue is not None else False
             ),
             "benchmark_alpha_pvalue_lt_0.05": (
-                alpha_pvalue < 0.05 if alpha_pvalue is not None else False
+                alpha is not None
+                and alpha_pvalue is not None
+                and float(alpha) > 0.0
+                and float(alpha_pvalue) < 0.05
             ),
         }
         all_pass = all(criteria.values())
