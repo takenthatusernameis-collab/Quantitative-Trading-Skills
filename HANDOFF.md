@@ -1,20 +1,32 @@
 # Handoff
 
 ## Verified
-- Repo baseline clean (main, up to date).
-- `skills/quantitative-backtesting/tests/test_data_loader.py`: 63/63 passed (was 56 before this session), including 7 new real-market panel regression guards.
-- `data_loader.load_data` loads MSFT/GOOGL/AAPL real CSVs: 1507 bars each, 2020-01-02 -> 2025-12-30, sorted, no duplicates/nulls.
-- PIT controls pass on all three: `validate_point_in_time` no violations; `adjustment_integrity_guard` passes (no future leakage).
-- `detect_survivorship_bias` on the 3-symbol panel: bias_score 0.0, all surviving, no entered/exited/insufficient/gaps.
-- `load_multi_symbol` panel construction retains all 3 symbols with checksum + date-range provenance.
-- New tests cross-reference `examples/real_market_resolution_*.json` (bars=1507, source path) for the full real_history_prefix series.
+- Repo baseline clean (main, up to date at `2ffd192`; working tree clean).
+- `skills/quantitative-backtesting/tests/test_data_loader.py`: **65/65 passed**, including `test_align_data_inner_outer_left_no_lookahead_value_fidelity` (inner/outer/left value fidelity — every observed value equals the source value at the same date; no look-ahead, no fabrication, no NaN padding on inner) and `test_align_data_outer_padding_masks_late_entry_survivorship_artifact`.
+- Real-market panel guards pass: MSFT/GOOGL/AAPL load (1507 bars each, 2020-01-02 -> 2025-12-30, sorted, no duplicates/nulls); PIT controls clean; `adjustment_integrity_guard` passes; `detect_survivorship_bias` bias_score 0.0, all surviving; `load_multi_symbol` retains all 3 symbols with checksum + date-range provenance; fixtures cross-referenced.
+- `test_panel_cold_start_dilution.py`: **3/3 passed** (TSMOM/DMOM lookback=126 pinned with ~50% cold-start dilution; CSMOM dilution below band).
+- `test_panel_warmup_eliminates_cold_start_flat.py`: **OK** (cold-start leading flat > 0 per period; warm-start == 0.0 per period; warmup changes OOS record).
 
 ## Changed
-- `skills/quantitative-backtesting/tests/test_data_loader.py`: added import of `REQUIRED_COLUMNS`; 7 new regression tests covering real-market panel construction vs resolution fixtures (shape/OHLC/PIT/adjustment-integrity/survivorship/fixture cross-reference/load_multi_symbol); registered in TEST_REGISTRY.
+- None this session. HANDOFF.md's previous next task (align_data regression guards) was already implemented and committed; verified green above. No tracked file modified.
 
-## Unresolved
-- Full 3146-test suite not run (time budget); targeted suite per change.
-- pandas/numpy were not pre-installed in this env (installed via pip for verification); environment reproducibility not addressed.
+## The "late entry flagged under outer" sub-task: cannot hold as written
+`detect_survivorship_bias` keys entry/exit on each symbol's index min/max. `align_data(method="outer")` reindexes the late symbol onto the global union index, so its padded index starts at the global start and entry is masked (bias_score 0.0 on the aligned frame). That behavior is deliberately pinned by `test_align_data_outer_padding_masks_late_entry_survivorship_artifact`: survivorship screening must run on the RAW panel before alignment, not re-screened on outer-aligned output. A test asserting late entry is flagged on the outer-aligned frame would contradict the implementation and the pinned guard; do not add it.
 
-## Next task (bounded, high-value)
-Extend the regression guards to the synthetic panel-warmup dilution path: verify `align_data` (inner/outer/left) in data_loader does not introduce look-ahead or survivorship artifacts when reindexing multi-symbol frames, and add a test that a symbol entering late under `method="outer"` is flagged by `detect_survivorship_bias` on the aligned output. Evidence: `align_data` exists in data_loader.py; `test_panel_cold_start_dilution.py` and `test_panel_warmup_eliminates_cold_start_flat.py` exist in the same tests dir.
+## Unresolved (standing constraints — no bounded research task available)
+- Full test suite not run (time budget); targeted suites per change only.
+- Carry data-blocked offline: no `annualized_carry` in committed fixtures; momentum fallback invalid (documented, not a task to re-run).
+- Held-out 2024-12-31..2025-12-31 gated (`QUANT_ALLOW_HELDOUT` unset; no SUPPORTED verdict to trigger it).
+- resolution_floor bisect not runnable in the shallow clone; full ~2781-test gate (~2h) deferred.
+- Falsification chain 64/64 NOT SUPPORTED; no V65/V66.
+- Environment: system python3 lacks scipy; use `/tmp/quant_venv/bin/python` (numpy 2.6.0, pandas 3.1.2, scipy 1.18.1) for verification.
+
+## Next task (next agent)
+Re-confirm the green baseline and document standing state (no bounded research task available until one constraint lifts: carry sourcing resolved, `QUANT_ALLOW_HELDOUT` set with a SUPPORTED verdict, V65/V66 authorized, or full clone for resolution_floor bisect):
+
+1. `/tmp/quant_venv/bin/python skills/quantitative-backtesting/tests/test_data_loader.py` — expect 65/65 passed.
+2. `/tmp/quant_venv/bin/python skills/quantitative-backtesting/tests/test_panel_cold_start_dilution.py` — expect 3/3 passed.
+3. `/tmp/quant_venv/bin/python skills/quantitative-backtesting/tests/test_panel_warmup_eliminates_cold_start_flat.py` — expect OK.
+4. `git diff --check` exit 0; `git status --short` empty.
+5. `/tmp/quant_venv/bin/python results/carry_data_gap_356/probe.py` — expect `gap_confirmed: true`, `real_carry_paths: []`.
+6. Report: baseline green, align_data + panel-warmup regression guards verified, **no bounded research task available under current constraints**. Do not commit unless explicitly authorized; do not weaken validation or tune thresholds/pins/fixtures to force SUPPORTED.
