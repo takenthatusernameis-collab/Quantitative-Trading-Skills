@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "kind": "pre_registered_2025_heldout_record",
+  "preregistration": "PREREGISTRATION_2025_HELDOUT_SMA_CROSSOVER.md",
+  "status": "completed",
+  "hypothesis": "The fixed SMA-crossover rule (10/30, long-only, price returns) produces positive out-of-sample risk-adjusted returns on 2025 net of 2 bps commission + 1 bps slippage, with multiple-benchmark deflated alpha ratio > 0.5 and capacity > 100,000.",
+  "method": {
+    "strategy": "sma_crossover",
+    "fast_period": 10,
+    "slow_period": 30,
+    "commission": 0.0002,
+    "slippage": 0.0001,
+    "impact_coefficient": 0.1,
+    "initial_capital": 100000.0,
+    "benchmarks": [
+      "AAPL",
+      "MSFT"
+    ],
+    "primary_criteria": [
+      "oos_sharpe_gt_zero",
+      "oos_total_return_positive",
+      "deflated_alpha_ratio_gt_threshold",
+      "capacity_gt_initial_capital"
+    ],
+    "include_walk_forward_in_primary_verdict": false,
+    "parameter_search": null,
+    "n_trials": null,
+    "gate": "QUANT_ALLOW_HELDOUT=1 explicit diagnostic override"
+  },
+  "data": {
+    "instruments": [
+      "AAPL",
+      "MSFT"
+    ],
+    "price_basis": "split-adjusted close, price returns only (dividends excluded)",
+    "committed_2020_2025_sha256": {
+      "AAPL": "c11738a7db02b564ba3df3be32780c9e1c128889c34f86fb7f8ee65c43bbcc9a",
+      "MSFT": "ef74c20de6cb8bebe1d97ca91857b82f96e523ee0ac349a2d671f0a17d24b253"
+    },
+    "panel_rows": 1507,
+    "panel_range": [
+      "2020-01-02",
+      "2025-12-30"
+    ],
+    "uses_2026_data": false,
+    "uses_network": false,
+    "split": {
+      "train": [
+        "2020-01-02",
+        "2023-12-29",
+        1006
+      ],
+      "validation": [
+        "2024-01-02",
+        "2024-12-31",
+        252
+      ],
+      "test": [
+        "2025-01-02",
+        "2025-12-30",
+        249
+      ],
+      "fractions": {
+        "train": 0.6678832116788321,
+        "validation": 0.16755142667551426,
+        "test": 0.1645653616456536
+      },
+      "engine_split": {
+        "train_start": "2020-01-02 00:00:00",
+        "train_end": "2023-12-29 00:00:00",
+        "val_start": "2024-01-02 00:00:00",
+        "val_end": "2024-12-31 00:00:00",
+        "test_start": "2025-01-02 00:00:00",
+        "test_end": "2025-12-30 00:00:00",
+        "train_size": 1006,
+        "val_size": 252,
+        "test_size": 249,
+        "train_frac": 0.6678832116788321,
+        "val_frac": 0.16755142667551426,
+        "test_frac": 0.1645653616456536,
+        "separation_check": {
+          "disjoint": true,
+          "chronological": true,
+          "train_val_overlap": 0,
+          "val_test_overlap": 0,
+          "train_test_overlap": 0,
+          "train_end": "2023-12-29 00:00:00",
+          "val_start": "2024-01-02 00:00:00",
+          "val_end": "2024-12-31 00:00:00",
+          "test_start": "2025-01-02 00:00:00",
+          "train_size": 1006,
+          "val_size": 252,
+          "test_size": 249
+        }
+      }
+    }
+  },
+  "primary_2025_heldout": {
+    "verdict": "NOT SUPPORTED",
+    "all_pass": false,
+    "criteria": [
+      {
+        "name": "oos_sharpe_gt_zero",
+        "description": "oos_sharpe > 0 (net of costs)",
+        "passed": true
+      },
+      {
+        "name": "oos_total_return_positive",
+        "description": "oos_total_return > 0 (net of costs)",
+        "passed": true
+      },
+      {
+        "name": "deflated_alpha_ratio_gt_threshold",
+        "description": "deflated_alpha_ratio > 0.5 (multiple-benchmark deflated alpha)",
+        "passed": false
+      },
+      {
+        "name": "capacity_gt_initial_capital",
+        "description": "strategy capacity (notional) > initial capital at advertised impact level",
+        "passed": true
+      }
+    ],
+    "metrics": {
+      "sharpe_ratio": 0.2026190391091518,
+      "total_return": 0.04064942019758555,
+      "benchmark_total_return": 0.11953272808369286,
+      "alpha": 0.004322632483409334,
+      "deflated_alpha": {
+        "deflated_alpha_ratio": 0.453974025901309,
+        "p_value": 0.546025974098691,
+        "alpha": 0.004322632483409334,
+        "expected_max_alpha": 0.025645815261498044,
+        "z_score": -0.11562714095639572,
+        "n_benchmarks": 2,
+        "n_observations": 248,
+        "skewness": 0.8059471779373371,
+        "kurtosis": 10.528531638984985
+      },
+      "capacity": 58073701.96943283,
+      "test_resolution": {
+        "n_test_observations": 248,
+        "n_parameter_trials": null,
+        "n_benchmarks": 2,
+        "target_p_value": 0.1,
+        "min_detectable_sharpe": null,
+        "min_detectable_alpha": 0.25582406246348305,
+        "observed_annualized_sharpe": null,
+        "observed_annualized_alpha": 0.004322632483409334,
+        "realized_annualized_volatility": 0.18268391723506358,
+        "sharpe_status": "not_applicable",
+        "alpha_status": "resolvable",
+        "sharpe_reason": null,
+        "alpha_reason": null,
+        "sharpe_beyond_plausible_bound": false,
+        "alpha_beyond_plausible_bound": true,
+        "plausible_max_annualized_sharpe": 2.0,
+        "plausible_max_annualized_alpha": 0.1,
+        "message": "With 248 test observation(s): the Deflated Alpha test can only confirm an annualized alpha of at least 25.58% (observed 0.43%). The Deflated Alpha threshold(s) exceed the stated plausibility bound, so at this sample size their outcome measures the sample, not the strategy."
+      },
+      "train_val_test_split": {
+        "train_start": "2020-01-02 00:00:00",
+        "train_end": "2023-12-29 00:00:00",
+        "val_start": "2024-01-02 00:00:00",
+        "val_end": "2024-12-31 00:00:00",
+        "test_start": "2025-01-02 00:00:00",
+        "test_end": "2025-12-30 00:00:00",
+        "train_size": 1006,
+        "val_size": 252,
+        "test_size": 249,
+        "train_frac": 0.6678832116788321,
+        "val_frac": 0.16755142667551426,
+        "test_frac": 0.1645653616456536,
+        "separation_check": {
+          "disjoint": true,
+          "chronological": true,
+          "train_val_overlap": 0,
+          "val_test_overlap": 0,
+          "train_test_overlap": 0,
+          "train_end": "2023-12-29 00:00:00",
+          "val_start": "2024-01-02 00:00:00",
+          "val_end": "2024-12-31 00:00:00",
+          "test_start": "2025-01-02 00:00:00",
+          "train_size": 1006,
+          "val_size": 252,
+          "test_size": 249
+        }
+      }
+    }
+  },
+  "integrity": {
+    "primary_2026_record_sha256": "bed6484c8ae4546dc36f63648d46c119c2b463117250a598d16f5ef21d34475b",
+    "heldout_dual_momentum_sha256": "f351f019dfd31b6efbf421bed04dbf713b415a1d0aabaeb429383f40d22958c0",
+    "heldout_zscore_mean_reversion_sha256": "4eb07703dc6ae01fece6441444eabea3b8ee9804f1d8cfed61a5f46c17419acf",
+    "baseline_unchanged": true
+  },
+  "interpretation": "Primary 2025 held-out verdict is the conjunction of the four fixed-rule criteria on the 2025 test slice. SUPPORTED means only that those criteria passed under the pre-registered price-only, single-pair, 2-benchmark, fixed-cost assumptions; it is not a profitability, robustness, or production-ready claim. NOT SUPPORTED means at least one primary criterion failed.",
+  "limitations": [
+    "price returns exclude dividends (matches committed 2020-2025 fixtures)",
+    "single pair (AAPL vs MSFT), single ~1-year test window",
+    "fixed costs/impact; no fill-latency or market-impact sweep in the primary run",
+    "2025 lies inside the 2026 validation window; no parameters were selected there, so the rule remains out-of-sample, but this is not an independent replication of the 2026 protocol and the windows share study history",
+    "walk-forward is excluded from the primary verdict by design"
+  ]
+}
