@@ -68,7 +68,11 @@ Standing blockers remain: carry data-blocked offline; held-out evaluation now co
 
 ## Addendum — baseline re-confirmation (this session)
 
-Environment was reset since the last handoff: `/tmp/quant_venv` was absent; recreated it with `python3 -m venv /tmp/quant_venv && pip install numpy pandas scipy pytest matplotlib` (Python 3.14.4, numpy 2.6.0, pandas 3.1.2, scipy 1.18.1, pytest 9.2.0). Commit `681a56e` referenced in `HANDOFF_SESSION_NEXT.md` is not a valid object in this repo (stale reference from a prior environment); HEAD is `1d53496a`.
+`/tmp/quant_venv` present (Python 3.14.4, numpy 2.5.4, pandas 3.11.1, scipy 1.18.1). HEAD is `ddfac02`; working tree clean, `git diff --check` exit 0.
+- Four-guard set: **36 passed** (2.19s).
+- Regression guards + `test_2026_oos_sma_crossover`: **24 passed** (27.21s).
+- Carry prerequisite re-confirmed via `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []`. Manifest unmodified.
+- No tracked files modified; no commit made.
 
 - Four-guard set: **36 passed** (`test_committed_json_artifacts_nondeterminism_guard`, `test_heldout_training_precondition_guard`, `test_heldout_durable_verdicts_guard`, `test_benchmark_alpha_sign_consistency_guard`), 2.65s.
 - Regression guards + `test_2026_oos_sma_crossover`: **24 passed** (`test_commodity_fold3_pin_sensitivity_strict_monotonic_guard`, `test_capacity_normalization_all_artifacts_regression`, `test_capacity_sensitivity_normalized_regression`, `test_normalized_book_tsmom_artifacts_regression`, `test_2026_oos_sma_crossover`), 29.57s.
