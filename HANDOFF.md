@@ -1,8 +1,13 @@
 # Handoff
 
 ## Verified
-- Repo baseline clean (main, up to date at `73ae30e`; working tree clean).
-- This session's baseline re-confirmation (HEAD `73ae30e`, `/tmp/quant_venv/bin/python` Python 3.14.4):
+- Repo baseline clean (main, up to date at `73ae30e`; HEAD `7f13380` is a control-marker-only HANDOFF.md commit, not project progress; working tree clean).
+- This session's baseline re-confirmation (HEAD `7f13380` / real baseline `73ae30e`, `/tmp/quant_venv/bin/python` Python 3.14.4, numpy 2.6.0, pandas 3.1.2, scipy 1.18.1):
+  1. `skills/quantitative-backtesting/tests/test_data_loader.py`: **70/70 passed** (incl. `test_align_data_rejects_unknown_method`, `test_align_data_anchor_*`, inner/outer/left value fidelity, late-entry survivorship masking).
+  2. `skills/quantitative-backtesting/tests/test_panel_cold_start_dilution.py`: **3/3 passed** (TSMOM/DMOM lookback=126 pinned ~50% cold-start dilution; CSMOM dilution below band).
+  3. `skills/quantitative-backtesting/tests/test_panel_warmup_eliminates_cold_start_flat.py`: **OK** (cold-start leading flat > 0 per period; warm-start == 0.0 per period).
+  4. `git diff --check`: exit 0; `git status --short`: empty.
+  5. `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []` (78 real-market files, 0 with carry; 52 synthetic, 27 inadmissible with carry).
   - four-guard set: **36 passed** (2.25s);
   - regression guards + `test_2026_oos_sma_crossover`: **24 passed** (28.21s);
   - `test_data_loader.py`: **70/70 passed** (incl. `align_data` explicit-`anchor` tests);
@@ -17,7 +22,7 @@
 - `test_panel_warmup_eliminates_cold_start_flat.py`: **OK** (cold-start leading flat > 0 per period; warm-start == 0.0 per period; warmup changes OOS record).
 
 ## Changed
-- `align_data` explicit-`anchor` migration committed in `b30575e`/`79f7831` (no tracked file modified this session beyond those commits; working tree clean at `79f7831`).
+- `align_data` explicit-`anchor` migration committed in `b30575e`/`79f7831`; no tracked quant-file modified this session (this HANDOFF.md update is the control-marker only; working tree otherwise clean).
 
 ## The "late entry flagged under outer" sub-task: cannot hold as written
 `detect_survivorship_bias` keys entry/exit on each symbol's index min/max. `align_data(method="outer")` reindexes the late symbol onto the global union index, so its padded index starts at the global start and entry is masked (bias_score 0.0 on the aligned frame). That behavior is deliberately pinned by `test_align_data_outer_padding_masks_late_entry_survivorship_artifact`: survivorship screening must run on the RAW panel before alignment, not re-screened on outer-aligned output. A test asserting late entry is flagged on the outer-aligned frame would contradict the implementation and the pinned guard; do not add it.
