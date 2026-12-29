@@ -82,11 +82,11 @@ regime-impact coefficients. Δ Sharpe (warm − cold):
 
 | Window | cross_sectional_momentum | dual_momentum | time_series_momentum |
 |--------|-------------------------:|--------------:|---------------------:|
-| train24_test12_step12 | -0.1278 | +0.5916 | +0.5543 |
-| train12_test6_step6 | +0.3655 | n/a | -0.5137 |
+| train24_test12_step12 | -0.1278 | +0.5916 | +0.5951 |
+| train12_test6_step6 | +0.3655 | n/a | -0.4539 |
 
 The sign of Δ Sharpe flips between windows for cross-sectional momentum
-(-0.1278 → +0.3655) and for time-series momentum (+0.5543 → -0.5137), and
+(-0.1278 → +0.3655) and for time-series momentum (+0.5951 → -0.4539), and
 dual momentum's cold-start Sharpe is n/a in the 12/6/6 window. Note also
 that under this protocol dual and time-series momentum have the *opposite*
 warmup direction to Measurement A. A single directional story ("warmup
