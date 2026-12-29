@@ -1,7 +1,15 @@
 # Handoff
 
 ## Verified
-- Repo baseline clean (main, up to date at `79f7831`; working tree clean).
+- Repo baseline clean (main, up to date at `73ae30e`; working tree clean).
+- This session's baseline re-confirmation (HEAD `73ae30e`, `/tmp/quant_venv/bin/python` Python 3.14.4):
+  - four-guard set: **36 passed** (2.25s);
+  - regression guards + `test_2026_oos_sma_crossover`: **24 passed** (28.21s);
+  - `test_data_loader.py`: **70/70 passed** (incl. `align_data` explicit-`anchor` tests);
+  - `test_panel_cold_start_dilution.py`: **3/3 passed**;
+  - `test_panel_warmup_eliminates_cold_start_flat.py`: **OK**.
+  - `git diff --check`: exit 0; `git status --short`: empty.
+  - `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []`.
 - `skills/quantitative-backtesting/tests/test_data_loader.py`: **70/70 passed**, including `test_align_data_inner_outer_left_no_lookahead_value_fidelity` (inner/outer/left value fidelity — every observed value equals the source value at the same date; no look-ahead, no fabrication, no NaN padding on inner) and `test_align_data_outer_padding_masks_late_entry_survivorship_artifact`.
 - The `align_data` explicit-`anchor` migration (rejects unknown methods, `anchor` defaults to first key by insertion order, invalid anchor raises) is committed in `b30575e`/`79f7831`; new tests `test_align_data_rejects_unknown_method`, `test_align_data_left_anchors_on_first_key`, `test_align_data_anchor_explicit_key`, `test_align_data_anchor_invalid_key_raises`, `test_align_data_anchor_migration_guard` all pass.
 - Real-market panel guards pass: MSFT/GOOGL/AAPL load (1507 bars each, 2020-01-02 -> 2025-12-30, sorted, no duplicates/nulls); PIT controls clean; `adjustment_integrity_guard` passes; `detect_survivorship_bias` bias_score 0.0, all surviving; `load_multi_symbol` retains all 3 symbols with checksum + date-range provenance; fixtures cross-referenced.
