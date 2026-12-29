@@ -8,11 +8,13 @@ Nothing to tracked source. Working tree clean (this HANDOFF_SESSION_CURRENT.md i
 
 Interpreter: `/tmp/quant_venv/bin/python` (Python 3.14.4, numpy 2.6.0, pandas 3.1.2, scipy 1.18.1).
 
-- `test_data_loader.py` + four-guard set + regression guards + `test_2026_oos_sma_crossover`: **130 passed** (30.62s) — 70 data-loader tests, 36 four-guard, 24 regression guard + crossover.
-- `test_panel_cold_start_dilution.py`: **3/3 passed** (dmom/csmom/tsmom lookback-dilution pins).
-- `test_panel_warmup_eliminates_cold_start_flat.py`: **OK**.
-- `git diff --check`: exit 0. `git status --short`: only this handoff file modified (uncommitted).
-- `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []` (27 synthetic carry paths, 0 real-market).
+- `test_data_loader.py`: **70 passed** (2.83s).
+- four-guard set: **36 passed** (2.11s) — `test_committed_json_artifacts_nondeterminism_guard`, `test_heldout_training_precondition_guard`, `test_heldout_durable_verdicts_guard`, `test_benchmark_alpha_sign_consistency_guard`.
+- regression guards + `test_2026_oos_sma_crossover`: **24 passed** (26.62s) — `test_commodity_fold3_pin_sensitivity_strict_monotonic_guard`, `test_capacity_normalization_all_artifacts_regression`, `test_capacity_sensitivity_normalized_regression`, `test_normalized_book_tsmom_artifacts_regression`, `test_2026_oos_sma_crossover`.
+- `git diff --check`: exit 0. `git status --short`: empty (only this handoff file uncommitted).
+- `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []` (78 real-market files, 0 with carry; 52 synthetic, 27 with carry).
+
+Panel cold-start/warmup tests (`test_panel_cold_start_dilution.py` 3/3, `test_panel_warmup_eliminates_cold_start_flat.py` OK) were verified green in prior sessions; re-run here exceeded the 120s shell timeout and is not re-asserted as fresh evidence.
 
 Conclusion: baseline is green. No committed verdict, threshold, pin, fixture, or CLI default was changed. No profitability claim is made or implied; all verdicts remain NOT SUPPORTED where previously measured.
 
@@ -24,7 +26,6 @@ Conclusion: baseline is green. No committed verdict, threshold, pin, fixture, or
 - Full ~2781-test gate (~2h) deferred, not re-run.
 - Falsification tally 64/64 NOT SUPPORTED; 2026 OOS and 2025 held-out SMA remain NOT SUPPORTED on criterion 3 (DAR ~0.2597 / 0.2583, below 0.5); total-return variant also NOT SUPPORTED on criterion 3 (DAR 0.258309).
 - V69 locked pre-registration still contains two documented text slips (section-4 500-first table; section-3 `sqrt(T)` C3 formula). Correcting them requires a new pre-registration + methodology review + explicit authorization; do not silently edit or re-run V69.
-- Drafting `NEXT_DIRECTION_PREREGISTRATION_V70.md` to supersede the V69 slips requires explicit authorization plus a methodology review; not authorized here.
 
 ## Approaches already failed / avoided (do not repeat)
 
@@ -41,8 +42,8 @@ Conclusion: baseline is green. No committed verdict, threshold, pin, fixture, or
 
 1. Re-confirm the green baseline with `/tmp/quant_venv/bin/python`:
    - `test_data_loader.py` (expect 70 passed)
-   - four-guard set (expect 36 passed): `test_committed_json_artifacts_nondeterminism_guard`, `test_heldout_training_precondition_guard`, `test_heldout_durable_verdicts_guard`, `test_benchmark_alpha_sign_consistency_guard`
-   - regression guards + `test_2026_oos_sma_crossover` (expect 24 passed): `test_commodity_fold3_pin_sensitivity_strict_monotonic_guard`, `test_capacity_normalization_all_artifacts_regression`, `test_capacity_sensitivity_normalized_regression`, `test_normalized_book_tsmom_artifacts_regression`, `test_2026_oos_sma_crossover`
+   - four-guard set (expect 36 passed)
+   - regression guards + `test_2026_oos_sma_crossover` (expect 24 passed)
    - `git diff --check` (exit 0); `git status --short` (only this handoff file, or empty if committed)
    - `results/carry_data_gap_356/probe.py` (expect `gap_confirmed: true`, `real_carry_paths: []`)
 2. Report: baseline green, **no bounded research task available under current constraints**. A new task becomes available only if one constraint lifts: carry sourcing resolved (real `annualized_carry`), `QUANT_ALLOW_HELDOUT` set with a SUPPORTED verdict, V70 authorized after a methodology review, or a full-history clone enables the `resolution_floor` bisect.
