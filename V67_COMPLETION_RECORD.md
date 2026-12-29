@@ -178,8 +178,12 @@ max E1 0.0060). The N=1000 cells are 0/500 with upper bounds 0.0076.
 | Results JSON | `skills/quantitative-backtesting/results/v67_dsr_size_calibration.json` | `bf549764e1f8cb7dad37d59297794f4b4e54b08c9beed5c4a4f5740fb448e0f3` |
 | Runner | `skills/quantitative-backtesting/scripts/v67_dsr_size_calibration.py` | `7ecfd7f8bf800ae488966973f4147196f3531670ef0a823185696516576dbeb1` |
 | Guard | `skills/quantitative-backtesting/tests/test_v67_dsr_size_calibration.py` | `a346957627eb6698e9ac85b7886231e657e6d71760fa009054fae984c4ceb72e` |
-| DSR docstring correction | `skills/quantitative-backtesting/scripts/walk_forward.py` | `166840794b6b265fa657c55afde32d84e33a7f8a97124d6b4b33608d82d06824` |
+| DSR docstring correction | `skills/quantitative-backtesting/scripts/walk_forward.py` | `adc703cae8e93518383e4f08431eafa46ad3dcf2805526240c6dda71471e9158` |
 | Reference correction | `skills/quantitative-backtesting/references/validation_methods.md` | `b9f2f6f4c7439152813af37566536d55683bb82fe4b10e3249db6c0a720cab82` |
+
+**Amendment (session 430, 2026-12-29):** the remaining `deflated_alpha_ratio`
+docstring site was completed; the `walk_forward.py` hash above reflects the
+final file. The measured V67 results are unchanged.
 
 **Interpreter:** `python3` (system Python 3.14.4; numpy 2.5.5 / pandas 3.1.2 / scipy 1.18.1).
 **Reproduce:** `python3 skills/quantitative-backtesting/scripts/v67_dsr_size_calibration.py` (writes the results JSON; deterministic given the locked seeds and versions).

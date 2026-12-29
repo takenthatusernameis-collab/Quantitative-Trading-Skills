@@ -3000,7 +3000,7 @@ def deflated_alpha_ratio(
     (converted to Sharpe units) when `trial_alphas` is provided
     (sr* = std(trial_sr) * sqrt(2 * ln(N))), and otherwise from the
     i.i.d.-normal null approximation (sr* = sqrt(2 * ln(N) / T)). Both
-    estimators are conservative: they slightly overstate the Sharpe attainable
+    estimators are conservative: they materially overstate the Sharpe attainable
     from luck alone.
 
     The expected-maximum alpha is reported back in annualized alpha units
