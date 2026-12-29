@@ -4,14 +4,16 @@
 
 Nothing. Baseline re-confirmed only. Working tree clean (`git diff --check` exit 0, `git status --short` empty). No code/metric/threshold/grid/fixture/CLI-default/JSON artifact change. No commit made. HEAD `77efdda` is a control-marker-only HANDOFF_NEXT.md edit, not project progress.
 
-## What was actually verified (offline, committed fixtures, `/tmp/quant_venv/bin/python` Python 3.14.4, numpy 2.5.4, pandas 3.1.1, scipy 1.18.1)
+## What was actually verified (offline, committed fixtures, `/tmp/quant_venv/bin/python` Python 3.14.4)
 
-- Four-guard set → **36 passed** in 2.50s
+- Four-guard set → **36 passed** in 2.45s
   (`test_committed_json_artifacts_nondeterminism_guard`, `test_heldout_training_precondition_guard`, `test_heldout_durable_verdicts_guard`, `test_benchmark_alpha_sign_consistency_guard`)
-- Regression guards + `test_2026_oos_sma_crossover` → **24 passed** in 30.00s
+- Regression guards + `test_2026_oos_sma_crossover` → **24 passed** in 29.68s
   (`test_commodity_fold3_pin_sensitivity_strict_monotonic_guard`, `test_capacity_normalization_all_artifacts_regression`, `test_capacity_sensitivity_normalized_regression`, `test_normalized_book_tsmom_artifacts_regression`, `test_2026_oos_sma_crossover`)
 - `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []` (78 real-market files, 0 with carry; 52 synthetic, 27 inadmissible with carry)
 - `git diff --check`: exit 0; `git status --short`: empty
+
+Session 434 re-ran the full assigned verification (previously sessions 432–433): baseline green, working tree clean, no change committed.
 
 ## What remains unresolved (standing constraints — no bounded research task available)
 
