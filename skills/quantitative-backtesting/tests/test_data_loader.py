@@ -1521,6 +1521,64 @@ def test_align_data_left_anchors_on_first_key():
     assert not aligned_reordered["SURV"].index.equals(panel["SURV"].index)
 
 
+def test_align_data_anchor_explicit_key():
+    """``anchor`` selects an explicit symbol's index as the left anchor,
+    independent of dict insertion order; anchored frames are reindexed onto
+    it with no invented or shifted values."""
+    panel = _make_dilution_panel()
+    anchored = align_data(panel, method="left", anchor="LATE")
+    assert set(anchored) == set(panel)
+    assert anchored["LATE"].index.equals(panel["LATE"].index)
+    pd.testing.assert_frame_equal(anchored["LATE"], panel["LATE"])
+    for sym, src in panel.items():
+        df = anchored[sym]
+        assert df.index.equals(anchored["LATE"].index), f"{sym}: not reindexed to anchor"
+        observed = df["close"].dropna()
+        assert len(observed) <= len(src), f"{sym}: more observations than source ({len(observed)} > {len(src)})"
+        for ts, value in observed.items():
+            assert ts in src.index, f"{sym}: value at {ts} not present in source (look-ahead/fabrication)"
+            assert abs(float(src.loc[ts, "close"]) - float(value)) < 1e-12, (
+                f"{sym}: value at {ts} differs from source"
+            )
+
+
+def test_align_data_anchor_invalid_key_raises():
+    """An ``anchor`` that is not a key of ``data_dict`` must raise ValueError,
+    including for the empty mapping."""
+    panel = _make_dilution_panel()
+    for bad in ("NO_SUCH_SYMBOL", ""):
+        try:
+            align_data(panel, method="left", anchor=bad)
+        except ValueError as exc:
+            assert "anchor" in str(exc).lower(), str(exc)
+        else:
+            raise AssertionError(f"anchor={bad!r} should raise ValueError")
+    try:
+        align_data({}, method="left", anchor="NOPE")
+    except ValueError as exc:
+        assert "anchor" in str(exc).lower(), str(exc)
+    else:
+        raise AssertionError("empty mapping with invalid anchor should raise ValueError")
+
+
+def test_align_data_anchor_migration_guard():
+    """Migration guard: legacy ``method="left"`` without ``anchor`` still
+    anchors on the first key in insertion order, and an explicit ``anchor``
+    equal to that key reproduces it exactly; results are independent of dict
+    order once ``anchor`` is explicit."""
+    panel = _make_dilution_panel()
+    legacy = align_data(panel, method="left")
+    explicit = align_data(panel, method="left", anchor="SURV")
+    assert legacy["SURV"].index.equals(panel["SURV"].index)
+    for sym in panel:
+        pd.testing.assert_frame_equal(legacy[sym], explicit[sym])
+
+    reordered = {"LATE": panel["LATE"], "EARLY": panel["EARLY"], "SURV": panel["SURV"]}
+    order_independent = align_data(reordered, method="left", anchor="SURV")
+    for sym in panel:
+        pd.testing.assert_frame_equal(explicit[sym], order_independent[sym])
+
+
 def test_align_data_outer_padding_masks_late_entry_survivorship_artifact():
     """Outer alignment pads a late-entering symbol's index to the full range
     with leading NaNs, so detect_survivorship_bias on the ALIGNED output no
@@ -1630,6 +1688,9 @@ TEST_REGISTRY = [
     ("test_align_data_inner_outer_left_no_lookahead_value_fidelity", test_align_data_inner_outer_left_no_lookahead_value_fidelity),
     ("test_align_data_rejects_unknown_method", test_align_data_rejects_unknown_method),
     ("test_align_data_left_anchors_on_first_key", test_align_data_left_anchors_on_first_key),
+    ("test_align_data_anchor_explicit_key", test_align_data_anchor_explicit_key),
+    ("test_align_data_anchor_invalid_key_raises", test_align_data_anchor_invalid_key_raises),
+    ("test_align_data_anchor_migration_guard", test_align_data_anchor_migration_guard),
     ("test_align_data_outer_padding_masks_late_entry_survivorship_artifact", test_align_data_outer_padding_masks_late_entry_survivorship_artifact),
 ]
 

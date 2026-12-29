@@ -901,18 +901,23 @@ def load_multi_symbol(
     return result
 
 
-def align_data(data_dict: dict, method: str = "inner") -> dict:
+def align_data(data_dict: dict, method: str = "inner", anchor: Optional[str] = None) -> dict:
     """
-    Align multiple symbol DataFrames to common date index.
+    Align multiple symbol DataFrames to a common date index.
 
     Args:
         data_dict: Dictionary of symbol -> DataFrame
-        method: Join method ('inner', 'outer', 'left'). ``left`` anchors on
-            the first key's index (dict insertion order); callers needing a
-            different anchor must reorder the mapping or use inner/outer.
+        method: Join method ('inner', 'outer', 'left'). ``inner`` intersects
+            all indexes; ``outer`` unions them; ``left`` anchors on a single
+            symbol's index.
+        anchor: Symbol whose index is used as the left anchor when
+            ``method="left"``. Defaults to the first key in dict insertion
+            order (legacy ``left`` behavior). Ignored for ``inner``/``outer``,
+            but must still be a valid key of ``data_dict`` when provided.
 
     Raises:
-        ValueError: If ``method`` is not one of 'inner', 'outer', 'left'.
+        ValueError: If ``method`` is not one of 'inner', 'outer', 'left', or
+            if ``anchor`` is provided and is not a key of ``data_dict``.
 
     Returns:
         Dictionary with aligned DataFrames
@@ -921,6 +926,12 @@ def align_data(data_dict: dict, method: str = "inner") -> dict:
         raise ValueError(
             f"align_data: unknown alignment method {method!r}; expected one of "
             "('inner', 'outer', 'left')"
+        )
+
+    if anchor is not None and anchor not in data_dict:
+        raise ValueError(
+            f"align_data: unknown anchor {anchor!r}; not a key of data_dict "
+            f"(available: {list(data_dict)})"
         )
 
     if not data_dict:
@@ -937,7 +948,10 @@ def align_data(data_dict: dict, method: str = "inner") -> dict:
         for idx in indices[1:]:
             common_index = common_index.union(idx)
     else:
-        common_index = indices[0]
+        # left: explicit anchor when given, else the first key by insertion
+        # order (legacy behavior). Key existence is validated above.
+        anchor_key = anchor if anchor is not None else next(iter(data_dict))
+        common_index = data_dict[anchor_key].index
 
     common_index = common_index.sort_values()
 
