@@ -1,4 +1,4 @@
-# Handoff — baseline re-verification (session 434)
+# Handoff — baseline re-verification (session 438)
 
 ## What changed
 
@@ -6,18 +6,18 @@ Nothing. Baseline re-confirmed only. Working tree clean (`git diff --check` exit
 
 ## What was actually verified (offline, committed fixtures, `/tmp/quant_venv/bin/python` Python 3.14.4)
 
-- Four-guard set → **36 passed** in 2.45s
+- Four-guard set → **36 passed** in 2.44s
   (`test_committed_json_artifacts_nondeterminism_guard`, `test_heldout_training_precondition_guard`, `test_heldout_durable_verdicts_guard`, `test_benchmark_alpha_sign_consistency_guard`)
-- Regression guards + `test_2026_oos_sma_crossover` → **24 passed** in 29.68s
+- Regression guards + `test_2026_oos_sma_crossover` → **24 passed** in 29.85s
   (`test_commodity_fold3_pin_sensitivity_strict_monotonic_guard`, `test_capacity_normalization_all_artifacts_regression`, `test_capacity_sensitivity_normalized_regression`, `test_normalized_book_tsmom_artifacts_regression`, `test_2026_oos_sma_crossover`)
 - `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []` (78 real-market files, 0 with carry; 52 synthetic, 27 inadmissible with carry)
 - `git diff --check`: exit 0; `git status --short`: empty
 
-Session 434 re-ran the full assigned verification (previously sessions 432–433): baseline green, working tree clean, no change committed.
+Session 438 re-ran the full assigned verification: baseline green, working tree clean, no change committed.
 
 ## What remains unresolved (standing constraints — no bounded research task available)
 
-- Carry data-blocked offline: no `annualized_carry` in committed fixtures; `real_carry_paths: []`; carry sourcing cannot be resolved from this clone.
+- Carry data-blocked offline: no `annualized_carry` in committed fixtures; `real_carry_paths: []`; carry sourcing cannot be resolved from this clone. (Do not fabricate carry data.)
 - Held-out 2024-12-31..2025-12-31 gated: `QUANT_ALLOW_HELDOUT` unset and no SUPPORTED verdict to trigger it.
 - `resolution_floor` bisect not runnable in shallow clone; endpoint commits not on `origin` and not recoverable by fetch-by-SHA (terminal here).
 - Full ~2781-test gate (~2h) deferred, not re-run.
@@ -40,7 +40,11 @@ Re-confirm the green baseline and document standing state (same as this session)
 1. Run the four-guard set (expect 36 passed) and the four regression guards plus `test_2026_oos_sma_crossover.py` (expect 24 passed) with `/tmp/quant_venv/bin/python -m pytest ... -q -p no:cacheprovider --tb=short`.
 2. Confirm `git diff --check` exit 0 and `git status --short` empty.
 3. Re-confirm carry prerequisite absent via `python3 results/carry_data_gap_356/probe.py` (expect `gap_confirmed: true`, `real_carry_paths: []`).
-4. Report: baseline green, **no bounded research task available under current constraints**. A new task becomes available only if carry sourcing is resolved, `QUANT_ALLOW_HELDOUT` is set with a SUPPORTED verdict, V65/V66 is authorized, or a full clone enables the `resolution_floor` bisect.
+4. Report: baseline green, **no bounded research task available under current constraints**. A new task becomes available only if one constraint lifts, with concrete evidence:
+   - carry sourcing resolved (an `annualized_carry` fixture appears), or
+   - `QUANT_ALLOW_HELDOUT` set with a SUPPORTED verdict, or
+   - V65/V66 authorized, or
+   - a full (non-shallow) clone enabling the `resolution_floor` bisect.
 
 Verification commands:
 ```

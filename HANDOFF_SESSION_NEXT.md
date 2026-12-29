@@ -1,4 +1,4 @@
-# Handoff — session 424
+# Handoff — session 438
 
 ## Verified
 - Baseline re-confirmed green across all root-level quant tests (see `HANDOFF_SESSION_CURRENT.md` for the full itemized list, 16 files, all passing).
@@ -10,9 +10,8 @@
 
 ## Next precise task (next agent)
 1. Re-confirm the green baseline on the constrained offline fixture set:
-   - `/tmp/quant_venv/bin/python skills/quantitative-backtesting/tests/test_data_loader.py` — expect **70/70**.
-   - `/tmp/quant_venv/bin/python skills/quantitative-backtesting/tests/test_panel_cold_start_dilution.py` — expect **3/3**.
-   - `/tmp/quant_venv/bin/python skills/quantitative-backtesting/tests/test_panel_warmup_eliminates_cold_start_flat.py` — expect exit 0.
+   - `/tmp/quant_venv/bin/python -m pytest skills/quantitative-backtesting/tests/test_committed_json_artifacts_nondeterminism_guard.py skills/quantitative-backtesting/tests/test_heldout_training_precondition_guard.py skills/quantitative-backtesting/tests/test_heldout_durable_verdicts_guard.py skills/quantitative-backtesting/tests/test_benchmark_alpha_sign_consistency_guard.py -q -p no:cacheprovider --tb=short` — expect **36 passed**.
+   - `/tmp/quant_venv/bin/python -m pytest skills/quantitative-backtesting/tests/test_commodity_fold3_pin_sensitivity_strict_monotonic_guard.py skills/quantitative-backtesting/tests/test_capacity_normalization_all_artifacts_regression.py skills/quantitative-backtesting/tests/test_capacity_sensitivity_normalized_regression.py skills/quantitative-backtesting/tests/test_normalized_book_tsmom_artifacts_regression.py skills/quantitative-backtesting/tests/test_2026_oos_sma_crossover.py -q -p no:cacheprovider --tb=short` — expect **24 passed**.
    - `git diff --check` exit 0; `git status --short` empty.
    - `/tmp/quant_venv/bin/python results/carry_data_gap_356/probe.py` — expect `gap_confirmed: true`, `real_carry_paths: []`.
 2. Only proceed with a bounded research task once one constraint lifts, with concrete evidence:
