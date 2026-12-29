@@ -1235,3 +1235,27 @@ One precise next task (next agent):
 Approaches already failed / cautions: sessions 431–481 were control-marker-only loops or completed V-lines; do not repeat that loop as progress. The probe fix is the first durable non-loop change in this run; do not revert it. V69 remains a completed methodology diagnostic; do not change any V1–V69 line or verdict without a separate methodology review and explicit authorization. Do not treat `lookback 126` as an SMA parameter (ignored; fast 20/slow 50 apply).
 
 Interpreter: `python3` (system Python 3.14.4; pytest/pandas/numpy/scipy installed user-level at pinned versions).
+
+---
+## Session 483 update (2026-12-29): executed session 482's commit task; verified committed baseline green (91/91); git checks clean; no new commit this session
+
+Task: execute session 482's next task — commit only `results/carry_data_gap_356/probe.py` and `skills/quantitative-backtesting/tests/test_carry_probe_manifest_idempotent.py` if authorized, then re-run the 91-test focused set and `git diff --check`. Commit `f5eb0b0` (HEAD) already contains exactly those two files plus this handoff entry; no additional commit was authorized or made this session. No code/data/test/pin/fixture/threshold/CLI-default change beyond what is already committed.
+
+Verified:
+- `git diff --check` exit 0; `git status --short` empty; working tree clean at HEAD `f5eb0b0` == `origin/main` (0 commits ahead).
+- Focused set → **91 passed in 138.65s** (`python3 -m pytest` 10 focused files + test_v66_dsr_size_calibration + test_v67_dsr_size_calibration + test_v68_dsr_mechanism_decomposition + test_v69_dsr_expected_max_diagnostic + test_carry_probe_manifest_idempotent -q -p no:cacheprovider --tb=short, system Python 3.14.4, pinned env: pytest 9.2.0, pandas 3.1.1, numpy 2.5.4, scipy 1.18.1). Breakdown: 67 suite (four guards 36, four regressions 19, OOS SMA 5, OOS total return 7) + V66 5 + V67 6 + V68 4 + V69 5 + carry-probe idempotency 4.
+- Commit `f5eb0b0` contains only `HANDOFF_SESSION_CURRENT.md`, `results/carry_data_gap_356/probe.py`, and `skills/quantitative-backtesting/tests/test_carry_probe_manifest_idempotent.py` (223 insertions, 30 deletions); probe.py idempotency fix and new 4-test guard are committed.
+
+What changed: no new change this session beyond this appended handoff entry; session 482's durable fix (probe idempotency + guard) is already committed at HEAD.
+What was actually verified: git checks clean, focused set 91/91, HEAD == origin/main, commit contents confirmed.
+What remains unresolved: no bounded research task available under current constraints — carry data-blocked (real-market carry absent, `real_carry_paths` empty); held-out gated (`QUANT_ALLOW_HELDOUT` unset); V65–V69 complete; full 2781-test gate deferred (~2h, not evidence of failure); `resolution_floor` bisection not runnable on squashed history; no real point-in-time carry/ETF data or network access available/authorized.
+
+One precise next task (next agent):
+1. Maintain baseline green; confirm `git diff --check` exit 0 and `git status --short` empty (or only an uncommitted session-log control marker). Re-run focused 67 / V66–V69 / carry-probe guards (expect 91 passed) only if a change is made.
+2. Do NOT re-run the full 2781-test gate unchanged and do NOT fabricate a bounded research task.
+3. Conditional (only if real point-in-time carry/ETF data or network access becomes available AND authorized): acquire real PIT carry/ETF provenance with documented source/survivorship controls and chronological train/validation/test separation; author a V70+ pre-registration with explicit falsification criteria and cost/slippage/borrow assumptions BEFORE any code change; then run only focused tests.
+4. Do not commit unless explicitly authorized; if authorized, commit only this session-log as a separate control-marker commit — not research data, not canonical results.
+
+Approaches already failed / cautions: sessions 431–481 were control-marker-only loops or completed V-lines; do not repeat that loop as progress. The probe idempotency fix is the first durable non-loop change in this run; do not revert it. V69 remains a completed methodology diagnostic; do not change any V1–V69 line or verdict without a separate methodology review and explicit authorization. Do not re-open closed lines (64/64, V65–V69, carry, held-out, resolution_floor). Do not treat `lookback 126` as an SMA parameter (ignored; fast 20/slow 50 apply).
+
+Interpreter: `python3` (system Python 3.14.4; pytest/pandas/numpy/scipy installed user-level at pinned versions).
