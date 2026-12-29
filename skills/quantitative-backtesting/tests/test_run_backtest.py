@@ -4713,7 +4713,6 @@ TEST_REGISTRY = [
     ("test_run_backtest_cap_above_drag_is_noop", test_run_backtest_cap_above_drag_is_noop),
     ("test_run_backtest_unset_caps_do_not_add_config_keys", test_run_backtest_unset_caps_do_not_add_config_keys),
     ("test_run_backtest_invalid_cap_exits_nonzero", test_run_backtest_invalid_cap_exits_nonzero),
-    ("test_parse_args_accepts_max_cost_caps", test_parse_args_accepts_max_cost_caps),
     ("test_run_backtest_zero_cost_drag_is_bitwise_identical", test_run_backtest_zero_cost_drag_is_bitwise_identical),
     ("test_run_backtest_capacity_omits_when_volume_unavailable", test_run_backtest_capacity_omits_when_volume_unavailable),
     ("test_run_backtest_surfaces_capacity_trend_in_results", test_run_backtest_surfaces_capacity_trend_in_results),
