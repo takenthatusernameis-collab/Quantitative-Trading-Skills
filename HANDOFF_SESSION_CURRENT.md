@@ -1,18 +1,15 @@
-# Handoff — baseline re-verification (session 431)
+# Handoff — baseline re-verification (session 434)
 
 ## What changed
 
-Nothing. Baseline re-confirmed only. Working tree clean (`git diff --check` exit 0, `git status --short` empty). No code/metric/threshold/grid/fixture/CLI-default/JSON artifact change. No commit made. HEAD `361e6e4` is a control-marker-only HANDOFF_NEXT.md edit, not project progress.
+Nothing. Baseline re-confirmed only. Working tree clean (`git diff --check` exit 0, `git status --short` empty). No code/metric/threshold/grid/fixture/CLI-default/JSON artifact change. No commit made. HEAD `77efdda` is a control-marker-only HANDOFF_NEXT.md edit, not project progress.
 
-## What was actually verified (offline, committed fixtures, `/tmp/quant_venv/bin/python` Python 3.14.4, numpy 2.6.0, pandas 3.1.2, scipy 1.18.1)
+## What was actually verified (offline, committed fixtures, `/tmp/quant_venv/bin/python` Python 3.14.4, numpy 2.5.4, pandas 3.1.1, scipy 1.18.1)
 
-- Four-guard set → **36 passed** in 2.58s
+- Four-guard set → **36 passed** in 2.50s
   (`test_committed_json_artifacts_nondeterminism_guard`, `test_heldout_training_precondition_guard`, `test_heldout_durable_verdicts_guard`, `test_benchmark_alpha_sign_consistency_guard`)
-- Regression guards + `test_2026_oos_sma_crossover` → **24 passed** in 30.06s
+- Regression guards + `test_2026_oos_sma_crossover` → **24 passed** in 30.00s
   (`test_commodity_fold3_pin_sensitivity_strict_monotonic_guard`, `test_capacity_normalization_all_artifacts_regression`, `test_capacity_sensitivity_normalized_regression`, `test_normalized_book_tsmom_artifacts_regression`, `test_2026_oos_sma_crossover`)
-- `test_data_loader.py`: **70/70 passed** (align_data anchor migration, unknown-method rejection, value fidelity, survivorship masking)
-- `test_panel_cold_start_dilution.py`: **3/3 passed** (TSMOM/DMOM lookback=126 dilution pinned; CSMOM below band)
-- `test_panel_warmup_eliminates_cold_start_flat.py`: **OK** (cold-start leading flat > 0 per period; warm-start == 0.0 per period)
 - `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []` (78 real-market files, 0 with carry; 52 synthetic, 27 inadmissible with carry)
 - `git diff --check`: exit 0; `git status --short`: empty
 
@@ -20,7 +17,7 @@ Nothing. Baseline re-confirmed only. Working tree clean (`git diff --check` exit
 
 - Carry data-blocked offline: no `annualized_carry` in committed fixtures; `real_carry_paths: []`; carry sourcing cannot be resolved from this clone.
 - Held-out 2024-12-31..2025-12-31 gated: `QUANT_ALLOW_HELDOUT` unset and no SUPPORTED verdict to trigger it.
-- resolution_floor bisect not runnable in shallow clone; endpoint commits not on `origin` and not recoverable by fetch-by-SHA (terminal here, not merely shallow-blocked).
+- `resolution_floor` bisect not runnable in shallow clone; endpoint commits not on `origin` and not recoverable by fetch-by-SHA (terminal here).
 - Full ~2781-test gate (~2h) deferred, not re-run.
 - Falsification chain 64/64 NOT SUPPORTED; no V65/V66 authorized.
 - 2026 OOS SMA crossover remains NOT SUPPORTED on criterion 3 (DAR 0.2597434247268515 < 0.5).
@@ -32,7 +29,7 @@ Nothing. Baseline re-confirmed only. Working tree clean (`git diff --check` exit
 - Tuning thresholds/pins/fixtures/CLI defaults to force SUPPORT — prohibited.
 - Re-running the full 2781-test gate unchanged — ~2h deterministic blocker, not a session task.
 - Re-opening closed falsifications (64/64) — closed; not reopened.
-- Retrying the resolution_floor bisect or expecting a full clone to unblock it — terminal in this checkout (endpoint commits absent from `origin`).
+- Retrying the `resolution_floor` bisect or expecting a full clone to unblock it — terminal in this checkout (endpoint commits absent from `origin`).
 
 ## One precise next task (next agent)
 
@@ -41,7 +38,7 @@ Re-confirm the green baseline and document standing state (same as this session)
 1. Run the four-guard set (expect 36 passed) and the four regression guards plus `test_2026_oos_sma_crossover.py` (expect 24 passed) with `/tmp/quant_venv/bin/python -m pytest ... -q -p no:cacheprovider --tb=short`.
 2. Confirm `git diff --check` exit 0 and `git status --short` empty.
 3. Re-confirm carry prerequisite absent via `python3 results/carry_data_gap_356/probe.py` (expect `gap_confirmed: true`, `real_carry_paths: []`).
-4. Report: baseline green, **no bounded research task available under current constraints**. A new task becomes available only if carry sourcing is resolved, `QUANT_ALLOW_HELDOUT` is set with a SUPPORTED verdict, V65/V66 is authorized, or a full clone enables the resolution_floor bisect.
+4. Report: baseline green, **no bounded research task available under current constraints**. A new task becomes available only if carry sourcing is resolved, `QUANT_ALLOW_HELDOUT` is set with a SUPPORTED verdict, V65/V66 is authorized, or a full clone enables the `resolution_floor` bisect.
 
 Verification commands:
 ```
