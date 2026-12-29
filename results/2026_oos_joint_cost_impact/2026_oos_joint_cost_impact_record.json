@@ -1,0 +1,1150 @@
+{
+  "schema_version": 1,
+  "kind": "pre_registered_2026_oos_joint_cost_impact_record",
+  "preregistration": "PREREGISTRATION_2026_OOS_JOINT_COST_IMPACT.md",
+  "status": "completed",
+  "question": "Is the primary 2026 NOT SUPPORTED verdict attributable to the joint cost \u00d7 market-impact assumptions, or does the binding constraint remain criterion 3 (multiple-benchmark deflated-alpha underpowering) across the full 5 x 4 grid?",
+  "method": {
+    "strategy": "sma_crossover",
+    "fast_period": 10,
+    "slow_period": 30,
+    "initial_capital": 100000.0,
+    "symbol_label": "SPY",
+    "run_split": "test",
+    "benchmarks": [
+      "AAPL (strategy universe)",
+      "MSFT (second benchmark)"
+    ],
+    "n_benchmarks": 2,
+    "panel_rows": 1754,
+    "panel_range": [
+      "2020-01-02",
+      "2026-12-24"
+    ],
+    "split": {
+      "train": [
+        "2020-01-02",
+        "2023-12-29",
+        1006
+      ],
+      "validation": [
+        "2024-01-02",
+        "2025-12-30",
+        501
+      ],
+      "test": [
+        "2026-01-02",
+        "2026-12-24",
+        247
+      ],
+      "fractions": {
+        "train": 0.5738312428734321,
+        "validation": 0.2859179019384265,
+        "test": 0.1402508551881414
+      }
+    },
+    "cost_ladder": [
+      {
+        "level": "L1",
+        "multiple": 1,
+        "commission_bps": 2.0,
+        "slippage_bps": 1.0,
+        "round_trip_bps": 3.0
+      },
+      {
+        "level": "L5",
+        "multiple": 5,
+        "commission_bps": 10.0,
+        "slippage_bps": 5.0,
+        "round_trip_bps": 15.0
+      },
+      {
+        "level": "L10",
+        "multiple": 10,
+        "commission_bps": 20.0,
+        "slippage_bps": 10.0,
+        "round_trip_bps": 30.0
+      },
+      {
+        "level": "L25",
+        "multiple": 25,
+        "commission_bps": 50.0,
+        "slippage_bps": 25.0,
+        "round_trip_bps": 75.0
+      },
+      {
+        "level": "L50",
+        "multiple": 50,
+        "commission_bps": 100.0,
+        "slippage_bps": 50.0,
+        "round_trip_bps": 150.0
+      }
+    ],
+    "impact_ladder": [
+      {
+        "level": "I05",
+        "impact_coefficient": 0.05
+      },
+      {
+        "level": "I10",
+        "impact_coefficient": 0.1
+      },
+      {
+        "level": "I20",
+        "impact_coefficient": 0.2
+      },
+      {
+        "level": "I50",
+        "impact_coefficient": 0.5
+      }
+    ],
+    "grid_cells": 20,
+    "cell_order": "cost levels outer (L1,L5,L10,L25,L50), impact levels inner (I05,I10,I20,I50)",
+    "impact_model": "linear",
+    "impact_aggregation": "panel",
+    "criteria": {
+      "oos_sharpe_gt_zero": "sharpe_ratio > 0 (C1)",
+      "oos_total_return_positive": "total_return > 0 (C2)",
+      "deflated_alpha_ratio_gt_threshold": "deflated_alpha_ratio > 0.5 (C3)",
+      "capacity_gt_initial_capital": "capacity > 100000 (C4)"
+    }
+  },
+  "grid": [
+    {
+      "cost_level": "L1",
+      "cost_multiple": 1,
+      "commission": 0.0002,
+      "slippage": 0.0001,
+      "impact_level": "I05",
+      "impact_coefficient": 0.05,
+      "commission_bps": 2.0,
+      "slippage_bps": 1.0,
+      "round_trip_bps": 3.0,
+      "metrics": {
+        "sharpe_ratio": 0.7959251998012623,
+        "total_return": 0.16752934138053166,
+        "capacity": 149219678.28801727,
+        "deflated_alpha_ratio": 0.259748660908817,
+        "deflated_alpha_p_value": 0.740251339091183,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.40697725160595244,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.7959251998012623,
+        "total_return": 0.16752934138053166,
+        "deflated_alpha_ratio": 0.259748660908817,
+        "capacity": 149219678.28801727
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L1",
+      "cost_multiple": 1,
+      "commission": 0.0002,
+      "slippage": 0.0001,
+      "impact_level": "I10",
+      "impact_coefficient": 0.1,
+      "commission_bps": 2.0,
+      "slippage_bps": 1.0,
+      "round_trip_bps": 3.0,
+      "metrics": {
+        "sharpe_ratio": 0.7959094130553022,
+        "total_return": 0.1675257727571,
+        "capacity": 74609839.14400864,
+        "deflated_alpha_ratio": 0.2597434247268515,
+        "deflated_alpha_p_value": 0.7402565752731485,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.40697734068744323,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.7959094130553022,
+        "total_return": 0.1675257727571,
+        "deflated_alpha_ratio": 0.2597434247268515,
+        "capacity": 74609839.14400864
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L1",
+      "cost_multiple": 1,
+      "commission": 0.0002,
+      "slippage": 0.0001,
+      "impact_level": "I20",
+      "impact_coefficient": 0.2,
+      "commission_bps": 2.0,
+      "slippage_bps": 1.0,
+      "round_trip_bps": 3.0,
+      "metrics": {
+        "sharpe_ratio": 0.7958778395007101,
+        "total_return": 0.16751863553874613,
+        "capacity": 37304919.57200432,
+        "deflated_alpha_ratio": 0.25973295254415985,
+        "deflated_alpha_p_value": 0.7402670474558402,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.4069775188737507,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.7958778395007101,
+        "total_return": 0.16751863553874613,
+        "deflated_alpha_ratio": 0.25973295254415985,
+        "capacity": 37304919.57200432
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L1",
+      "cost_multiple": 1,
+      "commission": 0.0002,
+      "slippage": 0.0001,
+      "impact_level": "I50",
+      "impact_coefficient": 0.5,
+      "commission_bps": 2.0,
+      "slippage_bps": 1.0,
+      "round_trip_bps": 3.0,
+      "metrics": {
+        "sharpe_ratio": 0.7957831183356603,
+        "total_return": 0.16749722411175405,
+        "capacity": 14921967.828801727,
+        "deflated_alpha_ratio": 0.2597015374460824,
+        "deflated_alpha_p_value": 0.7402984625539176,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.40697805361928696,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.7957831183356603,
+        "total_return": 0.16749722411175405,
+        "deflated_alpha_ratio": 0.2597015374460824,
+        "capacity": 14921967.828801727
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L5",
+      "cost_multiple": 5,
+      "commission": 0.001,
+      "slippage": 0.0005,
+      "impact_level": "I05",
+      "impact_coefficient": 0.05,
+      "commission_bps": 10.0,
+      "slippage_bps": 5.0,
+      "round_trip_bps": 15.0,
+      "metrics": {
+        "sharpe_ratio": 0.7465183634833017,
+        "total_return": 0.15637828295094458,
+        "capacity": 149219678.28801727,
+        "deflated_alpha_ratio": 0.24371064840207446,
+        "deflated_alpha_p_value": 0.7562893515979255,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.40713682570189325,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.7465183634833017,
+        "total_return": 0.15637828295094458,
+        "deflated_alpha_ratio": 0.24371064840207446,
+        "capacity": 149219678.28801727
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L5",
+      "cost_multiple": 5,
+      "commission": 0.001,
+      "slippage": 0.0005,
+      "impact_level": "I10",
+      "impact_coefficient": 0.1,
+      "commission_bps": 10.0,
+      "slippage_bps": 5.0,
+      "round_trip_bps": 15.0,
+      "metrics": {
+        "sharpe_ratio": 0.7465025134736851,
+        "total_return": 0.15637474416099062,
+        "capacity": 74609839.14400864,
+        "deflated_alpha_ratio": 0.24370560326308738,
+        "deflated_alpha_p_value": 0.7562943967369127,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.40713693783468075,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.7465025134736851,
+        "total_return": 0.15637474416099062,
+        "deflated_alpha_ratio": 0.24370560326308738,
+        "capacity": 74609839.14400864
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L5",
+      "cost_multiple": 5,
+      "commission": 0.001,
+      "slippage": 0.0005,
+      "impact_level": "I20",
+      "impact_coefficient": 0.2,
+      "commission_bps": 10.0,
+      "slippage_bps": 5.0,
+      "round_trip_bps": 15.0,
+      "metrics": {
+        "sharpe_ratio": 0.7464708134050794,
+        "total_return": 0.15636766660938806,
+        "capacity": 37304919.57200432,
+        "deflated_alpha_ratio": 0.24369551317586868,
+        "deflated_alpha_p_value": 0.7563044868241313,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.4071371621243793,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.7464708134050794,
+        "total_return": 0.15636766660938806,
+        "deflated_alpha_ratio": 0.24369551317586868,
+        "capacity": 37304919.57200432
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L5",
+      "cost_multiple": 5,
+      "commission": 0.001,
+      "slippage": 0.0005,
+      "impact_level": "I50",
+      "impact_coefficient": 0.5,
+      "commission_bps": 10.0,
+      "slippage_bps": 5.0,
+      "round_trip_bps": 15.0,
+      "metrics": {
+        "sharpe_ratio": 0.7463757128043852,
+        "total_return": 0.15634643418101812,
+        "capacity": 14921967.828801727,
+        "deflated_alpha_ratio": 0.24366524444032123,
+        "deflated_alpha_p_value": 0.7563347555596788,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.40713783518647356,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.7463757128043852,
+        "total_return": 0.15634643418101812,
+        "deflated_alpha_ratio": 0.24366524444032123,
+        "capacity": 14921967.828801727
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L10",
+      "cost_multiple": 10,
+      "commission": 0.002,
+      "slippage": 0.001,
+      "impact_level": "I05",
+      "impact_coefficient": 0.05,
+      "commission_bps": 20.0,
+      "slippage_bps": 10.0,
+      "round_trip_bps": 30.0,
+      "metrics": {
+        "sharpe_ratio": 0.6844872224205124,
+        "total_return": 0.14257058366720154,
+        "capacity": 149219678.28801727,
+        "deflated_alpha_ratio": 0.22451672572492493,
+        "deflated_alpha_p_value": 0.775483274275075,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.4074349821321479,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.6844872224205124,
+        "total_return": 0.14257058366720154,
+        "deflated_alpha_ratio": 0.22451672572492493,
+        "capacity": 149219678.28801727
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L10",
+      "cost_multiple": 10,
+      "commission": 0.002,
+      "slippage": 0.001,
+      "impact_level": "I10",
+      "impact_coefficient": 0.1,
+      "commission_bps": 20.0,
+      "slippage_bps": 10.0,
+      "round_trip_bps": 30.0,
+      "metrics": {
+        "sharpe_ratio": 0.6844713127509787,
+        "total_return": 0.14256708186827272,
+        "capacity": 74609839.14400864,
+        "deflated_alpha_ratio": 0.22451193192051455,
+        "deflated_alpha_p_value": 0.7754880680794854,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.40743512420572486,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.6844713127509787,
+        "total_return": 0.14256708186827272,
+        "deflated_alpha_ratio": 0.22451193192051455,
+        "capacity": 74609839.14400864
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L10",
+      "cost_multiple": 10,
+      "commission": 0.002,
+      "slippage": 0.001,
+      "impact_level": "I20",
+      "impact_coefficient": 0.2,
+      "commission_bps": 20.0,
+      "slippage_bps": 10.0,
+      "round_trip_bps": 30.0,
+      "metrics": {
+        "sharpe_ratio": 0.6844394933793118,
+        "total_return": 0.1425600782984653,
+        "capacity": 37304919.57200432,
+        "deflated_alpha_ratio": 0.22450234451159218,
+        "deflated_alpha_p_value": 0.7754976554884079,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.40743540837798425,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.6844394933793118,
+        "total_return": 0.1425600782984653,
+        "deflated_alpha_ratio": 0.22450234451159218,
+        "capacity": 37304919.57200432
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L10",
+      "cost_multiple": 10,
+      "commission": 0.002,
+      "slippage": 0.001,
+      "impact_level": "I50",
+      "impact_coefficient": 0.5,
+      "commission_bps": 20.0,
+      "slippage_bps": 10.0,
+      "round_trip_bps": 30.0,
+      "metrics": {
+        "sharpe_ratio": 0.6843440350036164,
+        "total_return": 0.14253906781344727,
+        "capacity": 14921967.828801727,
+        "deflated_alpha_ratio": 0.22447358388405725,
+        "deflated_alpha_p_value": 0.7755264161159428,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.407436261095615,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.6843440350036164,
+        "total_return": 0.14253906781344727,
+        "deflated_alpha_ratio": 0.22447358388405725,
+        "capacity": 14921967.828801727
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L25",
+      "cost_multiple": 25,
+      "commission": 0.005,
+      "slippage": 0.0025,
+      "impact_level": "I05",
+      "impact_coefficient": 0.05,
+      "commission_bps": 50.0,
+      "slippage_bps": 25.0,
+      "round_trip_bps": 75.0,
+      "metrics": {
+        "sharpe_ratio": 0.49739210493796615,
+        "total_return": 0.10200914478373746,
+        "capacity": 149219678.28801727,
+        "deflated_alpha_ratio": 0.17301471064510981,
+        "deflated_alpha_p_value": 0.8269852893548901,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.4090333931455913,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.49739210493796615,
+        "total_return": 0.10200914478373746,
+        "deflated_alpha_ratio": 0.17301471064510981,
+        "capacity": 149219678.28801727
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L25",
+      "cost_multiple": 25,
+      "commission": 0.005,
+      "slippage": 0.0025,
+      "impact_level": "I10",
+      "impact_coefficient": 0.1,
+      "commission_bps": 50.0,
+      "slippage_bps": 25.0,
+      "round_trip_bps": 75.0,
+      "metrics": {
+        "sharpe_ratio": 0.4973761467293889,
+        "total_return": 0.10200575197631156,
+        "capacity": 74609839.14400864,
+        "deflated_alpha_ratio": 0.17301071660641415,
+        "deflated_alpha_p_value": 0.8269892833935859,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.40903363225733214,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.4973761467293889,
+        "total_return": 0.10200575197631156,
+        "deflated_alpha_ratio": 0.17301071660641415,
+        "capacity": 74609839.14400864
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L25",
+      "cost_multiple": 25,
+      "commission": 0.005,
+      "slippage": 0.0025,
+      "impact_level": "I20",
+      "impact_coefficient": 0.2,
+      "commission_bps": 50.0,
+      "slippage_bps": 25.0,
+      "round_trip_bps": 75.0,
+      "metrics": {
+        "sharpe_ratio": 0.49734423032985664,
+        "total_return": 0.10199896638876171,
+        "capacity": 37304919.57200432,
+        "deflated_alpha_ratio": 0.17300272873836026,
+        "deflated_alpha_p_value": 0.8269972712616398,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.4090341105086555,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.49734423032985664,
+        "total_return": 0.10199896638876171,
+        "deflated_alpha_ratio": 0.17300272873836026,
+        "capacity": 37304919.57200432
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L25",
+      "cost_multiple": 25,
+      "commission": 0.005,
+      "slippage": 0.0025,
+      "impact_level": "I50",
+      "impact_coefficient": 0.5,
+      "commission_bps": 50.0,
+      "slippage_bps": 25.0,
+      "round_trip_bps": 75.0,
+      "metrics": {
+        "sharpe_ratio": 0.49724848127233795,
+        "total_return": 0.1019786098445139,
+        "capacity": 14921967.828801727,
+        "deflated_alpha_ratio": 0.17297876680889368,
+        "deflated_alpha_p_value": 0.8270212331911063,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.40903554548536764,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.49724848127233795,
+        "total_return": 0.1019786098445139,
+        "deflated_alpha_ratio": 0.17297876680889368,
+        "capacity": 14921967.828801727
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L50",
+      "cost_multiple": 50,
+      "commission": 0.01,
+      "slippage": 0.005,
+      "impact_level": "I05",
+      "impact_coefficient": 0.05,
+      "commission_bps": 100.0,
+      "slippage_bps": 50.0,
+      "round_trip_bps": 150.0,
+      "metrics": {
+        "sharpe_ratio": 0.18727069548497063,
+        "total_return": 0.037202246372223025,
+        "capacity": 149219678.28801727,
+        "deflated_alpha_ratio": 0.10778416144938313,
+        "deflated_alpha_p_value": 0.8922158385506169,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.4143051951326824,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.18727069548497063,
+        "total_return": 0.037202246372223025,
+        "deflated_alpha_ratio": 0.10778416144938313,
+        "capacity": 149219678.28801727
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L50",
+      "cost_multiple": 50,
+      "commission": 0.01,
+      "slippage": 0.005,
+      "impact_level": "I10",
+      "impact_coefficient": 0.1,
+      "commission_bps": 100.0,
+      "slippage_bps": 50.0,
+      "round_trip_bps": 150.0,
+      "metrics": {
+        "sharpe_ratio": 0.18725507625551588,
+        "total_return": 0.03719902875942638,
+        "capacity": 74609839.14400864,
+        "deflated_alpha_ratio": 0.10778144858935623,
+        "deflated_alpha_p_value": 0.8922185514106438,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.4143056162736249,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.18725507625551588,
+        "total_return": 0.03719902875942638,
+        "deflated_alpha_ratio": 0.10778144858935623,
+        "capacity": 74609839.14400864
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L50",
+      "cost_multiple": 50,
+      "commission": 0.01,
+      "slippage": 0.005,
+      "impact_level": "I20",
+      "impact_coefficient": 0.2,
+      "commission_bps": 100.0,
+      "slippage_bps": 50.0,
+      "round_trip_bps": 150.0,
+      "metrics": {
+        "sharpe_ratio": 0.18722383789123254,
+        "total_return": 0.03719259355991733,
+        "capacity": 37304919.57200432,
+        "deflated_alpha_ratio": 0.10777602304854433,
+        "deflated_alpha_p_value": 0.8922239769514557,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.41430645858665155,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.18722383789123254,
+        "total_return": 0.03719259355991733,
+        "deflated_alpha_ratio": 0.10777602304854433,
+        "capacity": 37304919.57200432
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    },
+    {
+      "cost_level": "L50",
+      "cost_multiple": 50,
+      "commission": 0.01,
+      "slippage": 0.005,
+      "impact_level": "I50",
+      "impact_coefficient": 0.5,
+      "commission_bps": 100.0,
+      "slippage_bps": 50.0,
+      "round_trip_bps": 150.0,
+      "metrics": {
+        "sharpe_ratio": 0.18713012355547742,
+        "total_return": 0.03717328817009724,
+        "capacity": 14921967.828801727,
+        "deflated_alpha_ratio": 0.10775974785998477,
+        "deflated_alpha_p_value": 0.8922402521400152,
+        "n_benchmarks": 2,
+        "n_test_observations": 246,
+        "min_detectable_alpha": 0.41430898577486736,
+        "alpha_beyond_plausible_bound": true
+      },
+      "criteria": {
+        "oos_sharpe_gt_zero": true,
+        "oos_total_return_positive": true,
+        "deflated_alpha_ratio_gt_threshold": false,
+        "capacity_gt_initial_capital": true
+      },
+      "values": {
+        "sharpe_ratio": 0.18713012355547742,
+        "total_return": 0.03717328817009724,
+        "deflated_alpha_ratio": 0.10775974785998477,
+        "capacity": 14921967.828801727
+      },
+      "primary_rule_verdict": "NOT SUPPORTED"
+    }
+  ],
+  "anchor_cell": {
+    "cost_level": "L1",
+    "impact_level": "I10"
+  },
+  "p1_reproduction": {
+    "supported": true,
+    "checks": {
+      "sharpe_ratio": {
+        "cell": 0.7959094130553022,
+        "primary": 0.7959094130553022
+      },
+      "total_return": {
+        "cell": 0.1675257727571,
+        "primary": 0.1675257727571
+      },
+      "deflated_alpha_ratio": {
+        "cell": 0.2597434247268515,
+        "primary": 0.2597434247268515
+      },
+      "capacity": {
+        "cell": 74609839.14400864,
+        "primary": 74609839.14400864
+      }
+    },
+    "all_close": {
+      "sharpe_ratio": true,
+      "total_return": true,
+      "deflated_alpha_ratio": true,
+      "capacity": true
+    },
+    "primary_verdict": "NOT SUPPORTED",
+    "primary_criterion_names": [
+      "capacity_gt_initial_capital",
+      "deflated_alpha_ratio_gt_threshold",
+      "oos_sharpe_gt_zero",
+      "oos_total_return_positive"
+    ],
+    "sensitivity_criterion_names": [
+      "oos_sharpe_gt_zero",
+      "oos_total_return_positive",
+      "deflated_alpha_ratio_gt_threshold",
+      "capacity_gt_initial_capital"
+    ],
+    "criterion_names_match": true
+  },
+  "p2_c3_remains_binding": {
+    "supported": true,
+    "cells_checked": 20,
+    "c3_pass_cells": [],
+    "claim": "criterion 3 (deflated alpha ratio > 0.5) FAILs at all 20 cost \u00d7 impact cells; joint extremes do not resolve the deflated-alpha underpowering"
+  },
+  "p3_first_flip": {
+    "first_flip_cell": null,
+    "flipped_criteria": [],
+    "description": "not reached within the grid"
+  },
+  "p4_non_alteration": {
+    "supported": true,
+    "primary_record_sha256": "bed6484c8ae4546dc36f63648d46c119c2b463117250a598d16f5ef21d34475b"
+  },
+  "p4_capacity_cost_independence": {
+    "supported": true,
+    "per_impact": {
+      "I05": {
+        "levels": [
+          "L1",
+          "L5",
+          "L10",
+          "L25",
+          "L50"
+        ],
+        "capacities": [
+          149219678.28801727,
+          149219678.28801727,
+          149219678.28801727,
+          149219678.28801727,
+          149219678.28801727
+        ],
+        "cost_independent": true
+      },
+      "I10": {
+        "levels": [
+          "L1",
+          "L5",
+          "L10",
+          "L25",
+          "L50"
+        ],
+        "capacities": [
+          74609839.14400864,
+          74609839.14400864,
+          74609839.14400864,
+          74609839.14400864,
+          74609839.14400864
+        ],
+        "cost_independent": true
+      },
+      "I20": {
+        "levels": [
+          "L1",
+          "L5",
+          "L10",
+          "L25",
+          "L50"
+        ],
+        "capacities": [
+          37304919.57200432,
+          37304919.57200432,
+          37304919.57200432,
+          37304919.57200432,
+          37304919.57200432
+        ],
+        "cost_independent": true
+      },
+      "I50": {
+        "levels": [
+          "L1",
+          "L5",
+          "L10",
+          "L25",
+          "L50"
+        ],
+        "capacities": [
+          14921967.828801727,
+          14921967.828801727,
+          14921967.828801727,
+          14921967.828801727,
+          14921967.828801727
+        ],
+        "cost_independent": true
+      }
+    }
+  },
+  "p4_capacity_impact_scaling": {
+    "supported": true,
+    "per_cost": {
+      "L1": {
+        "levels": [
+          "I05",
+          "I10",
+          "I20",
+          "I50"
+        ],
+        "capacities": [
+          149219678.28801727,
+          74609839.14400864,
+          37304919.57200432,
+          14921967.828801727
+        ],
+        "non_increasing": true,
+        "step_details": [
+          {
+            "from": "I05",
+            "to": "I10",
+            "from_capacity": 149219678.28801727,
+            "to_capacity": 74609839.14400864,
+            "non_increasing": true
+          },
+          {
+            "from": "I10",
+            "to": "I20",
+            "from_capacity": 74609839.14400864,
+            "to_capacity": 37304919.57200432,
+            "non_increasing": true
+          },
+          {
+            "from": "I20",
+            "to": "I50",
+            "from_capacity": 37304919.57200432,
+            "to_capacity": 14921967.828801727,
+            "non_increasing": true
+          }
+        ]
+      },
+      "L5": {
+        "levels": [
+          "I05",
+          "I10",
+          "I20",
+          "I50"
+        ],
+        "capacities": [
+          149219678.28801727,
+          74609839.14400864,
+          37304919.57200432,
+          14921967.828801727
+        ],
+        "non_increasing": true,
+        "step_details": [
+          {
+            "from": "I05",
+            "to": "I10",
+            "from_capacity": 149219678.28801727,
+            "to_capacity": 74609839.14400864,
+            "non_increasing": true
+          },
+          {
+            "from": "I10",
+            "to": "I20",
+            "from_capacity": 74609839.14400864,
+            "to_capacity": 37304919.57200432,
+            "non_increasing": true
+          },
+          {
+            "from": "I20",
+            "to": "I50",
+            "from_capacity": 37304919.57200432,
+            "to_capacity": 14921967.828801727,
+            "non_increasing": true
+          }
+        ]
+      },
+      "L10": {
+        "levels": [
+          "I05",
+          "I10",
+          "I20",
+          "I50"
+        ],
+        "capacities": [
+          149219678.28801727,
+          74609839.14400864,
+          37304919.57200432,
+          14921967.828801727
+        ],
+        "non_increasing": true,
+        "step_details": [
+          {
+            "from": "I05",
+            "to": "I10",
+            "from_capacity": 149219678.28801727,
+            "to_capacity": 74609839.14400864,
+            "non_increasing": true
+          },
+          {
+            "from": "I10",
+            "to": "I20",
+            "from_capacity": 74609839.14400864,
+            "to_capacity": 37304919.57200432,
+            "non_increasing": true
+          },
+          {
+            "from": "I20",
+            "to": "I50",
+            "from_capacity": 37304919.57200432,
+            "to_capacity": 14921967.828801727,
+            "non_increasing": true
+          }
+        ]
+      },
+      "L25": {
+        "levels": [
+          "I05",
+          "I10",
+          "I20",
+          "I50"
+        ],
+        "capacities": [
+          149219678.28801727,
+          74609839.14400864,
+          37304919.57200432,
+          14921967.828801727
+        ],
+        "non_increasing": true,
+        "step_details": [
+          {
+            "from": "I05",
+            "to": "I10",
+            "from_capacity": 149219678.28801727,
+            "to_capacity": 74609839.14400864,
+            "non_increasing": true
+          },
+          {
+            "from": "I10",
+            "to": "I20",
+            "from_capacity": 74609839.14400864,
+            "to_capacity": 37304919.57200432,
+            "non_increasing": true
+          },
+          {
+            "from": "I20",
+            "to": "I50",
+            "from_capacity": 37304919.57200432,
+            "to_capacity": 14921967.828801727,
+            "non_increasing": true
+          }
+        ]
+      },
+      "L50": {
+        "levels": [
+          "I05",
+          "I10",
+          "I20",
+          "I50"
+        ],
+        "capacities": [
+          149219678.28801727,
+          74609839.14400864,
+          37304919.57200432,
+          14921967.828801727
+        ],
+        "non_increasing": true,
+        "step_details": [
+          {
+            "from": "I05",
+            "to": "I10",
+            "from_capacity": 149219678.28801727,
+            "to_capacity": 74609839.14400864,
+            "non_increasing": true
+          },
+          {
+            "from": "I10",
+            "to": "I20",
+            "from_capacity": 74609839.14400864,
+            "to_capacity": 37304919.57200432,
+            "non_increasing": true
+          },
+          {
+            "from": "I20",
+            "to": "I50",
+            "from_capacity": 37304919.57200432,
+            "to_capacity": 14921967.828801727,
+            "non_increasing": true
+          }
+        ]
+      }
+    }
+  },
+  "interpretation": "Primary 2026 verdict remains NOT SUPPORTED. P2_SUPPORTED means C3 FAILs at every cost \u00d7 impact cell, i.e. neither cost nor impact, nor their joint extreme, resolves the deflated-alpha underpowering; P2_FALSIFIED means at least one cell flips C3 to PASS and is reported as a falsification of that claim with the cell's DAR and min-detectable alpha. C1/C2 flips are descriptive breakeven findings and do not alter any committed verdict. Capacity is invariant to cost by construction and impact-adjusted by construction; both observations are reported descriptively.",
+  "limitations": [
+    "single pair (AAPL vs MSFT), single 2026 window, price returns only (dividends excluded)",
+    "fixed engine linear impact model with panel aggregation; no fill latency",
+    "capacity is invariant to commission/slippage by construction and impact-adjusted by construction",
+    "20 cells share one rebuilt panel and one split; not independent out-of-sample draws",
+    "not evidence of profitability, post-selection significance, or production readiness"
+  ]
+}
