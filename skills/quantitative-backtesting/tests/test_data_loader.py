@@ -23,7 +23,7 @@ FULL_BARS = 1507
 FULL_START = "2020-01-02"
 sys.path.insert(0, str(SKILLS_DIR / "scripts"))
 
-from data_loader import load_data, validate_data, load_multi_symbol, DataProvenance, validate_point_in_time, detect_survivorship_bias, _compute_benchmark_total_return, _detect_benchmark_total_return_type, adjust_for_splits, adjustment_integrity_guard, REQUIRED_COLUMNS  # noqa: E402
+from data_loader import load_data, validate_data, load_multi_symbol, DataProvenance, validate_point_in_time, detect_survivorship_bias, align_data, _compute_benchmark_total_return, _detect_benchmark_total_return_type, adjust_for_splits, adjustment_integrity_guard, REQUIRED_COLUMNS  # noqa: E402
 
 
 def _make_data(periods: int = 100, seed: int = 42) -> pd.DataFrame:
@@ -1418,6 +1418,115 @@ def test_load_multi_symbol_builds_real_market_panel_without_dropping_symbols():
         Path(tmp.name).unlink()
 
 
+def _make_dilution_panel():
+    """Panel with one symbol spanning the full period, one entering late,
+    and one exiting early. Mirrors a real universe with IPO/delisting."""
+    dates_full = pd.date_range("2020-01-01", periods=260, freq="B")
+    dates_late = pd.date_range("2020-06-01", periods=150, freq="B")
+    dates_early = pd.date_range("2020-01-01", periods=130, freq="B")
+    return {
+        "SURV": pd.DataFrame(
+            {"close": np.linspace(100.0, 110.0, 260), "volume": 1_000_000},
+            index=dates_full,
+        ),
+        "LATE": pd.DataFrame(
+            {"close": np.linspace(100.0, 110.0, 150), "volume": 1_000_000},
+            index=dates_late,
+        ),
+        "EARLY": pd.DataFrame(
+            {"close": np.linspace(100.0, 110.0, 130), "volume": 1_000_000},
+            index=dates_early,
+        ),
+    }
+
+
+def test_align_data_inner_outer_left_no_lookahead_value_fidelity():
+    """align_data must never invent or shift values (no look-ahead).
+
+    For inner / outer / left, every non-NaN value in an aligned frame must
+    equal the source value at the same date, and alignment must never produce
+    data at a date the source lacks. Row counts may shrink (inner) or gain
+    NaN-padded rows (outer/left), but observed values are faithfully carried.
+    """
+    panel = _make_dilution_panel()
+    global_start = panel["SURV"].index.min()
+    global_end = panel["SURV"].index.max()
+
+    for method in ("inner", "outer", "left"):
+        aligned = align_data(panel, method=method)
+        assert set(aligned) == set(panel), f"{method}: symbol set changed"
+        common = aligned["SURV"].index
+        assert common.is_monotonic_increasing, f"{method}: common index not sorted"
+        assert not common.duplicated().any(), f"{method}: duplicate timestamps"
+
+        for sym, src in panel.items():
+            df = aligned[sym]
+            assert df.index.equals(common), f"{method}/{sym}: index not common"
+            # Value fidelity: every observed (non-NaN) value must equal the
+            # source value at the same date -- no forward-fill invention, no
+            # look-ahead, no fabrication at dates the source lacks.
+            observed = df["close"].dropna()
+            assert len(observed) <= len(src), (
+                f"{method}/{sym}: more observations than source ({len(observed)} > {len(src)})"
+            )
+            for ts, value in observed.items():
+                assert ts in src.index, (
+                    f"{method}/{sym}: value at {ts} not present in source (look-ahead/fabrication)"
+                )
+                assert abs(float(src.loc[ts, "close"]) - float(value)) < 1e-12, (
+                    f"{method}/{sym}: value at {ts} differs from source"
+                )
+
+        # inner keeps only dates every symbol actually traded: no NaN padding.
+        if method == "inner":
+            for sym in panel:
+                assert aligned[sym]["close"].notna().all(), (
+                    f"{method}/{sym}: inner alignment introduced NaN padding"
+                )
+
+
+def test_align_data_outer_padding_masks_late_entry_survivorship_artifact():
+    """Outer alignment pads a late-entering symbol's index to the full range
+    with leading NaNs, so detect_survivorship_bias on the ALIGNED output no
+    longer flags it as entered -- outer alignment hides late entry (a
+    survivorship artifact). Survivorship screening must run on the raw panel
+    before alignment; an outer-aligned frame must not be re-screened as proof
+    of a clean universe.
+
+    Regression: this documents the true behavior so the alignment layer is not
+    mistaken for a substitute for pre-alignment survivorship screening.
+    """
+    panel = _make_dilution_panel()
+
+    # Raw panel: LATE enters well after global start -> flagged.
+    raw = detect_survivorship_bias(panel)
+    assert raw["bias_score"] > 0.0, f"raw panel should show bias, got {raw}"
+    assert any(e["symbol"] == "LATE" for e in raw["entered_symbols"]), (
+        f"raw panel should flag LATE as entered, got {raw['entered_symbols']}"
+    )
+
+    aligned = align_data(panel, method="outer")
+    common = aligned["SURV"].index
+
+    # Outer pads LATE's index to the global range with leading NaNs.
+    late = aligned["LATE"]
+    assert late.index.min() == common.min(), "outer did not pad LATE to global start"
+    assert late.index.max() == common.max(), "outer did not pad LATE to global end"
+    assert int(late["close"].isna().sum()) > 0, "outer should introduce leading NaNs for LATE"
+
+    # Screened after alignment, the late entry is invisible (bias washed out).
+    res = detect_survivorship_bias(aligned)
+    assert res["bias_score"] == 0.0, (
+        f"outer-aligned panel should wash out late-entry bias, got {res['bias_score']}"
+    )
+    assert not any(e["symbol"] == "LATE" for e in res["entered_symbols"]), (
+        f"outer alignment must mask late entry: {res['entered_symbols']}"
+    )
+    assert set(res["surviving_symbols"]) == set(panel), (
+        f"outer-aligned panel wrongly reports all symbols surviving: {res['surviving_symbols']}"
+    )
+
+
 TEST_REGISTRY = [
     ("test_load_data_unsupported_format_raises", test_load_data_unsupported_format_raises),
     ("test_load_data_missing_columns_raises", test_load_data_missing_columns_raises),
@@ -1482,6 +1591,8 @@ TEST_REGISTRY = [
     ("test_real_market_panel_survivorship_bias_is_zero", test_real_market_panel_survivorship_bias_is_zero),
     ("test_real_market_panel_matches_resolution_fixtures", test_real_market_panel_matches_resolution_fixtures),
     ("test_load_multi_symbol_builds_real_market_panel_without_dropping_symbols", test_load_multi_symbol_builds_real_market_panel_without_dropping_symbols),
+    ("test_align_data_inner_outer_left_no_lookahead_value_fidelity", test_align_data_inner_outer_left_no_lookahead_value_fidelity),
+    ("test_align_data_outer_padding_masks_late_entry_survivorship_artifact", test_align_data_outer_padding_masks_late_entry_survivorship_artifact),
 ]
 
 def main() -> int:
