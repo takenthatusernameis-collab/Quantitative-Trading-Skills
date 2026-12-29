@@ -1,4 +1,4 @@
-# Handoff — OOS list real-split benchmark-common pin complete
+# Handoff — OOS list real-split benchmark-common pin complete (64/64)
 
 ## Verified
 - `test_oos_list_real_split_benchmark_common_recomputes_from_helper` present and passing.
