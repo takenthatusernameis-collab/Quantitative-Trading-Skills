@@ -1,3 +1,10 @@
+# Handoff — session 424 (latest): verify impact sensitivity, fix cost-summary determinism, hand off joint grid
+
+- The session 423 task (pre-registered 2026 impact-coefficient sensitivity) had already been executed and committed by an intervening agent (`5cd3ec9`, `9462a61`). This session verified it: re-ran the runner twice (exit 0, record/summary byte-identical; record SHA `6c100151...`, summary SHA `9847f790...`), and ran the cost+impact guards (21 passed; broader 2026 set 33 passed before the whitespace fix).
+- Fixed a real determinism defect in `run_2026_oos_cost_sensitivity.py` lines 417-418: the runner emitted trailing spaces in the summary header, so rerunning rewrote a tracked summary and failed `sha256sum -c` vs the committed copy. Removed the spaces, regenerated, and confirmed the summary now matches HEAD (`acddaa96...`); two consecutive reruns are byte-identical. This 2-line runner edit is uncommitted (no commit authorization). No verdicts, thresholds, pins, fixtures, or results were changed.
+- Full detail and the precise next task: `HANDOFF_SESSION_424.md`.
+- Status: 2026 primary still `NOT SUPPORTED` on criterion 3 (DAR 0.2597 < 0.5); cost and impact sweeps both show C3 failing at every level; the joint (50x cost, 0.5 impact) corner has never been run. Standing blockers unchanged (carry offline, held-out gated, resolution_floor bisect not runnable in shallow clone, full 2781 gate ~2h deferred, 64/64 falsifications closed).
+
 # Handoff — session 423: pre-registered 2026 OOS cost-sensitivity of the fixed SMA-crossover rule
 
 ## What changed

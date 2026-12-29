@@ -414,8 +414,8 @@ def _write_summary(record: dict) -> None:
     rows = []
     rows.append("# 2026 OOS Cost-Sensitivity Result — Pre-registered")
     rows.append("")
-    rows.append("Pre-registration: `PREREGISTRATION_2026_OOS_COST_SENSITIVITY.md`  ")
-    rows.append("Primary 2026 record: `results/2026_oos/2026_oos_record.json` (unchanged)  ")
+    rows.append("Pre-registration: `PREREGISTRATION_2026_OOS_COST_SENSITIVITY.md`")
+    rows.append("Primary 2026 record: `results/2026_oos/2026_oos_record.json` (unchanged)")
     rows.append(f"Panel: AAPL vs MSFT, 2020-01-02..2026-12-24 ({record['method']['panel_rows']} rows), "
                 f"2 benchmarks, impact 0.1, date-defined split.")
     rows.append("")
