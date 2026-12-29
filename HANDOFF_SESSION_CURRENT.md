@@ -1319,3 +1319,34 @@ One precise next task (next agent):
 Approaches already failed / cautions: sessions 431–484 were control-marker-only loops or completed V-lines; do not repeat that loop as progress. The V67 stub/pilot 4/16 is void; the committed V68 guard was strengthened to a 4-test reproduction guard; the V69 Artifacts hash was stale (stub vs locked pre-registration) and is now corrected plus locked by a new guard. Do not revert the hash correction or the new guard. Do not claim causation for the `sqrt(2 ln N)` approximation beyond V68/V69's supported mechanism. Do not "fix" the V69 pre-registration slips post-measurement; that is a new pre-registration, not an edit. Do not treat `lookback 126` as an SMA parameter (ignored; fast 20/slow 50 apply). Do not overwrite canonical `results/*.json` with ephemeral `/tmp` runs.
 
 Interpreter: `python3` (system Python 3.14.4; numpy 2.5.4 / pandas 3.1.1 / scipy 1.18.1 / pytest 9.2.0).
+
+---
+
+## Session 486 update (2026-12-29): re-executed session 485 assignment; 93/93 green, 7/7 V69, 17/17 root; no code/data changes
+
+Task: execute session 485's next task — commit ONLY the two V69 files if commit authorization was available (none was given), otherwise re-run the new record-consistency guard (2/2), the V69 measurement guard (5/5), and the focused 93 (93 passed), and report `git status --short` / `git diff --stat`. No commit made.
+
+Environment note: this checkout is a single squashed commit `3feef47` containing all committed content (including the session 482 probe-idempotency fix and the session 485 V69 hash correction/guard); upstream history (`f5eb0b0`, `570607d`) is not present. Verify by file content and tests, not by commit hashes.
+
+What changed: no code, data, test, pin, fixture, results JSON, manifest, threshold, or CLI-default change. Only this session-log entry is appended (uncommitted).
+
+Verified (this session):
+- New record-consistency guard 2/2 and V69 measurement guard 5/5 → **7/7 passed in 30.03s**.
+- Focused set → **93 passed in 175.18s** (16 files: the 10-file 67-test set + V66 5 + V67 6 + V68 4 + V69 5 + carry-probe idempotency 4 + new V69 record-consistency 2). This re-confirms session 485's 93/93 after the environment refresh.
+- Root methodology guards (`test_root_debug_scripts.py`, `test_root_scripts_pit_bias_controls.py`, `test_root_fixed_selection_all_classes.py`) → **17/17 passed in 15.96s**.
+- Carry probe `results/carry_data_gap_356/probe.py` run twice: exit 0 both times; manifest sha256 stayed `84af1742921916cd7057cddcb2c703b4a9bcbb1116a31af98fcff4ea009082c6` before and after; `gap_confirmed: true`, `real_market_files_with_carry: 0`, `synthetic_files_with_carry: 27`; JSON summaries byte-identical. `git diff --check` exit 0.
+- `git diff --check` exit 0; `git diff --cached --check` exit 0; `git status --short` empty before appending this log; HEAD `3feef47` == `origin/main` (0 commits ahead). No commit made.
+
+What remains unresolved:
+- No commit authorization; no code/data changes this session.
+- No bounded research task under current constraints: carry data-blocked (`real_market_files_with_carry` 0); held-out gated (`QUANT_ALLOW_HELDOUT` unset); V65–V69 complete; full 2781-test gate deferred (~2h, not evidence of failure); `resolution_floor` bisection not runnable on squashed history; no real point-in-time carry/ETF data or network access available/authorized.
+- The V69 pre-registration's two documented slips (cell-order T list and the C3 `sqrt(T)` formula) remain unfixed by design; correcting them requires a new pre-registration plus a methodology review and explicit authorization.
+
+One precise next task (next agent):
+1. Maintain baseline green. If commit authorization is available: commit ONLY this session-log as a separate control-marker commit (not research data, not canonical results), then confirm `git status --short` empty and `git diff --check` exit 0. If no authorization: leave the log uncommitted and report the exact `git status --short` / `git diff --stat`.
+2. Do NOT re-run the full 2781-test gate unchanged; do NOT re-open carry sourcing offline, closed V1–V69 lines, held-out, or `resolution_floor`; do NOT fabricate a measurement or edit the locked V69 pre-registration.
+3. Conditional (only with a new pre-registration and real PIT carry/ETF data or network access AND explicit authorization): acquire real PIT provenance with documented source/survivorship controls and chronological train/validation/test separation; author a V70+ pre-registration with explicit falsification criteria and cost/slippage/borrow assumptions BEFORE any code change; then run only focused tests.
+
+Approaches already failed / cautions: sessions 431–485 were control-marker-only loops or completed V-lines; do not repeat that loop as progress. The probe idempotency fix (session 482) and the V69 hash correction + new guard (session 485) are durable; do not revert them. Do not "fix" the V69 pre-registration slips post-measurement; that is a new pre-registration. Do not treat `lookback 126` as an SMA parameter (ignored; fast 20/slow 50 apply). Do not overwrite canonical `results/*.json` with ephemeral `/tmp` runs.
+
+Interpreter: `/tmp/quant_venv/bin/python` (Python 3.14.4; pytest 9.2.0, numpy 2.5.4, pandas 3.1.1, scipy 1.18.1, matplotlib 3.11.2). System `python3` has no pytest/numpy/pandas; recreate the venv with `python3 -m venv /tmp/quant_venv && /tmp/quant_venv/bin/pip install -r skills/quantitative-backtesting/requirements.txt pytest pytest-timeout` (outside the repo).
