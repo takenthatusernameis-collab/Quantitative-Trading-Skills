@@ -57,9 +57,14 @@ Every cell has C1 PASS, C2 PASS, C3 FAIL, C4 PASS, verdict `NOT SUPPORTED`. Capa
 - Re-opening closed falsifications (64/64) — closed; not reopened.
 - Treating single-axis sweeps as joint evidence — resolved by this session's 20-cell grid.
 
+## What changed (this session)
+
+- Ran the pre-registered 2025 held-out evaluation with `QUANT_ALLOW_HELDOUT=1`: `run_2025_heldout_sma.py` produced `results/2025_heldout_sma/2025_heldout_sma_record.json` + summary. Verdict: NOT SUPPORTED — C1 PASS, C2 PASS, C3 FAIL (deflated alpha ratio), C4 PASS. Criterion 3 remains binding out-of-sample (2025 test slice), matching the 2026 OOS result.
+- Guards: `test_2025_heldout_sma_guard.py` + `test_2025_heldout_sma_reproduction.py`: 26 passed, 5 skipped.
+
 ## One precise next task (next agent)
 
-The cost × impact sensitivity is complete and committed results are in place. No further sensitivity on this rule is required. The outstanding work is the standing blockers; the highest-value concrete next step is to **resolve the held-out gate so a genuine out-of-sample verdict beyond 2026-12-24 can be formed** — i.e. set/provide `QUANT_ALLOW_HELDOUT` and re-run the held-out 2024-12-31..2025-12-31 evaluation against the fixed SMA rule (primary criteria C1-C4), recording whether criterion 3 still fails out-of-sample, then write the handoff. Do not commit unless explicitly authorized; do not weaken validation; offline/committed fixtures only where possible.
+Standing blockers remain: carry data-blocked offline; held-out evaluation now completed for 2025 SMA (NOT SUPPORTED on C3); resolution_floor bisect not runnable in shallow clone; full 2781-test gate deferred. Highest-value next step: run the top-2 held-out families' guards / refresh any pending durable verdict artifacts, or tackle the resolution_floor bisect with a full-history mirror. Do not commit unless explicitly authorized.
 
 Verification commands (for this session's work):
 ```
