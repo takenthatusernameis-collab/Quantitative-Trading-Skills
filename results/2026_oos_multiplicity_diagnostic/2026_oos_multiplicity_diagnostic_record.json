@@ -1,0 +1,310 @@
+{
+  "checks": {
+    "d1_input_integrity": true,
+    "d2_estimator_validation": true,
+    "d3_multiplicity_robustness": true,
+    "d4_non_alteration": true,
+    "d5_determinism": true
+  },
+  "decision": {
+    "all_sensitivity_n2_dar_lt_0_5": true,
+    "c3_fail_all_n_ge_2": true,
+    "c3_pass_only_at_n1": true,
+    "claim": "the C3 failure is robust to any multiplicity adjustment with N >= 2 and is not an artifact of the pre-registered N = 2",
+    "crossing_in_open_interval_1_2": true,
+    "primary_verdict_unchanged": "NOT SUPPORTED",
+    "status": "ROBUSTNESS_SUPPORTED"
+  },
+  "inputs": {
+    "results/2026_oos/2026_oos_record.json": {
+      "sha256": "bed6484c8ae4546dc36f63648d46c119c2b463117250a598d16f5ef21d34475b"
+    },
+    "results/2026_oos_cost_sensitivity/2026_oos_cost_sensitivity_record.json": {
+      "sha256": "455bef2fed464755a1ce1e97ed1eb84537b482e3218a11eddd56d1d4d926040f"
+    },
+    "results/2026_oos_impact_sensitivity/2026_oos_impact_sensitivity_record.json": {
+      "sha256": "6c10015187eb9a6c1cd54cbee8f15faca0632811d9282547bb32e2b2f902489e"
+    },
+    "results/2026_oos_joint_cost_impact/2026_oos_joint_cost_impact_record.json": {
+      "sha256": "ff2b7aa0e29e5e6efd93ee84889782af4bbda02235f7c7651446e3b1d3db5277"
+    },
+    "results/2026_oos_total_return/2026_oos_total_return_record.json": {
+      "sha256": "fcd9a0ad9e3d2583691467b91ffa4e215a1d61aa2d171dacc8475e00ea8fa7c3"
+    }
+  },
+  "interpretation": "The primary C3 failure is not an artifact of stopping at N = 2. For both the price-only and total-return variants, the i.i.d.-normal DAR is above 0.5 only at N = 1 (no multiple-testing correction) and below 0.5 for every N >= 2; the analytic crossing is just above 1 (1.0009024652911105 and 1.0010030071083922). The full 2026 pre-registered run count (31) and the unique-configuration count (28) are far above the crossing. All 31 committed N = 2 DAR values are below 0.5 (min 0.1077597478599848, max 0.2597486609088170). The primary verdict remains NOT SUPPORTED; the diagnostic strengthens the multiplicity interpretation without changing any threshold, pin, or verdict.",
+  "kind": "pre_registered_2026_oos_multiplicity_diagnostic",
+  "limitations": [
+    "The i.i.d. fallback is a different estimator from the engine's cross-sectional DAR; it is a conservative sensitivity, not a replacement.",
+    "N = 1 is not the pre-registered protocol; it is reported only to locate the 0.5 crossing.",
+    "The 31-run count includes three duplicate anchors; 28 is the unique-configuration count.",
+    "The grid's near-duplicate DAR values are a property of the cost/impact grid, not evidence of independent strategies.",
+    "Price returns exclude dividends; single pair, single ~1-year window; no generalization to other symbols, periods, or return bases."
+  ],
+  "method": {
+    "ann_factor": 252.0,
+    "c3_threshold": 0.5,
+    "estimator": "i.i.d.-normal fallback in walk_forward.deflated_alpha_ratio (trial_alphas=None)",
+    "evidence_base_counts": {
+      "distinct_dar_values": 20,
+      "duplicate_anchor_count": 3,
+      "total_runs": 31,
+      "unique_configurations": 28
+    },
+    "ladder_n": [
+      1,
+      2,
+      5,
+      10,
+      20,
+      28,
+      31,
+      50,
+      100,
+      1000
+    ],
+    "primary_cross_sectional_n_benchmarks": 2
+  },
+  "non_alteration": {
+    "after_sha256": {
+      "results/2026_oos/2026_oos_record.json": "bed6484c8ae4546dc36f63648d46c119c2b463117250a598d16f5ef21d34475b",
+      "results/2026_oos_cost_sensitivity/2026_oos_cost_sensitivity_record.json": "455bef2fed464755a1ce1e97ed1eb84537b482e3218a11eddd56d1d4d926040f",
+      "results/2026_oos_impact_sensitivity/2026_oos_impact_sensitivity_record.json": "6c10015187eb9a6c1cd54cbee8f15faca0632811d9282547bb32e2b2f902489e",
+      "results/2026_oos_joint_cost_impact/2026_oos_joint_cost_impact_record.json": "ff2b7aa0e29e5e6efd93ee84889782af4bbda02235f7c7651446e3b1d3db5277",
+      "results/2026_oos_total_return/2026_oos_total_return_record.json": "fcd9a0ad9e3d2583691467b91ffa4e215a1d61aa2d171dacc8475e00ea8fa7c3"
+    },
+    "before_sha256": {
+      "results/2026_oos/2026_oos_record.json": "bed6484c8ae4546dc36f63648d46c119c2b463117250a598d16f5ef21d34475b",
+      "results/2026_oos_cost_sensitivity/2026_oos_cost_sensitivity_record.json": "455bef2fed464755a1ce1e97ed1eb84537b482e3218a11eddd56d1d4d926040f",
+      "results/2026_oos_impact_sensitivity/2026_oos_impact_sensitivity_record.json": "6c10015187eb9a6c1cd54cbee8f15faca0632811d9282547bb32e2b2f902489e",
+      "results/2026_oos_joint_cost_impact/2026_oos_joint_cost_impact_record.json": "ff2b7aa0e29e5e6efd93ee84889782af4bbda02235f7c7651446e3b1d3db5277",
+      "results/2026_oos_total_return/2026_oos_total_return_record.json": "fcd9a0ad9e3d2583691467b91ffa4e215a1d61aa2d171dacc8475e00ea8fa7c3"
+    },
+    "unchanged": true
+  },
+  "preregistration": "PREREGISTRATION_2026_OOS_MULTIPLICITY_DIAGNOSTIC.md",
+  "schema_version": 1,
+  "sensitivity_corroboration": {
+    "all_dar_lt_0_5": true,
+    "anchor_differences": {
+      "cost_L1": 0.0,
+      "impact_I10": 0.0,
+      "joint_L1_I10": 0.0
+    },
+    "distinct_dar_values": 20,
+    "duplicate_anchor_count": 3,
+    "max_dar": 0.259748660908817,
+    "min_dar": 0.10775974785998477,
+    "total_runs": 31,
+    "unique_configurations": 28
+  },
+  "status": "completed",
+  "variants": [
+    {
+      "alpha": 0.008561972433250974,
+      "annualized_volatility": 0.19916306615008353,
+      "c3_fail_for_all_n_ge_2": true,
+      "c3_pass_only_at_n1": true,
+      "cross_sectional_sr_star": 0.04387740232538289,
+      "crossing_in_open_interval_1_2": true,
+      "dar_at_effective_n": 0.2597434247268515,
+      "dar_crossing_n": 1.0009024652911105,
+      "effective_iid_n": 1.2671912682684392,
+      "expected_max_alpha": 0.13872348232492301,
+      "kurtosis": 9.583011766921278,
+      "label": "price_only",
+      "ladder": [
+        {
+          "c3_pass": true,
+          "dar": 0.5168985470912653,
+          "expected_max_alpha": 0.0,
+          "n": 1,
+          "p_value": 0.48310145290873474,
+          "z_score": 0.042371050692176226
+        },
+        {
+          "c3_pass": false,
+          "dar": 0.12878349884539375,
+          "expected_max_alpha": 0.23733907689356815,
+          "n": 2,
+          "p_value": 0.8712165011546062,
+          "z_score": -1.13216041815925
+        },
+        {
+          "c3_pass": false,
+          "dar": 0.04028700293659132,
+          "expected_max_alpha": 0.3616542991415144,
+          "n": 5,
+          "p_value": 0.9597129970634086,
+          "z_score": -1.7473652234469577
+        },
+        {
+          "c3_pass": false,
+          "dar": 0.01793718649830911,
+          "expected_max_alpha": 0.4325779346062754,
+          "n": 10,
+          "p_value": 0.9820628135016909,
+          "z_score": -2.098348478412867
+        },
+        {
+          "c3_pass": false,
+          "dar": 0.008211173319768228,
+          "expected_max_alpha": 0.49341007988175734,
+          "n": 20,
+          "p_value": 0.9917888266802317,
+          "z_score": -2.399391483546976
+        },
+        {
+          "c3_pass": false,
+          "dar": 0.005656658095754552,
+          "expected_max_alpha": 0.5203820915280076,
+          "n": 28,
+          "p_value": 0.9943433419042454,
+          "z_score": -2.5328691934605208
+        },
+        {
+          "c3_pass": false,
+          "dar": 0.00505704798908424,
+          "expected_max_alpha": 0.5282698862459227,
+          "n": 31,
+          "p_value": 0.9949429520109158,
+          "z_score": -2.5719039080018007
+        },
+        {
+          "c3_pass": false,
+          "dar": 0.0029985486728870137,
+          "expected_max_alpha": 0.5638417345282017,
+          "n": 50,
+          "p_value": 0.997001451327113,
+          "z_score": -2.747940049035083
+        },
+        {
+          "c3_pass": false,
+          "dar": 0.0014175971162645462,
+          "expected_max_alpha": 0.6117575819035366,
+          "n": 100,
+          "p_value": 0.9985824028837355,
+          "z_score": -2.9850635406051214
+        },
+        {
+          "c3_pass": false,
+          "dar": 0.0001234453004395064,
+          "expected_max_alpha": 0.7492469609712763,
+          "n": 1000,
+          "p_value": 0.9998765546995605,
+          "z_score": -3.6654639384726804
+        }
+      ],
+      "n_benchmarks": 2,
+      "n_observations": 246,
+      "primary_dar": 0.2597434247268515,
+      "sharpe_like_ratio": 0.0027081003364136033,
+      "skewness": -0.2979579078824929,
+      "source_path": "results/2026_oos/2026_oos_record.json",
+      "source_sha256": "bed6484c8ae4546dc36f63648d46c119c2b463117250a598d16f5ef21d34475b"
+    },
+    {
+      "alpha": 0.00902185991605765,
+      "annualized_volatility": 0.1990697238297718,
+      "c3_fail_for_all_n_ge_2": true,
+      "c3_pass_only_at_n1": true,
+      "cross_sectional_sr_star": 0.04430845765826099,
+      "crossing_in_open_interval_1_2": true,
+      "dar_at_effective_n": 0.25830879501770343,
+      "dar_crossing_n": 1.0010030071083922,
+      "effective_iid_n": 1.2731300169724473,
+      "expected_max_alpha": 0.14002065896502108,
+      "kurtosis": 9.599473984777038,
+      "label": "total_return",
+      "ladder": [
+        {
+          "c3_pass": true,
+          "dar": 0.5178135309411609,
+          "expected_max_alpha": 0.0,
+          "n": 1,
+          "p_value": 0.4821864690588391,
+          "z_score": 0.044666748459707126
+        },
+        {
+          "c3_pass": false,
+          "dar": 0.1292727355710408,
+          "expected_max_alpha": 0.23722784251379014,
+          "n": 2,
+          "p_value": 0.8707272644289592,
+          "z_score": -1.1298356787330197
+        },
+        {
+          "c3_pass": false,
+          "dar": 0.040490234963342864,
+          "expected_max_alpha": 0.36148480159317314,
+          "n": 5,
+          "p_value": 0.9595097650366571,
+          "z_score": -1.7450252723653064
+        },
+        {
+          "c3_pass": false,
+          "dar": 0.018041102176010126,
+          "expected_max_alpha": 0.43237519707610816,
+          "n": 10,
+          "p_value": 0.9819588978239899,
+          "z_score": -2.0959998488614002
+        },
+        {
+          "c3_pass": false,
+          "dar": 0.008264163165596139,
+          "expected_max_alpha": 0.4931788319771551,
+          "n": 20,
+          "p_value": 0.9917358368344038,
+          "z_score": -2.3970354103565428
+        },
+        {
+          "c3_pass": false,
+          "dar": 0.0056948448334256385,
+          "expected_max_alpha": 0.5201382025740422,
+          "n": 28,
+          "p_value": 0.9943051551665744,
+          "z_score": -2.5305098198782305
+        },
+        {
+          "c3_pass": false,
+          "dar": 0.005091629284090737,
+          "expected_max_alpha": 0.5280223004967868,
+          "n": 31,
+          "p_value": 0.9949083707159092,
+          "z_score": -2.569543569240725
+        },
+        {
+          "c3_pass": false,
+          "dar": 0.003020244650560888,
+          "expected_max_alpha": 0.5635774772198222,
+          "n": 50,
+          "p_value": 0.9969797553494391,
+          "z_score": -2.7455753575753676
+        },
+        {
+          "c3_pass": false,
+          "dar": 0.0014286222526684877,
+          "expected_max_alpha": 0.6114708677387721,
+          "n": 100,
+          "p_value": 0.9985713777473315,
+          "z_score": -2.982692985990868
+        },
+        {
+          "c3_pass": false,
+          "dar": 0.0001246020075701959,
+          "expected_max_alpha": 0.7488958092684256,
+          "n": 1000,
+          "p_value": 0.9998753979924297,
+          "z_score": -3.6630765601660378
+        }
+      ],
+      "n_benchmarks": 2,
+      "n_observations": 246,
+      "primary_dar": 0.25830879501770343,
+      "sharpe_like_ratio": 0.002854897991797508,
+      "skewness": -0.29934831959611113,
+      "source_path": "results/2026_oos_total_return/2026_oos_total_return_record.json",
+      "source_sha256": "fcd9a0ad9e3d2583691467b91ffa4e215a1d61aa2d171dacc8475e00ea8fa7c3"
+    }
+  ]
+}
