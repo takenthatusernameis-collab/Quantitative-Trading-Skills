@@ -1,8 +1,8 @@
 # Handoff
 
 ## Verified
-- Repo baseline clean (main, up to date at `73ae30e`; HEAD `7f13380` is a control-marker-only HANDOFF.md commit, not project progress; working tree clean).
-- This session's baseline re-confirmation (HEAD `7f13380` / real baseline `73ae30e`, `/tmp/quant_venv/bin/python` Python 3.14.4, numpy 2.6.0, pandas 3.1.2, scipy 1.18.1):
+- Repo baseline clean (main, up to date at `966fa04`; working tree clean).
+- This session's baseline re-confirmation (HEAD `966fa04`, `/tmp/quant_venv/bin/python` Python 3.14.4, numpy 2.5.4, pandas 3.1.1, scipy 1.18.1):
   1. `skills/quantitative-backtesting/tests/test_data_loader.py`: **70/70 passed** (incl. `test_align_data_rejects_unknown_method`, `test_align_data_anchor_*`, inner/outer/left value fidelity, late-entry survivorship masking).
   2. `skills/quantitative-backtesting/tests/test_panel_cold_start_dilution.py`: **3/3 passed** (TSMOM/DMOM lookback=126 pinned ~50% cold-start dilution; CSMOM dilution below band).
   3. `skills/quantitative-backtesting/tests/test_panel_warmup_eliminates_cold_start_flat.py`: **OK** (cold-start leading flat > 0 per period; warm-start == 0.0 per period).
@@ -20,6 +20,7 @@
 - Real-market panel guards pass: MSFT/GOOGL/AAPL load (1507 bars each, 2020-01-02 -> 2025-12-30, sorted, no duplicates/nulls); PIT controls clean; `adjustment_integrity_guard` passes; `detect_survivorship_bias` bias_score 0.0, all surviving; `load_multi_symbol` retains all 3 symbols with checksum + date-range provenance; fixtures cross-referenced.
 - `test_panel_cold_start_dilution.py`: **3/3 passed** (TSMOM/DMOM lookback=126 pinned with ~50% cold-start dilution; CSMOM dilution below band).
 - `test_panel_warmup_eliminates_cold_start_flat.py`: **OK** (cold-start leading flat > 0 per period; warm-start == 0.0 per period; warmup changes OOS record).
+- Extended regression slice (outside standard baseline): `test_strategy_builder.py` + `test_performance.py` + `test_deflated_sharpe.py` **77 passed**; `test_root_debug_scripts.py` **2/2 passed**; `test_root_scripts_pit_bias_controls.py` **10/10 passed**; `test_examples_compile_guard.py` **46 passed**; `test_walk_forward.py` **271 passed** (6m59s). Zero failures, zero regressions.
 
 ## Changed
 - `align_data` explicit-`anchor` migration committed in `b30575e`/`79f7831`; no tracked quant-file modified this session (this HANDOFF.md update is the control-marker only; working tree otherwise clean).
@@ -33,14 +34,14 @@
 - Held-out 2024-12-31..2025-12-31 gated (`QUANT_ALLOW_HELDOUT` unset; no SUPPORTED verdict to trigger it).
 - resolution_floor bisect not runnable in the shallow clone; full ~2781-test gate (~2h) deferred.
 - Falsification chain 64/64 NOT SUPPORTED; no V65/V66.
-- Environment: system python3 lacks scipy; use `/tmp/quant_venv/bin/python` (numpy 2.6.0, pandas 3.1.2, scipy 1.18.1) for verification.
+- Environment: system python3 lacks scipy; use `/tmp/quant_venv/bin/python` (numpy 2.5.4, pandas 3.1.1, scipy 1.18.1) for verification.
 
 ## Next task (next agent)
-Re-confirm the green baseline and document standing state (no bounded research task available until one constraint lifts: carry sourcing resolved, `QUANT_ALLOW_HELDOUT` set with a SUPPORTED verdict, V65/V66 authorized, or full clone for resolution_floor bisect):
+Re-confirm the green baseline and document standing state (no bounded research task available until one constraint lifts: carry sourcing resolved, `QUANT_ALLOW_HELDOUT` set with a SUPPORTED verdict, V65/V66 authorized, or full clone for resolution_floor bisect). See `HANDOFF_SESSION_436.md` for the full itemized verification list and next-task commands:
 
 1. `/tmp/quant_venv/bin/python skills/quantitative-backtesting/tests/test_data_loader.py` — expect **70/70** passed.
 2. `/tmp/quant_venv/bin/python skills/quantitative-backtesting/tests/test_panel_cold_start_dilution.py` — expect 3/3 passed.
 3. `/tmp/quant_venv/bin/python skills/quantitative-backtesting/tests/test_panel_warmup_eliminates_cold_start_flat.py` — expect OK.
 4. `git diff --check` exit 0; `git status --short` empty.
 5. `/tmp/quant_venv/bin/python results/carry_data_gap_356/probe.py` — expect `gap_confirmed: true`, `real_carry_paths: []`.
-6. Report: baseline green, align_data + panel-warmup regression guards verified, **no bounded research task available under current constraints**. Do not commit unless explicitly authorized; do not weaken validation or tune thresholds/pins/fixtures to force SUPPORTED.
+6. Report: baseline green, extended regression slice verified (strategy_builder/performance/deflated_sharpe 77, root_debug 2/2, root_pit 10/10, examples_compile 46, walk_forward 271), **no bounded research task available under current constraints**. Do not commit unless explicitly authorized; do not weaken validation or tune thresholds/pins/fixtures to force SUPPORTED.
