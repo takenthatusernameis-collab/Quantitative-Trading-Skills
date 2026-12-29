@@ -1,19 +1,21 @@
-# Handoff — baseline re-verification (session 438)
+# Handoff — baseline re-verification
 
 ## What changed
 
-Nothing. Baseline re-confirmed only. Working tree clean (`git diff --check` exit 0, `git status --short` empty). No code/metric/threshold/grid/fixture/CLI-default/JSON artifact change. No commit made. HEAD `77efdda` is a control-marker-only HANDOFF_NEXT.md edit, not project progress.
+Nothing. Baseline re-confirmed only. Working tree clean (`git diff --check` exit 0, `git status --short` empty). No code/metric/threshold/grid/fixture/CLI-default/JSON artifact change. No commit made.
 
 ## What was actually verified (offline, committed fixtures, `/tmp/quant_venv/bin/python` Python 3.14.4)
 
-- Four-guard set → **36 passed** in 2.44s
+- `test_data_loader.py`: **70/70 passed** (incl. `test_align_data_rejects_unknown_method`, `test_align_data_anchor_*`, inner/outer/left value fidelity, late-entry survivorship masking).
+- `test_panel_cold_start_dilution.py`: **3/3 passed** (TSMOM/DMOM lookback=126 pinned ~50% cold-start dilution; CSMOM dilution below band).
+- Four-guard set → **36 passed** in 2.39s
   (`test_committed_json_artifacts_nondeterminism_guard`, `test_heldout_training_precondition_guard`, `test_heldout_durable_verdicts_guard`, `test_benchmark_alpha_sign_consistency_guard`)
-- Regression guards + `test_2026_oos_sma_crossover` → **24 passed** in 29.85s
+- Regression guards + `test_2026_oos_sma_crossover` → **24 passed** in 29.92s
   (`test_commodity_fold3_pin_sensitivity_strict_monotonic_guard`, `test_capacity_normalization_all_artifacts_regression`, `test_capacity_sensitivity_normalized_regression`, `test_normalized_book_tsmom_artifacts_regression`, `test_2026_oos_sma_crossover`)
 - `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []` (78 real-market files, 0 with carry; 52 synthetic, 27 inadmissible with carry)
 - `git diff --check`: exit 0; `git status --short`: empty
 
-Session 438 re-ran the full assigned verification: baseline green, working tree clean, no change committed.
+Baseline re-confirmed green across all directly checkable suites. Working tree clean, no change committed.
 
 ## What remains unresolved (standing constraints — no bounded research task available)
 
