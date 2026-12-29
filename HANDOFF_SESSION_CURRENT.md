@@ -1,19 +1,18 @@
-# Handoff — session after 432: green baseline re-confirmed, no bounded research task available
+# Handoff — session re-confirmed green baseline, no bounded research task available
 
 ## What changed
 
-Nothing to tracked source. This session was a re-confirmation only; no committed metric, threshold, pin, fixture, grid, CLI default, pre-registration, runner, or JSON artifact was touched. The working tree is left with `HANDOFF_SESSION_CURRENT.md` modified (this record) and otherwise clean.
+Nothing to tracked source. Working tree clean (this HANDOFF_SESSION_CURRENT.md is an uncommitted record only). HEAD `5575ca5`, up to date with `origin/main`.
 
 ## What was actually verified (evidence)
 
-Interpreter: `/tmp/quant_venv/bin/python` (Python 3.14.4, numpy 2.5.4, pandas 3.11.1, scipy 1.18.1). HEAD `5575ca5`, up to date with `origin/main`.
+Interpreter: `/tmp/quant_venv/bin/python` (Python 3.14.4, numpy 2.6.0, pandas 3.1.2, scipy 1.18.1).
 
-- `skills/quantitative-backtesting/tests/test_data_loader.py`: **70/70 passed** (2.77s), incl. `align_data` inner/outer/left value fidelity, anchor migration, unknown-method rejection, late-entry survivorship masking.
-- Four-guard set: **36 passed** (2.20s) — `test_committed_json_artifacts_nondeterminism_guard`, `test_heldout_training_precondition_guard`, `test_heldout_durable_verdicts_guard`, `test_benchmark_alpha_sign_consistency_guard`.
-- Regression guards + `test_2026_oos_sma_crossover`: **24 passed** (27.06s) — pin sensitivity strict monotonic, capacity normalization all artifacts, capacity sensitivity normalized, normalized book TSMOM artifacts, 2026 OOS SMA crossover.
-- `test_root_scripts_pit_bias_controls.py`: **10/10 passed** — pre-registered criteria, advertised costs (2 bp + 1 bp) actually applied (frictionless > costed on Sharpe and total return for sample/MSFT/GOOGL), PIT + chronological split present in source, capacity path live, multiple-benchmark deflated-alpha control live (n_benchmarks >= 2), test-resolution block reported.
-- `git diff --check`: exit 0. `git status --short`: only this HANDOFF_SESSION_CURRENT.md modification.
-- `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []` (27 synthetic inadmissible carry paths, 0 real-market).
+- `test_data_loader.py` + four-guard set + regression guards + `test_2026_oos_sma_crossover`: **130 passed** (30.62s) — 70 data-loader tests, 36 four-guard, 24 regression guard + crossover.
+- `test_panel_cold_start_dilution.py`: **3/3 passed** (dmom/csmom/tsmom lookback-dilution pins).
+- `test_panel_warmup_eliminates_cold_start_flat.py`: **OK**.
+- `git diff --check`: exit 0. `git status --short`: only this handoff file modified (uncommitted).
+- `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []` (27 synthetic carry paths, 0 real-market).
 
 Conclusion: baseline is green. No committed verdict, threshold, pin, fixture, or CLI default was changed. No profitability claim is made or implied; all verdicts remain NOT SUPPORTED where previously measured.
 
