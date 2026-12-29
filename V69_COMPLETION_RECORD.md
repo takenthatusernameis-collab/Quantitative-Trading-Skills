@@ -31,7 +31,7 @@ V69 corrected expected-max estimator diagnostic (synthetic i.i.d. normal null; n
 
 ## Artifacts
 
-- Pre-registration: `NEXT_DIRECTION_PREREGISTRATION_V69.md` (sha256 `94b3c3e85cef8aa0d3c6a996e973cd75a68ab83b450240f31a24b3373883fd72`)
+- Pre-registration: `NEXT_DIRECTION_PREREGISTRATION_V69.md` (sha256 `f883007d64bc2dfb53dea4d81e7e67a2b06366f43d65aab9f40f46835d777fdf`)
 - Runner: `skills/quantitative-backtesting/scripts/v69_dsr_expected_max_diagnostic.py` (sha256 `2f0baae15bd69409fdc6d25cd24f0b20146f4adc43177d1064d05087cce40e4a`)
 - Results: `skills/quantitative-backtesting/results/v69_dsr_expected_max_diagnostic.json` (sha256 `6dd50e3be5ec743c852f82fe13bc05c40a9ed4e5fa6bb91bd21b2494820e0ac4`)
 - Guard: `skills/quantitative-backtesting/tests/test_v69_dsr_expected_max_diagnostic.py` (sha256 `302e13adfa6ba43d4c28cfe3e4f18a44cc8c4f62ca93ff3750b6196b1dda80ac`)
@@ -61,6 +61,14 @@ The locked pre-registration `NEXT_DIRECTION_PREREGISTRATION_V69.md` (sha256 f883
 
 Resolution: correct via a new pre-registration plus a methodology review and explicit authorization. Do not silently edit the locked pre-registration or re-run to chase nominal after seeing results; do not change any V1–V68 line or verdict.
 
+## Provenance reconciliation
+
+The `94b3c3e85cef8aa0d3c6a996e973cd75a68ab83b450240f31a24b3373883fd72` value in the Artifacts block above was the sha256 of the pre-upgrade 3-line stub, not the locked full pre-registration. It has been corrected to `f883007d64bc2dfb53dea4d81e7e67a2b06366f43d65aab9f40f46835d777fdf`, which is the hash of the committed full pre-registration at `e186450` and is the hash used by the rest of this record. The pre-registration file itself remains frozen at that hash; the two slips documented above still require a new pre-registration plus methodology review if they are to be corrected.
+
+## Post-completion provenance guard
+
+`skills/quantitative-backtesting/tests/test_v69_provenance_record_consistency.py` (2 tests) was added after the V69 measurement to pin the four artifact sha256 values in this record to the working tree and to ensure the Artifacts block cites the locked pre-registration (`f883007d…`) rather than the pre-upgrade stub (`94b3c3e…`). It is a documentation lock, not a new measurement or a V69 result; it increases the focused set from 91 to 93.
+
 ## Next task
 
 None required from this line. V69 is complete and verified. The next agent should maintain the baseline green (focused 67 + V66–V69 guards), confirm `git diff --check` exit 0 and `git status --short` clean (or only new intended files), and not re-run V66–V69 with different seeds/estimators. Any future line (e.g. a V-level study) requires real point-in-time data and explicit authorization; do not fabricate a bounded research task.
@@ -69,4 +77,4 @@ None required from this line. V69 is complete and verified. The next agent shoul
 
 All four V69 files are committed (base commit 4d2d7b0) and the pre-registration is committed (e186450); working tree clean, `git diff --check` exit 0, no untracked files. This session re-verified in a restored environment (numpy 2.5.4, pandas 3.1.1, scipy 1.18.1, pytest 9.2.0 per the skill's requirements.txt): V69 guard 5/5 standalone and via pytest; full study re-run to /tmp/v69_rerun.json is numerically byte-identical to the committed JSON (only `library_versions` strings differ due to the env restore to pinned versions); artifact sha256s match this record (runner 2f0baae1…, results 6dd50e3…, guard 302e13ad…, pre-registration f883007d…); focused set 87/87 (67 suite + V66 5 + V67 6 + V68 4 + V69 5).
 
-Do not commit unless explicitly authorized. No new V69 files are pending — the line is complete. A future commit would only be for documentation corrections (see "Known documentation issue" below) and requires explicit authorization.
+Do not commit unless explicitly authorized. The V69 measurement files are complete; the pending changes are documentation-only — the Artifacts hash correction and the new post-completion provenance guard — and require explicit authorization. The known pre-registration slips still require a new pre-registration plus methodology review if corrected.

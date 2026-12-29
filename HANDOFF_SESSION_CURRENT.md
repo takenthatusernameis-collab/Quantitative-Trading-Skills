@@ -1285,3 +1285,37 @@ One precise next task (next agent):
 Approaches already failed / cautions: sessions 431–481 were control-marker-only loops or completed V-lines; do not repeat that loop as progress. The probe idempotency fix (session 482, committed at f5eb0b0) is the first durable non-loop change; do not revert it. V69 remains a completed methodology diagnostic; do not change any V1–V69 line or verdict without a separate methodology review and explicit authorization. Do not re-open closed lines (64/64, V65–V69, carry, held-out, resolution_floor). Do not treat `lookback 126` as an SMA parameter (ignored; fast 20/slow 50 apply).
 
 Interpreter: `python3` (system Python 3.14.4; pytest/pandas/numpy/scipy installed user-level at pinned versions).
+
+---
+
+## Session 485 update (2026-12-29): corrected a real V69 provenance hash defect and added a record-consistency guard; 93/93 green; no commit
+
+Task: execute session 484's assignment — maintain baseline green, confirm `git diff --check` exit 0 and `git status --short` empty (or only an uncommitted session-log control marker), re-run focused 91 only if a change is made, do NOT re-run the full 2781-test gate unchanged, do NOT fabricate a bounded research task, do not commit unless explicitly authorized. No commit authorization given; nothing committed.
+
+What changed (both uncommitted; no canonical results JSON, manifest, fixture, threshold, pin, or CLI-default change):
+- `V69_COMPLETION_RECORD.md`: the Artifacts block cited the pre-registration sha256 as `94b3c3e85cef8aa0d3c6a996e973cd75a68ab83b450240f31a24b3373883fd72`, which is the sha256 of the pre-upgrade 3-line stub (confirmed with `git show 4d2d7b0:... | sha256sum`), not the locked full pre-registration. Corrected to `f883007d64bc2dfb53dea4d81e7e67a2b06366f43d65aab9f40f46835d777fdf` (the hash at commit `e186450`), added a "Provenance reconciliation" section explaining the correction, added a "Post-completion provenance guard" section, and updated the Commit section to say the pending changes are documentation-only. The pre-registration file itself was NOT edited; the two documented slips remain unresolved and still require a new pre-registration plus methodology review.
+- New `skills/quantitative-backtesting/tests/test_v69_provenance_record_consistency.py` (2 tests): recomputes all four artifact sha256 values from the working tree and asserts they match the record's Artifacts block; asserts the Artifacts block cites the locked pre-registration (`f883007d…`) and does not contain the stub hash (`94b3c3e…`), and that the known documentation issue and the freeze/no-silent-edit statements are present. This is a documentation lock, not a measurement.
+
+Verified (this session):
+- New guard → **2/2 passed** (0.05s).
+- V69 measurement guard → **5/5 passed** (23.67s); combined V69 record + V69 guard → **7/7 passed in 23.83s**.
+- Focused set → **93 passed in 140.13s** (`python3 -m pytest` 10 focused files + V66 5 + V67 6 + V68 4 + V69 5 + carry-probe idempotency 4 + new record-consistency 2). This supersedes the prior 91/91; the +2 are the new record-consistency guard.
+- Anti-vacuous collection guard → **4/4 passed** (new guard is collectable and not allowlisted).
+- Root methodology guards (`./test_root_debug_scripts.py`, `./test_root_scripts_pit_bias_controls.py`, `./test_root_fixed_selection_all_classes.py`) → **17/17 passed in 12.57s**.
+- Carry probe twice: exit 0 both times; manifest sha256 stayed `84af1742921916cd7057cddcb2c703b4a9bcbb1116a31af98fcff4ea009082c6` before and after both runs; JSON summaries byte-identical; `git diff --check` exit 0. This independently re-confirms the session 482 idempotency fix.
+- `git diff --check` exit 0; `git diff --cached --check` exit 0. `git status --short` shows `M V69_COMPLETION_RECORD.md`, `?? skills/quantitative-backtesting/tests/test_v69_provenance_record_consistency.py`, and the uncommitted `M HANDOFF_SESSION_CURRENT.md` session-log marker. HEAD `570607d` == `origin/main` (0 commits ahead); no commit made.
+
+What remains unresolved:
+- The V69 pre-registration's two documented slips (cell-order T list and the C3 `sqrt(T)` formula) remain unfixed by design; correcting them requires a new pre-registration plus a methodology review and explicit authorization. The record now documents the hash correction separately from those slips.
+- No bounded research task under current constraints: carry data-blocked (real-market carry absent, `real_carry_paths` empty); held-out gated (`QUANT_ALLOW_HELDOUT` unset); V65–V69 complete; full 2781-test gate deferred (~2h, not evidence of failure); `resolution_floor` bisection not runnable on squashed history; no real point-in-time carry/ETF data or network access available/authorized.
+- The record correction and new guard are uncommitted; the next agent must commit them only if explicitly authorized.
+
+One precise next task (next agent):
+1. If commit authorization is available: commit ONLY `V69_COMPLETION_RECORD.md` and `skills/quantitative-backtesting/tests/test_v69_provenance_record_consistency.py` as one normal commit (empty subject; no amend/rebase), then re-run the new guard (expect 2/2), the V69 guard (expect 5/5), and the focused 93 (expect 93 passed), `git diff --check` (exit 0), and confirm the commit contains exactly those two files. If no authorization: leave both changes uncommitted, re-run the new guard (2/2) and focused 93 (93 passed), and report the exact `git status --short` / `git diff --stat`.
+2. Do NOT re-run the full 2781-test gate unchanged and do NOT fabricate a bounded research task. Do not edit the locked pre-registration, do not re-run V66–V69 with different seeds/estimators to chase nominal, and do not re-open closed lines (64/64, V65–V69, carry, held-out, resolution_floor).
+3. Optional (only with a new pre-registration): investigate the V67 non-monotonic N=5/T pattern with a formal pre-registered trend/test and locked seeds; otherwise record that no further V67 work is warranted.
+4. Do not commit unless explicitly authorized; if authorized, commit only this session-log as a separate control-marker commit — not research data, not canonical results.
+
+Approaches already failed / cautions: sessions 431–484 were control-marker-only loops or completed V-lines; do not repeat that loop as progress. The V67 stub/pilot 4/16 is void; the committed V68 guard was strengthened to a 4-test reproduction guard; the V69 Artifacts hash was stale (stub vs locked pre-registration) and is now corrected plus locked by a new guard. Do not revert the hash correction or the new guard. Do not claim causation for the `sqrt(2 ln N)` approximation beyond V68/V69's supported mechanism. Do not "fix" the V69 pre-registration slips post-measurement; that is a new pre-registration, not an edit. Do not treat `lookback 126` as an SMA parameter (ignored; fast 20/slow 50 apply). Do not overwrite canonical `results/*.json` with ephemeral `/tmp` runs.
+
+Interpreter: `python3` (system Python 3.14.4; numpy 2.5.4 / pandas 3.1.1 / scipy 1.18.1 / pytest 9.2.0).
