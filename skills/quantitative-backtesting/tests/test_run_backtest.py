@@ -111,7 +111,8 @@ class _Args:
                  impact_aggregation="panel",
                  train_frac=None, val_frac=None, test_frac=None, run_split=None,
                  max_impact=None, regime_impact_coefficients=None,
-                 max_participation_rate=None, leverage=1.0, short_exposure=0.0):
+                 max_participation_rate=None, leverage=1.0, short_exposure=0.0,
+                 max_borrow_cost=None, max_funding_cost=None):
         self.commission = commission
         self.slippage = slippage
         self.initial_capital = initial_capital
@@ -140,6 +141,8 @@ class _Args:
         self.max_participation_rate = max_participation_rate
         self.leverage = leverage
         self.short_exposure = short_exposure
+        self.max_borrow_cost = max_borrow_cost
+        self.max_funding_cost = max_funding_cost
 
 
 def test_signals_active_detects_flat_and_active_series():
@@ -344,6 +347,36 @@ def test_parse_args_accepts_n_trials():
     with patch.object(sys, "argv", ["prog", "--data", "d.csv"]):
         args = parse_args()
     assert args.n_trials is None
+
+
+def test_parse_args_accepts_max_cost_caps():
+    """parse_args accepts the opt-in cost-drag caps and defaults them to None."""
+    with patch.object(sys, "argv", [
+        "prog", "--data", "d.csv",
+        "--max-borrow-cost", "0.01", "--max-funding-cost", "0.02",
+    ]):
+        args = parse_args()
+    assert args.max_borrow_cost == 0.01
+    assert args.max_funding_cost == 0.02
+
+    with patch.object(sys, "argv", ["prog", "--data", "d.csv"]):
+        args = parse_args()
+    assert args.max_borrow_cost is None
+    assert args.max_funding_cost is None
+
+
+def test_cli_rejects_cap_sweep_variants(monkeypatch, capsys):
+    """The plural cap-sweep flags fail fast with a clear error (not a silent run)."""
+    monkeypatch.setattr(sys, "argv", [
+        "prog", "--data", "d.csv",
+        "--max-borrow-costs", "0.01", "0.02",
+        "--max-funding-costs", "0.03",
+    ])
+    assert run_backtest_main() == 1
+    err = capsys.readouterr().err
+    assert "not implemented" in err
+    assert "--max-borrow-costs" in err
+    assert "--max-funding-costs" in err
 
 
 class _FlipStrategy:
@@ -2813,6 +2846,138 @@ def test_run_backtest_short_exposure_borrow_cost_drag_reduces_capacity():
     assert abs(short["capacity"] - expected) < 1e-6
 
 
+def test_run_backtest_max_borrow_cost_cap_binds():
+    """--max-borrow-cost caps the borrow leg independently of the funding leg.
+
+    short_exposure=0.5, borrow_cost=0.06 -> drag 0.03; cap 0.01 binds, so
+    capacity is reduced by 0.01/252 rather than 0.03/252.
+    """
+    data = _make_data()
+    strategy = build_strategy("sma_crossover", '{"fast_period": 10, "slow_period": 30}')
+
+    no_drag = run_backtest(
+        data, strategy,
+        _Args(impact_coefficient=0.5, leverage=1.0, short_exposure=0.0,
+              borrow_cost=0.0, funding_cost=0.0),
+    )
+    uncapped = run_backtest(
+        data, strategy,
+        _Args(impact_coefficient=0.5, short_exposure=0.5, borrow_cost=0.06),
+    )
+    capped = run_backtest(
+        data, strategy,
+        _Args(impact_coefficient=0.5, short_exposure=0.5, borrow_cost=0.06,
+              max_borrow_cost=0.01),
+    )
+
+    assert capped["config"]["max_borrow_cost"] == 0.01
+    assert capped["config"]["max_funding_cost"] is None
+    expected = no_drag["capacity"] / (1.0 + 0.01 / 252.0)
+    assert abs(capped["capacity"] - expected) < 1e-6
+    # The cap must bind: capped capacity is above the fully-charged 0.03 drag.
+    assert capped["capacity"] > uncapped["capacity"]
+    # And the per-period trend reflects the same capped drag.
+    assert abs(capped["capacity_trend"]["last_capacity"] - expected) < 1e-6
+
+
+def test_run_backtest_max_funding_cost_cap_binds():
+    """--max-funding-cost caps the funding leg independently of the borrow leg.
+
+    leverage=2.0, funding_cost=0.04 -> drag 0.04; cap 0.01 binds.
+    """
+    data = _make_data()
+    strategy = build_strategy("sma_crossover", '{"fast_period": 10, "slow_period": 30}')
+
+    no_drag = run_backtest(
+        data, strategy,
+        _Args(impact_coefficient=0.5, leverage=1.0, short_exposure=0.0,
+              borrow_cost=0.0, funding_cost=0.0),
+    )
+    uncapped = run_backtest(
+        data, strategy,
+        _Args(impact_coefficient=0.5, leverage=2.0, funding_cost=0.04),
+    )
+    capped = run_backtest(
+        data, strategy,
+        _Args(impact_coefficient=0.5, leverage=2.0, funding_cost=0.04,
+              max_funding_cost=0.01),
+    )
+
+    assert capped["config"]["max_funding_cost"] == 0.01
+    assert capped["config"]["max_borrow_cost"] is None
+    expected = no_drag["capacity"] / (1.0 + 0.01 / 252.0)
+    assert abs(capped["capacity"] - expected) < 1e-6
+    assert capped["capacity"] > uncapped["capacity"]
+
+
+def test_run_backtest_both_cost_caps_bind_additively():
+    """When both legs exceed their caps, each is min()'d independently."""
+    data = _make_data()
+    strategy = build_strategy("sma_crossover", '{"fast_period": 10, "slow_period": 30}')
+
+    no_drag = run_backtest(
+        data, strategy,
+        _Args(impact_coefficient=0.5, leverage=1.0, short_exposure=0.0,
+              borrow_cost=0.0, funding_cost=0.0),
+    )
+    capped = run_backtest(
+        data, strategy,
+        _Args(impact_coefficient=0.5, short_exposure=0.5, borrow_cost=0.06,
+              leverage=2.0, funding_cost=0.04,
+              max_borrow_cost=0.01, max_funding_cost=0.01),
+    )
+
+    assert capped["config"]["max_borrow_cost"] == 0.01
+    assert capped["config"]["max_funding_cost"] == 0.01
+    expected = no_drag["capacity"] / (1.0 + 0.02 / 252.0)
+    assert abs(capped["capacity"] - expected) < 1e-6
+
+
+def test_run_backtest_cap_above_drag_is_noop():
+    """A cap above the natural drag leaves capacity unchanged but is recorded."""
+    data = _make_data()
+    strategy = build_strategy("sma_crossover", '{"fast_period": 10, "slow_period": 30}')
+
+    uncapped = run_backtest(
+        data, strategy,
+        _Args(impact_coefficient=0.5, short_exposure=0.5, borrow_cost=0.06),
+    )
+    loose = run_backtest(
+        data, strategy,
+        _Args(impact_coefficient=0.5, short_exposure=0.5, borrow_cost=0.06,
+              max_borrow_cost=0.10),
+    )
+
+    assert loose["config"]["max_borrow_cost"] == 0.10
+    assert loose["capacity"] == uncapped["capacity"]
+    assert loose["capacity_trend"] == uncapped["capacity_trend"]
+
+
+def test_run_backtest_unset_caps_do_not_add_config_keys():
+    """Default runs keep the exact config shape (caps are opt-in)."""
+    data = _make_data()
+    strategy = build_strategy("sma_crossover", '{"fast_period": 10, "slow_period": 30}')
+
+    base = run_backtest(data, strategy, _Args(impact_coefficient=0.5))
+    assert "max_borrow_cost" not in base["config"]
+    assert "max_funding_cost" not in base["config"]
+
+
+def test_run_backtest_invalid_cap_exits_nonzero():
+    """A non-positive cap is rejected up front instead of yielding capacity=None."""
+    data = _make_data()
+    strategy = build_strategy("sma_crossover", '{"fast_period": 10, "slow_period": 30}')
+
+    assert run_backtest(
+        data, strategy,
+        _Args(impact_coefficient=0.5, max_borrow_cost=0.0),
+    ) == 1
+    assert run_backtest(
+        data, strategy,
+        _Args(impact_coefficient=0.5, max_funding_cost=-0.01),
+    ) == 1
+
+
 def test_run_backtest_zero_cost_drag_is_bitwise_identical():
     """With leverage=1.0 and short_exposure=0.0 (or zero costs), the capacity
     is bitwise identical to the no-drag baseline."""
@@ -4466,6 +4631,8 @@ TEST_REGISTRY = [
     ("test_run_backtest_without_n_trials_omits_deflated_sharpe", test_run_backtest_without_n_trials_omits_deflated_sharpe),
     ("test_run_backtest_deflated_sharpe_matches_direct_call", test_run_backtest_deflated_sharpe_matches_direct_call),
     ("test_parse_args_accepts_n_trials", test_parse_args_accepts_n_trials),
+    ("test_parse_args_accepts_max_cost_caps", test_parse_args_accepts_max_cost_caps),
+    ("test_cli_rejects_cap_sweep_variants", test_cli_rejects_cap_sweep_variants),
     ("test_run_backtest_records_both_legs_of_direct_long_short_flip", test_run_backtest_records_both_legs_of_direct_long_short_flip),
     ("test_run_backtest_short_leg_pnl_moves_opposite_to_price", test_run_backtest_short_leg_pnl_moves_opposite_to_price),
     ("test_run_backtest_long_leg_pnl_moves_with_price", test_run_backtest_long_leg_pnl_moves_with_price),
@@ -4540,6 +4707,13 @@ TEST_REGISTRY = [
     ("test_run_backtest_max_participation_rate_rejects_invalid", test_run_backtest_max_participation_rate_rejects_invalid),
     ("test_run_backtest_leverage_funding_cost_drag_reduces_capacity", test_run_backtest_leverage_funding_cost_drag_reduces_capacity),
     ("test_run_backtest_short_exposure_borrow_cost_drag_reduces_capacity", test_run_backtest_short_exposure_borrow_cost_drag_reduces_capacity),
+    ("test_run_backtest_max_borrow_cost_cap_binds", test_run_backtest_max_borrow_cost_cap_binds),
+    ("test_run_backtest_max_funding_cost_cap_binds", test_run_backtest_max_funding_cost_cap_binds),
+    ("test_run_backtest_both_cost_caps_bind_additively", test_run_backtest_both_cost_caps_bind_additively),
+    ("test_run_backtest_cap_above_drag_is_noop", test_run_backtest_cap_above_drag_is_noop),
+    ("test_run_backtest_unset_caps_do_not_add_config_keys", test_run_backtest_unset_caps_do_not_add_config_keys),
+    ("test_run_backtest_invalid_cap_exits_nonzero", test_run_backtest_invalid_cap_exits_nonzero),
+    ("test_parse_args_accepts_max_cost_caps", test_parse_args_accepts_max_cost_caps),
     ("test_run_backtest_zero_cost_drag_is_bitwise_identical", test_run_backtest_zero_cost_drag_is_bitwise_identical),
     ("test_run_backtest_capacity_omits_when_volume_unavailable", test_run_backtest_capacity_omits_when_volume_unavailable),
     ("test_run_backtest_surfaces_capacity_trend_in_results", test_run_backtest_surfaces_capacity_trend_in_results),

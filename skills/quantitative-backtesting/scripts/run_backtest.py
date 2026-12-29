@@ -93,6 +93,10 @@ def parse_args():
     parser.add_argument("--funding-costs", type=float, nargs="+", default=None, help="List of annual funding costs to sweep (overrides --funding-cost).")
     parser.add_argument("--leverage", type=float, default=1.0, help="Gross leverage multiple of the position (default 1.0). Drives the funding-cost leg of the capacity cost drag via (leverage - 1) * funding_cost; a value above 1.0 lowers cost-aware capacity for leveraged strategies. Only affects the capacity estimate, not backtest returns (which derive leverage dynamically from positions).")
     parser.add_argument("--short-exposure", type=float, default=0.0, help="Short notional as a fraction of portfolio notional (default 0.0). Drives the borrow-cost leg of the capacity cost drag via short_exposure * borrow_cost; a value above 0.0 lowers cost-aware capacity for short strategies. Only affects the capacity estimate, not backtest returns.")
+    parser.add_argument("--max-borrow-cost", type=float, default=None, help="Maximum acceptable annual borrow cost drag (as decimal, e.g., 0.05 = 5%% per year). When set, if short_exposure * borrow_cost exceeds this limit, the borrow leg of the capacity cost drag is capped at this limit (min, not proportional). Opt-in; unset means no borrow-cost-drag cap. Applies to the basket-based capacity estimate only.")
+    parser.add_argument("--max-funding-cost", type=float, default=None, help="Maximum acceptable annual funding cost drag (as decimal, e.g., 0.03 = 3%% per year). When set, if (leverage - 1) * funding_cost exceeds this limit, the funding leg of the capacity cost drag is capped at this limit (min, not proportional). Opt-in; unset means no funding-cost-drag cap. Applies to the basket-based capacity estimate only.")
+    parser.add_argument("--max-borrow-costs", type=float, nargs="+", default=None, help="Sweep over multiple max borrow cost drag limits; not implemented on this entry point. Use --max-borrow-cost for a single cap, or --borrow-costs to sweep the underlying cost.")
+    parser.add_argument("--max-funding-costs", type=float, nargs="+", default=None, help="Sweep over multiple max funding cost drag limits; not implemented on this entry point. Use --max-funding-cost for a single cap, or --funding-costs to sweep the underlying cost.")
     parser.add_argument("--initial-capital", type=float, default=100000, help="Initial capital")
     parser.add_argument("--output", type=str, default="results", help="Output directory")
     parser.add_argument("--output-format", type=str, default="json", choices=["json", "csv"], help="Artifact format. 'json' (default) writes the JSON tear-sheet summary only. 'csv' additionally emits backtest_summary.csv with flattened per-period capacity/cost rows alongside the JSON, mirroring the walk-forward CLI.")
@@ -1029,6 +1033,24 @@ def run_backtest(data, strategy, args, data_provenance=None, benchmark=None, sur
         },
     }
 
+    # Opt-in cost-drag caps: validate up front so an invalid cap fails
+    # loudly instead of being swallowed by the capacity try/except below
+    # (which would silently report capacity=None). Record the effective
+    # caps in the config only when set, so unset runs keep the exact
+    # default artifact shape.
+    _max_borrow_cost = getattr(args, "max_borrow_cost", None)
+    _max_funding_cost = getattr(args, "max_funding_cost", None)
+    for _label, _value in (
+        ("max_borrow_cost", _max_borrow_cost),
+        ("max_funding_cost", _max_funding_cost),
+    ):
+        if _value is not None and (not np.isfinite(_value) or _value <= 0):
+            print(f"error: {_label} must be positive and finite, got {_value}")
+            return 1
+    if _max_borrow_cost is not None or _max_funding_cost is not None:
+        results["config"]["max_borrow_cost"] = _max_borrow_cost
+        results["config"]["max_funding_cost"] = _max_funding_cost
+
     # Optional data provenance (the CLI captures DataProvenance at
     # load time) so results are reproducible from the artifacts.
     if data_provenance is not None:
@@ -1088,6 +1110,8 @@ def run_backtest(data, strategy, args, data_provenance=None, benchmark=None, sur
                 borrow_cost=args.borrow_cost, funding_cost=args.funding_cost,
                 leverage=getattr(args, "leverage", 1.0),
                 short_exposure=getattr(args, "short_exposure", 0.0),
+                max_borrow_cost=_max_borrow_cost,
+                max_funding_cost=_max_funding_cost,
                 regime_impact_coefficients=_regime_impact_coefficients,
             )
             results["capacity"] = _cap.get("estimated_capacity")
@@ -1329,6 +1353,26 @@ def _print_sweep_table(
 
 def main():
     args = parse_args()
+
+    # Fail fast on the cap-sweep flags. They are declared (so the error is
+    # explicit) but no handler consumes them; accepting them would run an
+    # uncapped backtest while the researcher believes a cap sweep executed.
+    _max_borrow_costs = getattr(args, "max_borrow_costs", None)
+    _max_funding_costs = getattr(args, "max_funding_costs", None)
+    if _max_borrow_costs is not None or _max_funding_costs is not None:
+        _requested = []
+        if _max_borrow_costs is not None:
+            _requested.append(f"--max-borrow-costs {list(_max_borrow_costs)}")
+        if _max_funding_costs is not None:
+            _requested.append(f"--max-funding-costs {list(_max_funding_costs)}")
+        print(
+            "error: " + " and ".join(_requested) + " (the cap-sweep variants) are "
+            "not implemented and would be silently ignored. Use --max-borrow-cost / "
+            "--max-funding-cost for a single cap, or --borrow-costs / --funding-costs "
+            "to sweep the underlying cost instead.",
+            file=sys.stderr,
+        )
+        return 1
 
     print(f"Loading data from {args.data}...")
     survivorship = None
