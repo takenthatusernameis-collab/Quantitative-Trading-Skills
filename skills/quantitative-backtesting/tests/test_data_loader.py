@@ -17,9 +17,13 @@ import numpy as np
 import pandas as pd
 
 SKILLS_DIR = Path(__file__).resolve().parent.parent
+REAL_MARKET_DIR = SKILLS_DIR / "assets" / "example_data" / "real_market_data"
+REAL_SYMBOLS = ["MSFT", "GOOGL", "AAPL"]
+FULL_BARS = 1507
+FULL_START = "2020-01-02"
 sys.path.insert(0, str(SKILLS_DIR / "scripts"))
 
-from data_loader import load_data, validate_data, load_multi_symbol, DataProvenance, validate_point_in_time, detect_survivorship_bias, _compute_benchmark_total_return, _detect_benchmark_total_return_type, adjust_for_splits, adjustment_integrity_guard  # noqa: E402
+from data_loader import load_data, validate_data, load_multi_symbol, DataProvenance, validate_point_in_time, detect_survivorship_bias, _compute_benchmark_total_return, _detect_benchmark_total_return_type, adjust_for_splits, adjustment_integrity_guard, REQUIRED_COLUMNS  # noqa: E402
 
 
 def _make_data(periods: int = 100, seed: int = 42) -> pd.DataFrame:
@@ -1293,6 +1297,127 @@ def test_adjustment_integrity_guard_details_populated():
         assert abs(details["cum_split_after"][key] - 1.0) < 0.1
 
 
+# ---------------------------------------------------------------------------
+# Real-market panel construction regression guards (point-in-time + survivorship).
+# Cross-references examples/real_market_resolution_*.json, which record the
+# full real_history_prefix series as bars=1507 sourced from
+# assets/example_data/real_market_data/<SYM>.csv.
+# ---------------------------------------------------------------------------
+
+
+def _load_real_symbol(symbol: str) -> "pd.DataFrame":
+    return load_data(REAL_MARKET_DIR / f"{symbol}.csv")
+
+
+def test_real_market_symbols_load_with_expected_panel_shape():
+    """Each real-market symbol loads through data_loader with the expected
+    panel extent and a clean, sorted, gap-free DatetimeIndex."""
+    for sym in REAL_SYMBOLS:
+        df = _load_real_symbol(sym)
+        assert isinstance(df.index, pd.DatetimeIndex), f"{sym}: index is not DatetimeIndex"
+        assert df.index.is_monotonic_increasing, f"{sym}: index not sorted (look-ahead risk)"
+        assert not df.index.duplicated().any(), f"{sym}: duplicate timestamps"
+        assert list(df.columns) == ["open", "high", "low", "close", "volume"], f"{sym}: columns"
+        assert len(df) == FULL_BARS, f"{sym}: bars {len(df)} != {FULL_BARS}"
+        assert str(df.index[0].date()) == FULL_START, f"{sym}: start {df.index[0].date()} != {FULL_START}"
+        assert df[REQUIRED_COLUMNS].notna().all().all(), f"{sym}: nulls in required columns"
+
+
+def test_real_market_panel_ohlc_consistency():
+    """OHLC relationships and non-negative volume hold on the loaded panel."""
+    for sym in REAL_SYMBOLS:
+        df = _load_real_symbol(sym)
+        assert (df["high"] >= df["low"]).all(), f"{sym}: high < low"
+        assert (df["high"] >= df["open"]).all(), f"{sym}: high < open"
+        assert (df["high"] >= df["close"]).all(), f"{sym}: high < close"
+        assert (df["low"] <= df["open"]).all(), f"{sym}: low > open"
+        assert (df["low"] <= df["close"]).all(), f"{sym}: low > close"
+        assert ((df[["open", "high", "low", "close"]] > 0).all().all()), f"{sym}: non-positive prices"
+        assert (df["volume"] >= 0).all(), f"{sym}: negative volume"
+
+
+def test_real_market_panel_passes_point_in_time_controls():
+    """data_loader's panel is point-in-time clean: no look-ahead, no duplicate
+    or non-monotonic timestamps on the real-market resolution fixtures."""
+    for sym in REAL_SYMBOLS:
+        df = _load_real_symbol(sym)
+        res = validate_point_in_time(df)
+        assert res["passed"] is True, f"{sym}: PIT violations {res['violations']}"
+        assert res["violations"] == []
+
+
+def test_real_market_panel_adjustment_integrity_no_future_leakage():
+    """adj_close (if any) must be point-in-time reproducible from close+splits:
+    no future information may leak into the adjustment."""
+    for sym in REAL_SYMBOLS:
+        df = _load_real_symbol(sym)
+        res = adjustment_integrity_guard(df)
+        assert res["passed"] is True, f"{sym}: adjustment integrity violations {res['violations']}"
+
+
+def test_real_market_panel_survivorship_bias_is_zero():
+    """All three real-market symbols span the identical full period, so
+    detect_survivorship_bias must report zero bias and a fully surviving universe."""
+    data = {sym: _load_real_symbol(sym) for sym in REAL_SYMBOLS}
+    res = detect_survivorship_bias(data)
+    assert res["bias_score"] == 0.0, f"bias_score {res['bias_score']} != 0.0: {res}"
+    assert set(res["surviving_symbols"]) == set(REAL_SYMBOLS)
+    assert res["entered_symbols"] == []
+    assert res["exited_symbols"] == []
+    assert res["insufficient_data"] == []
+    assert res["large_gaps"] == []
+    assert res["invalid_data_dropped"] == []
+
+
+def test_real_market_panel_matches_resolution_fixtures():
+    """Cross-reference the committed resolution fixtures: they record bars=1507
+    and source=.../real_market_data/<SYM>.csv for the full real_history_prefix
+    series. data_loader must reproduce that same panel extent."""
+    import json
+
+    for sym in REAL_SYMBOLS:
+        fixture = SKILLS_DIR / "examples" / f"real_market_resolution_{sym}.json"
+        assert fixture.exists(), f"missing resolution fixture {fixture}"
+        rows = json.loads(fixture.read_text())["rows"]
+        full = [
+            r for r in rows
+            if r.get("series") == "real_history_prefix" and r.get("bars") == FULL_BARS
+        ]
+        assert len(full) == 1, f"{sym}: expected one full-series fixture row, got {len(full)}"
+        assert full[0]["source"].endswith(f"real_market_data/{sym}.csv"), (
+            f"{sym}: fixture source {full[0]['source']} does not match"
+        )
+        df = _load_real_symbol(sym)
+        assert len(df) == full[0]["bars"] == FULL_BARS, (
+            f"{sym}: loaded bars {len(df)} != fixture bars {full[0]['bars']}"
+        )
+
+
+def test_load_multi_symbol_builds_real_market_panel_without_dropping_symbols():
+    """load_multi_symbol panel construction must retain every symbol that spans
+    the full period and carry per-symbol provenance; no silent survivorship."""
+    frames = []
+    for sym in REAL_SYMBOLS:
+        df = _load_real_symbol(sym).copy()
+        df["symbol"] = sym
+        frames.append(df.reset_index().rename(columns={"index": "date"}))
+    panel = pd.concat(frames, ignore_index=True)
+    tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".csv", delete=False)
+    panel.to_csv(tmp.name, index=False)
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            data, provenance = load_multi_symbol(tmp.name, return_provenance=True)
+        assert set(data) == set(REAL_SYMBOLS), f"dropped symbols: {set(REAL_SYMBOLS) - set(data)}"
+        assert set(provenance) == set(REAL_SYMBOLS)
+        for sym in REAL_SYMBOLS:
+            assert len(data[sym]) == FULL_BARS, f"{sym}: {len(data[sym])} != {FULL_BARS}"
+            assert provenance[sym].checksum, f"{sym}: missing checksum"
+            assert provenance[sym].date_range_final is not None, f"{sym}: missing date range"
+    finally:
+        Path(tmp.name).unlink()
+
+
 TEST_REGISTRY = [
     ("test_load_data_unsupported_format_raises", test_load_data_unsupported_format_raises),
     ("test_load_data_missing_columns_raises", test_load_data_missing_columns_raises),
@@ -1350,6 +1475,13 @@ TEST_REGISTRY = [
     ("test_adjustment_integrity_guard_details_populated", test_adjustment_integrity_guard_details_populated),
     ("test_fetch_ohlcv_yahoo_uses_cache_when_available", test_fetch_ohlcv_yahoo_uses_cache_when_available),
     ("test_fetch_ohlcv_yahoo_writes_cache_on_fetch", test_fetch_ohlcv_yahoo_writes_cache_on_fetch),
+    ("test_real_market_symbols_load_with_expected_panel_shape", test_real_market_symbols_load_with_expected_panel_shape),
+    ("test_real_market_panel_ohlc_consistency", test_real_market_panel_ohlc_consistency),
+    ("test_real_market_panel_passes_point_in_time_controls", test_real_market_panel_passes_point_in_time_controls),
+    ("test_real_market_panel_adjustment_integrity_no_future_leakage", test_real_market_panel_adjustment_integrity_no_future_leakage),
+    ("test_real_market_panel_survivorship_bias_is_zero", test_real_market_panel_survivorship_bias_is_zero),
+    ("test_real_market_panel_matches_resolution_fixtures", test_real_market_panel_matches_resolution_fixtures),
+    ("test_load_multi_symbol_builds_real_market_panel_without_dropping_symbols", test_load_multi_symbol_builds_real_market_panel_without_dropping_symbols),
 ]
 
 def main() -> int:
