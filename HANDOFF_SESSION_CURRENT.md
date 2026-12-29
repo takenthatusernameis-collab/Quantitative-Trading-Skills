@@ -1,21 +1,20 @@
-# Handoff — baseline re-verification (session 430)
+# Handoff — baseline re-verification (session 431)
 
 ## What changed
 
-Nothing. Baseline re-confirmed only. Working tree clean (`git diff --check` exit 0, `git status --short` empty). No code/metric/threshold/grid/fixture/CLI-default/JSON artifact change. No commit made.
+Nothing. Baseline re-confirmed only. Working tree clean (`git diff --check` exit 0, `git status --short` empty). No code/metric/threshold/grid/fixture/CLI-default/JSON artifact change. No commit made. HEAD `361e6e4` is a control-marker-only HANDOFF_NEXT.md edit, not project progress.
 
-## What was actually verified
+## What was actually verified (offline, committed fixtures, `/tmp/quant_venv/bin/python` Python 3.14.4, numpy 2.6.0, pandas 3.1.2, scipy 1.18.1)
 
-- Four-guard set → **36 passed** in 2.44s
+- Four-guard set → **36 passed** in 2.58s
   (`test_committed_json_artifacts_nondeterminism_guard`, `test_heldout_training_precondition_guard`, `test_heldout_durable_verdicts_guard`, `test_benchmark_alpha_sign_consistency_guard`)
-- Regression guards + `test_2026_oos_sma_crossover` → **24 passed** in 29.86s
+- Regression guards + `test_2026_oos_sma_crossover` → **24 passed** in 30.06s
   (`test_commodity_fold3_pin_sensitivity_strict_monotonic_guard`, `test_capacity_normalization_all_artifacts_regression`, `test_capacity_sensitivity_normalized_regression`, `test_normalized_book_tsmom_artifacts_regression`, `test_2026_oos_sma_crossover`)
 - `test_data_loader.py`: **70/70 passed** (align_data anchor migration, unknown-method rejection, value fidelity, survivorship masking)
-- `test_strategy_builder.py` + `test_performance.py`: **70 passed**
-- `test_examples_compile_guard.py`: **44 passed**
-- `test_root_debug_scripts.py`: **2/2 passed**; `test_import.py`: **passed**
-- `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []` (78 real-market files, 0 with carry; 52 synthetic, 27 inadmissible)
-- Interpreter: `/tmp/quant_venv/bin/python` (Python 3.14.4, numpy 2.6.0, pandas 3.1.2, scipy 1.18.1)
+- `test_panel_cold_start_dilution.py`: **3/3 passed** (TSMOM/DMOM lookback=126 dilution pinned; CSMOM below band)
+- `test_panel_warmup_eliminates_cold_start_flat.py`: **OK** (cold-start leading flat > 0 per period; warm-start == 0.0 per period)
+- `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []` (78 real-market files, 0 with carry; 52 synthetic, 27 inadmissible with carry)
+- `git diff --check`: exit 0; `git status --short`: empty
 
 ## What remains unresolved (standing constraints — no bounded research task available)
 

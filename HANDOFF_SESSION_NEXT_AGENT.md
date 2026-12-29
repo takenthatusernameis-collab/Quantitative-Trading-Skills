@@ -2,16 +2,19 @@
 
 ## What changed
 
-Nothing. Baseline re-confirmed only. Working tree clean (`git diff --check` exit 0, `git status --short` empty). No code/metric/threshold/grid/fixture/CLI-default/JSON artifact change.
+Nothing. Baseline re-confirmed only. Working tree clean (`git diff --check` exit 0, `git status --short` empty). No code/metric/threshold/grid/fixture/CLI-default/JSON artifact change. No commit made. HEAD `361e6e4` is a control-marker-only HANDOFF_NEXT.md edit, not project progress.
 
 ## What was actually verified
 
-- Four-guard set → **36 passed** in 2.13s
+- Four-guard set → **36 passed** in 2.58s
   (`test_committed_json_artifacts_nondeterminism_guard`, `test_heldout_training_precondition_guard`, `test_heldout_durable_verdicts_guard`, `test_benchmark_alpha_sign_consistency_guard`)
-- Regression guards + 2026 OOS SMA crossover → **24 passed** in 26.47s
+- Regression guards + `test_2026_oos_sma_crossover` → **24 passed** in 30.06s
   (`test_commodity_fold3_pin_sensitivity_strict_monotonic_guard`, `test_capacity_normalization_all_artifacts_regression`, `test_capacity_sensitivity_normalized_regression`, `test_normalized_book_tsmom_artifacts_regression`, `test_2026_oos_sma_crossover`)
+- `test_data_loader.py`: **70/70 passed**
+- `test_panel_cold_start_dilution.py`: **3/3 passed**
+- `test_panel_warmup_eliminates_cold_start_flat.py`: **OK**
 - Carry prerequisite re-confirmed via `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []` (real-market files with carry: 0; synthetic inadmissible: 27). Manifest unmodified.
-- Interpreter: `/tmp/quant_venv/bin/python` (Python 3.14.4). HEAD `391690f`.
+- Interpreter: `/tmp/quant_venv/bin/python` (Python 3.14.4). HEAD `361e6e4`.
 - `git diff --check`: exit 0. `git status --short`: empty.
 
 ## What remains unresolved
