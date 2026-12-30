@@ -1,0 +1,7 @@
+Cross-Sectional Momentum futures test completed
+Verdict: NOT SUPPORTED
+OOS Sharpe: -0.7275640956537119
+Total OOS Return: -0.03368052724214976
+Benchmark Return: 0.5264370615535958
+DSR p-value: 0.9999990717199443
+Alpha p-value: 0.7151962919036123

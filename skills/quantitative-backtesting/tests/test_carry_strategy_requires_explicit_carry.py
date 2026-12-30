@@ -157,3 +157,56 @@ def test_multiindex_missing_carry_raises_in_target_weights():
     strategy = build_strategy("carry", json.dumps(_params()))
     with pytest.raises(ValueError, match="annualized_carry|carry"):
         strategy.generate_target_weights(_drop_carry_columns(_multiindex_panel("annualized_carry")))
+
+
+def _multiindex_panel_both_fields():
+    """MultiIndex panel carrying both the canonical and alias carry levels."""
+    rng_a = np.random.default_rng(0)
+    rng_b = np.random.default_rng(1)
+    idx = pd.bdate_range("2020-01-01", periods=300)
+    close_a = pd.Series(
+        100.0 * np.exp(np.cumsum(rng_a.normal(0.0, 0.01, 300))), index=idx
+    )
+    close_b = pd.Series(
+        100.0 * np.exp(np.cumsum(rng_b.normal(0.0, 0.01, 300))), index=idx
+    )
+    carry_a = close_a.pct_change(252)
+    carry_b = close_b.pct_change(252)
+    columns = pd.MultiIndex.from_tuples(
+        [
+            ("annualized_carry", "A"),
+            ("annualized_carry", "B"),
+            ("carry", "A"),
+            ("carry", "B"),
+            ("close", "A"),
+            ("close", "B"),
+        ]
+    )
+    return pd.DataFrame(
+        np.column_stack(
+            [
+                carry_a.values,
+                carry_b.values,
+                carry_a.values,
+                carry_b.values,
+                close_a.values,
+                close_b.values,
+            ]
+        ),
+        index=idx,
+        columns=columns,
+    )
+
+
+def test_multiindex_both_carry_fields_raises_in_signals():
+    """The documented 'exactly one' contract is enforced: ambiguous input is an
+    error, not a silent precedence of one carry field over the other."""
+    strategy = build_strategy("carry", json.dumps(_params()))
+    with pytest.raises(ValueError, match="both 'annualized_carry' and 'carry'"):
+        strategy.generate_signals(_multiindex_panel_both_fields())
+
+
+def test_multiindex_both_carry_fields_raises_in_target_weights():
+    strategy = build_strategy("carry", json.dumps(_params()))
+    with pytest.raises(ValueError, match="both 'annualized_carry' and 'carry'"):
+        strategy.generate_target_weights(_multiindex_panel_both_fields())

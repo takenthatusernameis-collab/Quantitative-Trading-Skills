@@ -1,50 +1,171 @@
-# Handoff — session 442 (verified complete): V70 correction pre-registration confirmed; baseline green; execution still authorization-gated
+# Handoff — CURRENT: session 446 — carry MultiIndex schema ambiguity fixed (exactly-one enforcement); 445 baseline re-confirmed green
 
-## What changed
+Session 445 completed and verified the task assigned by session 444 (run the 41 slow files
+from `results/gate_serial_384/` fresh and merge into a continuous `results/gate_serial_445/`
+manifest). HEAD unchanged at `798cd33`; staged files (gate-443 tree + gate-445 tree +
+sweep artifacts + handoff docs) remain uncommitted. No commit made.
 
-No code, metric, threshold, grid, fixture, CLI-default, or JSON artifact changed. This session only re-confirmed the green baseline and confirmed that `NEXT_DIRECTION_PREREGISTRATION_V70.md` plus `skills/quantitative-backtesting/tests/test_v70_preregistration_correction_contract.py` are committed and intact. No commit was made; HEAD unchanged (`e8164b4`). Working tree clean (`git status --short` empty).
+This session re-confirmed the green baseline: four-guard set **36 passed**, regression
+guards + `test_2026_oos_sma_crossover.py` **24 passed**, `git diff --check` exit 0
+(no source edits; only `results/*` + handoff docs changed), carry probe
+`gap_confirmed: true` with `real_carry_paths: []`.
 
-## What was actually verified (offline, committed fixtures, `/tmp/quant_venv/bin/python`, Python 3.14.4)
+## What changed (session 445)
 
-| Set | Result | Time |
-|---|---|---|
-| Four-guard set | **36 passed** | 1.89s |
-| Regression guards + `test_2026_oos_sma_crossover` | **24 passed** | 30.41s |
-| V66–V69 focused set + V70 contract | **26 passed** | 63.41s |
-| 2026 OOS + data-loader set | **116 passed** | 50.34s |
-| `results/carry_data_gap_356/probe.py` | `gap_confirmed: true`, `real_carry_paths: []` (78 real-market, 0 with carry; 52 synthetic, 27 with carry) | — |
-| `git diff --check` | exit 0 | — |
-| `git status --short` | empty (clean) | — |
+No source, metric, threshold, grid, fixture, CLI-default, or results JSON was changed.
+Completed `results/gate_serial_445/`:
+- `manifest.tsv` — 41 rows, one per slow file from `gate_serial_384`, columns
+  `file mode rc tests failed errors skipped file_seconds junit`, matching the 384 format.
+- `SUMMARY.md` — totals, coverage, and limitations.
+- `logs/` + `junit/` — per-file logs and JUnit XML for all 41 fresh runs.
 
-V70 contract confirmed: it is a CORRECTION PRE-REGISTRATION that supersedes the two V69 text slips (ascending `T` cell order; annualized C3 formula `p = 1 - Phi(SR_annualized)^N`, `sqrt(T)` form marked invalid), reports no V70 measurement, explicitly does not authorize execution, and the four frozen V69 artifact hashes are unchanged. V69 files were not edited.
+## What was actually verified
 
-Full-gate evidence remains `results/gate_serial_384/SUMMARY.md` (568 files, 2800 tests, 0 failures/errors, 13 skipped; consolidated batches 354/383). The V70 test is not in that manifest.
+- Identified the 41 slow files as the top-41 slowest rows of `gate_serial_384/manifest.tsv`
+  (cumulative historical sum ~5103s, ~1.4h serial); 30 were already present in the staged
+  `gate_serial_445/` tree but 4 had empty logs and 2 were script-mode runs with unconfirmed rc,
+  and 11 were missing entirely.
+- Re-ran all 41 fresh with `/tmp/quant_venv/bin/python` (Python 3.14.4), committed fixtures,
+  offline: **41/41 rc=0** (38 pytest = 620 tests, 0 failed/errors/skipped; 3 script = exit 0).
+- `git diff --check`: exit 0. No source edits; only `results/gate_serial_445/*` artifacts.
+- Four-guard set: **36 passed** in 1.92s.
+- Regression guards + `test_2026_oos_sma_crossover.py`: **24 passed** in 22.04s.
+- Carry probe `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`,
+  `real_carry_paths: []` (78 real-market / 0 with carry; 52 synthetic / 27 with carry).
 
 ## What remains unresolved (standing constraints)
 
-- V70 execution is not authorized. §4 ambiguity unresolved: session 441 handoff says "locked 500-first cell order", but `V69_COMPLETION_RECORD.md`/runner say V69 executed ascending and 500-first was the slip. A deliberate 500-first study is a separate new pre-registration + authorization, not a V69 correction.
-- Carry data-blocked offline: no `annualized_carry` in committed fixtures; `real_carry_paths: []`. Do not fabricate.
-- Held-out 2024-12-31..2025-12-31 gated: `QUANT_ALLOW_HELDOUT` unset, no SUPPORTED verdict.
-- `resolution_floor` bisect not runnable in this shallow clone (terminal; completed earlier in a full clone, pinned to `4d09a205f`).
-- Falsification chain 64/64 NOT SUPPORTED; no V65/V66 authorized.
-- 2026 OOS SMA crossover NOT SUPPORTED on criterion 3 (DAR 0.2597434247268515 < 0.5).
-
-## Approaches already failed / avoided (do not repeat)
-
-- Re-opening carry sourcing offline — blocked.
-- Editing locked V69 pre-registration/runner/results/guard — prohibited.
-- Re-running V66–V69 with different seeds/estimators or chasing nominal — prohibited/closed.
-- Tuning thresholds/pins/fixtures/CLI defaults to force SUPPORT — prohibited.
-- Re-running the full ~2781-test gate or 41 slow files — ~2h blocker, not a session task.
-- Re-opening closed falsifications (64/64) — closed.
-- Retrying `resolution_floor` bisect — terminal in this checkout.
+- Panel-warmup default: `panel_warmup=False` locked; no sign-safe effect → no default
+  change, re-pin, or profitability claim.
+- V70 not authorized; carry data-blocked offline (`real_carry_paths: []`); held-out
+  2024-12-31..2025-12-31 gated (`QUANT_ALLOW_HELDOUT` unset); `resolution_floor` bisect
+  terminal in shallow clone; falsification chain 64/64 NOT SUPPORTED; 2026 OOS SMA NOT
+  SUPPORTED (DAR 0.2597 < 0.5); 384 manifest remains historical for its non-slow rows.
 
 ## One precise next task (next agent)
 
-No unblocked bounded research task is available under the current constraints. The only identified next task is authorization-gated:
+Re-confirm the green baseline and document standing state (no bounded research task is
+available under current constraints — carry blocked, held-out gated, V70 not authorized,
+bisect terminal):
 
-1. Read `NEXT_DIRECTION_PREREGISTRATION_V70.md`, `skills/quantitative-backtesting/tests/test_v70_preregistration_correction_contract.py`, and this handoff; confirm V70 still withholds execution authorization and that the §4 reconciliation stands.
-2. If explicit authorization plus methodology review are **not** granted: do not execute V70. Re-run the focused V66–V70 set (expect 26), the four-guard set (36), the regression set (24), the 2026 OOS set (116), the carry probe (`gap_confirmed: true`, `real_carry_paths: []`), and `git diff --check` (exit 0). Report baseline green and V70 as a completed documentation correction.
-3. If explicit authorization plus methodology review **are** granted: first resolve §4 — ascending order for a deterministic V69 reproduction (master seed `20261228`, same grid/M/alpha/distribution/variants) or a separate new pre-registration if 500-first is deliberately adopted. Then execute only the chosen design, write a new completion record with provenance hashes, verify the V70 contract and V69 provenance guard, and re-run the focused set. Do not edit frozen V69 files, do not change seeds/`M`/`T`/`N`/`alpha`/variants, do not tune to nominal or SUPPORT.
+1. Run the four-guard set (expect 36 passed) and the four regression guards plus
+   `test_2026_oos_sma_crossover.py` (expect 24 passed) with
+   `/tmp/quant_venv/bin/python -m pytest ... -q -p no:cacheprovider --tb=short`.
+2. Confirm `git diff --check` exit 0 and that the only changes are staged/untracked
+   `results/*` + handoff docs (no source edits).
+3. Re-confirm carry prerequisite absent via
+   `python3 results/carry_data_gap_356/probe.py` (expect `gap_confirmed: true`,
+   `real_carry_paths: []`).
+4. Report: baseline green, `gate_serial_445` complete (41/41 slow files rc=0), **no bounded
+   research task available under current constraints**. A new task becomes available only if
+   carry sourcing is resolved, `QUANT_ALLOW_HELDOUT` is set with a SUPPORTED verdict, V70 is
+   authorized after resolving §4, or a full clone enables the `resolution_floor` bisect.
 
-Do not commit unless explicitly authorized. Do not weaken validation, re-open closed falsifications, or tune thresholds/pins/fixtures/CLI defaults to force SUPPORT.
+Verification commands:
+```
+/tmp/quant_venv/bin/python -m pytest \
+  skills/quantitative-backtesting/tests/test_committed_json_artifacts_nondeterminism_guard.py \
+  skills/quantitative-backtesting/tests/test_heldout_training_precondition_guard.py \
+  skills/quantitative-backtesting/tests/test_heldout_durable_verdicts_guard.py \
+  skills/quantitative-backtesting/tests/test_benchmark_alpha_sign_consistency_guard.py \
+  -q -p no:cacheprovider --tb=short   # 36 passed
+/tmp/quant_venv/bin/python -m pytest \
+  skills/quantitative-backtesting/tests/test_commodity_fold3_pin_sensitivity_strict_monotonic_guard.py \
+  skills/quantitative-backtesting/tests/test_capacity_normalization_all_artifacts_regression.py \
+  skills/quantitative-backtesting/tests/test_capacity_sensitivity_normalized_regression.py \
+  skills/quantitative-backtesting/tests/test_normalized_book_tsmom_artifacts_regression.py \
+  skills/quantitative-backtesting/tests/test_2026_oos_sma_crossover.py \
+  -q -p no:cacheprovider --tb=short   # 24 passed
+git diff --check                      # exit 0
+/tmp/quant_venv/bin/python results/carry_data_gap_356/probe.py   # gap_confirmed: true, real_carry_paths: []
+```
+
+Do not commit unless explicitly authorized. Do not weaken validation, re-open closed
+falsifications, or tune thresholds/pins/fixtures/CLI defaults to force SUPPORT.
+
+---
+
+## Session 446 (this handoff) — carry schema ambiguity fixed; baseline re-confirmed
+
+### What changed
+
+- `skills/quantitative-backtesting/scripts/strategy_builder.py:3051-3060`
+  (`_resolve_multiindex_carry`): now enforces the documented "exactly one" contract.
+  When both `annualized_carry` and `carry` first-level columns are present it raises
+  `ValueError` naming both instead of silently preferring `annualized_carry`. Missing
+  both still raises as before.
+- `strategy_builder.py:2975-2979` (class docstring): removed the stale claim that a
+  missing `annualized_carry` implicitly falls back to price momentum; now states the
+  call raises unless `allow_momentum_proxy=true` is passed explicitly.
+- `skills/quantitative-backtesting/tests/test_carry_strategy_requires_explicit_carry.py:165-215`:
+  added `_multiindex_panel_both_fields` and two regression tests
+  (`test_multiindex_both_carry_fields_raises_in_signals`,
+  `test_multiindex_both_carry_fields_raises_in_target_weights`) asserting the ambiguous
+  input raises with a message naming both fields.
+- Both files staged, not committed. No results JSON, threshold, grid, fixture, CLI
+  default, or pinned value changed; no other source file touched.
+
+### What was actually verified
+
+- Updated carry test file: **22 passed** in 2.30s (20 pre-existing + 2 new).
+- All `-k carry` skills tests: **46 passed**, 3131 deselected (41.97s).
+- `test_run_backtest.py`: **140 passed** (25.00s).
+- Four-guard set: **36 passed** (1.85s). Regression set +
+  `test_2026_oos_sma_crossover.py`: **24 passed** (22.69s).
+- Scoped `git diff --cached --check` on the three changed files (two source/test files
+  + this handoff): exit 0. The full staged check still flags CRLF line endings in the
+  pre-existing `results/gate_serial_443/manifest.tsv` (36 lines, 9 fields, data
+  unchanged) — not introduced by this session and left untouched. `git status`: the
+  carry files and this handoff staged; no unstaged source edits.
+- Before/after behavior: a MultiIndex panel with both levels previously returned
+  `annualized_carry` silently; now raises in both `generate_signals` and
+  `generate_target_weights`. Single-level panels and the documented `carry` alias are
+  unchanged (covered by the existing alias tests).
+
+### What remains unresolved (standing constraints)
+
+- Real-market carry data still absent offline (`real_carry_paths: []`); the ETF carry
+  test stays DATA-BLOCKED. Do not fabricate.
+- V70 execution not authorized (§4 ambiguity); V69 frozen.
+- Held-out 2024-12-31..2025-12-31 gated (`QUANT_ALLOW_HELDOUT` unset).
+- `resolution_floor` bisect terminal in this shallow clone (11 commits, squashed).
+- Falsification chain 64/64 NOT SUPPORTED; 2026 OOS SMA NOT SUPPORTED (DAR 0.2597 < 0.5).
+- Evidence ledger coverage verified: **603/603** current test files appear in
+  384 ∪ 443 ∪ 445 (568 historical + 38 new + 41 fresh deltas); no stale entries. A
+  single continuous fresh pass of all 603 has not been run (~3h historical sum).
+- Minor doc nit (not changed, to avoid post-hoc prereg edits):
+  `PANEL_WARMUP_PROTOCOL_SWEEP_PREREG.md` says "4 families × 6 protocols × 2" while the
+  executed design is 17 family-protocol cells × 2 settings (17/17 reproduced in 444).
+
+### Approaches already failed / avoided (do not repeat)
+
+- Re-opening carry sourcing offline (blocked).
+- Editing locked V69/V70 artifacts, thresholds, pins, fixtures, or CLI defaults to force SUPPORT.
+- Re-running V66–V69 with different seeds/estimators; re-opening the 64/64 falsification.
+- Treating handoff/doc-only commits as project progress.
+
+### One precise next task (next agent)
+
+Review and, if authorized, commit the two staged carry-schema files, then re-run the
+focused slice and record the post-commit result:
+
+1. Scoped `git diff --cached --check` on the two carry files (expect exit 0). The
+   full staged check still flags the pre-existing CRLF line endings in
+   `results/gate_serial_443/manifest.tsv`; normalize that artifact separately only if
+   a clean full check is required (data/columns unchanged).
+2. Commit only with explicit authorization, e.g.
+   "Enforce exactly-one MultiIndex carry field in CarryStrategy".
+3. Re-run:
+   `/tmp/quant_venv/bin/python -m pytest \
+     skills/quantitative-backtesting/tests/test_carry_strategy_requires_explicit_carry.py \
+     skills/quantitative-backtesting/tests/test_walk_forward_carry_strategy_synthetic_panel.py \
+     skills/quantitative-backtesting/tests/test_etf_carry_not_implemented.py \
+     -q -p no:cacheprovider --tb=short` (expect 22 passed)
+   and `/tmp/quant_venv/bin/python -m pytest \
+     skills/quantitative-backtesting/tests/test_run_backtest.py \
+     -q -p no:cacheprovider --tb=short` (expect 140 passed). Optionally the full
+   `-k carry` subset (expect 46 passed).
+4. If no commit authorization: leave the fix staged/unstaged, re-run the same slice,
+   and record the uncommitted state; do not revert the fix without evidence.
+
+Do not weaken validation, re-open closed falsifications, or tune thresholds/pins/fixtures/CLI defaults to force SUPPORT.

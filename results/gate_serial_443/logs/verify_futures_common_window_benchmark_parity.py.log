@@ -1,0 +1,25 @@
+====================================================================================================
+COMMON-OOS-WINDOW BENCHMARK PARITY CHECK — FUTURES UNIVERSE
+====================================================================================================
+
+Loading Cross Sectional Momentum (cross_sectional_momentum)... OK (verdict: NOT SUPPORTED)
+Loading Time Series Momentum (time_series_momentum)... OK (verdict: NOT SUPPORTED)
+Loading Carry (carry)... OK (verdict: NOT SUPPORTED)
+Loading Volatility Risk Premium (volatility_risk_premium)... OK (verdict: NOT SUPPORTED)
+Loading Macro Regime Allocation (macro_regime_allocation)... OK (verdict: NOT SUPPORTED)
+
+----------------------------------------------------------------------------------------------------
+Common OOS window (intersection of all 5 classes): 2017-03-31 to 2022-12-30 (866 bars)
+Common-window benchmark return: 0.170640 (identical across all 5 classes: True)
+  Carry                            benchmark_common_window = 0.170640
+  Cross Sectional Momentum         benchmark_common_window = 0.170640
+  Macro Regime Allocation          benchmark_common_window = 0.170640
+  Time Series Momentum             benchmark_common_window = 0.170640
+  Volatility Risk Premium          benchmark_common_window = 0.170640
+----------------------------------------------------------------------------------------------------
+
+ALL NOT SUPPORTED — common-window benchmark parity holds.
+
+Every hypothesis class ran and produced a NOT SUPPORTED verdict, and
+the common-window benchmark return is identical across all 5 classes
+within tolerance 1e-12.

@@ -2973,9 +2973,10 @@ class CarryStrategy(StrategyBase):
     signal as the portfolio-level scalar. The per-asset positions are exposed
     via ``generate_target_weights`` for book pricing.
 
-    For single-asset DataFrame (backward compatible): returns the scalar
-    long/flat/short signal directly using the 'annualized_carry' column
-    if available, otherwise falls back to price momentum.
+    For single-asset DataFrame: returns the scalar long/flat/short signal using the
+        'annualized_carry' column; if it is missing the call raises unless
+        allow_momentum_proxy=true is passed explicitly. The 12-month price-return
+        proxy is never the default and never an implicit fallback.
     """
 
     def _carry_position_series(self, carry: pd.Series, close: pd.Series) -> pd.Series:
@@ -3046,9 +3047,17 @@ class CarryStrategy(StrategyBase):
         neither is silently substituted.
         """
         level0 = data.columns.get_level_values(0)
-        if "annualized_carry" in level0:
+        has_canonical = "annualized_carry" in level0
+        has_alias = "carry" in level0
+        if has_canonical and has_alias:
+            raise ValueError(
+                "MultiIndex data contains both 'annualized_carry' and 'carry' "
+                "first-level columns; CarryStrategy requires exactly one. "
+                "Drop or rename one before calling."
+            )
+        if has_canonical:
             return data["annualized_carry"]
-        if "carry" in level0:
+        if has_alias:
             return data["carry"]
         raise ValueError(
             "MultiIndex data must have 'annualized_carry' or 'carry' as a first "
