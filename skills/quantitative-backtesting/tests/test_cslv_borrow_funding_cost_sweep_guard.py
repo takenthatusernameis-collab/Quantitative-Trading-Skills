@@ -79,7 +79,7 @@ def test_cslv_sweep_structure_ladder_and_k1_no_vacuity():
             f"zero positioned periods at rung {index}"
         )
         assert rung["n_periods"] > 0, f"zero observed periods at rung {index}"
-        assert len(rung["per_lookback"]) == 3
+        assert len(rung["per_lookback"]) == 4 * len(result["lookbacks"])
         for cell in rung["per_lookback"]:
             assert cell["sharpe_ratio"] is not None
             assert cell["total_return"] is not None

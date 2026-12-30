@@ -1,0 +1,2 @@
+file	mode	rc	tests	failed	errors	skipped	file_seconds	junit
+test_cslv_borrow_funding_cost_sweep_guard.py	pytest	0	3	0	0	0	6.723	junit/test_cslv_borrow_funding_cost_sweep_guard.py.py.xml
