@@ -1,0 +1,2 @@
+file	mode	rc	tests	failed	errors	skipped	file_seconds	junit
+test_walk_forward_cross_sectional_low_volatility_multiplicity_control_real_triple_aapl_msft_googl.py	pytest	0	2	0	0	0	21.42	junit/test_walk_forward_cross_sectional_low_volatility_multiplicity_control_real_triple_aapl_msft_googl.py.py.xml
