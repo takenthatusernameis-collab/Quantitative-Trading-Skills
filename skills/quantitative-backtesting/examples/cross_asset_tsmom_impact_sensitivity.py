@@ -581,11 +581,15 @@ def _run_grid(
     flat_arms = []
     for asset_class in classes:
         expected = baselines.get(asset_class)
+        wf = _run_tsmom_walkforward(panels[asset_class])
         class_arms = []
         for arm_id, coef, max_impact in IMPACT_GRID:
             if arm_id not in arms:
                 continue
-            arm = _run_arm(panels[asset_class], asset_class, arm_id, coef, max_impact, expected)
+            arm = _run_arm(
+                panels[asset_class], asset_class, arm_id, coef, max_impact,
+                expected, wf,
+            )
             class_arms.append(arm)
             flat_arms.append(arm)
 

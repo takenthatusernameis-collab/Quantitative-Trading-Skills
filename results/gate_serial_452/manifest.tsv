@@ -1,0 +1,14 @@
+file	mode	rc	tests	failed	errors	skipped	file_seconds	junit
+test_2025_heldout_sma_guard	pytest	0	26	0	0	0	0.337	junit/gate452.xml
+test_2026_oos_impact_sensitivity	pytest	0	11	0	0	0	7.949	junit/gate452.xml
+test_2026_oos_sma_crossover	pytest	0	5	0	0	0	10.518	junit/gate452.xml
+test_benchmark_alpha_criterion_signed_guard	pytest	0	15	0	0	0	0.035	junit/gate452.xml
+test_capacity_normalization_all_artifacts_regression	pytest	0	4	0	0	0	0.072	junit/gate452.xml
+test_capacity_sensitivity_normalized_regression	pytest	0	4	0	0	0	0.000	junit/gate452.xml
+test_commodity_fold3_only_strict_monotonic_guard	pytest	0	7	0	0	0	15.122	junit/gate452.xml
+test_commodity_fold3_pin_sensitivity_strict_monotonic_guard	pytest	0	7	0	0	0	26.662	junit/gate452.xml
+test_cross_asset_tsmom_capacity_artifacts_regression	pytest	0	5	0	0	0	13.240	junit/gate452.xml
+test_cross_asset_tsmom_impact_sensitivity_artifacts_regression	pytest	0	6	0	0	0	81.483	junit/gate452.xml
+test_heldout_durable_verdicts_guard	pytest	0	14	0	0	0	0.502	junit/gate452.xml
+test_heldout_training_precondition_guard	pytest	0	12	0	0	0	0.244	junit/gate452.xml
+TOTAL	pytest	0	116	0	0	0	156.164	junit/gate452.xml
