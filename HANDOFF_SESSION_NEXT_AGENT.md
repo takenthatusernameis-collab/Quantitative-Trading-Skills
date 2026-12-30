@@ -2,16 +2,16 @@
 
 ## What changed
 
-Nothing. Baseline re-confirmed only. Working tree clean (`git diff --check` exit 0, `git status --short` empty). No code/metric/threshold/grid/fixture/CLI-default/JSON artifact change. No commit made. HEAD `77efdda` is a control-marker-only HANDOFF_NEXT.md edit, not project progress.
+Nothing. Baseline re-confirmed only. Working tree clean (`git diff --check` exit 0, `git status --short` empty). No code/metric/threshold/grid/fixture/CLI-default/JSON artifact change. No commit made. HEAD `a674a5a` is a control-marker-only HANDOFF_NEXT.md edit, not project progress.
 
 ## What was actually verified
 
-- Four-guard set → **36 passed** in 2.50s
+- Four-guard set → **36 passed** in 1.88s
   (`test_committed_json_artifacts_nondeterminism_guard`, `test_heldout_training_precondition_guard`, `test_heldout_durable_verdicts_guard`, `test_benchmark_alpha_sign_consistency_guard`)
-- Regression guards + `test_2026_oos_sma_crossover` → **24 passed** in 30.00s
+- Regression guards + `test_2026_oos_sma_crossover` → **24 passed** in 20.41s
   (`test_commodity_fold3_pin_sensitivity_strict_monotonic_guard`, `test_capacity_normalization_all_artifacts_regression`, `test_capacity_sensitivity_normalized_regression`, `test_normalized_book_tsmom_artifacts_regression`, `test_2026_oos_sma_crossover`)
 - Carry prerequisite re-confirmed via `results/carry_data_gap_356/probe.py`: `gap_confirmed: true`, `real_carry_paths: []` (real-market files with carry: 0; synthetic inadmissible: 27). Manifest unmodified.
-- Interpreter: `/tmp/quant_venv/bin/python` (Python 3.14.4). HEAD `77efdda`.
+- Interpreter: `/tmp/quant_venv/bin/python` (Python 3.14.4). HEAD `a674a5a`.
 - `git diff --check`: exit 0. `git status --short`: empty.
 
 ## What remains unresolved
@@ -39,7 +39,7 @@ Re-confirm the green baseline and document standing state (same as this session)
 
 Verification commands:
 ```
-/tmp/quant_venv/bin/python -m pytest \
+ /tmp/quant_venv/bin/python -m pytest \
   skills/quantitative-backtesting/tests/test_committed_json_artifacts_nondeterminism_guard.py \
   skills/quantitative-backtesting/tests/test_heldout_training_precondition_guard.py \
   skills/quantitative-backtesting/tests/test_heldout_durable_verdicts_guard.py \
@@ -57,4 +57,4 @@ git status --short                    # empty
 /tmp/quant_venv/bin/python results/carry_data_gap_356/probe.py   # gap_confirmed: true, real_carry_paths: []
 ```
 
-Do not retry the bisect, do not edit committed metrics/thresholds/grids/JSON artifacts, do not tune thresholds/pins/fixtures/CLI defaults to force SUPPORT, and do not re-open the closed 64/64 falsifications.
+Do not retry the bisect, do not edit committed metrics/thresholds/grids/JSON artifacts, do not tune thresholds/pins/fixtures/CLI defaults to force SUPPORTED, and do not re-open the closed 64/64 falsifications.
