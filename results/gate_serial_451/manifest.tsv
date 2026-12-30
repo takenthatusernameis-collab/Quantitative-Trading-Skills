@@ -1,0 +1,2 @@
+file	mode	rc	tests	failed	errors	skipped	file_seconds	junit
+test_cross_asset_tsmom_capacity_artifacts_regression.py	pytest	0	5	0	0	0	13.467	junit/test_cross_asset_tsmom_capacity_artifacts_regression.py.xml

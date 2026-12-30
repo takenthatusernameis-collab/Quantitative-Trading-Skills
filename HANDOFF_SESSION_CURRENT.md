@@ -1,74 +1,95 @@
-# Handoff — CURRENT: low_volatility multiplicity test verified + ledgered (gate 449); next task pre-registered (CSLV borrow/funding sweep)
+# Handoff — CURRENT: cross-asset TSMOM capacity regression guard added + ledgered (gate 451); next task pre-registration proposed (impact-model sensitivity)
 
 ## What changed
 
-- The assignment in the previous `HANDOFF_SESSION_CURRENT.md` (add the
-  `cross_sectional_low_volatility` multiplicity-control test) was already executed by the
-  prior agent and committed in `3d300f9`: `skills/quantitative-backtesting/tests/test_walk_forward_cross_sectional_low_volatility_multiplicity_control_real_triple_aapl_msft_googl.py` (2 tests). This session did not duplicate it.
-- Fresh gate evidence: `results/gate_serial_449/manifest.tsv` + `SUMMARY.md` + JUnit XML for
-  that test (1 row, 2 tests, 0 failed/errors/skipped, 21.416s).
-- New pre-registration, frozen before any run: `PREREGISTRATION_CSLV_BORROW_FUNDING_COST_SWEEP.md`
-  for the next bounded task (see below). It contains no results and changes no default,
-  threshold, grid, fixture, pin, or CLI value.
+- New regression guard:
+  `skills/quantitative-backtesting/tests/test_cross_asset_tsmom_capacity_artifacts_regression.py`
+  (5 tests). It pins the committed cross-asset class TSMOM capacity result
+  (`results/cross_asset_tsmom_capacity_hypothesis.json`), recomputes every
+  criterion flag from recorded metrics/thresholds, verifies the locked 5/10/15/20%
+  participation sweep and impact-binding, and asserts the example CLI reproduces
+  the committed JSON byte-for-byte in a clean temp cwd.
+- Fresh gate evidence: `results/gate_serial_451/{manifest.tsv,SUMMARY.md,junit/...}`
+  (1 row, 5 tests, 0 failed/errors/skipped, 13.467s).
+- No changes to the committed result JSON, example script, engine, fixtures,
+  thresholds, pins, grids, CLI defaults, or any other artifact. No commit was made
+  (no commit authorization).
+- The previous assignment (CSLV borrow/funding sweep, gate 450) is complete and
+  committed in `9b5f0ae`; this session did not duplicate it. The 446 candidate
+  "cross-asset capacity guard re-verification" was executed as a new guard; the
+  held-out gating review was not chosen because held-out is gated and no
+  SUPPORTED verdict exists.
 
-## What was actually verified (offline, committed fixtures, `/tmp/quant_venv/bin/python`)
+## What was actually verified (offline, committed fixtures, `/tmp/quant_venv/bin/python` Python 3.14.4)
 
-- Low-vol multiplicity test: **2 passed in 21.41s** (fresh run, JUnit parsed: 2/0/0/0).
-- Guard set 1 (4 committed-JSON/held-out/benchmark guards): **36 passed** (3.35s).
+- New cross-asset capacity guard: **5 passed in 13.467s** (fresh run, JUnit parsed: 5/0/0/0).
+- Guard set 1 (4 committed-JSON/held-out/benchmark guards): **36 passed** (3.37s).
 - Guard set 2 (commodity fold3 pin, 3 capacity regressions, 2026 OOS SMA): **24 passed**
-  (38.91s).
-- `git diff --check`: exit 0. `git status --short`: clean at session start; no tracked
-  modifications were made by this verification. No commit was made (no commit authorization).
+  (38.35s).
+- Independent full re-run of the cross-asset example into `/tmp`: committed JSON
+  **byte-identical** (`diff` rc=0, 13.18s).
+- `git diff --check`: exit 0. `git status --short`: only the new guard test and
+  `results/gate_serial_451/` are untracked; no tracked modifications. No commit.
 
-The low-vol test's honest pre-registered outcome is NOT SUPPORTED: no cell survives BH-FDR
-and no lookback survives Romano-Wolf FWER in any fold, consistent with the single-config
-result. That is a falsification outcome, not a profitability claim.
+The committed cross-asset result remains a recorded falsification outcome: all three
+asset classes are NOT SUPPORTED, each passing only the capacity-trend criterion and
+failing the four absolute-capacity criteria (sector $18.94M final / $11.04M oos_min;
+index $9.85M / $9.33M; large-cap $79.52M / $28.62M, against $50M/$25M or
+$100M/$50M thresholds). This is a regression guard, not a new measurement and not a
+profitability claim.
 
 ## What remains unresolved
 
-- The next task (CSLV borrow/funding sweep) is pre-registered but **not implemented or run**.
-  Its expected outcome is deliberately not assumed; the design includes a
-  non-discrimination guard (K2) so a zero-drag/inert ladder is reported as
-  NOT DISCRIMINATING rather than SUPPORTED.
-- Standing constraints unchanged: carry data blocked offline; held-out gated
-  (`QUANT_ALLOW_HELDOUT` unset); `resolution_floor` bisect terminal in the shallow clone;
-  V70 execution authorization-gated; V69 frozen; falsification chain 64/64 NOT SUPPORTED;
-  2026 OOS SMA NOT SUPPORTED (DAR 0.2597 < 0.5).
-- The new gate 449 row covers only the low-vol test; it does not replace the 568-row 384
-  consolidated manifest or a full ~2781-test gate.
+- The next task (cross-asset TSMOM impact-model sensitivity) is **specified in
+  `HANDOFF_SESSION_451.md` but not pre-registered, implemented, or run**. Its
+  expected outcome is deliberately not assumed; the design includes a base-row
+  reproduction check and a pre-committed robustness decision rule.
+- Standing constraints unchanged: carry data blocked offline (`real_carry_paths: []`);
+  held-out gated (`QUANT_ALLOW_HELDOUT` unset); V70 execution not authorized;
+  frozen V69 untouched; falsification chain 64/64 NOT SUPPORTED; 2026 OOS SMA NOT
+  SUPPORTED (DAR 0.2597 < 0.5); `resolution_floor` bisect terminal in the shallow
+  clone.
+- The gate-451 row covers only the new guard; it does not replace the 568-row 384
+  consolidated manifest or a full ~2781-test continuous run.
+- No commit was made; the working tree has the modified `HANDOFF_SESSION_CURRENT.md`
+  (live handoff) plus the new guard test, gate-451 tree, and `HANDOFF_SESSION_451.md`
+  untracked. No tracked code/test/result modifications.
 
 ## Approaches already failed / avoided
 
-- No engine, fixture, or existing-test modifications (additive only).
-- No commits; no weakening of multiplicity/cost criteria; no threshold/pin/fixture tuning
-  to force SUPPORTED; no re-opening closed falsifications; no re-running V66–V69 with
-  different seeds/estimators.
-- The low-vol task was not re-implemented from scratch because it already existed and was
-  committed; re-adding it would have duplicated committed work.
+- No engine, fixture, metric, threshold, grid, pin, or existing-test modifications
+  (additive only). No committed JSON or example-script edits.
+- No commits; no weakening of multiplicity/cost/capacity criteria; no
+  threshold/pin/fixture tuning to force SUPPORTED; no re-opening closed
+  falsifications; no re-running V66–V69 with different seeds/estimators.
+- The low-vol and CSLV tasks were not re-implemented because they already existed
+  and were committed; re-adding them would have duplicated committed work.
+- The held-out review was not run because the gate is intentionally closed without
+  a SUPPORTED verdict.
 
 ## One precise next task (next agent)
 
-Implement and run the pre-registered **CSLV borrow/funding cost sensitivity**:
+Pre-register, then run, an **impact-model sensitivity for the cross-asset TSMOM
+capacity result** (details, proposed grid, decision rule, and constraints are in
+`HANDOFF_SESSION_451.md`):
 
-1. Read `PREREGISTRATION_CSLV_BORROW_FUNDING_COST_SWEEP.md` (frozen before any run) and the
-   existing `test_cross_sectional_momentum_borrow_funding_cost_sweep_real_triple_aapl_msft_googl.py`
-   + `examples/cross_sectional_momentum_hypothesis.py::run_borrow_funding_cost_sweep` for
-   mechanics. Do not change the pre-registered ladder, criteria, or decision rules.
-2. Add `run_cslv_borrow_funding_cost_sweep.py` reusing the low-vol test's
-   `_build_panel` / `_walk_forward_periods` / `_strategy_and_benchmark_excess` (extended to
-   pass `borrow_cost`/`funding_cost` to the book-priced return calculator). For each rung,
-   collapse the 3 lookbacks within each fold by equal-weight averaging, concatenate the 4
-   non-overlapping folds, and compute annualized Sharpe/total return; report drag as
-   `return(0/0) - return(rung)`. Write only to `results/cslv_borrow_funding_cost_sweep/`.
-3. Add a guard test mirroring the CSM sweep, adding K2 (non-discrimination: at least one
-   rung with nonzero drag) and K3 (monotone non-improvement) plus the no-vacuity check.
-4. Run: sweep script; new guard; guard set 1 (expect 36) + guard set 2 (expect 24);
-   `git diff --check` exit 0; `git status --short` showing only new untracked files.
-   Add a fresh gate manifest row (e.g. `results/gate_serial_450/`) for the new guard.
-5. Record the measured rungs and K1–K4 statuses with the SUPPORTED / NOT SUPPORTED /
-   NOT DISCRIMINATING label. Do not commit unless explicitly authorized. If K2 fails,
-   report NOT DISCRIMINATING and stop; do not tune the ladder or fixtures to manufacture a
-   discriminating result.
+1. Freeze `PREREGISTRATION_CROSS_ASSET_TSMOM_IMPACT_SENSITIVITY.md` before any run:
+   impact coefficient ∈ {0.05, 0.10, 0.20} × max impact ∈ {3, 5, 10} bps; base
+   (0.10, 5 bps) must reproduce the committed JSON; hold 10% participation, 20-bar
+   ADV, 2 bps commission + 1 bps slippage, 3%/yr borrow/funding, book pricing,
+   12/12/12 walk-forward, and the six TSMOM combinations. Pre-commit the decision
+   rule for ROBUST vs SENSITIVE and whether any class could clear its absolute
+   thresholds anywhere in the grid.
+2. Implement a deterministic offline runner reusing the cross-asset example helpers;
+   write only to a new `results/cross_asset_tsmom_impact_sensitivity/`. Do not
+   modify the committed JSON.
+3. If committed, add a guard pinning the base row to the committed JSON, the
+   grid/parameters, recomputed criteria, and byte-for-byte CLI reproduction.
+4. Verify: runner re-run matches; new guard passes (if added); guard sets 1 (36) +
+   2 (24) pass; `git diff --check` exit 0; `git status --short` shows only intended
+   new files. Record measured cells, binding assets, and the ROBUST/SENSITIVE label
+   with the first failure. Do not commit unless explicitly authorized.
 
-Evidence/constraints: offline/committed fixtures only; no new data; no change to any
-committed verdict or artifact; P2/P3 outcomes are results, not errors.
+Evidence/constraints: offline/committed fixtures only; no new data; no held-out;
+no change to the committed cross-asset verdict or artifacts; P2/P3 outcomes are
+results, not errors.
