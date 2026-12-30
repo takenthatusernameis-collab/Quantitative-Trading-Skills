@@ -1,8 +1,8 @@
 # Handoff
 
 ## Verified
-- Repo baseline clean (main, up to date at `966fa04`; working tree clean).
-- This session's baseline re-confirmation (HEAD `966fa04`, `/tmp/quant_venv/bin/python` Python 3.14.4, numpy 2.5.4, pandas 3.1.1, scipy 1.18.1), independently re-verified this session (not taken on prior-session report):
+- Repo baseline clean (main, up to date at `05b0775`; working tree clean). HEAD now includes session 448's walk-forward cap-sweep help-text contract fix + new guard, committed as `05b0775` (session 449).
+- This session's baseline re-confirmation (HEAD `05b0775`, `/tmp/quant_venv/bin/python` Python 3.14.4, numpy 2.5.4, pandas 3.1.1, scipy 1.18.1), independently re-verified this session (not taken on prior-session report):
   1. `skills/quantitative-backtesting/tests/test_data_loader.py`: **70/70 passed** (incl. `test_align_data_rejects_unknown_method`, `test_align_data_anchor_*`, inner/outer/left value fidelity, late-entry survivorship masking).
   2. `skills/quantitative-backtesting/tests/test_panel_cold_start_dilution.py`: **3/3 passed** (TSMOM/DMOM lookback=126 pinned ~50% cold-start dilution; CSMOM dilution below band).
   3. `skills/quantitative-backtesting/tests/test_panel_warmup_eliminates_cold_start_flat.py`: **OK** (cold-start leading flat > 0 per period; warm-start == 0.0 per period).
