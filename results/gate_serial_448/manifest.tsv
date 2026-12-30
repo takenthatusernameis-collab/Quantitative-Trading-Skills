@@ -1,0 +1,2 @@
+file	mode	rc	tests	failed	errors	skipped	file_seconds	junit
+test_walk_forward_cap_sweep_help_contract.py	pytest	0	10	0	0	0	0.84	junit/test_walk_forward_cap_sweep_help_contract.py.py.xml
