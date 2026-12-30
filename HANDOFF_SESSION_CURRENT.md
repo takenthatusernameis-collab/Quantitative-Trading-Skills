@@ -1,9 +1,10 @@
-# Handoff — CURRENT: session 446 — carry MultiIndex schema ambiguity fixed (exactly-one enforcement); 445 baseline re-confirmed green
+# Handoff — CURRENT: session 447 — carry MultiIndex schema ambiguity fixed and committed (aacdee0); 445 baseline re-confirmed green
 
 Session 445 completed and verified the task assigned by session 444 (run the 41 slow files
 from `results/gate_serial_384/` fresh and merge into a continuous `results/gate_serial_445/`
-manifest). HEAD unchanged at `798cd33`; staged files (gate-443 tree + gate-445 tree +
-sweep artifacts + handoff docs) remain uncommitted. No commit made.
+manifest). HEAD was `798cd33`; staged files (gate-443 tree + gate-445 tree + sweep
+artifacts + handoff docs + the two carry-schema files) were committed as `aacdee0`
+("Enforce exactly-one MultiIndex carry field in CarryStrategy"). Working tree clean.
 
 This session re-confirmed the green baseline: four-guard set **36 passed**, regression
 guards + `test_2026_oos_sma_crossover.py` **24 passed**, `git diff --check` exit 0
@@ -102,14 +103,18 @@ falsifications, or tune thresholds/pins/fixtures/CLI defaults to force SUPPORT.
   (`test_multiindex_both_carry_fields_raises_in_signals`,
   `test_multiindex_both_carry_fields_raises_in_target_weights`) asserting the ambiguous
   input raises with a message naming both fields.
-- Both files staged, not committed. No results JSON, threshold, grid, fixture, CLI
-  default, or pinned value changed; no other source file touched.
+- Both files committed as `aacdee0` ("Enforce exactly-one MultiIndex carry field in
+  CarryStrategy"); no results JSON, threshold, grid, fixture, CLI default, or pinned value
+  changed; no other source file touched. Working tree clean.
 
 ### What was actually verified
 
 - Updated carry test file: **22 passed** in 2.30s (20 pre-existing + 2 new).
 - All `-k carry` skills tests: **46 passed**, 3131 deselected (41.97s).
 - `test_run_backtest.py`: **140 passed** (25.00s).
+- Post-commit re-run (session 447, `aacdee0` checked out): focused carry slice **22 passed**
+  (2.28s); `test_run_backtest.py` **140 passed** (25.40s); full `-k carry` subset **46
+  passed**, 3131 deselected (37.53s). `git status` clean.
 - Four-guard set: **36 passed** (1.85s). Regression set +
   `test_2026_oos_sma_crossover.py`: **24 passed** (22.69s).
 - Scoped `git diff --cached --check` on the three changed files (two source/test files
@@ -146,26 +151,41 @@ falsifications, or tune thresholds/pins/fixtures/CLI defaults to force SUPPORT.
 
 ### One precise next task (next agent)
 
-Review and, if authorized, commit the two staged carry-schema files, then re-run the
-focused slice and record the post-commit result:
+Re-confirm the green baseline and document standing state (no bounded research task is
+available under current constraints — carry blocked, held-out gated, V70 not authorized,
+bisect terminal):
 
-1. Scoped `git diff --cached --check` on the two carry files (expect exit 0). The
-   full staged check still flags the pre-existing CRLF line endings in
-   `results/gate_serial_443/manifest.tsv`; normalize that artifact separately only if
-   a clean full check is required (data/columns unchanged).
-2. Commit only with explicit authorization, e.g.
-   "Enforce exactly-one MultiIndex carry field in CarryStrategy".
-3. Re-run:
-   `/tmp/quant_venv/bin/python -m pytest \
-     skills/quantitative-backtesting/tests/test_carry_strategy_requires_explicit_carry.py \
-     skills/quantitative-backtesting/tests/test_walk_forward_carry_strategy_synthetic_panel.py \
-     skills/quantitative-backtesting/tests/test_etf_carry_not_implemented.py \
-     -q -p no:cacheprovider --tb=short` (expect 22 passed)
-   and `/tmp/quant_venv/bin/python -m pytest \
-     skills/quantitative-backtesting/tests/test_run_backtest.py \
-     -q -p no:cacheprovider --tb=short` (expect 140 passed). Optionally the full
-   `-k carry` subset (expect 46 passed).
-4. If no commit authorization: leave the fix staged/unstaged, re-run the same slice,
-   and record the uncommitted state; do not revert the fix without evidence.
+1. Run the four-guard set (expect 36 passed) and the four regression guards plus
+   `test_2026_oos_sma_crossover.py` (expect 24 passed) with
+   `/tmp/quant_venv/bin/python -m pytest ... -q -p no:cacheprovider --tb=short`.
+2. Confirm `git diff --check` exit 0 and that the working tree is clean (no source edits
+   beyond committed `aacdee0`).
+3. Re-confirm carry prerequisite absent via
+   `python3 results/carry_data_gap_356/probe.py` (expect `gap_confirmed: true`,
+   `real_carry_paths: []`).
+4. Report: baseline green, commit `aacdee0` durable, **no bounded research task available
+   under current constraints**. A new task becomes available only if carry sourcing is
+   resolved, `QUANT_ALLOW_HELDOUT` is set with a SUPPORTED verdict, V70 is authorized after
+   resolving §4, or a full clone enables the `resolution_floor` bisect.
 
-Do not weaken validation, re-open closed falsifications, or tune thresholds/pins/fixtures/CLI defaults to force SUPPORT.
+Verification commands:
+```
+ /tmp/quant_venv/bin/python -m pytest \
+  skills/quantitative-backtesting/tests/test_committed_json_artifacts_nondeterminism_guard.py \
+  skills/quantitative-backtesting/tests/test_heldout_training_precondition_guard.py \
+  skills/quantitative-backtesting/tests/test_heldout_durable_verdicts_guard.py \
+  skills/quantitative-backtesting/tests/test_benchmark_alpha_sign_consistency_guard.py \
+  -q -p no:cacheprovider --tb=short   # 36 passed
+/tmp/quant_venv/bin/python -m pytest \
+  skills/quantitative-backtesting/tests/test_commodity_fold3_pin_sensitivity_strict_monotonic_guard.py \
+  skills/quantitative-backtesting/tests/test_capacity_normalization_all_artifacts_regression.py \
+  skills/quantitative-backtesting/tests/test_capacity_sensitivity_normalized_regression.py \
+  skills/quantitative-backtesting/tests/test_normalized_book_tsmom_artifacts_regression.py \
+  skills/quantitative-backtesting/tests/test_2026_oos_sma_crossover.py \
+  -q -p no:cacheprovider --tb=short   # 24 passed
+git diff --check                      # exit 0
+/tmp/quant_venv/bin/python results/carry_data_gap_356/probe.py   # gap_confirmed: true, real_carry_paths: []
+```
+
+Do not commit unless explicitly authorized. Do not weaken validation, re-open closed
+falsifications, or tune thresholds/pins/fixtures/CLI defaults to force SUPPORT.
