@@ -1,0 +1,8 @@
+file	mode	rc	tests	failed	errors	skipped	file_seconds	junit
+four_guard_set	pytest	0	36	0	0	0	1.81	n/a
+regression_and_sma	pytest	0	24	0	0	0	20.57	n/a
+dimension_negative_decomposition	pytest	0	25	0	0	0	0.19	n/a
+broader_2026_oos_and_data_loader	pytest	0	116	0	0	0	37.60	n/a
+v69_v70_guards	pytest	0	10	0	0	0	11.70	n/a
+broad_suite_full_excl_4_slow_files	pytest	1	2884	2	0	18	7496.36	logs/broad_suite.log
+TOTAL	pytest	1	2884	2	0	18	7496.36	logs/broad_suite.log
