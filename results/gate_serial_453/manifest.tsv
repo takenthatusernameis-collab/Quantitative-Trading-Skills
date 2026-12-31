@@ -1,0 +1,9 @@
+file	mode	rc	tests	failed	errors	skipped	file_seconds	junit
+four_guard_set	pytest	0	36	0	0	0	3.810	junit/gate453.xml
+regression_and_sma	pytest	0	24	0	0	0	38.500	junit/gate453.xml
+dimension_attribution_regression	pytest	0	10	0	0	0	0.170	junit/gate453.xml
+dimension_attribution_negative_controls	pytest	0	6	0	0	0	0.080	junit/gate453.xml
+impact_isolation_decomposition	pytest	0	9	0	0	0	0.140	junit/gate453.xml
+impact_isolation_artifacts	pytest	0	7	0	0	0	879.430	junit/gate453.xml
+broader_2026_oos_and_data_loader	pytest	0	116	0	0	0	58.310	junit/gate453.xml
+TOTAL	pytest	0	208	0	0	0	980.440	junit/gate453.xml
