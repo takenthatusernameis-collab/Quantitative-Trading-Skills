@@ -620,6 +620,120 @@ def _check_committed_verdict(isolation: dict, base: dict) -> dict:
     return {"ok": all(checks.values()), "checks": checks}
 
 
+def classify_dimension_attribution(evidence: dict) -> dict:
+    """Pure decision rule for the dimension-attribution classification.
+
+    Replicates the conditions the committed checks D1-D10 collectively encode,
+    so it can be exercised with synthetic evidence without reading committed
+    records. Returns a dict with keys:
+      classification: "joint_reparameterization_threshold_artifact" when every
+        estimator-only condition holds, else "unresolved";
+      branch: one of "estimator_only", "cap_binding", "adv_growth", "unresolved";
+      is_artifact: bool;
+      reasons: list of human-readable failure notes.
+
+    Evidence keys (all optional, defaults are the non-artifact values):
+      dimension_isolation_ok, sequential_ok, fixed_record_ok, decomposition_ok,
+      verdicts_ok (booleans mirroring D1/D3-D4/D8/D9/D10);
+      coef_factor, max_impact_factor, total_factor (D2);
+      book_component, adv_component (D9);
+      max_only_sharpe_delta (D5 max-impact-only step);
+      adv_relative_spread (D6);
+      would_support_pattern (D7: "joint_only" | "single_dimension" | ...);
+      book_scaling_ok (D6 largecap rectangle scaling).
+
+    The real CLI output (finding.classification) is computed from ok_all and is
+    unchanged by this function; this function is exercised directly by the
+    negative-control tests.
+    """
+
+    rel_tol = float(evidence.get("rel_tol", REL_TOL))
+    abs_tol = float(evidence.get("abs_tol", ABS_TOL))
+
+    def close(a: float, b: float, abs_tol: float | None = None) -> bool:
+        return math.isclose(
+            a, b, rel_tol=rel_tol, abs_tol=ABS_TOL if abs_tol is None else abs_tol
+        )
+
+    reasons: list[str] = []
+    dimension_isolation_ok = bool(evidence.get("dimension_isolation_ok", False))
+    sequential_ok = bool(evidence.get("sequential_ok", False))
+    fixed_record_ok = bool(evidence.get("fixed_record_ok", False))
+    decomposition_ok = bool(evidence.get("decomposition_ok", False))
+    verdicts_ok = bool(evidence.get("verdicts_ok", False))
+    coef_factor = float(evidence.get("coef_factor", 0.0))
+    max_impact_factor = float(evidence.get("max_impact_factor", 0.0))
+    total_factor = float(evidence.get("total_factor", 0.0))
+    book_component = float(evidence.get("book_component", 0.0))
+    adv_component = float(evidence.get("adv_component", 0.0))
+    max_only_sharpe_delta = float(evidence.get("max_only_sharpe_delta", 0.0))
+    adv_relative_spread = float(evidence.get("adv_relative_spread", 0.0))
+    would_support_pattern = str(evidence.get("would_support_pattern", ""))
+    book_scaling_ok = bool(evidence.get("book_scaling_ok", False))
+
+    factors_ok = (
+        close(coef_factor, 2.0)
+        and close(max_impact_factor, 2.0)
+        and close(total_factor, 4.0)
+    )
+    book_zero = close(book_component, 0.0)
+    adv_zero = close(adv_component, 0.0) and close(adv_relative_spread, 0.0)
+    max_sharpe_zero = close(max_only_sharpe_delta, 0.0, abs_tol=0.0)
+    joint_support = would_support_pattern == "joint_only"
+    all_bool_ok = (
+        dimension_isolation_ok
+        and sequential_ok
+        and fixed_record_ok
+        and decomposition_ok
+        and verdicts_ok
+    )
+
+    is_artifact = (
+        all_bool_ok
+        and factors_ok
+        and book_zero
+        and adv_zero
+        and max_sharpe_zero
+        and joint_support
+    )
+    classification = (
+        "joint_reparameterization_threshold_artifact" if is_artifact else "unresolved"
+    )
+
+    if is_artifact:
+        branch = "estimator_only"
+    elif not book_zero or not book_scaling_ok:
+        branch = "cap_binding"
+        if not book_zero:
+            reasons.append("nonzero book component in the capacity estimator")
+        if not book_scaling_ok:
+            reasons.append(
+                "largecap rectangle book scaling broken (A3 != 2 x A2/A6, 4 x A5)"
+            )
+    elif not adv_zero:
+        branch = "adv_growth"
+        if not close(adv_component, 0.0):
+            reasons.append("nonzero ADV component in the capacity estimator")
+        if not close(adv_relative_spread, 0.0):
+            reasons.append("ADV not invariant across arms")
+    elif not max_sharpe_zero:
+        branch = "cap_binding"
+        reasons.append("nonzero OOS Sharpe delta on a max-impact-only step")
+    elif not joint_support:
+        branch = "estimator_only"
+        reasons.append("would-support not driven by the joint threshold crossing alone")
+    else:
+        branch = "unresolved"
+        reasons.append("classification rule did not match any known branch")
+
+    return {
+        "classification": classification,
+        "branch": branch,
+        "is_artifact": is_artifact,
+        "reasons": reasons,
+    }
+
+
 def _build_analysis(
     isolation: dict, fixed: dict, decomposition: dict, base: dict
 ) -> dict:
