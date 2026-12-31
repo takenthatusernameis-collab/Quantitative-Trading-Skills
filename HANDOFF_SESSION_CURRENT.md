@@ -78,23 +78,36 @@ and guard `skills/quantitative-backtesting/tests/test_cross_asset_tsmom_impact_i
 
 ## One precise next task (next agent)
 
-The dimension-attribution candidate above is **completed** by this session; do
-not repeat it. See
-`HANDOFF_SESSION_DIMENSION_ATTRIBUTION_COMPLETE.md` for the full result
-(classification `joint_reparameterization_threshold_artifact`; 10/10 new guard,
-9/9 prior decomposition guard, byte-for-byte CLI reproducibility, no committed
-files modified).
+The negative-control validation candidate above is **completed** by this
+session; do not repeat it. See
+`HANDOFF_SESSION_NEGATIVE_CONTROL_COMPLETE.md` for the original task and
+`HANDOFF_SESSION_453.md` for the re-confirmation results (36 / 24 / 10 / 6 /
+9 / 7 / 116 passed across the baseline matrix, `git diff --check` exit 0, clean
+tree) and the state correction about commits `ef07c6e` and `a0eefbf`.
 
-The precise next task is **negative-control validation of the dimension-
-attribution diagnostic**, with the exact steps, expected synthetic labels, and
-constraints recorded in that handoff under "One precise next task (next agent)".
-In brief: build synthetic four-arm rectangle fixtures for (a) cap-binding,
-(b) ADV-growth, and (c) genuine coef-cost with constant ADV; run the existing
-diagnostic CLI on them; and add tests asserting that (a) and (b) are not
-classified as estimator-only while (c) reproduces the real
-`joint_reparameterization_threshold_artifact` classification. Refactor only if
-needed to isolate the decision rule, keeping the real CLI outputs byte-for-byte
-identical.
+The precise next task is a **bounded evidence-row task only**: create
+`results/gate_serial_453/` with `manifest.tsv`, `SUMMARY.md`, and `junit/`
+using the existing gate format, record the green baseline matrix and the
+state correction, verify `git diff --check` and that only the new gate row
+plus the handoffs are untracked, then report. Do not start new research unless
+one of the unblocking conditions in `HANDOFF_SESSION_453.md` is met: carry
+sourcing resolved, `QUANT_ALLOW_HELDOUT` set with a SUPPORTED verdict, V65/V66
+authorized, or a full clone with explicit bisect authorization (the
+`resolution_floor` bisect appears already complete — do not retry blindly).
+
+Evidence: `results/cross_asset_tsmom_backtest_dimension_attribution/{record.json,summary.md}`;
+guard `skills/quantitative-backtesting/tests/test_cross_asset_tsmom_backtest_dimension_attribution_regression.py`
+(10/10); prior decomposition guard
+`skills/quantitative-backtesting/tests/test_cross_asset_tsmom_impact_isolation_decomposition_regression.py`
+(9/9); negative-control guard
+`skills/quantitative-backtesting/tests/test_cross_asset_tsmom_backtest_dimension_attribution_negative_controls.py`
+(6/6); isolation artifacts guard (7/7, 879.43s under `/tmp/quant_venv`).
+
+Constraints: offline/committed fixtures only; no new data; no held-out
+(`QUANT_ALLOW_HELDOUT` unset); no changes to committed verdicts, thresholds,
+JSON, grid, fixtures, engine, or CLI defaults for the real records; P2/P3
+outcomes are results, not errors; do not tune tolerances/grid after seeing
+results; do not commit unless explicitly authorized.
 
 Evidence: `results/cross_asset_tsmom_backtest_dimension_attribution/{record.json,summary.md}`;
 guard `skills/quantitative-backtesting/tests/test_cross_asset_tsmom_backtest_dimension_attribution_regression.py`
