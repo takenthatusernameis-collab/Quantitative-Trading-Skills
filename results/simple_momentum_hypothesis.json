@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "kind": "falsifiable_hypothesis_record",
-  "generated_at": "2026-12-26T11:18:19Z",
+  "generated_at": "2026-12-31T19:24:16Z",
   "generator": "simple_momentum_hypothesis.py",
   "generator_path": "/home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/simple_momentum_hypothesis.py",
   "engine": "skills/quantitative-backtesting/scripts/run_backtest.py",
@@ -260,6 +260,34 @@
       "plausible_max_annualized_sharpe": 2.0,
       "plausible_max_annualized_alpha": 0.1,
       "message": "With 101 test observation(s): the Deflated Alpha test can only confirm an annualized alpha of at least 32.19% (observed -10.07%). The Deflated Alpha threshold(s) exceed the stated plausibility bound, so at this sample size their outcome measures the sample, not the strategy."
+    },
+    "train_val_test_split": {
+      "train_start": "2018-01-01 00:00:00",
+      "train_end": "2019-02-26 00:00:00",
+      "val_start": "2019-02-27 00:00:00",
+      "val_end": "2019-07-16 00:00:00",
+      "test_start": "2019-07-17 00:00:00",
+      "test_end": "2019-12-05 00:00:00",
+      "train_size": 302,
+      "val_size": 100,
+      "test_size": 102,
+      "train_frac": 0.6,
+      "val_frac": 0.2,
+      "test_frac": 0.2,
+      "separation_check": {
+        "disjoint": true,
+        "chronological": true,
+        "train_val_overlap": 0,
+        "val_test_overlap": 0,
+        "train_test_overlap": 0,
+        "train_end": "2019-02-26 00:00:00",
+        "val_start": "2019-02-27 00:00:00",
+        "val_end": "2019-07-16 00:00:00",
+        "test_start": "2019-07-17 00:00:00",
+        "train_size": 302,
+        "val_size": 100,
+        "test_size": 102
+      }
     }
   },
   "sweeps": {
