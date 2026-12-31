@@ -1,1 +1,407 @@
-..........................sssss.................................
+..........................sssss......................................... [  2%]
+........................................................................ [  4%]
+........................................................................ [  7%]
+........................................................................ [  9%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 19%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 27%]
+.............ss......................................................... [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 42%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................s.........s...................s. [ 54%]
+s.....s..........ssss...ss.............................................. [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+........................................................................ [ 67%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+........................................................................ [ 74%]
+........................................................................ [ 77%]
+........................................................................ [ 79%]
+........................................................................ [ 82%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 94%]
+........................................................................ [ 97%]
+........................................................................ [ 99%]
+....                                                                     [100%]
+=============================== warnings summary ===============================
+tests/test_carry_strategy_requires_explicit_carry.py::test_proxy_opt_in_matches_explicit_column_single_asset
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_carry_strategy_requires_explicit_carry.py:77: UserWarning: CarryStrategy missing 'annualized_carry'; using the explicit 12-month price-return proxy. This conflates carry with momentum.
+    opt_in.generate_signals(df),
+
+tests/test_carry_strategy_requires_explicit_carry.py::test_proxy_opt_in_matches_explicit_column_panel
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:3094: UserWarning: CarryStrategy for A missing 'annualized_carry'; using the explicit 12-month price-return proxy. This conflates carry with momentum.
+    panel = self._panel_positions(data)
+
+tests/test_carry_strategy_requires_explicit_carry.py::test_proxy_opt_in_matches_explicit_column_panel
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:3094: UserWarning: CarryStrategy for B missing 'annualized_carry'; using the explicit 12-month price-return proxy. This conflates carry with momentum.
+    panel = self._panel_positions(data)
+
+tests/test_cpcv.py: 60 warnings
+tests/test_cpcv_cross_sectional_momentum_benchmark_aware_real_aapl_googl.py: 4 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5665: UserWarning: CrossSectionalMomentum used with single-asset data; falling back to rolling quantile momentum filter. For true cross-sectional momentum, provide panel data (MultiIndex columns or dict of DataFrames).
+    _signals = strategy.generate_signals(_flat)
+
+tests/test_cpcv.py: 10 warnings
+tests/test_cpcv_dual_momentum_real_aapl_googl.py: 4 warnings
+tests/test_cpcv_dual_momentum_real_aapl_googl_structure.py: 4 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5665: UserWarning: DualMomentumStrategy used with single-asset data; falling back to absolute momentum only (asset vs cash). For true dual momentum with relative momentum, provide panel data (MultiIndex columns or dict of DataFrames).
+    _signals = strategy.generate_signals(_flat)
+
+tests/test_cpcv.py::test_cpcv_no_active_position_reports_none_and_zero_folds
+tests/test_cpcv.py::test_cpcv_no_active_position_reports_none_and_zero_folds
+tests/test_cpcv.py::test_cpcv_no_active_position_reports_none_and_zero_folds
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5935: UserWarning: CrossSectionalMomentum: top_quantile == bottom_quantile (0.2). With the net-exposure convention ((n_long - n_short) / n_assets), symmetric quantiles produce a flat (zero) portfolio signal by construction, so the strategy never takes a position. Use asymmetric quantiles (e.g. top_quantile=0.4, bottom_quantile=0.2) to take a directional net position, or price the long and short books separately with --panel-pricing book, where the flat-signal book is still a non-flat long/short book.
+    test_signals = strategy.generate_signals(test_data)
+
+tests/test_cpcv.py: 36 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5941: UserWarning: CrossSectionalMomentum: top_quantile == bottom_quantile (0.2). With the net-exposure convention ((n_long - n_short) / n_assets), symmetric quantiles produce a flat (zero) portfolio signal by construction, so the strategy never takes a position. Use asymmetric quantiles (e.g. top_quantile=0.4, bottom_quantile=0.2) to take a directional net position, or price the long and short books separately with --panel-pricing book, where the flat-signal book is still a non-flat long/short book.
+    train_signals = strategy.generate_signals(train_data)
+
+tests/test_cpcv.py: 27 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5923: UserWarning: CrossSectionalMomentum: top_quantile == bottom_quantile (0.2). With the net-exposure convention ((n_long - n_short) / n_assets), symmetric quantiles produce a flat (zero) portfolio signal by construction, so the strategy never takes a position. Use asymmetric quantiles (e.g. top_quantile=0.4, bottom_quantile=0.2) to take a directional net position, or price the long and short books separately with --panel-pricing book, where the flat-signal book is still a non-flat long/short book.
+    test_signals_full = strategy.generate_signals(sig_input)
+
+tests/test_cpcv.py::test_cpcv_no_active_position_reports_none_and_zero_folds
+tests/test_cpcv.py::test_cpcv_no_active_position_reports_none_and_zero_folds
+tests/test_cpcv.py::test_cpcv_no_active_position_reports_none_and_zero_folds
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:6808: UserWarning: CrossSectionalMomentum: top_quantile == bottom_quantile (0.2). With the net-exposure convention ((n_long - n_short) / n_assets), symmetric quantiles produce a flat (zero) portfolio signal by construction, so the strategy never takes a position. Use asymmetric quantiles (e.g. top_quantile=0.4, bottom_quantile=0.2) to take a directional net position, or price the long and short books separately with --panel-pricing book, where the flat-signal book is still a non-flat long/short book.
+    signals = strategy.generate_signals(data)
+
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5295: UserWarning: CrossSectionalMomentum: top_quantile == bottom_quantile (0.2). With the net-exposure convention ((n_long - n_short) / n_assets), symmetric quantiles produce a flat (zero) portfolio signal by construction, so the strategy never takes a position. Use asymmetric quantiles (e.g. top_quantile=0.4, bottom_quantile=0.2) to take a directional net position, or price the long and short books separately with --panel-pricing book, where the flat-signal book is still a non-flat long/short book.
+    signals = strategy.generate_signals(window_data)
+
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+tests/test_cpcv.py::test_cpcv_book_pricing_backtests_a_market_neutral_book
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5291: UserWarning: CrossSectionalMomentum: top_quantile == bottom_quantile (0.2). With the net-exposure convention ((n_long - n_short) / n_assets), symmetric quantiles produce a flat (zero) portfolio signal by construction, so the strategy never takes a position. Use asymmetric quantiles (e.g. top_quantile=0.4, bottom_quantile=0.2) to take a directional net position, or price the long and short books separately with --panel-pricing book, where the flat-signal book is still a non-flat long/short book.
+    signals_full = strategy.generate_signals(sig_input)
+
+tests/test_cpcv_multi_pair_zscore_real_aapl_googl.py: 4 warnings
+tests/test_deflated_sharpe_reproducibility.py: 6 warnings
+tests/test_multi_pair_zscore_mean_reversion_hypothesis_real_triple_aapl_msft_googl.py: 9 warnings
+tests/test_panel_warmup_default_locked.py: 6 warnings
+tests/test_run_backtest.py: 2 warnings
+tests/test_strategy_builder.py: 1 warning
+tests/test_walk_forward_multi_pair_zscore_benchmark_aware_futures_real.py: 85 warnings
+tests/test_walk_forward_zscore_benchmark_aware_real_triple_aapl_msft_googl.py: 6 warnings
+tests/test_walk_forward_zscore_mean_reversion_benchmark_aware_real_triple_aapl_msft_googl.py: 6 warnings
+tests/test_walk_forward_zscore_mean_reversion_parameter_selection_data_mining_bias_real_triple_aapl_msft_googl.py: 12 warnings
+tests/test_walk_forward_zscore_multi_pair_protocol_sensitivity_real_triple.py: 60 warnings
+tests/test_walk_forward_zscore_pair_real_aapl_googl_multi_pair.py: 4 warnings
+tests/test_walk_forward_zscore_pair_real_aapl_msft.py: 4 warnings
+tests/test_walk_forward_zscore_triple_real_aapl_msft_googl.py: 6 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/strategy_builder.py:2724: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    return super().generate_signals(data)
+
+tests/test_cpcv_protocol_c_cross_family_comparison.py::test_cpcv_protocol_c_romano_wolf_stepdown_across_families
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_cpcv_protocol_c_cross_family_comparison.py:218: Pandas4Warning: Sorting by default when concatenating all DatetimeIndex is deprecated.  In the future, pandas will respect the default of `sort=False`. Specify `sort=True` or `sort=False` to silence this message. If you see this warnings when not directly calling concat, report a bug to pandas.
+    frame = pd.concat(family_oos, axis=1)
+
+tests/test_cpcv_protocol_c_cross_family_comparison.py::test_cpcv_protocol_c_joint_stepdown_and_power
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_cpcv_protocol_c_cross_family_comparison.py:399: Pandas4Warning: Sorting by default when concatenating all DatetimeIndex is deprecated.  In the future, pandas will respect the default of `sort=False`. Specify `sort=True` or `sort=False` to silence this message. If you see this warnings when not directly calling concat, report a bug to pandas.
+    frame = pd.concat(family_oos, axis=1)
+
+tests/test_cpcv_zscore_mean_reversion_real_aapl_googl.py: 4 warnings
+tests/test_cpcv_zscore_real_aapl_googl_structure.py: 2 warnings
+tests/test_cpcv_zscore_real_aapl_msft_structure.py: 2 warnings
+tests/test_cpcv_zscore_real_msft_googl_structure.py: 2 warnings
+tests/test_cpcv_zscore_triple_real_aapl_msft_googl_structure.py: 3 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5665: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    _signals = strategy.generate_signals(_flat)
+
+tests/test_cpcv_zscore_triple_real_aapl_msft_googl_structure.py::test_cpcv_zscore_triple_real_aapl_msft_googl_structure
+tests/test_cpcv_zscore_triple_real_aapl_msft_googl_structure.py::test_cpcv_zscore_triple_real_aapl_msft_googl_structure
+tests/test_cpcv_zscore_triple_real_aapl_msft_googl_structure.py::test_cpcv_zscore_triple_real_aapl_msft_googl_structure
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_cpcv_zscore_triple_real_aapl_msft_googl_structure.py:25: Pandas4Warning: The inplace keyword in DataFrame.set_index is deprecated and will be removed in a future version (PDEP-8).
+  See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#deprecation-inplace for more details.
+    df.set_index("date", inplace=True)
+
+tests/test_deflated_alpha_reproducibility_cross_sectional.py: 6 warnings
+tests/test_deflated_alpha_reproducibility_xs.py: 6 warnings
+tests/test_execution_warmup.py: 4 warnings
+tests/test_panel_reference_pinned.py: 10 warnings
+tests/test_walk_forward_book_diagnostic_max_impact.py: 45 warnings
+tests/test_walk_forward_cross_sectional_momentum_benchmark_aware_largecap_single_name_real.py: 40 warnings
+tests/test_walk_forward_cross_sectional_momentum_parameter_selection_data_mining_bias_real_triple_aapl_msft_googl.py: 12 warnings
+tests/test_walk_forward_cross_sectional_momentum_real_pair_aapl_googl.py: 2 warnings
+tests/test_walk_forward_cross_sectional_momentum_real_triple_aapl_msft_googl.py: 3 warnings
+tests/test_walk_forward_csm_benchmark_aware_commodity_real.py: 30 warnings
+tests/test_walk_forward_csm_benchmark_aware_crypto_real_expanded.py: 40 warnings
+tests/test_walk_forward_csm_benchmark_aware_futures_real.py: 85 warnings
+tests/test_walk_forward_csm_benchmark_aware_fx_real.py: 40 warnings
+tests/test_walk_forward_csm_benchmark_aware_index_etf_real.py: 24 warnings
+tests/test_walk_forward_csm_benchmark_aware_sector_etf.py: 36 warnings
+tests/test_walk_forward_csmom_benchmark_aware_futures_real.py: 68 warnings
+tests/test_walk_forward_determinism_sensitivity_cross_sectional_train24_test12_family_seed_999.py: 12 warnings
+tests/test_walk_forward_end_to_end_determinism_cross_sectional_train24_test12_real_triple_aapl_msft_googl.py: 9 warnings
+tests/test_walk_forward_end_to_end_determinism_cross_sectional_train24_test12_seed_sensitivity.py: 18 warnings
+tests/test_walk_forward_largecap_single_name_cross_sectional_momentum_benchmark_aware.py: 40 warnings
+tests/test_walk_forward_sector_etf_cross_sectional_momentum_benchmark_aware.py: 36 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:920: UserWarning: CrossSectionalMomentum used with single-asset data; falling back to rolling quantile momentum filter. For true cross-sectional momentum, provide panel data (MultiIndex columns or dict of DataFrames).
+    _signals = strategy.generate_signals(_flat)
+
+tests/test_dual_momentum_walk_forward_real_triple_aapl_msft_googl.py: 6 warnings
+tests/test_panel_warmup_default_locked.py: 18 warnings
+tests/test_walk_forward_dual_momentum_benchmark_aware_commodity_real.py: 30 warnings
+tests/test_walk_forward_dual_momentum_benchmark_aware_crypto_real_expanded.py: 40 warnings
+tests/test_walk_forward_dual_momentum_benchmark_aware_futures_real.py: 50 warnings
+tests/test_walk_forward_dual_momentum_benchmark_aware_fx_real.py: 40 warnings
+tests/test_walk_forward_dual_momentum_benchmark_aware_index_etf_real.py: 24 warnings
+tests/test_walk_forward_dual_momentum_benchmark_aware_largecap_single_name_real.py: 40 warnings
+tests/test_walk_forward_dual_momentum_benchmark_aware_real_triple_aapl_msft_googl.py: 6 warnings
+tests/test_walk_forward_dual_momentum_benchmark_aware_sector_etf_real.py: 36 warnings
+tests/test_walk_forward_dual_momentum_capacity_sensitivity_real_triple_aapl_msft_googl.py: 12 warnings
+tests/test_walk_forward_dual_momentum_parameter_selection_data_mining_bias_real_triple_aapl_msft_googl.py: 12 warnings
+tests/test_walk_forward_dual_momentum_protocol_sensitivity_real_triple_aapl_msft_googl.py: 48 warnings
+tests/test_walk_forward_dual_momentum_real_aapl_googl.py: 4 warnings
+tests/test_walk_forward_dual_momentum_real_aapl_msft.py: 2 warnings
+tests/test_walk_forward_dual_momentum_real_msft_googl.py: 2 warnings
+tests/test_walk_forward_largecap_single_name_dual_momentum_benchmark_aware.py: 40 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:920: UserWarning: DualMomentumStrategy used with single-asset data; falling back to absolute momentum only (asset vs cash). For true dual momentum with relative momentum, provide panel data (MultiIndex columns or dict of DataFrames).
+    _signals = strategy.generate_signals(_flat)
+
+tests/test_loader_normalizes_structural_pit_violations.py::test_load_multi_symbol_drops_symbol_with_duplicate_timestamps
+tests/test_multi_symbol_loader_normalizes_and_drops_invalid_symbols_real_panel.py::test_loader_sorts_unsorted_multi_symbol_csv
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/data_loader.py:530: UserWarning: Data validation failed:
+    - Duplicate dates in index
+    warnings.warn(msg)
+
+tests/test_loader_normalizes_structural_pit_violations.py::test_load_multi_symbol_drops_symbol_with_duplicate_timestamps
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/data_loader.py:889: UserWarning: load_multi_symbol dropped 1 symbol(s) that failed data validation (excluded from the loaded universe; pass to survivorship screening): ['AAPL']
+    warnings.warn(
+
+tests/test_panel_book_normalization_regression.py::test_unit_position_panel_book_is_portfolio_weights[cross_sectional_momentum]
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_panel_book_normalization_regression.py:118: UserWarning: CrossSectionalMomentum: top_quantile == bottom_quantile (0.2). With the net-exposure convention ((n_long - n_short) / n_assets), symmetric quantiles produce a flat (zero) portfolio signal by construction, so the strategy never takes a position. Use asymmetric quantiles (e.g. top_quantile=0.4, bottom_quantile=0.2) to take a directional net position, or price the long and short books separately with --panel-pricing book, where the flat-signal book is still a non-flat long/short book.
+    signal = strategy.generate_signals(PANEL)
+
+tests/test_run_backtest.py::test_run_backtest_trade_ledger_valid_for_all_registered_strategies
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/run_backtest.py:364: UserWarning: CrossSectionalMomentum used with single-asset data; falling back to rolling quantile momentum filter. For true cross-sectional momentum, provide panel data (MultiIndex columns or dict of DataFrames).
+    signals = strategy.generate_signals(data)
+
+tests/test_run_backtest.py::test_run_backtest_trade_ledger_valid_for_all_registered_strategies
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_run_backtest.py:657: UserWarning: CrossSectionalMomentum used with single-asset data; falling back to rolling quantile momentum filter. For true cross-sectional momentum, provide panel data (MultiIndex columns or dict of DataFrames).
+    signals = strategy.generate_signals(data)
+
+tests/test_run_backtest.py::test_run_backtest_trade_ledger_valid_for_all_registered_strategies
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/run_backtest.py:364: UserWarning: CrossSectionalMeanReversion used with single-asset data; falling back to a rolling quantile reversal filter. For true cross-sectional mean reversion, provide panel data (MultiIndex columns or dict of DataFrames).
+    signals = strategy.generate_signals(data)
+
+tests/test_run_backtest.py::test_run_backtest_trade_ledger_valid_for_all_registered_strategies
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_run_backtest.py:657: UserWarning: CrossSectionalMeanReversion used with single-asset data; falling back to a rolling quantile reversal filter. For true cross-sectional mean reversion, provide panel data (MultiIndex columns or dict of DataFrames).
+    signals = strategy.generate_signals(data)
+
+tests/test_run_backtest.py::test_run_backtest_trade_ledger_valid_for_all_registered_strategies
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/run_backtest.py:364: UserWarning: CrossSectionalLowVolatility used with single-asset data; falling back to a rolling quantile volatility filter. For true cross-sectional low-volatility, provide panel data (MultiIndex columns or dict of DataFrames).
+    signals = strategy.generate_signals(data)
+
+tests/test_run_backtest.py::test_run_backtest_trade_ledger_valid_for_all_registered_strategies
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_run_backtest.py:657: UserWarning: CrossSectionalLowVolatility used with single-asset data; falling back to a rolling quantile volatility filter. For true cross-sectional low-volatility, provide panel data (MultiIndex columns or dict of DataFrames).
+    signals = strategy.generate_signals(data)
+
+tests/test_run_backtest.py::test_run_backtest_trade_ledger_valid_for_all_registered_strategies
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/run_backtest.py:364: UserWarning: DualMomentumStrategy used with single-asset data; falling back to absolute momentum only (asset vs cash). For true dual momentum with relative momentum, provide panel data (MultiIndex columns or dict of DataFrames).
+    signals = strategy.generate_signals(data)
+
+tests/test_run_backtest.py::test_run_backtest_trade_ledger_valid_for_all_registered_strategies
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_run_backtest.py:657: UserWarning: DualMomentumStrategy used with single-asset data; falling back to absolute momentum only (asset vs cash). For true dual momentum with relative momentum, provide panel data (MultiIndex columns or dict of DataFrames).
+    signals = strategy.generate_signals(data)
+
+tests/test_run_backtest.py::test_run_backtest_trade_ledger_valid_for_all_registered_strategies
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/run_backtest.py:364: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    signals = strategy.generate_signals(data)
+
+tests/test_run_backtest.py::test_run_backtest_trade_ledger_valid_for_all_registered_strategies
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_run_backtest.py:657: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    signals = strategy.generate_signals(data)
+
+tests/test_run_backtest.py::test_run_backtest_trade_ledger_valid_for_all_registered_strategies
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/run_backtest.py:364: UserWarning: CarryStrategy missing 'annualized_carry'; using the explicit 12-month price-return proxy. This conflates carry with momentum.
+    signals = strategy.generate_signals(data)
+
+tests/test_run_backtest.py::test_run_backtest_trade_ledger_valid_for_all_registered_strategies
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_run_backtest.py:657: UserWarning: CarryStrategy missing 'annualized_carry'; using the explicit 12-month price-return proxy. This conflates carry with momentum.
+    signals = strategy.generate_signals(data)
+
+tests/test_run_backtest.py: 20 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/run_backtest.py:364: UserWarning: CrossSectionalMomentum: top_quantile == bottom_quantile (0.2). With the net-exposure convention ((n_long - n_short) / n_assets), symmetric quantiles produce a flat (zero) portfolio signal by construction, so the strategy never takes a position. Use asymmetric quantiles (e.g. top_quantile=0.4, bottom_quantile=0.2) to take a directional net position, or price the long and short books separately with --panel-pricing book, where the flat-signal book is still a non-flat long/short book.
+    signals = strategy.generate_signals(data)
+
+tests/test_strategy_builder.py::test_all_registered_strategies_generate_valid_signals
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_strategy_builder.py:112: UserWarning: CrossSectionalMomentum used with single-asset data; falling back to rolling quantile momentum filter. For true cross-sectional momentum, provide panel data (MultiIndex columns or dict of DataFrames).
+    signals = s.generate_signals(data)
+
+tests/test_strategy_builder.py::test_all_registered_strategies_generate_valid_signals
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_strategy_builder.py:112: UserWarning: CrossSectionalMeanReversion used with single-asset data; falling back to a rolling quantile reversal filter. For true cross-sectional mean reversion, provide panel data (MultiIndex columns or dict of DataFrames).
+    signals = s.generate_signals(data)
+
+tests/test_strategy_builder.py::test_all_registered_strategies_generate_valid_signals
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_strategy_builder.py:112: UserWarning: CrossSectionalLowVolatility used with single-asset data; falling back to a rolling quantile volatility filter. For true cross-sectional low-volatility, provide panel data (MultiIndex columns or dict of DataFrames).
+    signals = s.generate_signals(data)
+
+tests/test_strategy_builder.py::test_all_registered_strategies_generate_valid_signals
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_strategy_builder.py:112: UserWarning: DualMomentumStrategy used with single-asset data; falling back to absolute momentum only (asset vs cash). For true dual momentum with relative momentum, provide panel data (MultiIndex columns or dict of DataFrames).
+    signals = s.generate_signals(data)
+
+tests/test_strategy_builder.py::test_all_registered_strategies_generate_valid_signals
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_strategy_builder.py:112: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    signals = s.generate_signals(data)
+
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_per_family_cpcv_cell_runs
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_aligned_sample_size
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_reality_check_test
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_romano_wolf_stepdown
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_overall_verdict_not_supported
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5711: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    signals = strategy.generate_signals(data)
+
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_per_family_cpcv_cell_runs
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_aligned_sample_size
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_reality_check_test
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_romano_wolf_stepdown
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py::test_overall_verdict_not_supported
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5935: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    test_signals = strategy.generate_signals(test_data)
+
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py: 25 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5941: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    train_signals = strategy.generate_signals(train_data)
+
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py: 5 warnings
+tests/test_walk_forward_cross_family_reality_check_5family_real_triple.py: 15 warnings
+tests/test_walk_forward_zscore_mean_reversion_parameter_selection_data_mining_bias_real_aapl.py: 12 warnings
+tests/test_walk_forward_zscore_mean_reversion_protocol_sensitivity_real_triple_summary.py: 153 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5295: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    signals = strategy.generate_signals(window_data)
+
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py: 20 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5923: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    test_signals_full = strategy.generate_signals(sig_input)
+
+tests/test_walk_forward_cross_family_cpcv_reality_check_5family_real_triple.py: 20 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5291: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    signals_full = strategy.generate_signals(sig_input)
+
+tests/test_walk_forward_cross_family_reality_check_5family_real_triple.py: 5 warnings
+tests/test_walk_forward_zscore_mean_reversion_parameter_selection_data_mining_bias_real_aapl.py: 4 warnings
+tests/test_walk_forward_zscore_mean_reversion_protocol_sensitivity_real_triple_summary.py: 51 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:966: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    signals = strategy.generate_signals(data)
+
+tests/test_walk_forward_cross_family_reality_check_5family_real_triple.py: 15 warnings
+tests/test_walk_forward_zscore_mean_reversion_parameter_selection_data_mining_bias_real_aapl.py: 110 warnings
+tests/test_walk_forward_zscore_mean_reversion_protocol_sensitivity_real_triple_summary.py: 153 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:1130: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    train_signals = strategy.generate_signals(train_data)
+
+tests/test_walk_forward_cross_family_reality_check_5family_real_triple.py: 15 warnings
+tests/test_walk_forward_zscore_mean_reversion_parameter_selection_data_mining_bias_real_aapl.py: 110 warnings
+tests/test_walk_forward_zscore_mean_reversion_protocol_sensitivity_real_triple_summary.py: 153 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:1150: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    test_signals = strategy.generate_signals(test_data)
+
+tests/test_walk_forward_cross_sectional_low_volatility_benchmark_aware_index_etf_real.py: 24 warnings
+tests/test_walk_forward_cslv_benchmark_aware_commodity_real.py: 30 warnings
+tests/test_walk_forward_cslv_benchmark_aware_crypto_real_expanded.py: 40 warnings
+tests/test_walk_forward_cslv_benchmark_aware_futures_real.py: 50 warnings
+tests/test_walk_forward_cslv_benchmark_aware_fx_real.py: 50 warnings
+tests/test_walk_forward_cslv_benchmark_aware_sector_etf_real.py: 36 warnings
+tests/test_walk_forward_index_etf_cross_sectional_low_volatility_benchmark_aware.py: 24 warnings
+tests/test_walk_forward_largecap_single_name_cross_sectional_low_volatility_benchmark_aware.py: 40 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:920: UserWarning: CrossSectionalLowVolatility used with single-asset data; falling back to a rolling quantile volatility filter. For true cross-sectional low-volatility, provide panel data (MultiIndex columns or dict of DataFrames).
+    _signals = strategy.generate_signals(_flat)
+
+tests/test_walk_forward_cross_sectional_mean_reversion_benchmark_aware_largecap_single_name_real.py: 50 warnings
+tests/test_walk_forward_csmr_benchmark_aware_commodity_real.py: 30 warnings
+tests/test_walk_forward_csmr_benchmark_aware_crypto_real.py: 8 warnings
+tests/test_walk_forward_csmr_benchmark_aware_crypto_real_expanded.py: 40 warnings
+tests/test_walk_forward_csmr_benchmark_aware_futures_real.py: 50 warnings
+tests/test_walk_forward_csmr_benchmark_aware_fx_real.py: 40 warnings
+tests/test_walk_forward_csmr_benchmark_aware_index_etf_real.py: 24 warnings
+tests/test_walk_forward_largecap_single_name_cross_sectional_mean_reversion_benchmark_aware.py: 50 warnings
+tests/test_walk_forward_sector_etf_cross_sectional_mean_reversion_benchmark_aware.py: 36 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:920: UserWarning: CrossSectionalMeanReversion used with single-asset data; falling back to a rolling quantile reversal filter. For true cross-sectional mean reversion, provide panel data (MultiIndex columns or dict of DataFrames).
+    _signals = strategy.generate_signals(_flat)
+
+tests/test_walk_forward_csm_benchmark_aware_index_etf_real.py: 72 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:1130: UserWarning: CrossSectionalMomentum: top_quantile == bottom_quantile (0.3333333333333333). With the net-exposure convention ((n_long - n_short) / n_assets), symmetric quantiles produce a flat (zero) portfolio signal by construction, so the strategy never takes a position. Use asymmetric quantiles (e.g. top_quantile=0.4, bottom_quantile=0.2) to take a directional net position, or price the long and short books separately with --panel-pricing book, where the flat-signal book is still a non-flat long/short book.
+    train_signals = strategy.generate_signals(train_data)
+
+tests/test_walk_forward_csm_benchmark_aware_index_etf_real.py: 72 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:1150: UserWarning: CrossSectionalMomentum: top_quantile == bottom_quantile (0.3333333333333333). With the net-exposure convention ((n_long - n_short) / n_assets), symmetric quantiles produce a flat (zero) portfolio signal by construction, so the strategy never takes a position. Use asymmetric quantiles (e.g. top_quantile=0.4, bottom_quantile=0.2) to take a directional net position, or price the long and short books separately with --panel-pricing book, where the flat-signal book is still a non-flat long/short book.
+    test_signals = strategy.generate_signals(test_data)
+
+tests/test_walk_forward_csm_benchmark_aware_index_etf_real.py: 24 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:5295: UserWarning: CrossSectionalMomentum: top_quantile == bottom_quantile (0.3333333333333333). With the net-exposure convention ((n_long - n_short) / n_assets), symmetric quantiles produce a flat (zero) portfolio signal by construction, so the strategy never takes a position. Use asymmetric quantiles (e.g. top_quantile=0.4, bottom_quantile=0.2) to take a directional net position, or price the long and short books separately with --panel-pricing book, where the flat-signal book is still a non-flat long/short book.
+    signals = strategy.generate_signals(window_data)
+
+tests/test_walk_forward_csm_benchmark_aware_index_etf_real.py: 12 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:6808: UserWarning: CrossSectionalMomentum: top_quantile == bottom_quantile (0.3333333333333333). With the net-exposure convention ((n_long - n_short) / n_assets), symmetric quantiles produce a flat (zero) portfolio signal by construction, so the strategy never takes a position. Use asymmetric quantiles (e.g. top_quantile=0.4, bottom_quantile=0.2) to take a directional net position, or price the long and short books separately with --panel-pricing book, where the flat-signal book is still a non-flat long/short book.
+    signals = strategy.generate_signals(data)
+
+tests/test_walk_forward_multi_pair_zscore_benchmark_aware_futures_real.py: 215 warnings
+  /tmp/quant_venv/lib/python3.14/site-packages/pandas/core/arraylike.py:438: RuntimeWarning: invalid value encountered in log
+    result = getattr(ufunc, method)(*inputs, **kwargs)
+
+tests/test_walk_forward_volatility_targeting_multiplicity_control_real_triple_aapl_msft_googl.py::test_verdict_and_metrics
+tests/test_walk_forward_volatility_targeting_multiplicity_control_real_triple_aapl_msft_googl.py::test_verdict_and_metrics
+tests/test_walk_forward_volatility_targeting_multiplicity_control_real_triple_aapl_msft_googl.py::test_verdict_and_metrics
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/_multiplicity_control_harness.py:262: Pandas4Warning: Sorting by default when concatenating all DatetimeIndex is deprecated.  In the future, pandas will respect the default of `sort=False`. Specify `sort=True` or `sort=False` to silence this message. If you see this warnings when not directly calling concat, report a bug to pandas.
+    perf_df = pd.concat(cols, axis=1)
+
+tests/test_walk_forward_zscore_benchmark_aware_real_aapl_googl.py: 4 warnings
+tests/test_walk_forward_zscore_real_aapl_googl.py: 4 warnings
+tests/test_walk_forward_zscore_real_aapl_googl_structure.py: 2 warnings
+tests/test_walk_forward_zscore_real_aapl_msft.py: 2 warnings
+tests/test_walk_forward_zscore_real_msft_googl.py: 2 warnings
+tests/test_walk_forward_zscore_real_msft_googl_structure.py: 2 warnings
+tests/test_walk_forward_zscore_triple_real_aapl_msft_googl_structure.py: 3 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:920: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    _signals = strategy.generate_signals(_flat)
+
+tests/test_walk_forward_zscore_mean_reversion_multiplicity_control_real_triple_aapl_msft_googl.py: 108 warnings
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/_multiplicity_control_harness.py:127: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    signals = strategy.generate_signals(df)
+
+tests/test_walk_forward_zscore_mean_reversion_parameter_selection_data_mining_bias_real_aapl.py::test_parameter_selection_runs_and_passes_pit
+tests/test_walk_forward_zscore_mean_reversion_parameter_selection_data_mining_bias_real_aapl.py::test_data_mining_bias_quantified_and_deflation_keeps_not_supported
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/scripts/walk_forward.py:6808: UserWarning: MeanReversionZScore used with single-asset data; z-scoring the close price. For true pairs trading, provide panel data with exactly two assets (dict of DataFrames or MultiIndex columns).
+    signals = strategy.generate_signals(data)
+
+tests/test_walk_forward_zscore_triple_real_aapl_msft_googl_structure.py::test_walk_forward_zscore_triple_real_aapl_msft_googl_structure
+tests/test_walk_forward_zscore_triple_real_aapl_msft_googl_structure.py::test_walk_forward_zscore_triple_real_aapl_msft_googl_structure
+tests/test_walk_forward_zscore_triple_real_aapl_msft_googl_structure.py::test_walk_forward_zscore_triple_real_aapl_msft_googl_structure
+  /home/runner/work/Quantitative-Trading-Skills/Quantitative-Trading-Skills/skills/quantitative-backtesting/tests/test_walk_forward_zscore_triple_real_aapl_msft_googl_structure.py:25: Pandas4Warning: The inplace keyword in DataFrame.set_index is deprecated and will be removed in a future version (PDEP-8).
+  See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#deprecation-inplace for more details.
+    df.set_index("date", inplace=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2866 passed, 18 skipped, 3444 warnings in 7705.42s (2:08:25)

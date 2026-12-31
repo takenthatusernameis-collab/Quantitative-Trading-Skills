@@ -30,6 +30,7 @@ the "do not tune to force SUPPORT" rule.
 Offline, committed fixtures only; no live network.
 """
 import contextlib
+import importlib.util
 import io
 import sys
 import tempfile
@@ -41,10 +42,32 @@ SKILLS_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILLS_DIR / "scripts"))
 sys.path.insert(0, str(SKILLS_DIR / "examples"))
 
-from simple_momentum_hypothesis import (  # noqa: E402
-    N_TRIALS,
-    run_benchmark_aware_hypothesis_test,
+_SKILL_SIMPLE_MOMENTUM_PATH = (
+    SKILLS_DIR / "examples" / "simple_momentum_hypothesis.py"
 )
+
+
+def _load_skill_simple_momentum_module():
+    """Load the skill example by explicit path under a private module name.
+
+    A plain ``import simple_momentum_hypothesis`` would resolve to whatever
+    module already occupies that name in ``sys.modules`` (e.g. the root-level
+    copy imported by an earlier test), silently changing benchmark resolution
+    and making this order-independent guard depend on test execution order.
+    """
+    spec = importlib.util.spec_from_file_location(
+        "_skill_simple_momentum_under_test", _SKILL_SIMPLE_MOMENTUM_PATH
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+_sm = _load_skill_simple_momentum_module()
+N_TRIALS = _sm.N_TRIALS
+run_benchmark_aware_hypothesis_test = _sm.run_benchmark_aware_hypothesis_test
 
 SRC = SKILLS_DIR / "assets" / "example_data" / "real_market_data"
 

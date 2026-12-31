@@ -4,5 +4,5 @@ regression_and_sma	pytest	0	24	0	0	0	20.57	n/a
 dimension_negative_decomposition	pytest	0	25	0	0	0	0.19	n/a
 broader_2026_oos_and_data_loader	pytest	0	116	0	0	0	37.60	n/a
 v69_v70_guards	pytest	0	10	0	0	0	11.70	n/a
-broad_suite_full_excl_4_slow_files	pytest	1	2884	2	0	18	7496.36	logs/broad_suite.log
-TOTAL	pytest	1	2884	2	0	18	7496.36	logs/broad_suite.log
+broad_suite_full_excl_4_slow_files	pytest	0	2884	0	0	18	7705.42	logs/broad_suite_456.log
+TOTAL	pytest	0	2884	0	0	18	7705.42	logs/broad_suite_456.log

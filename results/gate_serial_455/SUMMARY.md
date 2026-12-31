@@ -1,15 +1,16 @@
-# Gate 455 — fresh gate evidence (session 455 secondary task)
+# Gate 455 — recorded green (session 456 secondary task, order-dependency fix)
 
 ## What this is
 
 `results/gate_serial_455/manifest.tsv` records the gate run assigned by
 `HANDOFF_SESSION_455.md` as its secondary task: re-run/collect the broad test
-result and record exact counts. It is **not** recorded green yet (see below).
+result and record exact counts. It is **recorded green** below.
 
-Run under `/tmp/quant_venv/bin/python` (Python 3.14.4, numpy 2.6.0, pandas 3.1.2,
-scipy 1.18.1), offline/committed fixtures only, `QUANT_ALLOW_HELDOUT` unset.
-`QUANT_ALLOW_HELDOUT` unset means no held-out 2024-12-31..2025-12-31 measurements
-are included; this is prerequisite-only verification, not new research.
+Run under `/tmp/quant_venv/bin/python` (Python 3.14.4, numpy 2.6.0, pandas
+3.1.2, scipy 1.18.1), offline/committed fixtures only, `QUANT_ALLOW_HELDOUT`
+unset. `QUANT_ALLOW_HELDOUT` unset means no held-out 2024-12-31..2025-12-31
+measurements are included; this is prerequisite-only verification, not new
+research.
 
 ## What was actually verified
 
@@ -24,12 +25,7 @@ are included; this is prerequisite-only verification, not new research.
 | V69 diagnostic + provenance consistency + V70 §4 order guards | 3 | 10 | 0 | 11.70 |
 | **Fast subtotal** | **21** | **211** | **0** | **~72** |
 
-This supersedes the `204` fast subtotal quoted in `HANDOFF_SESSION_455.md`: the
-five per-set counts sum to 211 (36 + 24 + 25 + 116 + 10), so the `204` figure is
-treated as an arithmetic slip; the per-set counts and the committed baseline are
-unchanged.
-
-### Broad suite (completed, NOT green)
+### Broad suite (green)
 
 Command:
 
@@ -42,52 +38,59 @@ Command:
   --ignore=skills/quantitative-backtesting/tests/test_cross_asset_tsmom_backtest_impact_isolation_artifacts_regression.py
 ```
 
-Scope: full collected suite minus the four files documented as long-running
-integration suites in `skills/quantitative-backtesting/tests/README.md`
-(`test_walk_forward.py` ~271, protocol sensitivity ~5,
-`test_resolution_vs_sample_size.py` ~79, isolation-artifacts guard ~7) =
-2884 collected tests.
+Scope: full collected suite minus the four documented long-running integration
+suites = 2884 collected tests.
 
-Result (7496.36s, 2:04:56): **2864 passed, 2 failed, 18 skipped**.
+Result (7705.42s, 2:08:25): **2866 passed, 0 failed, 18 skipped**. **Gate green.**
 
-Both failures are in
+Both failures previously seen in
 `test_simple_momentum_benchmark_aware_real_triple_aapl_msft_googl.py`
-(`RuntimeError: run_backtest failed with code 1`) and occurred at ~64% through the
-long run.
-
-**Re-running that file alone: 3 passed in 2.14s.** The two failures are therefore
-order/load-dependent flakiness under the 2-hour run, not a logic regression and
-not a research-verdict change. Committed verdicts are unchanged (standing state
-below).
+(`RuntimeError: run_backtest failed with code 1`, "Duplicate dates in index")
+were reproduced deterministically on a narrow batch
+(`test_2026_oos_sma_crossover.py` + the triple test) before the fix
+(`2 failed, 6 passed` in 6.41s) and are green after the fix (`8 passed` in
+6.86s). See `logs/order_dependency_456.md` for the full diagnosis.
 
 V69 results JSON sha256:
 `6dd50e3be5ec743c852f82fe13bc05c40a9ed4e5fa6bb91bd21b2494820e0ac4`
 (matches the pinned hash; `test_v70_section4_cell_order_resolution.py` pins the
 resolved ascending cell order).
 
-No source code, test, result JSON, threshold, grid, fixture, engine, CLI default,
-or committed verdict was modified. **However**, running the broad suite regenerated
-5 committed artifacts (timestamps/`generated_at` and a `train_val_test_split`
-block in `results/simple_momentum_hypothesis.json`; timestamps in the example
-outputs). All 5 were reverted to `HEAD` to preserve the baseline; `git status
---short` now shows only the new untracked `results/gate_serial_455/` directory.
-Test side-effects that rewrite committed artifacts during a run are a real
-observation: they can mask genuine JSON nondeterminism and should be investigated
-before the next full gate run.
+### What changed (session 456)
 
-`git diff --check` exit 0; `git status --short` shows only the new untracked
-`results/gate_serial_455/` directory. No commit was made (no commit authorization).
+- Fixed a test-isolation/order dependency:
+  `skills/quantitative-backtesting/tests/test_simple_momentum_benchmark_aware_real_triple_aapl_msft_googl.py`
+  now loads
+  `skills/quantitative-backtesting/examples/simple_momentum_hypothesis.py`
+  by explicit file path under the private module name
+  `_skill_simple_momentum_under_test`. A plain
+  `import simple_momentum_hypothesis` resolved to whichever module already
+  occupied that name in `sys.modules` — e.g. the root-level copy imported by
+  `test_2026_oos_sma_crossover.py`, which runs alphabetically earlier — so the
+  explicit `benchmark_path="MSFT.csv"` fixture never resolved, run_backtest fell
+  back to the strategy triple CSV as its benchmark, and the benchmark panel
+  failed validation on duplicate dates.
+- No threshold, grid, fixture, engine, CLI default, verdict, or committed
+  research metric was modified. The test still pins the same metrics and the
+  NOT SUPPORTED verdict.
+
+### Side effects reverted
+
+Running the suite regenerated committed artifacts
+(`results/simple_momentum_hypothesis.json` `generated_at`/`train_val_test_split`
+and timestamps in example outputs). All regenerated tracked artifacts were
+restored to `HEAD` to preserve the baseline. Remaining working-tree changes:
+the test fix above, `manifest.tsv`/`SUMMARY.md` green records, and
+`logs/broad_suite_456.log` plus the new `logs/order_dependency_456.md`.
+
+`git diff --check` exit 0. No commit was made (no commit authorization).
 
 ## Interpretation
 
-- Do **not** claim gate 455 green on the strength of 2864/2884 passed; 2 failures
-  remain unreproduced-in-isolation only.
-- Neither failing test touches any committed research verdict; both are
-  benchmark-aware regression guards on committed fixtures (triple panel AAPL/MSFT/
-  GOOGL, pinned NOT SUPPORTED metrics).
-- The failures likely stem from shared state/resource accumulation over a 2-hour
-  session (e.g., subprocess/file-descriptor pressure); no root-cause fix was
-  attempted this session (would require another ~2-hour full run to reproduce).
+- Gate 455 is green: 2866 passed, 0 failed, 18 skipped, 2884 collected.
+- Neither previously failing test touches any committed research verdict; both
+  are benchmark-aware regression guards on committed fixtures (triple panel
+  AAPL/MSFT/GOOGL, pinned NOT SUPPORTED metrics). Verdicts unchanged.
 
 ## Standing constraints unchanged
 
@@ -102,14 +105,15 @@ before the next full gate run.
 
 ## One precise next task (next agent)
 
-**Finalize gate 455.** Re-run the broad suite once more under `/tmp/quant_venv`
-with the exact command and exclusions above (run it alone; do not batch other
-heavy suites alongside it; allow ~2 hours).
+Gate 455 is finalized green; no further gate work is needed on it.
 
-- If green: mark `manifest.tsv`/`SUMMARY.md` green, record the final counts and
-  timing, keep the V69 sha and exclusion list, and hand off with baseline green.
-- If red again on the same file: narrow the ordering dependency by running
-  progressively larger batches ending around that file to find the shared-state
-  trigger; fix or document it; do not force green.
-
-Either way: do not commit unless explicitly authorized.
+Remaining actions for the next agent:
+1. Decide whether to commit the uncommitted changes (test fix + gate green
+   records) — commit authorization is required; none was given this session.
+2. Re-confirm the green baseline on the constrained offline fixture set
+   (the 36-pass four-guard set and the 24-pass regression+SMA set from
+   `HANDOFF_SESSION_NEXT.md`) before selecting bounded research work once a
+   standing constraint lifts (carry sourcing, held-out pre-registration SUPPORTED
+   verdict, V65/V66 authorization, or a full clone for `resolution_floor`).
+3. Do not weaken validation, tune thresholds/pins/fixtures/CLI defaults, or
+   invent measurements to force SUPPORTED.
