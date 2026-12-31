@@ -1,4 +1,4 @@
-# Handoff — CURRENT: cross-asset TSMOM backtest-impact isolation completed; next task TBD
+# Handoff — CURRENT: cross-asset TSMOM backtest-impact isolation completed; largecap A3 decomposition completed; next task dimension attribution
 
 ## What changed
 - Wrote pre-registration `PREREGISTRATION_CROSS_ASSET_TSMOM_BACKTEST_IMPACT_ISOLATION.md`
@@ -47,28 +47,62 @@ sensitive for largecap. sector_etf and index_etf remain ISOLATION_ROBUST.
 Committed verdict remains NOT SUPPORTED; an ISOLATION_SENSITIVE label is not
 profitability, capacity-threshold adequacy, or production readiness.
 
+## This session — largecap A3 decomposition (completed)
+
+The previous handoff's candidate 1 was executed and is complete. Artifacts:
+`results/cross_asset_tsmom_impact_isolation_decomposition/{record.json,summary.md}`,
+runner `skills/quantitative-backtesting/examples/cross_asset_tsmom_impact_isolation_decomposition.py`,
+and guard `skills/quantitative-backtesting/tests/test_cross_asset_tsmom_impact_isolation_decomposition_regression.py` (9/9 passing, stdlib-only, fast, plus byte-for-byte CLI reproducibility).
+
+- Largecap A3 (0.05 / 10 bps) final book capacity $225,034,502.97 vs A5 (0.10 / 5 bps) $56,258,625.74. Observed ratio 4.0, formula factor 4.0, book factor 1.0.
+- Delta $168,775,877.23 = formula component $168,775,877.23 + book component $0.00 + ADV component $0.00 (residual $0.00).
+- Across all 27 arms/classes, every capacity measure — including the full per-period book series min/median/max/last — is exactly proportional to max_impact / impact_coefficient (max relative spread 2.22e-16); participation capacity is constant.
+- OOS Sharpe is exactly invariant across max_impact within each coef (max diff 0), while coef changes Sharpe (impact cost). The max_impact cap never binds; the held book and ADV are identical across arms (implied basket turnover 1/n; binding asset and ADV constant across arms).
+- Fixed record: A3 book == A5 book (book held at base), full-panel A3 == isolation A3, isolation A3 book == fixed A5 book × 4; the gap equals the formula component. Fixed A3 Sharpe == fixed A5 Sharpe (backtest held at base); isolation A3 Sharpe == isolation A2 (same coef) and != A5.
+- Cap slack at $100k: largecap A5 basket 795.278x, A3 3181.11x; book capacity per $100k 562.586x / 2250.35x (scale indicators; final-equity-adjusted slack is not recorded in the committed summary).
+- Interpretation: the largecap A3 "would support" label under the pre-registration is a joint coef x max_impact reparameterization artifact, not a backtest-response or ADV effect. No profitability, capacity-threshold adequacy, or production-readiness claim.
+- Supersedes the previous Result section's phrasing: recomputing the backtest did not change the held book; the book-capacity increase is the capacity estimator's reparameterization, not a backtest response. The pre-registered ISOLATION_SENSITIVE label stands as recorded, but its largecap c3 failure is a joint-grid reparameterization artifact, not evidence that the base NOT SUPPORTED conclusion is fragile to backtest mechanics.
+
 ## Unresolved / open
 - Capacity-threshold adequacy is out of scope by pre-registration; no held-out
   evaluation, no new data, no profitability/production claim.
-- Whether the largecap A3 sensitivity reflects a genuine regime-dependent
-  capacity or a max_impact-cap artifact in the book-mode backtest warrants
-  further investigation (e.g., a capacity-threshold adequacy study), but is
-  out of scope of this isolation test.
-- The fixed-backtest sensitivity and the isolation sensitivity now bracket the
-  capacity conclusion: fixed-backtest ROBUST overall, isolation SENSITIVE
-  (largecap only).
+- The max_impact-cap-binding and genuine-ADV-increase hypotheses are resolved
+  (neither applies). The remaining question is dimension attribution between
+  coef and max_impact in the joint grid, and how to report the largecap c3
+  "would support" label given the reparameterization artifact. This is the next
+  task (dimension attribution), not a new capacity-threshold study.
+- The fixed-backtest sensitivity and the isolation sensitivity still bracket
+  the capacity conclusion: fixed-backtest ROBUST overall, isolation SENSITIVE
+  (largecap only), with the largecap flip now understood as estimator
+  reparameterization.
 
 ## One precise next task (next agent)
-TBD — candidates (pick one, bounded, evidence-based):
-1. Investigate largecap A3 (coef=0.05 / 10 bps) book-capacity inflation:
-   determine whether the $225M recomputed book capacity is driven by the
-   max_impact position cap binding in the backtest or by a genuine ADV
-   increase; compare against the fixed-backtest arm (book capacity $56M held
-   at base) and report the delta decomposition. Do not change thresholds.
-2. Or: a capacity-threshold adequacy study (separate pre-registration) for the
-   largecap class, since largecap is the only class that flips under isolation.
-3. Or: re-confirm baseline / run the four-guard set + regression guards and
-   report standing state if no bounded research task is authorized.
+
+The previous candidate 1 is complete; do not repeat it. Pre-register and run a
+dimension-attribution analysis of the largecap A3 flip using the committed
+27-arm isolation and fixed records only (no re-run, no new data, no held-out):
+
+- At fixed max_impact=10 bps, vary coef 0.10 -> 0.05 (A6 -> A3) to isolate the
+  coefficient dimension.
+- At fixed coef=0.05, vary max_impact 5 -> 10 bps (A2 -> A3) to isolate the
+  max-impact dimension.
+- Pre-register a decision rule: for each dimension, report the book-capacity
+  ratio, the OOS Sharpe delta, and whether the held book/ADV is unchanged
+  (expected: max_impact-only changes capacity by the formula factor with zero
+  Sharpe/held-book change; coef-only changes both capacity and the
+  impact-cost/Sharpe). Attribute the $168,775,877.23 largecap A3-vs-A5
+  book-capacity delta to the coef factor and the max-impact factor, and state
+  whether the largecap "would support" label is a joint-reparameterization
+  artifact or has a coef-driven cost/capacity component.
+- Do not change thresholds, committed verdicts, JSON, grid, fixtures, engine,
+  or CLI defaults; offline/committed fixtures only; P2/P3 outcomes are results,
+  not errors; do not tune tolerances/grid after seeing results; do not commit
+  unless explicitly authorized.
+
+Evidence: `results/cross_asset_tsmom_impact_isolation_decomposition/{record.json,summary.md}`;
+guard `skills/quantitative-backtesting/tests/test_cross_asset_tsmom_impact_isolation_decomposition_regression.py` (9/9).
+The combined A3/A5 decomposition is exact: formula factor 4, book factor 1,
+formula component $168,775,877.23, book/ADV $0.
 
 Constraints: offline/committed fixtures only; no new data; no held-out
 (`QUANT_ALLOW_HELDOUT` unset); no change to committed verdicts or artifacts;
@@ -80,6 +114,9 @@ seeing results; do not commit unless explicitly authorized.
   thresholds, grids, fixtures, engine, or CLI defaults beyond the trailing-space
   consistency fix; no commits (not authorized).
 - The isolation CLI test would have been ~15 min; ran it once to confirm
-  byte-for-byte reproducibility.
+  byte-for-byte reproducibility. The new decomposition guard is record-based
+  and fast (9/9 in well under a second) and includes a byte-for-byte CLI
+  reproducibility check; the full 27-arm isolation CLI is not needed for this
+  follow-up.
 - Carry data sourcing, held-out 2024-12-31..2025-12-31 trigger, V65/V66
   authorization, resolution_floor bisect (shallow clone) remain blocked.

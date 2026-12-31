@@ -1,0 +1,815 @@
+{
+  "purpose": "Decompose the largecap A3 vs A5 book-capacity difference in the cross-asset TSMOM backtest-impact isolation record into capacity-estimator parameterization versus backtest/ADV effects.",
+  "source_isolation_record": "results/cross_asset_tsmom_backtest_impact_isolation/record.json",
+  "source_fixed_record": "results/cross_asset_tsmom_impact_sensitivity/record.json",
+  "finding": {
+    "driver": "capacity_estimator_parameterization",
+    "max_impact_cap_binding": false,
+    "genuine_adv_increase": false,
+    "largecap_A3_vs_A5_book_capacity": {
+      "key": "final_capacity_book",
+      "arm_hi": "A3",
+      "arm_lo": "A5",
+      "value_hi": 225034502.97204587,
+      "value_lo": 56258625.74301147,
+      "delta": 168775877.2290344,
+      "formula_factor": 4.0,
+      "observed_ratio": 4.0,
+      "book_factor": 1.0,
+      "formula_component": 168775877.2290344,
+      "book_component": 0.0,
+      "adv_component": 0.0,
+      "residual": 0.0,
+      "ok": true,
+      "fixed_record_book_held_at_base": true,
+      "fixed_record_arm_hi": "A3",
+      "fixed_record_value_hi": 56258625.74301147,
+      "fixed_record_value_lo": 56258625.74301147,
+      "delta_vs_fixed_record": 168775877.2290344
+    },
+    "largecap_formula_factor": 4.0,
+    "largecap_book_factor": 1.0,
+    "largecap_delta": 168775877.2290344,
+    "largecap_formula_component": 168775877.2290344,
+    "largecap_book_component": 0.0,
+    "largecap_adv_component": 0.0,
+    "largecap_residual": 0.0
+  },
+  "checks": {
+    "estimator_linearity": true,
+    "implied_basket_turnover": true,
+    "sharpe_invariance": true,
+    "decomposition": true,
+    "fixed_record_consistency": true,
+    "cap_slack_arithmetic": true
+  },
+  "estimator_linearity": {
+    "ok": true,
+    "per_class": {
+      "sector_etf": {
+        "final_capacity": {
+          "ok": true,
+          "max_relative_spread": 1.1102230246251565e-16,
+          "factor_reference": 3788825732.679838,
+          "n_arms": 9
+        },
+        "final_capacity_book": {
+          "ok": true,
+          "max_relative_spread": 1.1102230246251565e-16,
+          "factor_reference": 3548633301.616745,
+          "n_arms": 9
+        },
+        "oos_min_capacity": {
+          "ok": true,
+          "max_relative_spread": 0.0,
+          "factor_reference": 2208045566.6137643,
+          "n_arms": 9
+        },
+        "oos_min_capacity_book": {
+          "ok": true,
+          "max_relative_spread": 0.0,
+          "factor_reference": 899652549.15905,
+          "n_arms": 9
+        },
+        "impact_capacity": {
+          "ok": true,
+          "max_relative_spread": 1.1102230246251565e-16,
+          "factor_reference": 3789051258.021069,
+          "n_arms": 9
+        },
+        "book_min_capacity": {
+          "ok": true,
+          "max_relative_spread": 0.0,
+          "factor_reference": 899652549.15905,
+          "n_arms": 9
+        },
+        "book_median_capacity": {
+          "ok": true,
+          "max_relative_spread": 1.1102230246251565e-16,
+          "factor_reference": 6966135570.518819,
+          "n_arms": 9
+        },
+        "book_max_capacity": {
+          "ok": true,
+          "max_relative_spread": 2.220446049250313e-16,
+          "factor_reference": 26142936764.206005,
+          "n_arms": 9
+        },
+        "book_last_capacity": {
+          "ok": true,
+          "max_relative_spread": 1.1102230246251565e-16,
+          "factor_reference": 3548633301.616745,
+          "n_arms": 9
+        },
+        "participation_capacity": {
+          "ok": true,
+          "max_relative_spread": 0.0,
+          "factor_reference": 378905125.80210686,
+          "note": "participation constraint is impact-parameter independent"
+        }
+      },
+      "index_etf": {
+        "final_capacity": {
+          "ok": true,
+          "max_relative_spread": 1.1102230246251565e-16,
+          "factor_reference": 1969640905.2200494,
+          "n_arms": 9
+        },
+        "final_capacity_book": {
+          "ok": true,
+          "max_relative_spread": 2.220446049250313e-16,
+          "factor_reference": 6054030880.807114,
+          "n_arms": 9
+        },
+        "oos_min_capacity": {
+          "ok": true,
+          "max_relative_spread": 2.220446049250313e-16,
+          "factor_reference": 1866750508.0064569,
+          "n_arms": 9
+        },
+        "oos_min_capacity_book": {
+          "ok": true,
+          "max_relative_spread": 0.0,
+          "factor_reference": 1145566259.8908234,
+          "n_arms": 9
+        },
+        "impact_capacity": {
+          "ok": true,
+          "max_relative_spread": 1.1102230246251565e-16,
+          "factor_reference": 1969758145.750122,
+          "n_arms": 9
+        },
+        "book_min_capacity": {
+          "ok": true,
+          "max_relative_spread": 0.0,
+          "factor_reference": 1145566259.8908234,
+          "n_arms": 9
+        },
+        "book_median_capacity": {
+          "ok": true,
+          "max_relative_spread": 2.220446049250313e-16,
+          "factor_reference": 9385772043.157082,
+          "n_arms": 9
+        },
+        "book_max_capacity": {
+          "ok": true,
+          "max_relative_spread": 0.0,
+          "factor_reference": 255016082025.0,
+          "n_arms": 9
+        },
+        "book_last_capacity": {
+          "ok": true,
+          "max_relative_spread": 2.220446049250313e-16,
+          "factor_reference": 6054030880.807114,
+          "n_arms": 9
+        },
+        "participation_capacity": {
+          "ok": true,
+          "max_relative_spread": 0.0,
+          "factor_reference": 196975814.57501224,
+          "note": "participation constraint is impact-parameter independent"
+        }
+      },
+      "largecap": {
+        "final_capacity": {
+          "ok": true,
+          "max_relative_spread": 1.1102230246251565e-16,
+          "factor_reference": 15904615281.175245,
+          "n_arms": 9
+        },
+        "final_capacity_book": {
+          "ok": true,
+          "max_relative_spread": 0.0,
+          "factor_reference": 11251725148.602293,
+          "n_arms": 9
+        },
+        "oos_min_capacity": {
+          "ok": true,
+          "max_relative_spread": 2.220446049250313e-16,
+          "factor_reference": 5723833741.474732,
+          "n_arms": 9
+        },
+        "oos_min_capacity_book": {
+          "ok": true,
+          "max_relative_spread": 1.1102230246251565e-16,
+          "factor_reference": 2925912457.645416,
+          "n_arms": 9
+        },
+        "impact_capacity": {
+          "ok": true,
+          "max_relative_spread": 1.1102230246251565e-16,
+          "factor_reference": 15905561984.465792,
+          "n_arms": 9
+        },
+        "book_min_capacity": {
+          "ok": true,
+          "max_relative_spread": 1.1102230246251565e-16,
+          "factor_reference": 2925912457.645416,
+          "n_arms": 9
+        },
+        "book_median_capacity": {
+          "ok": true,
+          "max_relative_spread": 0.0,
+          "factor_reference": 11524358537.499998,
+          "n_arms": 9
+        },
+        "book_max_capacity": {
+          "ok": true,
+          "max_relative_spread": 0.0,
+          "factor_reference": 306752910861.1816,
+          "n_arms": 9
+        },
+        "book_last_capacity": {
+          "ok": true,
+          "max_relative_spread": 0.0,
+          "factor_reference": 11251725148.602293,
+          "n_arms": 9
+        },
+        "participation_capacity": {
+          "ok": true,
+          "max_relative_spread": 0.0,
+          "factor_reference": 1590556198.446579,
+          "note": "participation constraint is impact-parameter independent"
+        }
+      }
+    }
+  },
+  "implied_basket_turnover": {
+    "ok": true,
+    "per_class": {
+      "sector_etf": {
+        "ok": true,
+        "binding_assets": [
+          "XLB"
+        ],
+        "adv_notional_relative_spread": 0.0,
+        "implied_turnover_constant": true,
+        "arms": [
+          {
+            "arm_id": "A1",
+            "binding_asset": "XLB",
+            "n_assets": 9,
+            "implied_turnover": 0.1111111111111111,
+            "expected_turnover": 0.1111111111111111,
+            "ok": true
+          },
+          {
+            "arm_id": "A2",
+            "binding_asset": "XLB",
+            "n_assets": 9,
+            "implied_turnover": 0.1111111111111111,
+            "expected_turnover": 0.1111111111111111,
+            "ok": true
+          },
+          {
+            "arm_id": "A3",
+            "binding_asset": "XLB",
+            "n_assets": 9,
+            "implied_turnover": 0.1111111111111111,
+            "expected_turnover": 0.1111111111111111,
+            "ok": true
+          },
+          {
+            "arm_id": "A4",
+            "binding_asset": "XLB",
+            "n_assets": 9,
+            "implied_turnover": 0.1111111111111111,
+            "expected_turnover": 0.1111111111111111,
+            "ok": true
+          },
+          {
+            "arm_id": "A5",
+            "binding_asset": "XLB",
+            "n_assets": 9,
+            "implied_turnover": 0.1111111111111111,
+            "expected_turnover": 0.1111111111111111,
+            "ok": true
+          },
+          {
+            "arm_id": "A6",
+            "binding_asset": "XLB",
+            "n_assets": 9,
+            "implied_turnover": 0.1111111111111111,
+            "expected_turnover": 0.1111111111111111,
+            "ok": true
+          },
+          {
+            "arm_id": "A7",
+            "binding_asset": "XLB",
+            "n_assets": 9,
+            "implied_turnover": 0.1111111111111111,
+            "expected_turnover": 0.1111111111111111,
+            "ok": true
+          },
+          {
+            "arm_id": "A8",
+            "binding_asset": "XLB",
+            "n_assets": 9,
+            "implied_turnover": 0.1111111111111111,
+            "expected_turnover": 0.1111111111111111,
+            "ok": true
+          },
+          {
+            "arm_id": "A9",
+            "binding_asset": "XLB",
+            "n_assets": 9,
+            "implied_turnover": 0.1111111111111111,
+            "expected_turnover": 0.1111111111111111,
+            "ok": true
+          }
+        ]
+      },
+      "index_etf": {
+        "ok": true,
+        "binding_assets": [
+          "VNQ"
+        ],
+        "adv_notional_relative_spread": 0.0,
+        "implied_turnover_constant": true,
+        "arms": [
+          {
+            "arm_id": "A1",
+            "binding_asset": "VNQ",
+            "n_assets": 6,
+            "implied_turnover": 0.16666666666666666,
+            "expected_turnover": 0.16666666666666666,
+            "ok": true
+          },
+          {
+            "arm_id": "A2",
+            "binding_asset": "VNQ",
+            "n_assets": 6,
+            "implied_turnover": 0.16666666666666669,
+            "expected_turnover": 0.16666666666666666,
+            "ok": true
+          },
+          {
+            "arm_id": "A3",
+            "binding_asset": "VNQ",
+            "n_assets": 6,
+            "implied_turnover": 0.16666666666666669,
+            "expected_turnover": 0.16666666666666666,
+            "ok": true
+          },
+          {
+            "arm_id": "A4",
+            "binding_asset": "VNQ",
+            "n_assets": 6,
+            "implied_turnover": 0.16666666666666666,
+            "expected_turnover": 0.16666666666666666,
+            "ok": true
+          },
+          {
+            "arm_id": "A5",
+            "binding_asset": "VNQ",
+            "n_assets": 6,
+            "implied_turnover": 0.16666666666666669,
+            "expected_turnover": 0.16666666666666666,
+            "ok": true
+          },
+          {
+            "arm_id": "A6",
+            "binding_asset": "VNQ",
+            "n_assets": 6,
+            "implied_turnover": 0.16666666666666669,
+            "expected_turnover": 0.16666666666666666,
+            "ok": true
+          },
+          {
+            "arm_id": "A7",
+            "binding_asset": "VNQ",
+            "n_assets": 6,
+            "implied_turnover": 0.16666666666666666,
+            "expected_turnover": 0.16666666666666666,
+            "ok": true
+          },
+          {
+            "arm_id": "A8",
+            "binding_asset": "VNQ",
+            "n_assets": 6,
+            "implied_turnover": 0.16666666666666669,
+            "expected_turnover": 0.16666666666666666,
+            "ok": true
+          },
+          {
+            "arm_id": "A9",
+            "binding_asset": "VNQ",
+            "n_assets": 6,
+            "implied_turnover": 0.16666666666666669,
+            "expected_turnover": 0.16666666666666666,
+            "ok": true
+          }
+        ]
+      },
+      "largecap": {
+        "ok": true,
+        "binding_assets": [
+          "PG"
+        ],
+        "adv_notional_relative_spread": 0.0,
+        "implied_turnover_constant": true,
+        "arms": [
+          {
+            "arm_id": "A1",
+            "binding_asset": "PG",
+            "n_assets": 10,
+            "implied_turnover": 0.09999999999999999,
+            "expected_turnover": 0.1,
+            "ok": true
+          },
+          {
+            "arm_id": "A2",
+            "binding_asset": "PG",
+            "n_assets": 10,
+            "implied_turnover": 0.09999999999999999,
+            "expected_turnover": 0.1,
+            "ok": true
+          },
+          {
+            "arm_id": "A3",
+            "binding_asset": "PG",
+            "n_assets": 10,
+            "implied_turnover": 0.09999999999999999,
+            "expected_turnover": 0.1,
+            "ok": true
+          },
+          {
+            "arm_id": "A4",
+            "binding_asset": "PG",
+            "n_assets": 10,
+            "implied_turnover": 0.09999999999999999,
+            "expected_turnover": 0.1,
+            "ok": true
+          },
+          {
+            "arm_id": "A5",
+            "binding_asset": "PG",
+            "n_assets": 10,
+            "implied_turnover": 0.09999999999999999,
+            "expected_turnover": 0.1,
+            "ok": true
+          },
+          {
+            "arm_id": "A6",
+            "binding_asset": "PG",
+            "n_assets": 10,
+            "implied_turnover": 0.09999999999999999,
+            "expected_turnover": 0.1,
+            "ok": true
+          },
+          {
+            "arm_id": "A7",
+            "binding_asset": "PG",
+            "n_assets": 10,
+            "implied_turnover": 0.09999999999999999,
+            "expected_turnover": 0.1,
+            "ok": true
+          },
+          {
+            "arm_id": "A8",
+            "binding_asset": "PG",
+            "n_assets": 10,
+            "implied_turnover": 0.09999999999999999,
+            "expected_turnover": 0.1,
+            "ok": true
+          },
+          {
+            "arm_id": "A9",
+            "binding_asset": "PG",
+            "n_assets": 10,
+            "implied_turnover": 0.09999999999999999,
+            "expected_turnover": 0.1,
+            "ok": true
+          }
+        ]
+      }
+    }
+  },
+  "sharpe_invariance": {
+    "ok": true,
+    "per_class": {
+      "sector_etf": {
+        "ok": true,
+        "within_coef": {
+          "0.05": {
+            "n_arms": 3,
+            "max_sharpe_difference": 0.0,
+            "ok": true
+          },
+          "0.1": {
+            "n_arms": 3,
+            "max_sharpe_difference": 0.0,
+            "ok": true
+          },
+          "0.2": {
+            "n_arms": 3,
+            "max_sharpe_difference": 0.0,
+            "ok": true
+          }
+        },
+        "across_coef_sharpe_spread": 0.0002851370585820884,
+        "note": "zero spread within coef; positive spread across coef is the impact-cost effect"
+      },
+      "index_etf": {
+        "ok": true,
+        "within_coef": {
+          "0.05": {
+            "n_arms": 3,
+            "max_sharpe_difference": 0.0,
+            "ok": true
+          },
+          "0.1": {
+            "n_arms": 3,
+            "max_sharpe_difference": 0.0,
+            "ok": true
+          },
+          "0.2": {
+            "n_arms": 3,
+            "max_sharpe_difference": 0.0,
+            "ok": true
+          }
+        },
+        "across_coef_sharpe_spread": 0.00024135397874383568,
+        "note": "zero spread within coef; positive spread across coef is the impact-cost effect"
+      },
+      "largecap": {
+        "ok": true,
+        "within_coef": {
+          "0.05": {
+            "n_arms": 3,
+            "max_sharpe_difference": 0.0,
+            "ok": true
+          },
+          "0.1": {
+            "n_arms": 3,
+            "max_sharpe_difference": 0.0,
+            "ok": true
+          },
+          "0.2": {
+            "n_arms": 3,
+            "max_sharpe_difference": 0.0,
+            "ok": true
+          }
+        },
+        "across_coef_sharpe_spread": 8.763351752871795e-05,
+        "note": "zero spread within coef; positive spread across coef is the impact-cost effect"
+      }
+    }
+  },
+  "decomposition": {
+    "ok": true,
+    "per_class": {
+      "sector_etf": {
+        "ok": true,
+        "arms": {
+          "final_capacity_book": {
+            "key": "final_capacity_book",
+            "arm_hi": "A3",
+            "arm_lo": "A5",
+            "value_hi": 70972666.0323349,
+            "value_lo": 17743166.508083723,
+            "delta": 53229499.52425117,
+            "formula_factor": 4.0,
+            "observed_ratio": 4.0,
+            "book_factor": 1.0,
+            "formula_component": 53229499.52425117,
+            "book_component": 0.0,
+            "adv_component": 0.0,
+            "residual": 0.0,
+            "ok": true,
+            "fixed_record_book_held_at_base": true,
+            "fixed_record_arm_hi": "A3",
+            "fixed_record_value_hi": 17743166.508083723,
+            "fixed_record_value_lo": 17743166.508083723,
+            "delta_vs_fixed_record": 53229499.52425117
+          },
+          "final_capacity": {
+            "key": "final_capacity",
+            "arm_hi": "A3",
+            "arm_lo": "A5",
+            "value_hi": 75776514.65359676,
+            "value_lo": 18944128.66339919,
+            "delta": 56832385.99019757,
+            "formula_factor": 4.0,
+            "observed_ratio": 4.0,
+            "book_factor": 1.0,
+            "formula_component": 56832385.99019757,
+            "book_component": 0.0,
+            "adv_component": 0.0,
+            "residual": 0.0,
+            "ok": true,
+            "fixed_record_book_held_at_base": false,
+            "fixed_record_arm_hi": "A3",
+            "fixed_record_value_hi": 75776514.65359676,
+            "fixed_record_value_lo": 18944128.66339919,
+            "delta_vs_fixed_record": null
+          }
+        }
+      },
+      "index_etf": {
+        "ok": true,
+        "arms": {
+          "final_capacity_book": {
+            "key": "final_capacity_book",
+            "arm_hi": "A3",
+            "arm_lo": "A5",
+            "value_hi": 121080617.61614229,
+            "value_lo": 30270154.404035572,
+            "delta": 90810463.21210672,
+            "formula_factor": 4.0,
+            "observed_ratio": 4.0,
+            "book_factor": 1.0,
+            "formula_component": 90810463.21210672,
+            "book_component": 0.0,
+            "adv_component": 0.0,
+            "residual": 0.0,
+            "ok": true,
+            "fixed_record_book_held_at_base": true,
+            "fixed_record_arm_hi": "A3",
+            "fixed_record_value_hi": 30270154.404035572,
+            "fixed_record_value_lo": 30270154.404035572,
+            "delta_vs_fixed_record": 90810463.21210672
+          },
+          "final_capacity": {
+            "key": "final_capacity",
+            "arm_hi": "A3",
+            "arm_lo": "A5",
+            "value_hi": 39392818.104400985,
+            "value_lo": 9848204.526100246,
+            "delta": 29544613.578300737,
+            "formula_factor": 4.0,
+            "observed_ratio": 4.0,
+            "book_factor": 1.0,
+            "formula_component": 29544613.578300737,
+            "book_component": 0.0,
+            "adv_component": 0.0,
+            "residual": 0.0,
+            "ok": true,
+            "fixed_record_book_held_at_base": false,
+            "fixed_record_arm_hi": "A3",
+            "fixed_record_value_hi": 39392818.104400985,
+            "fixed_record_value_lo": 9848204.526100246,
+            "delta_vs_fixed_record": null
+          }
+        }
+      },
+      "largecap": {
+        "ok": true,
+        "arms": {
+          "final_capacity_book": {
+            "key": "final_capacity_book",
+            "arm_hi": "A3",
+            "arm_lo": "A5",
+            "value_hi": 225034502.97204587,
+            "value_lo": 56258625.74301147,
+            "delta": 168775877.2290344,
+            "formula_factor": 4.0,
+            "observed_ratio": 4.0,
+            "book_factor": 1.0,
+            "formula_component": 168775877.2290344,
+            "book_component": 0.0,
+            "adv_component": 0.0,
+            "residual": 0.0,
+            "ok": true,
+            "fixed_record_book_held_at_base": true,
+            "fixed_record_arm_hi": "A3",
+            "fixed_record_value_hi": 56258625.74301147,
+            "fixed_record_value_lo": 56258625.74301147,
+            "delta_vs_fixed_record": 168775877.2290344
+          },
+          "final_capacity": {
+            "key": "final_capacity",
+            "arm_hi": "A3",
+            "arm_lo": "A5",
+            "value_hi": 318092305.6235049,
+            "value_lo": 79523076.40587622,
+            "delta": 238569229.21762866,
+            "formula_factor": 4.0,
+            "observed_ratio": 4.0,
+            "book_factor": 1.0,
+            "formula_component": 238569229.21762866,
+            "book_component": 0.0,
+            "adv_component": 0.0,
+            "residual": 0.0,
+            "ok": true,
+            "fixed_record_book_held_at_base": false,
+            "fixed_record_arm_hi": "A3",
+            "fixed_record_value_hi": 318092305.6235049,
+            "fixed_record_value_lo": 79523076.40587622,
+            "delta_vs_fixed_record": null
+          }
+        }
+      }
+    }
+  },
+  "fixed_record_consistency": {
+    "ok": true,
+    "per_class": {
+      "sector_etf": {
+        "ok": true,
+        "fixed_book_held_at_base": true,
+        "fixed_full_panel_matches_isolation": true,
+        "isolation_a3_book_equals_fixed_a5_book_times_formula_factor": true,
+        "formula_factor": 4.0,
+        "fixed_backtest_sharpe_held_at_base": true,
+        "isolation_a3_sharpe_equals_a2": true,
+        "isolation_a3_sharpe_differs_from_a5": true
+      },
+      "index_etf": {
+        "ok": true,
+        "fixed_book_held_at_base": true,
+        "fixed_full_panel_matches_isolation": true,
+        "isolation_a3_book_equals_fixed_a5_book_times_formula_factor": true,
+        "formula_factor": 4.0,
+        "fixed_backtest_sharpe_held_at_base": true,
+        "isolation_a3_sharpe_equals_a2": true,
+        "isolation_a3_sharpe_differs_from_a5": true
+      },
+      "largecap": {
+        "ok": true,
+        "fixed_book_held_at_base": true,
+        "fixed_full_panel_matches_isolation": true,
+        "isolation_a3_book_equals_fixed_a5_book_times_formula_factor": true,
+        "formula_factor": 4.0,
+        "fixed_backtest_sharpe_held_at_base": true,
+        "isolation_a3_sharpe_equals_a2": true,
+        "isolation_a3_sharpe_differs_from_a5": true
+      }
+    }
+  },
+  "cap_slack": {
+    "ok": true,
+    "per_class": {
+      "sector_etf": {
+        "ok": true,
+        "min_basket_slack_at_initial_capital": 56.83576887031602,
+        "max_basket_slack_at_initial_capital": 757.8102516042137,
+        "A3": {
+          "arm_id": "A3",
+          "n_assets": 9,
+          "gross_impact_capacity": 75781025.16042137,
+          "implied_capacity_identity": 75781025.16042139,
+          "identity_ok": true,
+          "basket_slack_at_initial_capital": 757.8102516042137,
+          "book_capacity_per_initial_capital": 709.7266603233489
+        },
+        "A5": {
+          "arm_id": "A5",
+          "n_assets": 9,
+          "gross_impact_capacity": 18945256.290105343,
+          "implied_capacity_identity": 18945256.290105347,
+          "identity_ok": true,
+          "basket_slack_at_initial_capital": 189.45256290105343,
+          "book_capacity_per_initial_capital": 177.43166508083723
+        }
+      },
+      "index_etf": {
+        "ok": true,
+        "min_basket_slack_at_initial_capital": 29.546372186251826,
+        "max_basket_slack_at_initial_capital": 393.95162915002436,
+        "A3": {
+          "arm_id": "A3",
+          "n_assets": 6,
+          "gross_impact_capacity": 39395162.915002435,
+          "implied_capacity_identity": 39395162.91500244,
+          "identity_ok": true,
+          "basket_slack_at_initial_capital": 393.95162915002436,
+          "book_capacity_per_initial_capital": 1210.8061761614229
+        },
+        "A5": {
+          "arm_id": "A5",
+          "n_assets": 6,
+          "gross_impact_capacity": 9848790.728750609,
+          "implied_capacity_identity": 9848790.72875061,
+          "identity_ok": true,
+          "basket_slack_at_initial_capital": 98.48790728750609,
+          "book_capacity_per_initial_capital": 302.7015440403557
+        }
+      },
+      "largecap": {
+        "ok": true,
+        "min_basket_slack_at_initial_capital": 238.58342976698685,
+        "max_basket_slack_at_initial_capital": 3181.112396893158,
+        "A3": {
+          "arm_id": "A3",
+          "n_assets": 10,
+          "gross_impact_capacity": 318111239.6893158,
+          "implied_capacity_identity": 318111239.6893158,
+          "identity_ok": true,
+          "basket_slack_at_initial_capital": 3181.112396893158,
+          "book_capacity_per_initial_capital": 2250.3450297204586
+        },
+        "A5": {
+          "arm_id": "A5",
+          "n_assets": 10,
+          "gross_impact_capacity": 79527809.92232895,
+          "implied_capacity_identity": 79527809.92232895,
+          "identity_ok": true,
+          "basket_slack_at_initial_capital": 795.2780992232895,
+          "book_capacity_per_initial_capital": 562.5862574301146
+        }
+      }
+    }
+  },
+  "scientific_limits": "Read-only decomposition of committed artifacts. It does not re-run the backtest, change any verdict, or assert profitability, capacity-threshold adequacy, or production readiness. The capacity estimator's linearity is a property of the linear impact rule; the book/ADV component is zero only because the committed record shows identical books and ADV across arms."
+}
