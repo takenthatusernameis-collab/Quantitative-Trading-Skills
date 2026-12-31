@@ -1,8 +1,10 @@
-# Handoff — session 438
+# Handoff — session after 453
 
 ## Verified
-- Baseline re-confirmed green across all root-level quant tests (see `HANDOFF_SESSION_CURRENT.md` for the full itemized list, 16 files, all passing).
+- `results/gate_serial_453/` is complete and tracked: `manifest.tsv`, `SUMMARY.md`, `junit/gate453.xml` recording 36 / 24 / 10 / 6 / 9 / 7 / 116 passed (isolation guard 879.43s run alone).
+- Baseline re-confirmed green in this session: four-guard set **36 passed**, regression + SMA set **24 passed**.
 - Working tree clean; `git diff --check` exit 0; `git status --short` empty.
+- gate_serial_453 task from `HANDOFF_SESSION_453.md` / `HANDOFF_SESSION_CURRENT.md` is done; no further action needed on it.
 
 ## Unresolved
 - No bounded research task available under current constraints (carry data-blocked; held-out trigger unset; shallow clone blocks `resolution_floor` bisect; no V65/V66).
