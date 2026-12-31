@@ -78,36 +78,35 @@ and guard `skills/quantitative-backtesting/tests/test_cross_asset_tsmom_impact_i
 
 ## One precise next task (next agent)
 
-The previous candidate 1 is complete; do not repeat it. Pre-register and run a
-dimension-attribution analysis of the largecap A3 flip using the committed
-27-arm isolation and fixed records only (no re-run, no new data, no held-out):
+The dimension-attribution candidate above is **completed** by this session; do
+not repeat it. See
+`HANDOFF_SESSION_DIMENSION_ATTRIBUTION_COMPLETE.md` for the full result
+(classification `joint_reparameterization_threshold_artifact`; 10/10 new guard,
+9/9 prior decomposition guard, byte-for-byte CLI reproducibility, no committed
+files modified).
 
-- At fixed max_impact=10 bps, vary coef 0.10 -> 0.05 (A6 -> A3) to isolate the
-  coefficient dimension.
-- At fixed coef=0.05, vary max_impact 5 -> 10 bps (A2 -> A3) to isolate the
-  max-impact dimension.
-- Pre-register a decision rule: for each dimension, report the book-capacity
-  ratio, the OOS Sharpe delta, and whether the held book/ADV is unchanged
-  (expected: max_impact-only changes capacity by the formula factor with zero
-  Sharpe/held-book change; coef-only changes both capacity and the
-  impact-cost/Sharpe). Attribute the $168,775,877.23 largecap A3-vs-A5
-  book-capacity delta to the coef factor and the max-impact factor, and state
-  whether the largecap "would support" label is a joint-reparameterization
-  artifact or has a coef-driven cost/capacity component.
-- Do not change thresholds, committed verdicts, JSON, grid, fixtures, engine,
-  or CLI defaults; offline/committed fixtures only; P2/P3 outcomes are results,
-  not errors; do not tune tolerances/grid after seeing results; do not commit
-  unless explicitly authorized.
+The precise next task is **negative-control validation of the dimension-
+attribution diagnostic**, with the exact steps, expected synthetic labels, and
+constraints recorded in that handoff under "One precise next task (next agent)".
+In brief: build synthetic four-arm rectangle fixtures for (a) cap-binding,
+(b) ADV-growth, and (c) genuine coef-cost with constant ADV; run the existing
+diagnostic CLI on them; and add tests asserting that (a) and (b) are not
+classified as estimator-only while (c) reproduces the real
+`joint_reparameterization_threshold_artifact` classification. Refactor only if
+needed to isolate the decision rule, keeping the real CLI outputs byte-for-byte
+identical.
 
-Evidence: `results/cross_asset_tsmom_impact_isolation_decomposition/{record.json,summary.md}`;
-guard `skills/quantitative-backtesting/tests/test_cross_asset_tsmom_impact_isolation_decomposition_regression.py` (9/9).
-The combined A3/A5 decomposition is exact: formula factor 4, book factor 1,
-formula component $168,775,877.23, book/ADV $0.
+Evidence: `results/cross_asset_tsmom_backtest_dimension_attribution/{record.json,summary.md}`;
+guard `skills/quantitative-backtesting/tests/test_cross_asset_tsmom_backtest_dimension_attribution_regression.py`
+(10/10); prior decomposition guard
+`skills/quantitative-backtesting/tests/test_cross_asset_tsmom_impact_isolation_decomposition_regression.py`
+(9/9).
 
 Constraints: offline/committed fixtures only; no new data; no held-out
-(`QUANT_ALLOW_HELDOUT` unset); no change to committed verdicts or artifacts;
-P2/P3 outcomes are results, not errors; do not tune tolerances/grid after
-seeing results; do not commit unless explicitly authorized.
+(`QUANT_ALLOW_HELDOUT` unset); no changes to committed verdicts, thresholds,
+JSON, grid, fixtures, engine, or CLI defaults for the real records; P2/P3
+outcomes are results, not errors; do not tune tolerances/grid after seeing
+results; do not commit unless explicitly authorized.
 
 ## Approaches already failed / avoided
 - No re-measurement to chase a different verdict; no edits to committed JSON,

@@ -1,0 +1,2695 @@
+{
+  "checks": {
+    "d10_committed_verdict_unchanged": true,
+    "d1_dimension_isolation": true,
+    "d2_dimension_factors": true,
+    "d3_sequential_reconciliation": true,
+    "d4_log_shares_50_50": true,
+    "d5_sharpe_dimensions": true,
+    "d6_held_book_adv_invariance": true,
+    "d7_joint_only_would_support": true,
+    "d8_fixed_record_consistency": true,
+    "d9_prior_decomposition_cross_check": true
+  },
+  "committed_verdict": {
+    "checks": {
+      "capacity_hypothesis_not_supported": true,
+      "isolation_c1_c1b_c2_c4_pass": true,
+      "isolation_c3_failure": true,
+      "isolation_first_failure": true,
+      "isolation_overall_verdict": true
+    },
+    "ok": true
+  },
+  "dimension_attribution": {
+    "dimension_factors": {
+      "ok": true,
+      "per_class": {
+        "index_etf": {
+          "keys": {
+            "final_capacity": {
+              "coef_factor": 2.0,
+              "max_impact_factor": 2.0,
+              "observed_coef_ratio": 2.0,
+              "observed_max_impact_ratio": 2.0,
+              "observed_total_ratio": 4.0,
+              "ok": true,
+              "total_factor": 4.0
+            },
+            "final_capacity_book": {
+              "coef_factor": 2.0,
+              "max_impact_factor": 2.0,
+              "observed_coef_ratio": 2.0,
+              "observed_max_impact_ratio": 2.0,
+              "observed_total_ratio": 4.0,
+              "ok": true,
+              "total_factor": 4.0
+            },
+            "oos_min_capacity": {
+              "coef_factor": 2.0,
+              "max_impact_factor": 2.0,
+              "observed_coef_ratio": 2.0,
+              "observed_max_impact_ratio": 2.0,
+              "observed_total_ratio": 4.0,
+              "ok": true,
+              "total_factor": 4.0
+            },
+            "oos_min_capacity_book": {
+              "coef_factor": 2.0,
+              "max_impact_factor": 2.0,
+              "observed_coef_ratio": 2.0,
+              "observed_max_impact_ratio": 2.0,
+              "observed_total_ratio": 4.0,
+              "ok": true,
+              "total_factor": 4.0
+            }
+          },
+          "ok": true
+        },
+        "largecap": {
+          "keys": {
+            "final_capacity": {
+              "coef_factor": 2.0,
+              "max_impact_factor": 2.0,
+              "observed_coef_ratio": 2.0,
+              "observed_max_impact_ratio": 2.0,
+              "observed_total_ratio": 4.0,
+              "ok": true,
+              "total_factor": 4.0
+            },
+            "final_capacity_book": {
+              "coef_factor": 2.0,
+              "max_impact_factor": 2.0,
+              "observed_coef_ratio": 2.0,
+              "observed_max_impact_ratio": 2.0,
+              "observed_total_ratio": 4.0,
+              "ok": true,
+              "total_factor": 4.0
+            },
+            "oos_min_capacity": {
+              "coef_factor": 2.0,
+              "max_impact_factor": 2.0,
+              "observed_coef_ratio": 2.0,
+              "observed_max_impact_ratio": 2.0,
+              "observed_total_ratio": 4.0,
+              "ok": true,
+              "total_factor": 4.0
+            },
+            "oos_min_capacity_book": {
+              "coef_factor": 2.0,
+              "max_impact_factor": 2.0,
+              "observed_coef_ratio": 2.0,
+              "observed_max_impact_ratio": 2.0,
+              "observed_total_ratio": 4.0,
+              "ok": true,
+              "total_factor": 4.0
+            }
+          },
+          "ok": true
+        },
+        "sector_etf": {
+          "keys": {
+            "final_capacity": {
+              "coef_factor": 2.0,
+              "max_impact_factor": 2.0,
+              "observed_coef_ratio": 2.0,
+              "observed_max_impact_ratio": 2.0,
+              "observed_total_ratio": 4.0,
+              "ok": true,
+              "total_factor": 4.0
+            },
+            "final_capacity_book": {
+              "coef_factor": 2.0,
+              "max_impact_factor": 2.0,
+              "observed_coef_ratio": 2.0,
+              "observed_max_impact_ratio": 2.0,
+              "observed_total_ratio": 4.0,
+              "ok": true,
+              "total_factor": 4.0
+            },
+            "oos_min_capacity": {
+              "coef_factor": 2.0,
+              "max_impact_factor": 2.0,
+              "observed_coef_ratio": 2.0,
+              "observed_max_impact_ratio": 2.0,
+              "observed_total_ratio": 4.0,
+              "ok": true,
+              "total_factor": 4.0
+            },
+            "oos_min_capacity_book": {
+              "coef_factor": 2.0,
+              "max_impact_factor": 2.0,
+              "observed_coef_ratio": 2.0,
+              "observed_max_impact_ratio": 2.0,
+              "observed_total_ratio": 4.0,
+              "ok": true,
+              "total_factor": 4.0
+            }
+          },
+          "ok": true
+        }
+      }
+    },
+    "dimension_isolation": {
+      "ok": true,
+      "per_class": {
+        "index_etf": {
+          "checks": {
+            "a2_a3_differ_in_max_impact": true,
+            "a2_a3_share_coef": true,
+            "a5_a2_differ_in_coef": true,
+            "a5_a2_share_max_impact": true,
+            "a5_a6_differ_in_max_impact": true,
+            "a5_a6_share_coef": true,
+            "a6_a3_differ_in_coef": true,
+            "a6_a3_share_max_impact": true,
+            "arm_table_matches": true
+          },
+          "ok": true
+        },
+        "largecap": {
+          "checks": {
+            "a2_a3_differ_in_max_impact": true,
+            "a2_a3_share_coef": true,
+            "a5_a2_differ_in_coef": true,
+            "a5_a2_share_max_impact": true,
+            "a5_a6_differ_in_max_impact": true,
+            "a5_a6_share_coef": true,
+            "a6_a3_differ_in_coef": true,
+            "a6_a3_share_max_impact": true,
+            "arm_table_matches": true
+          },
+          "ok": true
+        },
+        "sector_etf": {
+          "checks": {
+            "a2_a3_differ_in_max_impact": true,
+            "a2_a3_share_coef": true,
+            "a5_a2_differ_in_coef": true,
+            "a5_a2_share_max_impact": true,
+            "a5_a6_differ_in_max_impact": true,
+            "a5_a6_share_coef": true,
+            "a6_a3_differ_in_coef": true,
+            "a6_a3_share_max_impact": true,
+            "arm_table_matches": true
+          },
+          "ok": true
+        }
+      }
+    },
+    "ok_all": true,
+    "sequential_paths": {
+      "ok": true,
+      "per_class": {
+        "index_etf": {
+          "dimension_factors": {
+            "coef": 2.0,
+            "max_impact": 2.0,
+            "total": 4.0
+          },
+          "keys": {
+            "final_capacity": {
+              "ok": true,
+              "path_coef_then_max": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 9848204.526100246,
+                    "from": "A5",
+                    "to": "A2"
+                  },
+                  "max_impact": {
+                    "delta": 19696409.052200492,
+                    "from": "A2",
+                    "to": "A3"
+                  }
+                },
+                "sum": 29544613.578300737
+              },
+              "path_max_then_coef": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 19696409.052200492,
+                    "from": "A6",
+                    "to": "A3"
+                  },
+                  "max_impact": {
+                    "delta": 9848204.526100246,
+                    "from": "A5",
+                    "to": "A6"
+                  }
+                },
+                "sum": 29544613.578300737
+              },
+              "total_delta": 29544613.578300737
+            },
+            "final_capacity_book": {
+              "ok": true,
+              "path_coef_then_max": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 30270154.404035572,
+                    "from": "A5",
+                    "to": "A2"
+                  },
+                  "max_impact": {
+                    "delta": 60540308.808071144,
+                    "from": "A2",
+                    "to": "A3"
+                  }
+                },
+                "sum": 90810463.21210672
+              },
+              "path_max_then_coef": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 60540308.808071144,
+                    "from": "A6",
+                    "to": "A3"
+                  },
+                  "max_impact": {
+                    "delta": 30270154.404035572,
+                    "from": "A5",
+                    "to": "A6"
+                  }
+                },
+                "sum": 90810463.21210672
+              },
+              "total_delta": 90810463.21210672
+            },
+            "oos_min_capacity": {
+              "ok": true,
+              "path_coef_then_max": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 9333752.540032282,
+                    "from": "A5",
+                    "to": "A2"
+                  },
+                  "max_impact": {
+                    "delta": 18667505.080064565,
+                    "from": "A2",
+                    "to": "A3"
+                  }
+                },
+                "sum": 28001257.620096847
+              },
+              "path_max_then_coef": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 18667505.080064565,
+                    "from": "A6",
+                    "to": "A3"
+                  },
+                  "max_impact": {
+                    "delta": 9333752.540032282,
+                    "from": "A5",
+                    "to": "A6"
+                  }
+                },
+                "sum": 28001257.620096847
+              },
+              "total_delta": 28001257.620096847
+            },
+            "oos_min_capacity_book": {
+              "ok": true,
+              "path_coef_then_max": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 5727831.299454117,
+                    "from": "A5",
+                    "to": "A2"
+                  },
+                  "max_impact": {
+                    "delta": 11455662.598908234,
+                    "from": "A2",
+                    "to": "A3"
+                  }
+                },
+                "sum": 17183493.898362353
+              },
+              "path_max_then_coef": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 11455662.598908234,
+                    "from": "A6",
+                    "to": "A3"
+                  },
+                  "max_impact": {
+                    "delta": 5727831.299454117,
+                    "from": "A5",
+                    "to": "A6"
+                  }
+                },
+                "sum": 17183493.898362353
+              },
+              "total_delta": 17183493.898362353
+            }
+          },
+          "log_shares": {
+            "coef": 0.5,
+            "max_impact": 0.5
+          },
+          "ok": true
+        },
+        "largecap": {
+          "dimension_factors": {
+            "coef": 2.0,
+            "max_impact": 2.0,
+            "total": 4.0
+          },
+          "keys": {
+            "final_capacity": {
+              "ok": true,
+              "path_coef_then_max": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 79523076.40587622,
+                    "from": "A5",
+                    "to": "A2"
+                  },
+                  "max_impact": {
+                    "delta": 159046152.81175244,
+                    "from": "A2",
+                    "to": "A3"
+                  }
+                },
+                "sum": 238569229.21762866
+              },
+              "path_max_then_coef": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 159046152.81175244,
+                    "from": "A6",
+                    "to": "A3"
+                  },
+                  "max_impact": {
+                    "delta": 79523076.40587622,
+                    "from": "A5",
+                    "to": "A6"
+                  }
+                },
+                "sum": 238569229.21762866
+              },
+              "total_delta": 238569229.21762866
+            },
+            "final_capacity_book": {
+              "ok": true,
+              "path_coef_then_max": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 56258625.74301147,
+                    "from": "A5",
+                    "to": "A2"
+                  },
+                  "max_impact": {
+                    "delta": 112517251.48602293,
+                    "from": "A2",
+                    "to": "A3"
+                  }
+                },
+                "sum": 168775877.2290344
+              },
+              "path_max_then_coef": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 112517251.48602293,
+                    "from": "A6",
+                    "to": "A3"
+                  },
+                  "max_impact": {
+                    "delta": 56258625.74301147,
+                    "from": "A5",
+                    "to": "A6"
+                  }
+                },
+                "sum": 168775877.2290344
+              },
+              "total_delta": 168775877.2290344
+            },
+            "oos_min_capacity": {
+              "ok": true,
+              "path_coef_then_max": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 28619168.707373656,
+                    "from": "A5",
+                    "to": "A2"
+                  },
+                  "max_impact": {
+                    "delta": 57238337.41474731,
+                    "from": "A2",
+                    "to": "A3"
+                  }
+                },
+                "sum": 85857506.12212098
+              },
+              "path_max_then_coef": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 57238337.41474731,
+                    "from": "A6",
+                    "to": "A3"
+                  },
+                  "max_impact": {
+                    "delta": 28619168.707373656,
+                    "from": "A5",
+                    "to": "A6"
+                  }
+                },
+                "sum": 85857506.12212098
+              },
+              "total_delta": 85857506.12212098
+            },
+            "oos_min_capacity_book": {
+              "ok": true,
+              "path_coef_then_max": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 14629562.288227078,
+                    "from": "A5",
+                    "to": "A2"
+                  },
+                  "max_impact": {
+                    "delta": 29259124.576454155,
+                    "from": "A2",
+                    "to": "A3"
+                  }
+                },
+                "sum": 43888686.86468123
+              },
+              "path_max_then_coef": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 29259124.576454155,
+                    "from": "A6",
+                    "to": "A3"
+                  },
+                  "max_impact": {
+                    "delta": 14629562.288227078,
+                    "from": "A5",
+                    "to": "A6"
+                  }
+                },
+                "sum": 43888686.86468123
+              },
+              "total_delta": 43888686.86468123
+            }
+          },
+          "log_shares": {
+            "coef": 0.5,
+            "max_impact": 0.5
+          },
+          "ok": true
+        },
+        "sector_etf": {
+          "dimension_factors": {
+            "coef": 2.0,
+            "max_impact": 2.0,
+            "total": 4.0
+          },
+          "keys": {
+            "final_capacity": {
+              "ok": true,
+              "path_coef_then_max": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 18944128.66339919,
+                    "from": "A5",
+                    "to": "A2"
+                  },
+                  "max_impact": {
+                    "delta": 37888257.32679838,
+                    "from": "A2",
+                    "to": "A3"
+                  }
+                },
+                "sum": 56832385.99019757
+              },
+              "path_max_then_coef": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 37888257.32679838,
+                    "from": "A6",
+                    "to": "A3"
+                  },
+                  "max_impact": {
+                    "delta": 18944128.66339919,
+                    "from": "A5",
+                    "to": "A6"
+                  }
+                },
+                "sum": 56832385.99019757
+              },
+              "total_delta": 56832385.99019757
+            },
+            "final_capacity_book": {
+              "ok": true,
+              "path_coef_then_max": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 17743166.508083723,
+                    "from": "A5",
+                    "to": "A2"
+                  },
+                  "max_impact": {
+                    "delta": 35486333.01616745,
+                    "from": "A2",
+                    "to": "A3"
+                  }
+                },
+                "sum": 53229499.52425117
+              },
+              "path_max_then_coef": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 35486333.01616745,
+                    "from": "A6",
+                    "to": "A3"
+                  },
+                  "max_impact": {
+                    "delta": 17743166.508083723,
+                    "from": "A5",
+                    "to": "A6"
+                  }
+                },
+                "sum": 53229499.52425117
+              },
+              "total_delta": 53229499.52425117
+            },
+            "oos_min_capacity": {
+              "ok": true,
+              "path_coef_then_max": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 11040227.833068822,
+                    "from": "A5",
+                    "to": "A2"
+                  },
+                  "max_impact": {
+                    "delta": 22080455.666137643,
+                    "from": "A2",
+                    "to": "A3"
+                  }
+                },
+                "sum": 33120683.499206465
+              },
+              "path_max_then_coef": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 22080455.666137643,
+                    "from": "A6",
+                    "to": "A3"
+                  },
+                  "max_impact": {
+                    "delta": 11040227.833068822,
+                    "from": "A5",
+                    "to": "A6"
+                  }
+                },
+                "sum": 33120683.499206465
+              },
+              "total_delta": 33120683.499206465
+            },
+            "oos_min_capacity_book": {
+              "ok": true,
+              "path_coef_then_max": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 4498262.74579525,
+                    "from": "A5",
+                    "to": "A2"
+                  },
+                  "max_impact": {
+                    "delta": 8996525.4915905,
+                    "from": "A2",
+                    "to": "A3"
+                  }
+                },
+                "sum": 13494788.23738575
+              },
+              "path_max_then_coef": {
+                "residual": 0.0,
+                "steps": {
+                  "coef": {
+                    "delta": 8996525.4915905,
+                    "from": "A6",
+                    "to": "A3"
+                  },
+                  "max_impact": {
+                    "delta": 4498262.74579525,
+                    "from": "A5",
+                    "to": "A6"
+                  }
+                },
+                "sum": 13494788.23738575
+              },
+              "total_delta": 13494788.23738575
+            }
+          },
+          "log_shares": {
+            "coef": 0.5,
+            "max_impact": 0.5
+          },
+          "ok": true
+        }
+      }
+    }
+  },
+  "finding": {
+    "additive_attribution": {
+      "path_coef_then_max": {
+        "coef": 56258625.74301147,
+        "max_impact": 112517251.48602293,
+        "residual": 0.0,
+        "sum": 168775877.2290344
+      },
+      "path_dependence_note": "The additive dollar split is path-dependent: the dimension applied first contributes $56,258,625.74 and the second $112,517,251.49. The order-invariant attribution is the multiplicative factor decomposition (4 = 2 x 2) and the 50/50 log shares; no additive split is privileged.",
+      "path_max_then_coef": {
+        "coef": 112517251.48602293,
+        "max_impact": 56258625.74301147,
+        "residual": 0.0,
+        "sum": 168775877.2290344
+      }
+    },
+    "classification": "joint_reparameterization_threshold_artifact",
+    "conclusion": "The largecap A3 'would support' label is a joint-reparameterization artifact: it requires both the coefficient halving (A6 -> A3) and the max-impact doubling (A2 -> A3). Neither single-dimension arm (A2 or A6) would support; both fail only the book OOS-min criterion at $29,259,124.58, below the $50M threshold, while the joint A3 value of $58,518,249.15 crosses it. The $168,775,877.23 delta is fully the linear capacity estimator's dependence on max_impact / impact_coefficient (factor 4 = 2 x 2); the held book and ADV are invariant, max-impact-only steps have zero OOS Sharpe delta, and coef-only steps have the committed coef-only Sharpe delta of +2.9211116567062767e-05. This is not profitability, capacity-threshold adequacy, or production readiness, and the committed NOT SUPPORTED / ISOLATION_SENSITIVE labels are unchanged.",
+    "dimension_factors": {
+      "coef": 2.0,
+      "max_impact": 2.0,
+      "total": 4.0
+    },
+    "held_book_adv": {
+      "adv_notional_relative_spread": 0.0,
+      "arms": [
+        {
+          "adv_notional": 1590556198.446579,
+          "arm_id": "A1",
+          "binding_asset": "PG",
+          "expected_turnover": 0.1,
+          "implied_turnover": 0.09999999999999999,
+          "n_assets": 10,
+          "turnover_ok": true
+        },
+        {
+          "adv_notional": 1590556198.446579,
+          "arm_id": "A2",
+          "binding_asset": "PG",
+          "expected_turnover": 0.1,
+          "implied_turnover": 0.09999999999999999,
+          "n_assets": 10,
+          "turnover_ok": true
+        },
+        {
+          "adv_notional": 1590556198.446579,
+          "arm_id": "A3",
+          "binding_asset": "PG",
+          "expected_turnover": 0.1,
+          "implied_turnover": 0.09999999999999999,
+          "n_assets": 10,
+          "turnover_ok": true
+        },
+        {
+          "adv_notional": 1590556198.446579,
+          "arm_id": "A4",
+          "binding_asset": "PG",
+          "expected_turnover": 0.1,
+          "implied_turnover": 0.09999999999999999,
+          "n_assets": 10,
+          "turnover_ok": true
+        },
+        {
+          "adv_notional": 1590556198.446579,
+          "arm_id": "A5",
+          "binding_asset": "PG",
+          "expected_turnover": 0.1,
+          "implied_turnover": 0.09999999999999999,
+          "n_assets": 10,
+          "turnover_ok": true
+        },
+        {
+          "adv_notional": 1590556198.446579,
+          "arm_id": "A6",
+          "binding_asset": "PG",
+          "expected_turnover": 0.1,
+          "implied_turnover": 0.09999999999999999,
+          "n_assets": 10,
+          "turnover_ok": true
+        },
+        {
+          "adv_notional": 1590556198.446579,
+          "arm_id": "A7",
+          "binding_asset": "PG",
+          "expected_turnover": 0.1,
+          "implied_turnover": 0.09999999999999999,
+          "n_assets": 10,
+          "turnover_ok": true
+        },
+        {
+          "adv_notional": 1590556198.446579,
+          "arm_id": "A8",
+          "binding_asset": "PG",
+          "expected_turnover": 0.1,
+          "implied_turnover": 0.09999999999999999,
+          "n_assets": 10,
+          "turnover_ok": true
+        },
+        {
+          "adv_notional": 1590556198.446579,
+          "arm_id": "A9",
+          "binding_asset": "PG",
+          "expected_turnover": 0.1,
+          "implied_turnover": 0.09999999999999999,
+          "n_assets": 10,
+          "turnover_ok": true
+        }
+      ],
+      "binding_assets": [
+        "PG"
+      ],
+      "implied_turnover_relative_spread": 1.1102230246251565e-16,
+      "largecap_rectangle": {
+        "final_capacity_book": {
+          "A2": 112517251.48602293,
+          "A3": 225034502.97204587,
+          "A5": 56258625.74301147,
+          "A6": 112517251.48602293
+        },
+        "oos_min_capacity_book": {
+          "A2": 29259124.576454155,
+          "A3": 58518249.15290831,
+          "A5": 14629562.288227078,
+          "A6": 29259124.576454155
+        },
+        "scaling_ok": true
+      },
+      "ok": true
+    },
+    "largecap_A3_vs_A5_final_capacity_book": {
+      "book_factor": 1.0,
+      "delta": 168775877.2290344,
+      "formula_factor": 4.0,
+      "observed_ratio": 4.0,
+      "value_hi": 225034502.97204587,
+      "value_lo": 56258625.74301147
+    },
+    "log_shares": {
+      "coef": 0.5,
+      "max_impact": 0.5
+    },
+    "sharpe": {
+      "coef_only_equal_across_max": true,
+      "max_only_zero": true,
+      "ok": true,
+      "sharpe_deltas": {
+        "coef_only_at_max_10bps": 2.9211116567062767e-05,
+        "coef_only_at_max_5bps": 2.9211116567062767e-05,
+        "max_only_at_coef_0.05": 0.0,
+        "max_only_at_coef_0.10": 0.0
+      }
+    },
+    "would_support": {
+      "a2_a6_book_oos_min": 29259124.576454155,
+      "a3_book_oos_min": 58518249.15290831,
+      "a3_over_a2_a6_ratio": 2.0,
+      "arms": [
+        {
+          "arm_id": "A1",
+          "c8_consistent": true,
+          "failed_criteria": [
+            "final",
+            "oos_min",
+            "book_final",
+            "book_oos_min"
+          ],
+          "flags": {
+            "book_final": false,
+            "book_oos_min": false,
+            "final": false,
+            "oos_min": false,
+            "trend": true
+          },
+          "impact_coefficient": 0.05,
+          "max_impact": 0.0003,
+          "would_support": false
+        },
+        {
+          "arm_id": "A2",
+          "c8_consistent": true,
+          "failed_criteria": [
+            "book_oos_min"
+          ],
+          "flags": {
+            "book_final": true,
+            "book_oos_min": false,
+            "final": true,
+            "oos_min": true,
+            "trend": true
+          },
+          "impact_coefficient": 0.05,
+          "max_impact": 0.0005,
+          "would_support": false
+        },
+        {
+          "arm_id": "A3",
+          "c8_consistent": true,
+          "failed_criteria": [],
+          "flags": {
+            "book_final": true,
+            "book_oos_min": true,
+            "final": true,
+            "oos_min": true,
+            "trend": true
+          },
+          "impact_coefficient": 0.05,
+          "max_impact": 0.001,
+          "would_support": true
+        },
+        {
+          "arm_id": "A4",
+          "c8_consistent": true,
+          "failed_criteria": [
+            "final",
+            "oos_min",
+            "book_final",
+            "book_oos_min"
+          ],
+          "flags": {
+            "book_final": false,
+            "book_oos_min": false,
+            "final": false,
+            "oos_min": false,
+            "trend": true
+          },
+          "impact_coefficient": 0.1,
+          "max_impact": 0.0003,
+          "would_support": false
+        },
+        {
+          "arm_id": "A5",
+          "c8_consistent": true,
+          "failed_criteria": [
+            "final",
+            "oos_min",
+            "book_final",
+            "book_oos_min"
+          ],
+          "flags": {
+            "book_final": false,
+            "book_oos_min": false,
+            "final": false,
+            "oos_min": false,
+            "trend": true
+          },
+          "impact_coefficient": 0.1,
+          "max_impact": 0.0005,
+          "would_support": false
+        },
+        {
+          "arm_id": "A6",
+          "c8_consistent": true,
+          "failed_criteria": [
+            "book_oos_min"
+          ],
+          "flags": {
+            "book_final": true,
+            "book_oos_min": false,
+            "final": true,
+            "oos_min": true,
+            "trend": true
+          },
+          "impact_coefficient": 0.1,
+          "max_impact": 0.001,
+          "would_support": false
+        },
+        {
+          "arm_id": "A7",
+          "c8_consistent": true,
+          "failed_criteria": [
+            "final",
+            "oos_min",
+            "book_final",
+            "book_oos_min"
+          ],
+          "flags": {
+            "book_final": false,
+            "book_oos_min": false,
+            "final": false,
+            "oos_min": false,
+            "trend": true
+          },
+          "impact_coefficient": 0.2,
+          "max_impact": 0.0003,
+          "would_support": false
+        },
+        {
+          "arm_id": "A8",
+          "c8_consistent": true,
+          "failed_criteria": [
+            "final",
+            "oos_min",
+            "book_final",
+            "book_oos_min"
+          ],
+          "flags": {
+            "book_final": false,
+            "book_oos_min": false,
+            "final": false,
+            "oos_min": false,
+            "trend": true
+          },
+          "impact_coefficient": 0.2,
+          "max_impact": 0.0005,
+          "would_support": false
+        },
+        {
+          "arm_id": "A9",
+          "c8_consistent": true,
+          "failed_criteria": [
+            "final",
+            "oos_min",
+            "book_final",
+            "book_oos_min"
+          ],
+          "flags": {
+            "book_final": false,
+            "book_oos_min": false,
+            "final": false,
+            "oos_min": false,
+            "trend": true
+          },
+          "impact_coefficient": 0.2,
+          "max_impact": 0.001,
+          "would_support": false
+        }
+      ],
+      "book_oos_min_threshold": 50000000,
+      "joint_only": true,
+      "ok": true
+    }
+  },
+  "fixed_record_consistency": {
+    "ok": true,
+    "per_class": {
+      "index_etf": {
+        "largecap": null,
+        "ok": true,
+        "rows": [
+          {
+            "arm_id": "A2",
+            "book_equals_base": true,
+            "sharpe_equals_base": true
+          },
+          {
+            "arm_id": "A3",
+            "book_equals_base": true,
+            "sharpe_equals_base": true
+          },
+          {
+            "arm_id": "A5",
+            "book_equals_base": true,
+            "sharpe_equals_base": true
+          },
+          {
+            "arm_id": "A6",
+            "book_equals_base": true,
+            "sharpe_equals_base": true
+          }
+        ]
+      },
+      "largecap": {
+        "largecap": {
+          "expected_gap_is_formula_component": true,
+          "fixed_a3_book_equals_fixed_a5_book": true,
+          "isolation_a3_book_minus_fixed_a3_book": 168775877.2290344,
+          "ok": true
+        },
+        "ok": true,
+        "rows": [
+          {
+            "arm_id": "A2",
+            "book_equals_base": true,
+            "sharpe_equals_base": true
+          },
+          {
+            "arm_id": "A3",
+            "book_equals_base": true,
+            "sharpe_equals_base": true
+          },
+          {
+            "arm_id": "A5",
+            "book_equals_base": true,
+            "sharpe_equals_base": true
+          },
+          {
+            "arm_id": "A6",
+            "book_equals_base": true,
+            "sharpe_equals_base": true
+          }
+        ]
+      },
+      "sector_etf": {
+        "largecap": null,
+        "ok": true,
+        "rows": [
+          {
+            "arm_id": "A2",
+            "book_equals_base": true,
+            "sharpe_equals_base": true
+          },
+          {
+            "arm_id": "A3",
+            "book_equals_base": true,
+            "sharpe_equals_base": true
+          },
+          {
+            "arm_id": "A5",
+            "book_equals_base": true,
+            "sharpe_equals_base": true
+          },
+          {
+            "arm_id": "A6",
+            "book_equals_base": true,
+            "sharpe_equals_base": true
+          }
+        ]
+      }
+    }
+  },
+  "held_book_adv": {
+    "ok": true,
+    "per_class": {
+      "index_etf": {
+        "adv_notional_relative_spread": 0.0,
+        "arms": [
+          {
+            "adv_notional": 328293024.291687,
+            "arm_id": "A1",
+            "binding_asset": "VNQ",
+            "expected_turnover": 0.16666666666666666,
+            "implied_turnover": 0.16666666666666666,
+            "n_assets": 6,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 328293024.291687,
+            "arm_id": "A2",
+            "binding_asset": "VNQ",
+            "expected_turnover": 0.16666666666666666,
+            "implied_turnover": 0.16666666666666669,
+            "n_assets": 6,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 328293024.291687,
+            "arm_id": "A3",
+            "binding_asset": "VNQ",
+            "expected_turnover": 0.16666666666666666,
+            "implied_turnover": 0.16666666666666669,
+            "n_assets": 6,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 328293024.291687,
+            "arm_id": "A4",
+            "binding_asset": "VNQ",
+            "expected_turnover": 0.16666666666666666,
+            "implied_turnover": 0.16666666666666666,
+            "n_assets": 6,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 328293024.291687,
+            "arm_id": "A5",
+            "binding_asset": "VNQ",
+            "expected_turnover": 0.16666666666666666,
+            "implied_turnover": 0.16666666666666669,
+            "n_assets": 6,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 328293024.291687,
+            "arm_id": "A6",
+            "binding_asset": "VNQ",
+            "expected_turnover": 0.16666666666666666,
+            "implied_turnover": 0.16666666666666669,
+            "n_assets": 6,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 328293024.291687,
+            "arm_id": "A7",
+            "binding_asset": "VNQ",
+            "expected_turnover": 0.16666666666666666,
+            "implied_turnover": 0.16666666666666666,
+            "n_assets": 6,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 328293024.291687,
+            "arm_id": "A8",
+            "binding_asset": "VNQ",
+            "expected_turnover": 0.16666666666666666,
+            "implied_turnover": 0.16666666666666669,
+            "n_assets": 6,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 328293024.291687,
+            "arm_id": "A9",
+            "binding_asset": "VNQ",
+            "expected_turnover": 0.16666666666666666,
+            "implied_turnover": 0.16666666666666669,
+            "n_assets": 6,
+            "turnover_ok": true
+          }
+        ],
+        "binding_assets": [
+          "VNQ"
+        ],
+        "implied_turnover_relative_spread": 2.220446049250313e-16,
+        "largecap_rectangle": null,
+        "ok": true
+      },
+      "largecap": {
+        "adv_notional_relative_spread": 0.0,
+        "arms": [
+          {
+            "adv_notional": 1590556198.446579,
+            "arm_id": "A1",
+            "binding_asset": "PG",
+            "expected_turnover": 0.1,
+            "implied_turnover": 0.09999999999999999,
+            "n_assets": 10,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 1590556198.446579,
+            "arm_id": "A2",
+            "binding_asset": "PG",
+            "expected_turnover": 0.1,
+            "implied_turnover": 0.09999999999999999,
+            "n_assets": 10,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 1590556198.446579,
+            "arm_id": "A3",
+            "binding_asset": "PG",
+            "expected_turnover": 0.1,
+            "implied_turnover": 0.09999999999999999,
+            "n_assets": 10,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 1590556198.446579,
+            "arm_id": "A4",
+            "binding_asset": "PG",
+            "expected_turnover": 0.1,
+            "implied_turnover": 0.09999999999999999,
+            "n_assets": 10,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 1590556198.446579,
+            "arm_id": "A5",
+            "binding_asset": "PG",
+            "expected_turnover": 0.1,
+            "implied_turnover": 0.09999999999999999,
+            "n_assets": 10,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 1590556198.446579,
+            "arm_id": "A6",
+            "binding_asset": "PG",
+            "expected_turnover": 0.1,
+            "implied_turnover": 0.09999999999999999,
+            "n_assets": 10,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 1590556198.446579,
+            "arm_id": "A7",
+            "binding_asset": "PG",
+            "expected_turnover": 0.1,
+            "implied_turnover": 0.09999999999999999,
+            "n_assets": 10,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 1590556198.446579,
+            "arm_id": "A8",
+            "binding_asset": "PG",
+            "expected_turnover": 0.1,
+            "implied_turnover": 0.09999999999999999,
+            "n_assets": 10,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 1590556198.446579,
+            "arm_id": "A9",
+            "binding_asset": "PG",
+            "expected_turnover": 0.1,
+            "implied_turnover": 0.09999999999999999,
+            "n_assets": 10,
+            "turnover_ok": true
+          }
+        ],
+        "binding_assets": [
+          "PG"
+        ],
+        "implied_turnover_relative_spread": 1.1102230246251565e-16,
+        "largecap_rectangle": {
+          "final_capacity_book": {
+            "A2": 112517251.48602293,
+            "A3": 225034502.97204587,
+            "A5": 56258625.74301147,
+            "A6": 112517251.48602293
+          },
+          "oos_min_capacity_book": {
+            "A2": 29259124.576454155,
+            "A3": 58518249.15290831,
+            "A5": 14629562.288227078,
+            "A6": 29259124.576454155
+          },
+          "scaling_ok": true
+        },
+        "ok": true
+      },
+      "sector_etf": {
+        "adv_notional_relative_spread": 0.0,
+        "arms": [
+          {
+            "adv_notional": 421005695.3356743,
+            "arm_id": "A1",
+            "binding_asset": "XLB",
+            "expected_turnover": 0.1111111111111111,
+            "implied_turnover": 0.1111111111111111,
+            "n_assets": 9,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 421005695.3356743,
+            "arm_id": "A2",
+            "binding_asset": "XLB",
+            "expected_turnover": 0.1111111111111111,
+            "implied_turnover": 0.1111111111111111,
+            "n_assets": 9,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 421005695.3356743,
+            "arm_id": "A3",
+            "binding_asset": "XLB",
+            "expected_turnover": 0.1111111111111111,
+            "implied_turnover": 0.1111111111111111,
+            "n_assets": 9,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 421005695.3356743,
+            "arm_id": "A4",
+            "binding_asset": "XLB",
+            "expected_turnover": 0.1111111111111111,
+            "implied_turnover": 0.1111111111111111,
+            "n_assets": 9,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 421005695.3356743,
+            "arm_id": "A5",
+            "binding_asset": "XLB",
+            "expected_turnover": 0.1111111111111111,
+            "implied_turnover": 0.1111111111111111,
+            "n_assets": 9,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 421005695.3356743,
+            "arm_id": "A6",
+            "binding_asset": "XLB",
+            "expected_turnover": 0.1111111111111111,
+            "implied_turnover": 0.1111111111111111,
+            "n_assets": 9,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 421005695.3356743,
+            "arm_id": "A7",
+            "binding_asset": "XLB",
+            "expected_turnover": 0.1111111111111111,
+            "implied_turnover": 0.1111111111111111,
+            "n_assets": 9,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 421005695.3356743,
+            "arm_id": "A8",
+            "binding_asset": "XLB",
+            "expected_turnover": 0.1111111111111111,
+            "implied_turnover": 0.1111111111111111,
+            "n_assets": 9,
+            "turnover_ok": true
+          },
+          {
+            "adv_notional": 421005695.3356743,
+            "arm_id": "A9",
+            "binding_asset": "XLB",
+            "expected_turnover": 0.1111111111111111,
+            "implied_turnover": 0.1111111111111111,
+            "n_assets": 9,
+            "turnover_ok": true
+          }
+        ],
+        "binding_assets": [
+          "XLB"
+        ],
+        "implied_turnover_relative_spread": 0.0,
+        "largecap_rectangle": null,
+        "ok": true
+      }
+    }
+  },
+  "per_arm": {
+    "index_etf": [
+      {
+        "adv_notional": 328293024.291687,
+        "arm_id": "A1",
+        "binding_asset": "VNQ",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.005999999999999999,
+        "final_capacity": 11817845.431320295,
+        "final_capacity_book": 36324185.28484268,
+        "impact_coefficient": 0.05,
+        "implied_turnover": 0.16666666666666666,
+        "max_impact": 0.0003,
+        "oos_min_capacity": 11200503.04803874,
+        "oos_min_capacity_book": 6873397.55934494,
+        "oos_sharpe": 0.19852332126486363
+      },
+      {
+        "adv_notional": 328293024.291687,
+        "arm_id": "A2",
+        "binding_asset": "VNQ",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.01,
+        "final_capacity": 19696409.052200492,
+        "final_capacity_book": 60540308.808071144,
+        "impact_coefficient": 0.05,
+        "implied_turnover": 0.16666666666666669,
+        "max_impact": 0.0005,
+        "oos_min_capacity": 18667505.080064565,
+        "oos_min_capacity_book": 11455662.598908234,
+        "oos_sharpe": 0.19852332126486363
+      },
+      {
+        "adv_notional": 328293024.291687,
+        "arm_id": "A3",
+        "binding_asset": "VNQ",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": false,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.02,
+        "final_capacity": 39392818.104400985,
+        "final_capacity_book": 121080617.61614229,
+        "impact_coefficient": 0.05,
+        "implied_turnover": 0.16666666666666669,
+        "max_impact": 0.001,
+        "oos_min_capacity": 37335010.16012913,
+        "oos_min_capacity_book": 22911325.19781647,
+        "oos_sharpe": 0.19852332126486363
+      },
+      {
+        "adv_notional": 328293024.291687,
+        "arm_id": "A4",
+        "binding_asset": "VNQ",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.0029999999999999996,
+        "final_capacity": 5908922.715660147,
+        "final_capacity_book": 18162092.64242134,
+        "impact_coefficient": 0.1,
+        "implied_turnover": 0.16666666666666666,
+        "max_impact": 0.0003,
+        "oos_min_capacity": 5600251.52401937,
+        "oos_min_capacity_book": 3436698.77967247,
+        "oos_sharpe": 0.19844286992984236
+      },
+      {
+        "adv_notional": 328293024.291687,
+        "arm_id": "A5",
+        "binding_asset": "VNQ",
+        "checks": {
+          "c1_baseline_reproduces_base_json": true,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.005,
+        "final_capacity": 9848204.526100246,
+        "final_capacity_book": 30270154.404035572,
+        "impact_coefficient": 0.1,
+        "implied_turnover": 0.16666666666666669,
+        "max_impact": 0.0005,
+        "oos_min_capacity": 9333752.540032282,
+        "oos_min_capacity_book": 5727831.299454117,
+        "oos_sharpe": 0.19844286992984236
+      },
+      {
+        "adv_notional": 328293024.291687,
+        "arm_id": "A6",
+        "binding_asset": "VNQ",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.01,
+        "final_capacity": 19696409.052200492,
+        "final_capacity_book": 60540308.808071144,
+        "impact_coefficient": 0.1,
+        "implied_turnover": 0.16666666666666669,
+        "max_impact": 0.001,
+        "oos_min_capacity": 18667505.080064565,
+        "oos_min_capacity_book": 11455662.598908234,
+        "oos_sharpe": 0.19844286992984236
+      },
+      {
+        "adv_notional": 328293024.291687,
+        "arm_id": "A7",
+        "binding_asset": "VNQ",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.0014999999999999998,
+        "final_capacity": 2954461.3578300737,
+        "final_capacity_book": 9081046.32121067,
+        "impact_coefficient": 0.2,
+        "implied_turnover": 0.16666666666666666,
+        "max_impact": 0.0003,
+        "oos_min_capacity": 2800125.762009685,
+        "oos_min_capacity_book": 1718349.389836235,
+        "oos_sharpe": 0.1982819672861198
+      },
+      {
+        "adv_notional": 328293024.291687,
+        "arm_id": "A8",
+        "binding_asset": "VNQ",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.0025,
+        "final_capacity": 4924102.263050123,
+        "final_capacity_book": 15135077.202017786,
+        "impact_coefficient": 0.2,
+        "implied_turnover": 0.16666666666666669,
+        "max_impact": 0.0005,
+        "oos_min_capacity": 4666876.270016141,
+        "oos_min_capacity_book": 2863915.6497270586,
+        "oos_sharpe": 0.1982819672861198
+      },
+      {
+        "adv_notional": 328293024.291687,
+        "arm_id": "A9",
+        "binding_asset": "VNQ",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.005,
+        "final_capacity": 9848204.526100246,
+        "final_capacity_book": 30270154.404035572,
+        "impact_coefficient": 0.2,
+        "implied_turnover": 0.16666666666666669,
+        "max_impact": 0.001,
+        "oos_min_capacity": 9333752.540032282,
+        "oos_min_capacity_book": 5727831.299454117,
+        "oos_sharpe": 0.1982819672861198
+      }
+    ],
+    "largecap": [
+      {
+        "adv_notional": 1590556198.446579,
+        "arm_id": "A1",
+        "binding_asset": "PG",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.005999999999999999,
+        "final_capacity": 95427691.68705146,
+        "final_capacity_book": 67510350.89161375,
+        "impact_coefficient": 0.05,
+        "implied_turnover": 0.09999999999999999,
+        "max_impact": 0.0003,
+        "oos_min_capacity": 34343002.44884839,
+        "oos_min_capacity_book": 17555474.745872494,
+        "oos_sharpe": 0.7985890947157029
+      },
+      {
+        "adv_notional": 1590556198.446579,
+        "arm_id": "A2",
+        "binding_asset": "PG",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": false,
+          "c4_oos_min_at_or_below_threshold": false,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": false,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.01,
+        "final_capacity": 159046152.81175244,
+        "final_capacity_book": 112517251.48602293,
+        "impact_coefficient": 0.05,
+        "implied_turnover": 0.09999999999999999,
+        "max_impact": 0.0005,
+        "oos_min_capacity": 57238337.41474731,
+        "oos_min_capacity_book": 29259124.576454155,
+        "oos_sharpe": 0.7985890947157029
+      },
+      {
+        "adv_notional": 1590556198.446579,
+        "arm_id": "A3",
+        "binding_asset": "PG",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": false,
+          "c4_oos_min_at_or_below_threshold": false,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": false,
+          "c7_book_oos_min_at_or_below_threshold": false,
+          "c8_would_support_all_five": true
+        },
+        "factor": 0.02,
+        "final_capacity": 318092305.6235049,
+        "final_capacity_book": 225034502.97204587,
+        "impact_coefficient": 0.05,
+        "implied_turnover": 0.09999999999999999,
+        "max_impact": 0.001,
+        "oos_min_capacity": 114476674.82949463,
+        "oos_min_capacity_book": 58518249.15290831,
+        "oos_sharpe": 0.7985890947157029
+      },
+      {
+        "adv_notional": 1590556198.446579,
+        "arm_id": "A4",
+        "binding_asset": "PG",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.0029999999999999996,
+        "final_capacity": 47713845.84352573,
+        "final_capacity_book": 33755175.445806876,
+        "impact_coefficient": 0.1,
+        "implied_turnover": 0.09999999999999999,
+        "max_impact": 0.0003,
+        "oos_min_capacity": 17171501.224424195,
+        "oos_min_capacity_book": 8777737.372936247,
+        "oos_sharpe": 0.7985598835991359
+      },
+      {
+        "adv_notional": 1590556198.446579,
+        "arm_id": "A5",
+        "binding_asset": "PG",
+        "checks": {
+          "c1_baseline_reproduces_base_json": true,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.005,
+        "final_capacity": 79523076.40587622,
+        "final_capacity_book": 56258625.74301147,
+        "impact_coefficient": 0.1,
+        "implied_turnover": 0.09999999999999999,
+        "max_impact": 0.0005,
+        "oos_min_capacity": 28619168.707373656,
+        "oos_min_capacity_book": 14629562.288227078,
+        "oos_sharpe": 0.7985598835991359
+      },
+      {
+        "adv_notional": 1590556198.446579,
+        "arm_id": "A6",
+        "binding_asset": "PG",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": false,
+          "c4_oos_min_at_or_below_threshold": false,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": false,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.01,
+        "final_capacity": 159046152.81175244,
+        "final_capacity_book": 112517251.48602293,
+        "impact_coefficient": 0.1,
+        "implied_turnover": 0.09999999999999999,
+        "max_impact": 0.001,
+        "oos_min_capacity": 57238337.41474731,
+        "oos_min_capacity_book": 29259124.576454155,
+        "oos_sharpe": 0.7985598835991359
+      },
+      {
+        "adv_notional": 1590556198.446579,
+        "arm_id": "A7",
+        "binding_asset": "PG",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.0014999999999999998,
+        "final_capacity": 23856922.921762865,
+        "final_capacity_book": 16877587.722903438,
+        "impact_coefficient": 0.2,
+        "implied_turnover": 0.09999999999999999,
+        "max_impact": 0.0003,
+        "oos_min_capacity": 8585750.612212097,
+        "oos_min_capacity_book": 4388868.686468123,
+        "oos_sharpe": 0.7985014611981742
+      },
+      {
+        "adv_notional": 1590556198.446579,
+        "arm_id": "A8",
+        "binding_asset": "PG",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.0025,
+        "final_capacity": 39761538.20293811,
+        "final_capacity_book": 28129312.871505734,
+        "impact_coefficient": 0.2,
+        "implied_turnover": 0.09999999999999999,
+        "max_impact": 0.0005,
+        "oos_min_capacity": 14309584.353686828,
+        "oos_min_capacity_book": 7314781.144113539,
+        "oos_sharpe": 0.7985014611981742
+      },
+      {
+        "adv_notional": 1590556198.446579,
+        "arm_id": "A9",
+        "binding_asset": "PG",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.005,
+        "final_capacity": 79523076.40587622,
+        "final_capacity_book": 56258625.74301147,
+        "impact_coefficient": 0.2,
+        "implied_turnover": 0.09999999999999999,
+        "max_impact": 0.001,
+        "oos_min_capacity": 28619168.707373656,
+        "oos_min_capacity_book": 14629562.288227078,
+        "oos_sharpe": 0.7985014611981742
+      }
+    ],
+    "sector_etf": [
+      {
+        "adv_notional": 421005695.3356743,
+        "arm_id": "A1",
+        "binding_asset": "XLB",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.005999999999999999,
+        "final_capacity": 22732954.396079026,
+        "final_capacity_book": 21291799.809700467,
+        "impact_coefficient": 0.05,
+        "implied_turnover": 0.1111111111111111,
+        "max_impact": 0.0003,
+        "oos_min_capacity": 13248273.399682585,
+        "oos_min_capacity_book": 5397915.294954299,
+        "oos_sharpe": 0.10123483437148542
+      },
+      {
+        "adv_notional": 421005695.3356743,
+        "arm_id": "A2",
+        "binding_asset": "XLB",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.01,
+        "final_capacity": 37888257.32679838,
+        "final_capacity_book": 35486333.01616745,
+        "impact_coefficient": 0.05,
+        "implied_turnover": 0.1111111111111111,
+        "max_impact": 0.0005,
+        "oos_min_capacity": 22080455.666137643,
+        "oos_min_capacity_book": 8996525.4915905,
+        "oos_sharpe": 0.10123483437148542
+      },
+      {
+        "adv_notional": 421005695.3356743,
+        "arm_id": "A3",
+        "binding_asset": "XLB",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": false,
+          "c4_oos_min_at_or_below_threshold": false,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": false,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.02,
+        "final_capacity": 75776514.65359676,
+        "final_capacity_book": 70972666.0323349,
+        "impact_coefficient": 0.05,
+        "implied_turnover": 0.1111111111111111,
+        "max_impact": 0.001,
+        "oos_min_capacity": 44160911.33227529,
+        "oos_min_capacity_book": 17993050.983181,
+        "oos_sharpe": 0.10123483437148542
+      },
+      {
+        "adv_notional": 421005695.3356743,
+        "arm_id": "A4",
+        "binding_asset": "XLB",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.0029999999999999996,
+        "final_capacity": 11366477.198039513,
+        "final_capacity_book": 10645899.904850233,
+        "impact_coefficient": 0.1,
+        "implied_turnover": 0.1111111111111111,
+        "max_impact": 0.0003,
+        "oos_min_capacity": 6624136.699841293,
+        "oos_min_capacity_book": 2698957.6474771495,
+        "oos_sharpe": 0.10113978862546957
+      },
+      {
+        "adv_notional": 421005695.3356743,
+        "arm_id": "A5",
+        "binding_asset": "XLB",
+        "checks": {
+          "c1_baseline_reproduces_base_json": true,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.005,
+        "final_capacity": 18944128.66339919,
+        "final_capacity_book": 17743166.508083723,
+        "impact_coefficient": 0.1,
+        "implied_turnover": 0.1111111111111111,
+        "max_impact": 0.0005,
+        "oos_min_capacity": 11040227.833068822,
+        "oos_min_capacity_book": 4498262.74579525,
+        "oos_sharpe": 0.10113978862546957
+      },
+      {
+        "adv_notional": 421005695.3356743,
+        "arm_id": "A6",
+        "binding_asset": "XLB",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.01,
+        "final_capacity": 37888257.32679838,
+        "final_capacity_book": 35486333.01616745,
+        "impact_coefficient": 0.1,
+        "implied_turnover": 0.1111111111111111,
+        "max_impact": 0.001,
+        "oos_min_capacity": 22080455.666137643,
+        "oos_min_capacity_book": 8996525.4915905,
+        "oos_sharpe": 0.10113978862546957
+      },
+      {
+        "adv_notional": 421005695.3356743,
+        "arm_id": "A7",
+        "binding_asset": "XLB",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.0014999999999999998,
+        "final_capacity": 5683238.599019757,
+        "final_capacity_book": 5322949.952425117,
+        "impact_coefficient": 0.2,
+        "implied_turnover": 0.1111111111111111,
+        "max_impact": 0.0003,
+        "oos_min_capacity": 3312068.3499206463,
+        "oos_min_capacity_book": 1349478.8237385747,
+        "oos_sharpe": 0.10094969731290333
+      },
+      {
+        "adv_notional": 421005695.3356743,
+        "arm_id": "A8",
+        "binding_asset": "XLB",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.0025,
+        "final_capacity": 9472064.331699595,
+        "final_capacity_book": 8871583.254041862,
+        "impact_coefficient": 0.2,
+        "implied_turnover": 0.1111111111111111,
+        "max_impact": 0.0005,
+        "oos_min_capacity": 5520113.916534411,
+        "oos_min_capacity_book": 2249131.372897625,
+        "oos_sharpe": 0.10094969731290333
+      },
+      {
+        "adv_notional": 421005695.3356743,
+        "arm_id": "A9",
+        "binding_asset": "XLB",
+        "checks": {
+          "c1_baseline_reproduces_base_json": null,
+          "c2_impact_binds": true,
+          "c3_final_at_or_below_threshold": true,
+          "c4_oos_min_at_or_below_threshold": true,
+          "c5_trend_above_min": true,
+          "c6_book_final_at_or_below_threshold": true,
+          "c7_book_oos_min_at_or_below_threshold": true,
+          "c8_would_support_all_five": false
+        },
+        "factor": 0.005,
+        "final_capacity": 18944128.66339919,
+        "final_capacity_book": 17743166.508083723,
+        "impact_coefficient": 0.2,
+        "implied_turnover": 0.1111111111111111,
+        "max_impact": 0.001,
+        "oos_min_capacity": 11040227.833068822,
+        "oos_min_capacity_book": 4498262.74579525,
+        "oos_sharpe": 0.10094969731290333
+      }
+    ]
+  },
+  "preregistration": "PREREGISTRATION_CROSS_ASSET_TSMOM_BACKTEST_DIMENSION_ATTRIBUTION.md",
+  "prior_decomposition_cross_check": {
+    "committed": {
+      "adv_component": 0.0,
+      "arm_hi": "A3",
+      "arm_lo": "A5",
+      "book_component": 0.0,
+      "book_factor": 1.0,
+      "delta": 168775877.2290344,
+      "delta_vs_fixed_record": 168775877.2290344,
+      "fixed_record_arm_hi": "A3",
+      "fixed_record_book_held_at_base": true,
+      "fixed_record_value_hi": 56258625.74301147,
+      "fixed_record_value_lo": 56258625.74301147,
+      "formula_component": 168775877.2290344,
+      "formula_factor": 4.0,
+      "key": "final_capacity_book",
+      "observed_ratio": 4.0,
+      "ok": true,
+      "residual": 0.0,
+      "value_hi": 225034502.97204587,
+      "value_lo": 56258625.74301147
+    },
+    "matches_committed": true,
+    "ok": true,
+    "recomputed": {
+      "adv_component": 0.0,
+      "arm_hi": "A3",
+      "arm_lo": "A5",
+      "book_component": 0.0,
+      "book_factor": 1.0,
+      "delta": 168775877.2290344,
+      "formula_component": 168775877.2290344,
+      "formula_factor": 4.0,
+      "key": "final_capacity_book",
+      "observed_ratio": 4.0,
+      "ok": true,
+      "residual": 0.0,
+      "value_hi": 225034502.97204587,
+      "value_lo": 56258625.74301147
+    }
+  },
+  "purpose": "Attribute the largecap A3-vs-A5 book-capacity delta in the cross-asset TSMOM isolation to the impact-coefficient and max-impact dimensions, and determine whether the A3 would-support label is a joint reparameterization artifact.",
+  "scientific_limits": "Read-only attribution of committed artifacts. It does not re-run the backtest, change any verdict, threshold, grid, fixture, engine, or CLI default, or assert profitability, capacity-threshold adequacy, or production readiness. The capacity estimator's linearity and the zero book/ADV component are properties of the committed linear impact rule and the identical ADV/held book across arms; the A3 label is a joint reparameterization and threshold-proximity artifact, not a backtest response. The additive dollar split is path-dependent; only the multiplicative factors and log shares are order-invariant.",
+  "sharpe_attribution": {
+    "ok": true,
+    "per_class": {
+      "index_etf": {
+        "coef_only_equal_across_max": true,
+        "max_only_zero": true,
+        "ok": true,
+        "sharpe_deltas": {
+          "coef_only_at_max_10bps": 8.045133502126989e-05,
+          "coef_only_at_max_5bps": 8.045133502126989e-05,
+          "max_only_at_coef_0.05": 0.0,
+          "max_only_at_coef_0.10": 0.0
+        }
+      },
+      "largecap": {
+        "coef_only_equal_across_max": true,
+        "max_only_zero": true,
+        "ok": true,
+        "sharpe_deltas": {
+          "coef_only_at_max_10bps": 2.9211116567062767e-05,
+          "coef_only_at_max_5bps": 2.9211116567062767e-05,
+          "max_only_at_coef_0.05": 0.0,
+          "max_only_at_coef_0.10": 0.0
+        }
+      },
+      "sector_etf": {
+        "coef_only_equal_across_max": true,
+        "max_only_zero": true,
+        "ok": true,
+        "sharpe_deltas": {
+          "coef_only_at_max_10bps": 9.504574601584825e-05,
+          "coef_only_at_max_5bps": 9.504574601584825e-05,
+          "max_only_at_coef_0.05": 0.0,
+          "max_only_at_coef_0.10": 0.0
+        }
+      }
+    }
+  },
+  "source_capacity_hypothesis": "results/cross_asset_tsmom_capacity_hypothesis.json",
+  "source_decomposition_record": "results/cross_asset_tsmom_impact_isolation_decomposition/record.json",
+  "source_fixed_record": "results/cross_asset_tsmom_impact_sensitivity/record.json",
+  "source_isolation_record": "results/cross_asset_tsmom_backtest_impact_isolation/record.json",
+  "would_support_analysis": {
+    "all_supporting_arms": [
+      {
+        "arm_id": "A3",
+        "asset_class": "largecap"
+      }
+    ],
+    "joint_only_largecap": true,
+    "ok": true,
+    "per_class": {
+      "index_etf": {
+        "arms": [
+          {
+            "arm_id": "A1",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.05,
+            "max_impact": 0.0003,
+            "would_support": false
+          },
+          {
+            "arm_id": "A2",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.05,
+            "max_impact": 0.0005,
+            "would_support": false
+          },
+          {
+            "arm_id": "A3",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": true,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.05,
+            "max_impact": 0.001,
+            "would_support": false
+          },
+          {
+            "arm_id": "A4",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.1,
+            "max_impact": 0.0003,
+            "would_support": false
+          },
+          {
+            "arm_id": "A5",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.1,
+            "max_impact": 0.0005,
+            "would_support": false
+          },
+          {
+            "arm_id": "A6",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.1,
+            "max_impact": 0.001,
+            "would_support": false
+          },
+          {
+            "arm_id": "A7",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.2,
+            "max_impact": 0.0003,
+            "would_support": false
+          },
+          {
+            "arm_id": "A8",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.2,
+            "max_impact": 0.0005,
+            "would_support": false
+          },
+          {
+            "arm_id": "A9",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.2,
+            "max_impact": 0.001,
+            "would_support": false
+          }
+        ],
+        "ok": true
+      },
+      "largecap": {
+        "a2_a6_book_oos_min": 29259124.576454155,
+        "a3_book_oos_min": 58518249.15290831,
+        "a3_over_a2_a6_ratio": 2.0,
+        "arms": [
+          {
+            "arm_id": "A1",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.05,
+            "max_impact": 0.0003,
+            "would_support": false
+          },
+          {
+            "arm_id": "A2",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": true,
+              "book_oos_min": false,
+              "final": true,
+              "oos_min": true,
+              "trend": true
+            },
+            "impact_coefficient": 0.05,
+            "max_impact": 0.0005,
+            "would_support": false
+          },
+          {
+            "arm_id": "A3",
+            "c8_consistent": true,
+            "failed_criteria": [],
+            "flags": {
+              "book_final": true,
+              "book_oos_min": true,
+              "final": true,
+              "oos_min": true,
+              "trend": true
+            },
+            "impact_coefficient": 0.05,
+            "max_impact": 0.001,
+            "would_support": true
+          },
+          {
+            "arm_id": "A4",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.1,
+            "max_impact": 0.0003,
+            "would_support": false
+          },
+          {
+            "arm_id": "A5",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.1,
+            "max_impact": 0.0005,
+            "would_support": false
+          },
+          {
+            "arm_id": "A6",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": true,
+              "book_oos_min": false,
+              "final": true,
+              "oos_min": true,
+              "trend": true
+            },
+            "impact_coefficient": 0.1,
+            "max_impact": 0.001,
+            "would_support": false
+          },
+          {
+            "arm_id": "A7",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.2,
+            "max_impact": 0.0003,
+            "would_support": false
+          },
+          {
+            "arm_id": "A8",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.2,
+            "max_impact": 0.0005,
+            "would_support": false
+          },
+          {
+            "arm_id": "A9",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.2,
+            "max_impact": 0.001,
+            "would_support": false
+          }
+        ],
+        "book_oos_min_threshold": 50000000,
+        "joint_only": true,
+        "ok": true
+      },
+      "sector_etf": {
+        "arms": [
+          {
+            "arm_id": "A1",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.05,
+            "max_impact": 0.0003,
+            "would_support": false
+          },
+          {
+            "arm_id": "A2",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.05,
+            "max_impact": 0.0005,
+            "would_support": false
+          },
+          {
+            "arm_id": "A3",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": true,
+              "book_oos_min": false,
+              "final": true,
+              "oos_min": true,
+              "trend": true
+            },
+            "impact_coefficient": 0.05,
+            "max_impact": 0.001,
+            "would_support": false
+          },
+          {
+            "arm_id": "A4",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.1,
+            "max_impact": 0.0003,
+            "would_support": false
+          },
+          {
+            "arm_id": "A5",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.1,
+            "max_impact": 0.0005,
+            "would_support": false
+          },
+          {
+            "arm_id": "A6",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.1,
+            "max_impact": 0.001,
+            "would_support": false
+          },
+          {
+            "arm_id": "A7",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.2,
+            "max_impact": 0.0003,
+            "would_support": false
+          },
+          {
+            "arm_id": "A8",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.2,
+            "max_impact": 0.0005,
+            "would_support": false
+          },
+          {
+            "arm_id": "A9",
+            "c8_consistent": true,
+            "failed_criteria": [
+              "final",
+              "oos_min",
+              "book_final",
+              "book_oos_min"
+            ],
+            "flags": {
+              "book_final": false,
+              "book_oos_min": false,
+              "final": false,
+              "oos_min": false,
+              "trend": true
+            },
+            "impact_coefficient": 0.2,
+            "max_impact": 0.001,
+            "would_support": false
+          }
+        ],
+        "ok": true
+      }
+    }
+  }
+}
