@@ -741,8 +741,8 @@ def _write_summary(result: dict, path: Path) -> None:
     lines = [
         "# Cross-Asset TSMOM Capacity Impact-Model Sensitivity",
         "",
-        f"Pre-registration: `{result['pre_registration']}`  ",
-        f"Base experiment: `{result['base_experiment']}`  ",
+        f"Pre-registration: `{result['pre_registration']}`",
+        f"Base experiment: `{result['base_experiment']}`",
         f"Grid: {result['grid']['n_impact_arms']} impact arms x "
         f"{result['grid']['n_asset_classes']} classes = {result['grid']['n_arm_runs']} arm-runs",
         "",

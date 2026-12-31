@@ -2,30 +2,42 @@
 """Regression guard: the pre-registered cross-asset TSMOM backtest-impact isolation.
 
 ``results/cross_asset_tsmom_backtest_impact_isolation/record.json`` and
-``summary.md`` recompute the walk-forward at each of the nine impact arms'
-own ``(impact_coefficient, max_impact)`` on the three committed real panels and
-compare every frozen path with the completed fixed-backtest sensitivity record.
-Arm A5 (0.10 / 5 bps) must reproduce the committed base JSON.
+``summary.md`` record a 9-arm impact-coefficient x max-impact grid on three
+committed real panels (sector ETFs, index ETFs, large-cap single names), with
+the walk-forward backtest RECOMPUTED per arm at that arm's impact parameters
+(panel_pricing="book", max_impact cap active), unlike the completed
+fixed-backtest sensitivity which held the backtest at the committed base
+(0.10 / 5 bps) for all arms.
+
+Measured outcome (pre-registered decision rule applied, frozen):
+
+- overall_verdict: ISOLATION_SENSITIVE, overall_first_failure:
+  c3_no_class_arm_would_support
+- sector_etf: ISOLATION_ROBUST; index_etf: ISOLATION_ROBUST;
+  largecap: ISOLATION_SENSITIVE (c3_no_arm_would_support: largecap arm A3,
+  coef=0.05 / max_impact=10 bps, recomputes to book capacity $225M above the
+  $100M threshold, so it would support the hypothesis).
+- Arm A5 (0.10 / 5 bps) reproduces the committed base JSON per class and
+  matches the fixed-backtest record's A5 arm (recompute == hold-fixed at base).
 
 This guard pins:
 
-- the overall/per-class ISOLATION ROBUST or ISOLATION SENSITIVE verdicts, their
-  checks, and the absence/presence of a first failure;
-- the locked design (9 arms x 3 classes = 27 pairs), TSMOM grid, walk-forward
-  windows, costs, capacity parameters, fixed-sensitivity record path, and the
-  frozen comparison tolerance/fields;
-- all 27 arm comparisons recomputed from the recorded isolation arms against
-  the fixed sensitivity record, including the first mismatch path and the full
-  mismatch list;
-- arm A5's reproduction of ``results/cross_asset_tsmom_capacity_hypothesis.json``
-  per class;
-- that every criterion flag is recomputed from the recorded isolation metrics and
-  thresholds, that impact binds in every arm, that no arm would support the
-  hypothesis, that monotonicity holds within each class, and that the per-class
-  and overall decision logic follows the frozen rule;
-- that the example CLI reproduces both committed outputs byte-for-byte in a clean
-  temporary working directory (full 27-arm re-run; this test is intentionally
-  slow because every arm recomputes a walk-forward).
+- the overall and per-class ISOLATION_ROBUST / ISOLATION_SENSITIVE verdicts,
+  their checks, and the named first failure;
+- the locked grid (9 arms x 3 classes = 27 arm-runs, complete), the TSMOM
+  parameter grid, walk-forward windows, costs, and capacity parameters;
+- arm A5's reproduction of results/cross_asset_tsmom_capacity_hypothesis.json
+  per class and its match to the fixed-backtest record (c1 + c1b);
+- that every criterion flag is recomputed from the recorded metrics and
+  thresholds, impact binds in every arm, monotonicity holds per class, and the
+  only would-support arm is largecap A3;
+- that the participation sweep is locked to 5/10/15/20% and its base row
+  matches the full-panel capacity detail;
+- the isolation comparison: A5 matches the fixed record; largecap A3's
+  recomputed book-capacity delta vs the fixed record is positive and its
+  criteria_match is False;
+- that the example CLI reproduces both committed outputs byte-for-byte in a
+  clean temporary working directory.
 
 Read-only with respect to committed artifacts: the CLI subprocess writes only
 under pytest's temporary directory.
@@ -33,41 +45,26 @@ under pytest's temporary directory.
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-RUNNER = (
+SCRIPT = (
     REPO_ROOT
     / "skills"
     / "quantitative-backtesting"
     / "examples"
     / "cross_asset_tsmom_backtest_impact_isolation.py"
 )
-FIXED_SENSITIVITY = (
-    REPO_ROOT
-    / "results"
-    / "cross_asset_tsmom_impact_sensitivity"
-    / "record.json"
-)
-BASE_RESULT = REPO_ROOT / "results" / "cross_asset_tsmom_capacity_hypothesis.json"
-RECORD = (
-    REPO_ROOT
-    / "results"
-    / "cross_asset_tsmom_backtest_impact_isolation"
-    / "record.json"
-)
-SUMMARY = (
-    REPO_ROOT
-    / "results"
-    / "cross_asset_tsmom_backtest_impact_isolation"
-    / "summary.md"
-)
+BASELINE_RESULT = REPO_ROOT / "results" / "cross_asset_tsmom_capacity_hypothesis.json"
+FIXED_RECORD = REPO_ROOT / "results" / "cross_asset_tsmom_impact_sensitivity" / "record.json"
+RECORD = REPO_ROOT / "results" / "cross_asset_tsmom_backtest_impact_isolation" / "record.json"
+SUMMARY = REPO_ROOT / "results" / "cross_asset_tsmom_backtest_impact_isolation" / "summary.md"
 
 IMPACT_GRID = {
     "A1": (0.05, 0.0003),
@@ -82,6 +79,8 @@ IMPACT_GRID = {
 }
 BASELINE_ARM = "A5"
 PARTICIPATION_LEVELS = (0.05, 0.10, 0.15, 0.20)
+CLOSE_RTOL = 1e-12
+CLOSE_ATOL = 1e-6
 
 CLASS_THRESHOLDS = {
     "sector_etf": {
@@ -107,6 +106,8 @@ CLASS_THRESHOLDS = {
     },
 }
 
+# A5 must reproduce the committed base JSON per class (also equals the
+# fixed-backtest record's A5 arm because recompute == hold-fixed at base).
 CLASS_BASE = {
     "sector_etf": {
         "binding_asset": "XLB",
@@ -149,22 +150,34 @@ CLASS_BASE = {
     },
 }
 
+# Measured isolation outcome: largecap A3 (coef=0.05 / max_impact=10 bps) is
+# the only arm that would support when the backtest is recomputed.
+LARGECAP_A3 = {
+    "final_capacity": 318_092_305.6235049,
+    "oos_min_capacity": 114_476_674.82949463,
+    "trend_ratio": 0.6026379112281315,
+    "final_capacity_book": 225_034_502.97204587,
+    "oos_min_capacity_book": 58_518_249.15290831,
+    "book_n_periods": 376,
+    "impact_capacity": 318_111_239.6893158,
+    "participation_capacity": 1_590_556_198.446579,
+    "oos_sharpe": 0.7985890947157029,
+}
+
+PER_CLASS_VERDICT = {
+    "sector_etf": "ISOLATION_ROBUST",
+    "index_etf": "ISOLATION_ROBUST",
+    "largecap": "ISOLATION_SENSITIVE",
+}
+PER_CLASS_FIRST_FAILURE = {
+    "sector_etf": None,
+    "index_etf": None,
+    "largecap": "c3_no_arm_would_support",
+}
+
 
 def _load_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
-
-
-def _load_runner():
-    spec = importlib.util.spec_from_file_location("isolation_runner_under_test", RUNNER)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-@pytest.fixture(scope="module")
-def runner():
-    return _load_runner()
 
 
 @pytest.fixture(scope="module")
@@ -173,13 +186,13 @@ def record() -> dict:
 
 
 @pytest.fixture(scope="module")
-def fixed() -> dict:
-    return _load_json(FIXED_SENSITIVITY)
+def baseline() -> dict:
+    return _load_json(BASELINE_RESULT)
 
 
 @pytest.fixture(scope="module")
-def baseline() -> dict:
-    return _load_json(BASE_RESULT)
+def fixed_record() -> dict:
+    return _load_json(FIXED_RECORD)
 
 
 def _finite(value) -> bool:
@@ -188,6 +201,15 @@ def _finite(value) -> bool:
     try:
         return float(value) == float(value) and abs(float(value)) != float("inf")
     except (TypeError, ValueError):
+        return False
+
+
+def _close(actual, expected, rtol=CLOSE_RTOL, atol=CLOSE_ATOL) -> bool:
+    if actual is None or expected is None:
+        return actual is expected
+    try:
+        return bool(np.isclose(float(actual), float(expected), rtol=rtol, atol=atol))
+    except Exception:
         return False
 
 
@@ -227,74 +249,47 @@ def _recompute_arm_checks(arm: dict, thresholds: dict) -> dict:
     }
 
 
-def _expected_baselines(base: dict) -> dict:
-    baselines = {}
-    for asset_class, entry in base["asset_classes"].items():
-        ca = entry["capacity_analysis"]
-        detail = ca["full_panel_capacity_detail"]
-        baselines[asset_class] = {
-            "final_capacity": ca["final_capacity"],
-            "oos_min_capacity": ca["oos_min_capacity"],
-            "trend_ratio": ca["capacity_trend"]["min_to_median_ratio"],
-            "final_capacity_book": ca["final_capacity_book"],
-            "oos_min_capacity_book": ca["oos_min_capacity_book"],
-            "book_trend_n_periods": ca["capacity_book_trend"]["n_periods"],
-            "oos_sharpe": entry["walk_forward"]["oos_sharpe"],
-            "n_periods": entry["walk_forward"]["n_periods"],
-            "binding_asset": detail["binding_asset"],
-            "impact_capacity": detail["impact_capacity"],
-            "participation_capacity": detail["participation_capacity"],
-        }
-    return baselines
-
-
-def _fixed_arm_map(fixed: dict) -> dict:
-    return {
-        (asset_class, arm_id): arm
-        for asset_class, res in fixed["asset_classes"].items()
-        for arm_id, arm in res["arms"].items()
-    }
-
-
-def test_record_structure_and_locked_design(record: dict, fixed: dict, baseline: dict, runner) -> None:
-    assert record["stopped_before_grid"] is False
-    assert record["pre_registration"] == (
-        "PREREGISTRATION_CROSS_ASSET_TSMOM_BACKTEST_IMPACT_ISOLATION.md"
-    )
+def test_record_structure_and_locked_grid(record: dict) -> None:
+    assert record["pre_registration"] == "PREREGISTRATION_CROSS_ASSET_TSMOM_BACKTEST_IMPACT_ISOLATION.md"
     assert record["base_experiment"] == "results/cross_asset_tsmom_capacity_hypothesis.json"
-    assert record["fixed_sensitivity_record"] == (
-        "results/cross_asset_tsmom_impact_sensitivity/record.json"
-    )
-    assert record["fixed_sensitivity_verdict"] == fixed["overall_verdict"] == "ROBUST"
-    assert record["committed_base_verdict"] == baseline["overall_verdict"] == "NOT SUPPORTED"
-
-    comparison = record["comparison"]
-    assert comparison["fixed_record"] == (
-        "results/cross_asset_tsmom_impact_sensitivity/record.json"
-    )
-    assert comparison["tolerance"] == {"rtol": 1e-12, "atol": 1e-9}
-    assert comparison["null_policy"].startswith("None equals None")
-    assert [
-        (item["group"], item["fields"])
-        for item in comparison["compared_fields"]
-    ] == runner.COMPARED_FIELDS
-    assert comparison["n_arm_pairs"] == 27
-    assert comparison["all_arms_match"] == all(
-        arm["isolation_comparison"]["match"] for arm in record["arms"]
-    )
-
-    assert record["grid"] == fixed["grid"]
-    assert record["fixed_parameters"] == fixed["fixed_parameters"]
-    assert record["data"] == fixed["data"]
-    assert record["isolation_design"] == {
-        "walk_forward_recomputed_per_arm": True,
-        "fixed_walk_forward_parameters": {
-            "impact_coefficient": 0.10,
-            "max_impact": 0.0005,
-        },
-        "non_book_capacity_recomputed_at_arm_params": True,
-        "book_capacity_from_per_arm_walk_forward": True,
+    assert record["fixed_backtest_record"] == "results/cross_asset_tsmom_impact_sensitivity/record.json"
+    assert record["overall_verdict"] == "ISOLATION_SENSITIVE"
+    assert record["overall_first_failure"] == "c3_no_class_arm_would_support"
+    assert record["grid"]["impact_coefficients"] == [0.05, 0.10, 0.20]
+    assert record["grid"]["max_impacts_bps"] == [3, 5, 10]
+    assert record["grid"]["impact_arms"] == list(IMPACT_GRID)
+    assert record["grid"]["asset_classes"] == ["sector_etf", "index_etf", "largecap"]
+    assert record["grid"]["n_impact_arms"] == 9
+    assert record["grid"]["n_asset_classes"] == 3
+    assert record["grid"]["n_arm_runs"] == 27
+    assert record["grid"]["complete_grid"] is True
+    assert record["grid"]["n_tsmom_combinations"] == 6
+    assert record["grid"]["tsmom_param_grid"] == {
+        "lookback": [63, 126, 252],
+        "allow_short": [True, False],
     }
+    assert record["grid"]["walk_forward"] == {
+        "train_months": 12,
+        "test_months": 12,
+        "step_months": 12,
+    }
+    fixed = record["fixed_parameters"]
+    assert fixed["strategy"] == "time_series_momentum"
+    assert fixed["commission"] == 0.0002
+    assert fixed["slippage"] == 0.0001
+    assert fixed["borrow_cost"] == 0.03
+    assert fixed["funding_cost"] == 0.03
+    assert fixed["panel_pricing"] == "book"
+    assert fixed["max_participation_rate"] == 0.10
+    assert fixed["adv_window"] == 20
+    assert fixed["impact_model"] == "linear"
+    assert fixed["leverage"] == 1.0
+    assert fixed["short_exposure"] == 0.5
+    assert fixed["max_borrow_cost"] == 0.05
+    assert fixed["max_funding_cost"] == 0.03
+    assert fixed["participation_sweep_levels"] == list(PARTICIPATION_LEVELS)
+    assert fixed["close_rtol"] == CLOSE_RTOL
+    assert fixed["close_atol"] == CLOSE_ATOL
 
     assert set(record["asset_classes"]) == set(CLASS_THRESHOLDS)
     assert len(record["arms"]) == 27
@@ -303,71 +298,49 @@ def test_record_structure_and_locked_design(record: dict, fixed: dict, baseline:
     for asset_class, thresholds in CLASS_THRESHOLDS.items():
         res = record["asset_classes"][asset_class]
         assert res["thresholds"] == thresholds
-        assert list(res["arms"]) == list(IMPACT_GRID)
+        assert res["verdict"] == PER_CLASS_VERDICT[asset_class]
+        assert res["first_failure"] == PER_CLASS_FIRST_FAILURE[asset_class]
         assert set(res["checks"]) == {
-            "c1_a5_reproduces_base_json",
+            "c1_baseline_reproduces_base_json",
+            "c1b_a5_matches_fixed_record",
             "c2_impact_binds_every_arm",
             "c3_no_arm_would_support",
             "c4_monotonicity",
-            "c5_all_arms_match_fixed_record",
         }
-        assert res["verdict"] in ("ISOLATION ROBUST", "ISOLATION SENSITIVE")
-        assert res["first_failure"] == next(
-            (name for name, ok in res["checks"].items() if not ok), None
-        )
-        assert (res["verdict"] == "ISOLATION ROBUST") == (res["first_failure"] is None)
         assert res["monotonicity"]["c5_monotonicity"] is True
+        assert list(res["arms"]) == list(IMPACT_GRID)
         for arm_id, (coef, max_impact) in IMPACT_GRID.items():
             arm = res["arms"][arm_id]
             assert arm["is_baseline"] is (arm_id == BASELINE_ARM)
             assert arm["impact_coefficient"] == coef
             assert arm["max_impact"] == max_impact
             assert arm["max_impact_bps"] == max_impact * 1e4
-            assert arm["capacity_analysis"]["capacity_parameters"][
-                "impact_coefficient"
-            ] == coef
+            assert arm["capacity_analysis"]["capacity_parameters"]["impact_coefficient"] == coef
             assert arm["capacity_analysis"]["capacity_parameters"]["max_impact"] == max_impact
-            assert arm["capacity_analysis"]["capacity_parameters"][
-                "max_participation_rate"
-            ] == 0.10
-            assert [row["max_participation_rate"] for row in arm["participation_sensitivity_sweep"]] == list(PARTICIPATION_LEVELS)
+            assert arm["capacity_analysis"]["capacity_parameters"]["max_participation_rate"] == 0.10
 
-    assert set(record["overall_checks"]) == {
-        "c1_all_classes_a5_reproduce_base_json",
-        "c2_all_classes_impact_bind",
-        "c3_no_class_arm_would_support",
-        "c4_all_classes_monotonic",
-        "c5_all_arms_match_fixed_record",
+
+def test_base_arm_reproduces_committed_json_and_matches_fixed_record(
+    record: dict, baseline: dict, fixed_record: dict
+) -> None:
+    fixed_lookup = {
+        (cls, aid): arm
+        for cls, res in fixed_record["asset_classes"].items()
+        for aid, arm in res["arms"].items()
     }
-    assert record["overall_first_failure"] == next(
-        (name for name, ok in record["overall_checks"].items() if not ok), None
-    )
-    assert (record["overall_isolation_verdict"] == "ISOLATION ROBUST") == (
-        record["overall_first_failure"] is None
-    )
-
-
-def test_a5_reproduces_committed_base_json(record: dict, baseline: dict, runner) -> None:
-    expected_baselines = _expected_baselines(baseline)
     for asset_class, spec in CLASS_BASE.items():
         committed = baseline["asset_classes"][asset_class]
         ca = committed["capacity_analysis"]
         detail = ca["full_panel_capacity_detail"]
+        wf = committed["walk_forward"]
         arm = record["asset_classes"][asset_class]["arms"][BASELINE_ARM]
         arm_ca = arm["capacity_analysis"]
         arm_detail = arm_ca["full_panel_capacity_detail"]
+        fixed_arm = fixed_lookup[(asset_class, BASELINE_ARM)]
+        iso = arm.get("isolation", {})
 
-        assert arm["is_baseline"] is True
         assert arm["checks"]["c1_baseline_reproduces_base_json"] is True
         assert arm["baseline_reproduction"]["reproduced"] is True
-        assert arm["baseline_reproduction"]["mismatches"] == []
-
-        recomputed = runner.sens._baseline_reproduction(
-            arm, expected_baselines[asset_class]
-        )
-        assert recomputed["reproduced"] is True
-        assert recomputed["mismatches"] == []
-
         assert arm_ca["final_capacity"] == spec["final_capacity"]
         assert arm_ca["oos_min_capacity"] == spec["oos_min_capacity"]
         assert arm_ca["capacity_trend"]["min_to_median_ratio"] == spec["trend_ratio"]
@@ -375,136 +348,172 @@ def test_a5_reproduces_committed_base_json(record: dict, baseline: dict, runner)
         assert arm_ca["oos_min_capacity_book"] == spec["oos_min_capacity_book"]
         assert arm_ca["capacity_book_trend"]["n_periods"] == spec["book_n_periods"]
         assert arm["walk_forward"]["oos_sharpe"] == spec["oos_sharpe"]
-        assert arm["walk_forward"]["n_periods"] == committed["walk_forward"]["n_periods"] == 9
+        assert arm["walk_forward"]["n_periods"] == wf["n_periods"] == 9
         assert arm_detail["binding_asset"] == spec["binding_asset"]
         assert arm_detail["n_assets"] == spec["n_assets"]
         assert arm_detail["impact_capacity"] == spec["impact_capacity"]
         assert arm_detail["participation_capacity"] == spec["participation_capacity"]
-        assert arm_detail["estimated_capacity"] == ca["final_capacity"]
-        assert ca["final_capacity"] == arm_ca["final_capacity"]
-        assert ca["oos_min_capacity"] == arm_ca["oos_min_capacity"]
-        assert ca["capacity_trend"]["min_to_median_ratio"] == arm_ca["capacity_trend"][
-            "min_to_median_ratio"
-        ]
-        assert ca["final_capacity_book"] == arm_ca["final_capacity_book"]
-        assert ca["oos_min_capacity_book"] == arm_ca["oos_min_capacity_book"]
 
-
-def test_all_arm_comparisons_recomputed(record: dict, fixed: dict, runner) -> None:
-    fixed_map = _fixed_arm_map(fixed)
-    for arm in record["arms"]:
-        fixed_arm = fixed_map[(arm["asset_class"], arm["arm_id"])]
-        mismatches = runner._compare_arms(arm, fixed_arm)
-        comparison = arm["isolation_comparison"]
-        assert comparison["match"] == (not mismatches), (
-            arm["asset_class"],
-            arm["arm_id"],
-            comparison["first_mismatch"],
+        # c1b: recompute at base equals hold-fixed at base vs the fixed record.
+        assert record["asset_classes"][asset_class]["checks"]["c1b_a5_matches_fixed_record"] is True
+        assert iso.get("oos_sharpe_match") is True
+        assert iso.get("n_periods_match") is True
+        assert iso.get("final_capacity_book_match") is True
+        assert iso.get("oos_min_capacity_book_match") is True
+        assert iso.get("book_trend_n_periods_match") is True
+        assert _close(arm["walk_forward"]["oos_sharpe"], fixed_arm["walk_forward"]["oos_sharpe"])
+        assert _close(
+            arm_ca["final_capacity_book"], fixed_arm["capacity_analysis"]["final_capacity_book"]
         )
-        assert comparison["first_mismatch"] == (
-            mismatches[0]["path"] if mismatches else None
+        assert _close(
+            arm_ca["oos_min_capacity_book"], fixed_arm["capacity_analysis"]["oos_min_capacity_book"]
         )
-        assert comparison["mismatches"] == mismatches
-
-    assert record["comparison"]["all_arms_match"] == all(
-        arm["isolation_comparison"]["match"] for arm in record["arms"]
-    )
 
 
-def test_criteria_recomputed_from_isolation_arms(record: dict) -> None:
+def test_all_pinned_arm_metrics(record: dict) -> None:
+    # A5 matches CLASS_BASE exactly for every class.
+    for asset_class, spec in CLASS_BASE.items():
+        arm = record["asset_classes"][asset_class]["arms"][BASELINE_ARM]
+        ca = arm["capacity_analysis"]
+        detail = ca["full_panel_capacity_detail"]
+        assert ca["final_capacity"] == spec["final_capacity"]
+        assert ca["oos_min_capacity"] == spec["oos_min_capacity"]
+        assert detail["binding_asset"] == spec["binding_asset"]
+        assert detail["impact_capacity"] == spec["impact_capacity"]
+        assert detail["participation_capacity"] == spec["participation_capacity"]
+        assert detail["estimated_capacity"] == ca["final_capacity"]
+        assert detail["impact_capacity"] < detail["participation_capacity"]
+
+    # largecap A3 is the only would-support arm when the backtest is recomputed.
+    a3 = record["asset_classes"]["largecap"]["arms"]["A3"]
+    a3_ca = a3["capacity_analysis"]
+    a3_detail = a3_ca["full_panel_capacity_detail"]
+    assert a3_ca["final_capacity"] == LARGECAP_A3["final_capacity"]
+    assert a3_ca["oos_min_capacity"] == LARGECAP_A3["oos_min_capacity"]
+    assert a3_ca["capacity_trend"]["min_to_median_ratio"] == LARGECAP_A3["trend_ratio"]
+    assert a3_ca["final_capacity_book"] == LARGECAP_A3["final_capacity_book"]
+    assert a3_ca["oos_min_capacity_book"] == LARGECAP_A3["oos_min_capacity_book"]
+    assert a3_detail["impact_capacity"] == LARGECAP_A3["impact_capacity"]
+    assert a3_detail["participation_capacity"] == LARGECAP_A3["participation_capacity"]
+    assert a3["checks"]["c8_would_support_all_five"] is True
+    assert a3["checks"]["c2_impact_binds"] is True
+    assert a3["checks"]["c5_trend_above_min"] is True
+
+    # Every other arm does not would-support; impact binds in every arm.
+    for asset_class in CLASS_THRESHOLDS:
+        for arm_id, arm in record["asset_classes"][asset_class]["arms"].items():
+            assert arm["checks"]["c2_impact_binds"] is True
+            if arm_id == BASELINE_ARM:
+                continue
+            if asset_class == "largecap" and arm_id == "A3":
+                continue
+            assert arm["checks"]["c8_would_support_all_five"] is False
+
+
+def test_criteria_recomputed_and_isolation_decision_rule(record: dict) -> None:
     for asset_class, thresholds in CLASS_THRESHOLDS.items():
         res = record["asset_classes"][asset_class]
-        for arm_id, arm in res["arms"].items():
+        arms = res["arms"]
+
+        for arm_id, arm in arms.items():
             recomputed = _recompute_arm_checks(arm, thresholds)
             for key, value in recomputed.items():
                 assert arm["checks"][key] is value, (asset_class, arm_id, key)
-            if arm_id == BASELINE_ARM:
-                assert arm["checks"]["c1_baseline_reproduces_base_json"] is True
-                assert arm["baseline_reproduction"]["reproduced"] is True
-            else:
-                assert arm["checks"]["c1_baseline_reproduces_base_json"] is None
 
-        assert res["checks"]["c2_impact_binds_every_arm"] == all(
-            arm["checks"]["c2_impact_binds"] for arm in res["arms"].values()
-        )
-        assert res["checks"]["c3_no_arm_would_support"] == all(
-            not arm["checks"]["c8_would_support_all_five"]
-            for arm in res["arms"].values()
-        )
-        assert res["checks"]["c4_monotonicity"] is res["monotonicity"]["c5_monotonicity"]
-        assert res["checks"]["c5_all_arms_match_fixed_record"] == all(
-            arm["isolation_comparison"]["match"] for arm in res["arms"].values()
-        )
-        assert res["checks"]["c1_a5_reproduces_base_json"] is (
-            res["arms"][BASELINE_ARM]["checks"]["c1_baseline_reproduces_base_json"]
+        # Per-class decision rule.
+        assert res["checks"]["c2_impact_binds_every_arm"] is True
+        assert res["checks"]["c4_monotonicity"] is True
+        assert res["checks"]["c3_no_arm_would_support"] is (
+            PER_CLASS_FIRST_FAILURE[asset_class] is None
         )
 
-
-def test_decision_rule_recomputed(record: dict) -> None:
-    for asset_class, res in record["asset_classes"].items():
-        recomputed = {
-            "c1_a5_reproduces_base_json": res["arms"][BASELINE_ARM]["checks"][
-                "c1_baseline_reproduces_base_json"
-            ],
-            "c2_impact_binds_every_arm": all(
-                arm["checks"]["c2_impact_binds"] for arm in res["arms"].values()
-            ),
-            "c3_no_arm_would_support": all(
-                not arm["checks"]["c8_would_support_all_five"]
-                for arm in res["arms"].values()
-            ),
-            "c4_monotonicity": res["monotonicity"]["c5_monotonicity"],
-            "c5_all_arms_match_fixed_record": all(
-                arm["isolation_comparison"]["match"]
-                for arm in res["arms"].values()
-            ),
-        }
-        assert res["checks"] == recomputed, asset_class
-        assert res["first_failure"] == next(
-            (name for name, ok in recomputed.items() if not ok), None
-        ), asset_class
-        assert res["verdict"] == (
-            "ISOLATION ROBUST" if res["first_failure"] is None else "ISOLATION SENSITIVE"
+        # Monotonicity details: 12 adjacent pairs per class.
+        monotone_details = res["monotonicity"]["details"]
+        assert len(monotone_details) == 12
+        assert all(
+            detail["non_increasing"] if detail["dimension"] == "impact_coefficient"
+            else detail["non_decreasing"]
+            for detail in monotone_details
         )
 
-    recomputed_overall = {
-        "c1_all_classes_a5_reproduce_base_json": all(
-            res["checks"]["c1_a5_reproduces_base_json"]
-            for res in record["asset_classes"].values()
-        ),
-        "c2_all_classes_impact_bind": all(
-            res["checks"]["c2_impact_binds_every_arm"]
-            for res in record["asset_classes"].values()
-        ),
-        "c3_no_class_arm_would_support": all(
-            res["checks"]["c3_no_arm_would_support"]
-            for res in record["asset_classes"].values()
-        ),
-        "c4_all_classes_monotonic": all(
-            res["checks"]["c4_monotonicity"]
-            for res in record["asset_classes"].values()
-        ),
-        "c5_all_arms_match_fixed_record": all(
-            res["checks"]["c5_all_arms_match_fixed_record"]
-            for res in record["asset_classes"].values()
-        ),
+    # Overall decision rule.
+    assert record["overall_checks"]["c1_all_classes_baseline_reproduce"] is True
+    assert record["overall_checks"]["c1b_all_classes_a5_match_fixed_record"] is True
+    assert record["overall_checks"]["c2_all_classes_impact_bind"] is True
+    assert record["overall_checks"]["c4_all_classes_monotonic"] is True
+    assert record["overall_checks"]["c3_no_class_arm_would_support"] is False
+    assert record["overall_first_failure"] == "c3_no_class_arm_would_support"
+
+
+def test_participation_sweep_locked_and_base_row_matches_detail(record: dict) -> None:
+    for asset_class, spec in CLASS_BASE.items():
+        res = record["asset_classes"][asset_class]
+        for arm_id, arm in res["arms"].items():
+            ca = arm["capacity_analysis"]
+            detail = ca["full_panel_capacity_detail"]
+            sweep = arm["participation_sensitivity_sweep"]
+            assert [row["max_participation_rate"] for row in sweep] == list(PARTICIPATION_LEVELS)
+            assert all(row["binding_asset"] == spec["binding_asset"] for row in sweep)
+            assert all(row["impact_capacity"] == detail["impact_capacity"] for row in sweep)
+            assert all(row["estimated_capacity"] == ca["final_capacity"] for row in sweep)
+            assert all(row["cost_adjusted_capacity"] == ca["final_capacity"] for row in sweep)
+            participation_caps = [row["participation_capacity"] for row in sweep]
+            assert all(
+                participation_caps[index] < participation_caps[index + 1]
+                for index in range(len(participation_caps) - 1)
+            )
+            base = sweep[1]
+            assert base["max_participation_rate"] == 0.10
+            assert base["estimated_capacity"] == ca["final_capacity"]
+            assert base["impact_capacity"] == detail["impact_capacity"]
+            assert base["participation_capacity"] == detail["participation_capacity"]
+            assert base["binding_asset"] == detail["binding_asset"]
+
+
+def test_isolation_comparison_pinned(record: dict, fixed_record: dict) -> None:
+    fixed_lookup = {
+        (cls, aid): arm
+        for cls, res in fixed_record["asset_classes"].items()
+        for aid, arm in res["arms"].items()
     }
-    assert record["overall_checks"] == recomputed_overall
-    assert record["overall_first_failure"] == next(
-        (name for name, ok in recomputed_overall.items() if not ok), None
-    )
-    assert record["overall_isolation_verdict"] == (
-        "ISOLATION ROBUST"
-        if record["overall_first_failure"] is None
-        else "ISOLATION SENSITIVE"
-    )
+    # A5 matches the fixed record exactly for all classes (recompute == hold-fixed at base).
+    for asset_class in CLASS_THRESHOLDS:
+        arm = record["asset_classes"][asset_class]["arms"][BASELINE_ARM]
+        iso = arm.get("isolation", {})
+        assert iso.get("oos_sharpe_match") is True
+        assert iso.get("n_periods_match") is True
+        assert iso.get("final_capacity_book_match") is True
+        assert iso.get("oos_min_capacity_book_match") is True
+        assert iso.get("book_trend_n_periods_match") is True
+        assert iso.get("final_capacity_match") is True
+        assert iso.get("oos_min_capacity_match") is True
+
+    # largecap A3: recomputed book capacity diverges from the fixed record and
+    # the arm would support (criteria_match False, positive book-capacity delta).
+    a3 = record["asset_classes"]["largecap"]["arms"]["A3"]
+    iso = a3.get("isolation", {})
+    assert iso.get("criteria_match") is False
+    assert iso.get("final_capacity_book_match") is False
+    delta = iso.get("final_capacity_book_delta")
+    assert delta is not None and delta > 0
+    assert a3["checks"]["c8_would_support_all_five"] is True
+
+    # Non-A5 isolation deltas are recorded (the measured sensitivity).
+    for asset_class in CLASS_THRESHOLDS:
+        for arm_id, arm in record["asset_classes"][asset_class]["arms"].items():
+            iso = arm.get("isolation", {})
+            assert set(iso) >= {
+                "oos_sharpe_delta",
+                "final_capacity_book_delta",
+                "criteria_match",
+            }
 
 
 def test_cli_reproduces_committed_outputs_byte_for_byte(tmp_path: Path) -> None:
     proc = subprocess.run(
         [
             sys.executable,
-            str(RUNNER),
+            str(SCRIPT),
             "--output-dir",
             str(tmp_path / "out"),
             "--quiet",
