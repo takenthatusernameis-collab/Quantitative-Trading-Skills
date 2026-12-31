@@ -79,10 +79,26 @@ def test_root_hypothesis_script_runs_and_reports_cost_sensitivity_sweep():
     script's contract: it must run, print a verdict, and exercise the
     multi-level cost sweep that the single-point cost sweep does not.
     """
-    root_script = SKILLS_DIR.parent.parent / "simple_momentum_hypothesis.py"
-    assert root_script.exists(), f"Missing {root_script}"
-    cmd = [sys.executable, str(root_script)]
-    result = subprocess.run(cmd, cwd=str(SKILLS_DIR.parent.parent), capture_output=True, text=True)
+    repo_root = SKILLS_DIR.parent.parent
+    root_script = repo_root / "simple_momentum_hypothesis.py"
+    committed_record = repo_root / "results" / "simple_momentum_hypothesis.json"
+    committed_before = committed_record.read_bytes()
+    # Redirect the record to a temp file: the root script's default writes
+    # results/simple_momentum_hypothesis.json (and now also embeds the
+    # train_val_test_split block), which would otherwise rewrite a committed
+    # research artifact during the suite and mask real artifact drift.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        cmd = [
+            sys.executable,
+            str(root_script),
+            "--output-json",
+            str(Path(tmpdir) / "record.json"),
+        ]
+        result = subprocess.run(cmd, cwd=str(repo_root), capture_output=True, text=True)
+    assert committed_record.read_bytes() == committed_before, (
+        "root script test rewrote a committed research artifact; "
+        "pass --output-json to a temp path instead"
+    )
     assert result.returncode == 0, f"Failed: {result.stderr}\n{result.stdout}"
     assert "VERDICT" in result.stdout
     assert "COST SENSITIVITY SWEEP" in result.stdout
