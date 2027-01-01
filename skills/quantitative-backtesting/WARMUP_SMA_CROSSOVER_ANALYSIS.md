@@ -490,7 +490,7 @@ length.
 - It does not establish that warmup hurts or helps, that the early window is
   the cause of the full-sample result, or that any strategy is profitable or
   robust. It is not a cold-vs-warm paired test and does not test the
-  cold-vs-warm difference.
+  cold-vs-warm difference; that gap is closed separately in section 11.5.
 - The intervals are conditional on the walk-forward-selected parameter path and
   realized test periods. They do not include parameter-selection, model-
   selection, regime-shift, data-revision, or family-wise multiple-testing
@@ -508,16 +508,55 @@ length.
   was changed. The result is not a profitability, robustness, or
   production-readiness claim.
 
-### 11.4 Reproduction
+### 11.5 Paired warm-minus-cold full-sample difference (pre-registered)
+
+The companion bootstrap in 11.1 reports uncertainty for each Sharpe separately
+and, by design, does not test the cold-vs-warm difference. This section closes
+that specific gap with a paired bootstrap that resamples cold and warm segments
+jointly within each test period using the same block indices, so the pairing is
+preserved. Pre-registration:
+``PREREGISTRATION_SMA_WARMUP_PAIRED_COLD_WARM.md``; measurement:
+``scripts/measure_sma_warmup_paired_cold_warm.py``; artifact:
+``WARMUP_SMA_PAIRED_COLD_WARM_BOOTSTRAP.json``.
+
+| Protocol | n_bars | warm | cold | diff (warm - cold) | 95% CI (L=12) | classification |
+|---|---:|---:|---:|---:|---:|---|
+| train24_test12_step12 | 747 | -0.0260 | 0.0363 | -0.0623 | [-0.5418, 0.3619] | INCONCLUSIVE |
+| train36_test12_step12 | 498 | 0.9980 | 1.0848 | -0.0868 | [-0.7278, 0.4728] | INCONCLUSIVE |
+| train18_test12_step12 | 995 | 0.0330 | 0.2336 | -0.2006 | [-0.7419, 0.2986] | INCONCLUSIVE |
+| train30_test12_step12 | 745 | 0.1819 | 0.7025 | -0.5207 | [-1.2495, 0.1120] | INCONCLUSIVE |
+| train12_test12_step12 | 997 | 0.3548 | 0.3682 | -0.0134 | [-0.4703, 0.4170] | INCONCLUSIVE |
+| train12_test6_step6 | 1110 | 0.2358 | 0.6199 | -0.3842 | [-1.0712, 0.2454] | INCONCLUSIVE |
+
+All six primary 12-bar intervals include zero; every block length (1, 6, 12,
+24) also includes zero. The paired difference is therefore not statistically
+distinguishable from zero under this scheme. The point differences are all
+negative (warm full-sample Sharpe below cold full-sample Sharpe), but none
+of them resolves from zero at the 95% level, so they cannot be read as evidence
+that warmup reduces the full-sample Sharpe. The intervals are conditional on
+the walk-forward-selected parameter path and realized test periods; they do
+not include parameter-selection, model-selection, regime-shift, data-revision,
+or family-wise multiple-testing uncertainty, and they do not attribute the
+difference to warmup versus the cold-start artifact or to exposure differences.
+
+#### Reproduction
 
 ```bash
-cd skills/quantitative-backtesting
-python3 scripts/measure_sma_warmup_bootstrap_ci.py
-python3 -m pytest tests/test_sma_warmup_bootstrap_ci.py -q
-# committed JSON equals a fresh build; point estimates and n_bars equal the
-# WARMUP_SMA_CROSSOVER_PERIODS.json decomposition; 9 passed
+python3 skills/quantitative-backtesting/scripts/measure_sma_warmup_paired_cold_warm.py
+python3 -m pytest skills/quantitative-backtesting/tests/test_sma_warmup_paired_cold_warm.py -q
+# committed JSON equals a fresh build; 9 passed
 ```
 
-The measurement runs the 12 cold/warm cells and the bootstrap in about 18 s on
-the committed fixture; the broad suite was not re-run with this additive
-artifact (see the session handoff for the exact verification owed).
+### 11.6 What this does and does not establish
+
+- It establishes that, under the pre-registered paired scheme, the warm-minus-
+  cold full-sample Sharpe difference is not statistically distinguishable from
+  zero at the 95% level in any of the six protocols. This is a joint
+  uncertainty statement for the realized difference, not a test that warmup
+  helps or hurts.
+- It does not attribute the difference to warmup, the cold-start artifact,
+  exposure differences, or the walk-forward-selected parameter path, and it
+  does not test the early-window difference or either Sharpe alone.
+- It does not establish profitability, robustness, family-wise significance,
+  or production readiness. No default, threshold, pin, fixture, grid, CLI
+  default, or committed verdict was changed.
