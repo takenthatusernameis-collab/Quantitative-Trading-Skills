@@ -1,15 +1,15 @@
 {
   "metadata": {
-    "description": "Pre-registered early-window warm-minus-cold Sharpe difference and its paired bootstrap degeneracy, across the six SMA-crossover walk-forward protocols.",
+    "description": "Pre-registered tail-window warm-minus-cold Sharpe difference and its paired bootstrap, across the six SMA-crossover walk-forward protocols.",
     "measurement_only": true,
     "preregistration": "PREREGISTRATION_SMA_WARMUP_PAIRED_TAIL_WINDOW.md",
     "source_measurement": "WARMUP_SMA_CROSSOVER_PERIODS.json",
     "source_measurement_sha256": "0b7df7dd63ed40025009aaac316b94c131f27fd77ca666653c38d8742dc7a139",
     "source_measurement_bytes": 82100,
     "companion_measurement": "WARMUP_SMA_PAIRED_COLD_WARM_BOOTSTRAP.json",
-    "statistic": "Early-window warm Sharpe minus early-window cold Sharpe, both annualized with a 2% annual cash rate and the same fixed ann 252 taken from the original warm pooled full-sample index.",
-    "window_definition": "Per test period, the first W bars where W is the committed count of leading exact zeros in that period's cold test returns; the cold early slice is exactly zero by construction.",
-    "pairing": "Cold and warm early slices are aligned period by period by index and date and concatenated in original period order; periods are not resampled and blocks never cross period boundaries.",
+    "statistic": "Tail-window warm Sharpe minus tail-window cold Sharpe, both annualized with a 2% annual cash rate and the same fixed ann 252 taken from the original warm pooled full-sample index.",
+    "window_definition": "Per test period, the bars after the first W, where W is the committed count of leading exact zeros in that period's cold test returns; the cold tail slice is the non-degenerate part of the same period.",
+    "pairing": "Cold and warm tail slices are aligned period by period by index and date and concatenated in original period order; periods are not resampled and blocks never cross period boundaries.",
     "bootstrap": {
       "paired_scheme": "two_level_within_period_paired_circular_moving_block; periods are not resampled and blocks never cross period boundaries",
       "warm_only_scheme": "two_level_within_period_warm_only_circular_moving_block; shares the paired warm indices and is descriptive, not paired, and cannot override the paired decision",
@@ -33,7 +33,7 @@
     },
     "degenerate_rule": {
       "paired": "If fewer than half of the paired bootstrap differences have finite positive excess variance for both legs, report INSUFFICIENT_DATA with n_valid and do not substitute another block length or method.",
-      "early_cold_leg": "The early cold leg is a run of exact zeros by construction, so its excess variance is zero in every draw and the paired scheme is structurally INSUFFICIENT_DATA whenever W_i > 0 for every period.",
+      "degenerate_cold_leg": "The paired scheme requires positive excess variance for both legs; the tail cold leg is real returns in the current measurement, so this rule only binds if a tail period were degenerate by construction.",
       "warm_only": "The warm-only companion requires only a positive warm excess variance; it is descriptive and cannot override the paired decision."
     },
     "decision_rule": {
@@ -46,13 +46,13 @@
         "INSUFFICIENT_DATA": "degenerate sample, degenerate leg, or fewer than half finite paired differences"
       },
       "sensitivity_rule": "1/6/24-bar paired intervals are sensitivity only and cannot override the primary 12-bar paired decision.",
-      "warm_only_rule": "The warm-only interval is descriptive and cannot override the paired decision; it quantifies the early warm Sharpe under the deterministic cold leg.",
+      "warm_only_rule": "The warm-only interval is descriptive and cannot override the paired decision; it quantifies the warm tail Sharpe under the deterministic cold leg.",
       "multiplicity": "No adjustment; the six protocols share data/parameters and overlap, so these are descriptive per-protocol intervals, not a family-wise test."
     },
     "non_goals": [
       "does not flip panel_warmup or change any default, threshold, pin, fixture, grid, or verdict",
       "does not test the full-sample difference or either Sharpe alone in the paired sense",
-      "does not attribute the early-window difference to warmup versus the cold-start artifact beyond defining the early window by the committed cold leading-zero count",
+      "does not attribute the tail-window difference to warmup versus the cold-start artifact beyond defining the tail window by the committed cold leading-zero count",
       "does not decompose the difference into exposure, signal, or cost components",
       "does not redo parameter/model selection or represent selection uncertainty",
       "does not establish profitability, robustness, family-wise significance, or production readiness",

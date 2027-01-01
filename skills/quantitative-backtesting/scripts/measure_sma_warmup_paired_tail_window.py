@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""Pre-registered early-window warm-minus-cold difference and its degeneracy.
+"""Pre-registered tail-window warm-minus-cold difference and its paired bootstrap.
 
 This is a MEASUREMENT utility. It does NOT flip the ``panel_warmup`` default,
 does NOT repin any published number, and does NOT change any threshold, pin,
 fixture, grid, CLI default, or committed verdict.
 
-For each protocol it rebuilds the cold and warm early-window return slices from
-the committed walk-forward cells, where the early window is the first ``W_i``
-bars of each test period and ``W_i`` is the committed count of leading exact
-zeros in that period's cold returns. It then computes
+For each protocol it rebuilds the cold and warm tail-window return slices from
+the committed walk-forward cells, where the tail window is the bars after the
+first ``W_i`` bars of each test period and ``W_i`` is the committed count of
+leading exact zeros in that period's cold returns. It then computes
 
-    D_early = Sharpe(warm early) - Sharpe(cold early)
+    D_tail = Sharpe(warm tail) - Sharpe(cold tail)
 
 with the full-sample warm annualization factor (252) and a 2% annual cash rate,
 and runs a two-level within-period paired circular moving-block bootstrap for
-that difference. The early cold slice is exactly zero by construction, so the
-paired bootstrap is expected to be degenerate; the script reports that rather
-than substituting a warm-only interval for the paired decision. A warm-only
-companion bootstrap reports the uncertainty of the early warm Sharpe under the
-deterministic cold leg, explicitly labeled descriptive and non-paired.
+that difference. The tail cold slice is the non-degenerate part of each
+test period after its committed leading exact zeros; the paired bootstrap
+reports the uncertainty of the tail difference, and a warm-only companion
+reports the uncertainty of the warm tail Sharpe, explicitly labeled descriptive
+and non-paired.
 
 The pre-registered method, decision rule, and limitations are documented in
 ``PREREGISTRATION_SMA_WARMUP_PAIRED_TAIL_WINDOW.md``; this script only
@@ -71,12 +71,12 @@ def _nonempty_periods(result):
     ]
 
 
-def _early_slices(cold_result, warm_result, source_protocol):
-    """Return (cold_early, warm_early, W_i) pairs in period order."""
+def _tail_slices(cold_result, warm_result, source_protocol):
+    """Return (cold_tail, warm_tail, n_tail_bars) pairs in period order."""
     cold_periods = _nonempty_periods(cold_result)
     warm_periods = _nonempty_periods(warm_result)
     if len(cold_periods) != len(warm_periods):
-        raise ValueError("Cold and warm early period counts differ")
+        raise ValueError("Cold and warm tail period counts differ")
     leading_zeros = source_protocol["decomposition"][
         "leading_zero_bars_per_period"
     ]
@@ -96,12 +96,12 @@ def _early_slices(cold_result, warm_result, source_protocol):
         if w != int(source_w):
             raise ValueError(f"Period {index}: leading zeros {w} != source {source_w}")
         if w <= 0:
-            raise ValueError(f"Period {index}: empty early window")
+            raise ValueError(f"Period {index}: empty tail window")
         pairs.append((cold_returns.iloc[w:], warm_returns.iloc[w:], len(cold_returns) - w))
     return pairs
 
 
-def _pooled_early(pairs, column: int) -> pd.Series:
+def _pooled_tail(pairs, column: int) -> pd.Series:
     return pd.concat([pair[column] for pair in pairs]).sort_index()
 
 
@@ -150,14 +150,14 @@ def _block_indices(pairs, block: int):
     return [_mbb_indices(len(pair[0]), block, N_BOOTSTRAP, rng) for pair in pairs]
 
 
-def _paired_early(pairs, block: int, point_difference: float):
-    """Paired bootstrap for D_early; degenerate cold leg yields INSUFFICIENT_DATA."""
+def _paired_tail(pairs, block: int, point_difference: float):
+    """Paired bootstrap for D_tail; degenerate cold leg yields INSUFFICIENT_DATA."""
     index_matrices = _block_indices(pairs, block)
     warm_parts = []
     cold_parts = []
-    for (cold_early, warm_early, _), indices in zip(pairs, index_matrices):
-        cold_array = cold_early.to_numpy(dtype=float)
-        warm_array = warm_early.to_numpy(dtype=float)
+    for (cold_tail, warm_tail, _), indices in zip(pairs, index_matrices):
+        cold_array = cold_tail.to_numpy(dtype=float)
+        warm_array = warm_tail.to_numpy(dtype=float)
         warm_parts.append(warm_array[indices])
         cold_parts.append(cold_array[indices])
     warm_pooled = np.concatenate(warm_parts, axis=1)
@@ -214,12 +214,12 @@ def _paired_early(pairs, block: int, point_difference: float):
     }
 
 
-def _warm_only_early(pairs, block: int, point_warm: float):
+def _warm_only_tail(pairs, block: int, point_warm: float):
     """Descriptive warm-only bootstrap; shares the paired warm indices."""
     index_matrices = _block_indices(pairs, block)
     warm_parts = []
-    for (cold_early, warm_early, _), indices in zip(pairs, index_matrices):
-        warm_parts.append(warm_early.to_numpy(dtype=float)[indices])
+    for (cold_tail, warm_tail, _), indices in zip(pairs, index_matrices):
+        warm_parts.append(warm_tail.to_numpy(dtype=float)[indices])
     warm_pooled = np.concatenate(warm_parts, axis=1)
     excess_warm = warm_pooled - RISK_FREE / ANN_FACTOR
     constant_warm = _constant_rows(excess_warm)
@@ -258,11 +258,11 @@ def _warm_only_early(pairs, block: int, point_warm: float):
 
 def _block_results(pairs, point_difference: float, point_warm: float) -> dict:
     paired = {
-        str(block): _paired_early(pairs, block, point_difference)
+        str(block): _paired_tail(pairs, block, point_difference)
         for block in BLOCK_LENGTHS
     }
     warm_only = {
-        str(block): _warm_only_early(pairs, block, point_warm)
+        str(block): _warm_only_tail(pairs, block, point_warm)
         for block in BLOCK_LENGTHS
     }
     primary_paired = paired[str(PRIMARY_BLOCK)]
@@ -300,22 +300,22 @@ def _tail_entry(panel, name, train_months, test_months, step_months) -> dict:
     _, warm_result = BASE._cell(panel, train_months, test_months, step_months, True)
     decomposition = BASE._decomposition(cold_result, warm_result, include_series=True)
     source_protocol = json.loads(BASE_JSON.read_text())["protocols"][name]
-    pairs = _early_slices(cold_result, warm_result, source_protocol)
-    warm_early = _pooled_early(pairs, 1)
-    cold_early = _pooled_early(pairs, 0)
-    point_warm = _sharpe(warm_early.to_numpy(dtype=float), ANN_FACTOR)
-    point_cold = _sharpe(cold_early.to_numpy(dtype=float), ANN_FACTOR)
+    pairs = _tail_slices(cold_result, warm_result, source_protocol)
+    warm_tail = _pooled_tail(pairs, 1)
+    cold_tail = _pooled_tail(pairs, 0)
+    point_warm = _sharpe(warm_tail.to_numpy(dtype=float), ANN_FACTOR)
+    point_cold = _sharpe(cold_tail.to_numpy(dtype=float), ANN_FACTOR)
     point_difference = point_warm - point_cold
 
     periods = []
-    for index, (cold_early_slice, warm_early_slice, w) in enumerate(pairs):
-        warm_sharpe = _sharpe(warm_early_slice.to_numpy(dtype=float), ANN_FACTOR)
-        cold_sharpe = _sharpe(cold_early_slice.to_numpy(dtype=float), ANN_FACTOR)
+    for index, (cold_tail_slice, warm_tail_slice, w) in enumerate(pairs):
+        warm_sharpe = _sharpe(warm_tail_slice.to_numpy(dtype=float), ANN_FACTOR)
+        cold_sharpe = _sharpe(cold_tail_slice.to_numpy(dtype=float), ANN_FACTOR)
         periods.append(
             {
                 "period_index": index,
-                "test_start": str(warm_early_slice.index[0].date()),
-                "test_end": str(warm_early_slice.index[-1].date()),
+                "test_start": str(warm_tail_slice.index[0].date()),
+                "test_end": str(warm_tail_slice.index[-1].date()),
                 "n_bars": int(w),
                 "point_sharpe_warm": warm_sharpe,
                 "point_sharpe_cold": cold_sharpe,
@@ -333,9 +333,9 @@ def _tail_entry(panel, name, train_months, test_months, step_months) -> dict:
         "n_periods": len(pairs),
         "tail": {
             "ann_factor": float(ANN_FACTOR),
-            "n_bars": int(len(warm_early)),
+            "n_bars": int(len(warm_tail)),
 
-            "cold_tail_degenerate": bool(np.std(cold_early.to_numpy(dtype=float), ddof=1) == 0.0),
+            "cold_tail_degenerate": bool(np.std(cold_tail.to_numpy(dtype=float), ddof=1) == 0.0),
             "point_sharpe_warm": point_warm,
             "point_sharpe_cold": point_cold,
             "point_difference": point_difference,
@@ -358,9 +358,9 @@ def build_output() -> dict:
     return {
         "metadata": {
             "description": (
-                "Pre-registered early-window warm-minus-cold Sharpe difference "
-                "and its paired bootstrap degeneracy, across the six "
-                "SMA-crossover walk-forward protocols."
+                "Pre-registered tail-window warm-minus-cold Sharpe difference "
+                "and its paired bootstrap, across the six SMA-crossover "
+                "walk-forward protocols."
             ),
             "measurement_only": True,
             "preregistration": PREREGISTRATION,
@@ -369,17 +369,18 @@ def build_output() -> dict:
             "source_measurement_bytes": len(source_bytes),
             "companion_measurement": COMPANION_JSON,
             "statistic": (
-                "Early-window warm Sharpe minus early-window cold Sharpe, both "
+                "Tail-window warm Sharpe minus tail-window cold Sharpe, both "
                 "annualized with a 2% annual cash rate and the same fixed ann "
                 "252 taken from the original warm pooled full-sample index."
             ),
             "window_definition": (
-                "Per test period, the first W bars where W is the committed "
-                "count of leading exact zeros in that period's cold test "
-                "returns; the cold early slice is exactly zero by construction."
+                "Per test period, the bars after the first W, where W is the "
+                "committed count of leading exact zeros in that period's cold "
+                "test returns; the cold tail slice is the non-degenerate part "
+                "of the same period."
             ),
             "pairing": (
-                "Cold and warm early slices are aligned period by period by "
+                "Cold and warm tail slices are aligned period by period by "
                 "index and date and concatenated in original period order; "
                 "periods are not resampled and blocks never cross period "
                 "boundaries."
@@ -415,11 +416,11 @@ def build_output() -> dict:
                     "INSUFFICIENT_DATA with n_valid and do not substitute "
                     "another block length or method."
                 ),
-                "early_cold_leg": (
-                    "The early cold leg is a run of exact zeros by construction, "
-                    "so its excess variance is zero in every draw and the paired "
-                    "scheme is structurally INSUFFICIENT_DATA whenever W_i > 0 "
-                    "for every period."
+                "degenerate_cold_leg": (
+                    "The paired scheme requires positive excess variance for "
+                    "both legs; the tail cold leg is real returns in the "
+                    "current measurement, so this rule only binds if a tail "
+                    "period were degenerate by construction."
                 ),
                 "warm_only": (
                     "The warm-only companion requires only a positive warm "
@@ -449,7 +450,7 @@ def build_output() -> dict:
                 ),
                 "warm_only_rule": (
                     "The warm-only interval is descriptive and cannot override "
-                    "the paired decision; it quantifies the early warm Sharpe "
+                    "the paired decision; it quantifies the warm tail Sharpe "
                     "under the deterministic cold leg."
                 ),
                 "multiplicity": (
@@ -461,7 +462,7 @@ def build_output() -> dict:
             "non_goals": [
                 "does not flip panel_warmup or change any default, threshold, pin, fixture, grid, or verdict",
                 "does not test the full-sample difference or either Sharpe alone in the paired sense",
-                "does not attribute the early-window difference to warmup versus the cold-start artifact beyond defining the early window by the committed cold leading-zero count",
+                "does not attribute the tail-window difference to warmup versus the cold-start artifact beyond defining the tail window by the committed cold leading-zero count",
                 "does not decompose the difference into exposure, signal, or cost components",
                 "does not redo parameter/model selection or represent selection uncertainty",
                 "does not establish profitability, robustness, family-wise significance, or production readiness",
@@ -480,9 +481,9 @@ def main() -> None:
         f"{'paired primary':>34s} {'warm-only 95% CI (L=12)':>28s}"
     )
     for name, protocol in out["protocols"].items():
-        early = protocol["tail"]
-        paired = early["paired"]["primary"]
-        warm = early["warm_only"]["primary"]
+        tail = protocol["tail"]
+        paired = tail["paired"]["primary"]
+        warm = tail["warm_only"]["primary"]
         paired_ci = (
             f"{paired['classification']} (n_valid={paired['n_valid']})"
             if paired["lower"] is None
@@ -494,9 +495,9 @@ def main() -> None:
             else "None"
         )
         print(
-            f"{name:28s} {early['n_bars']:5d} {early['point_sharpe_warm']:9.4f} "
-            f"{early['point_sharpe_cold']:9.4f} "
-            f"{early['point_difference']:9.4f} {paired_ci:>34s} {warm_ci:>28s}"
+            f"{name:28s} {tail['n_bars']:5d} {tail['point_sharpe_warm']:9.4f} "
+            f"{tail['point_sharpe_cold']:9.4f} "
+            f"{tail['point_difference']:9.4f} {paired_ci:>34s} {warm_ci:>28s}"
         )
     print(f"\nWrote {OUTPUT_JSON}")
 
