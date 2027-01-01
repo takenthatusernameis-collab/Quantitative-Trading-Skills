@@ -1,5 +1,14 @@
 # Handoff
 
+## Session 461 (latest — supersedes the tail below)
+Executed session 460's next task: stopped tracked example-output artifacts from being mutated by tests and refreshed the one stale committed JSON.
+- `tests/test_examples_coverage.py`: full_pipeline + trading_costs runs now use `_run_example()` (scratch copy); guard extended to fail if tracked `example_output/`/`example_reproducible_output/` change.
+- `tests/test_walk_forward.py`: its standalone costs run uses `_ec._run_example`.
+- `tests/test_reproducible_backtest_example.py`: runs from a scratch copy and asserts generated metrics == committed metrics (no more timestamp dirt).
+- Regenerated `example_output/trading_costs_robustness/trading_costs_sensitivity.json` (453 last-bit float lines; structure identical) so both determinism guards pass.
+- Verified: 68 passed (examples_coverage + reproducible + 2 walk_forward re-exports, 8m22s); 4 passed (reproducible + 2 costs guards); hashes of 4 tracked artifacts unchanged by the examples suite; `git diff --check` 0; only 4 intended files modified, **uncommitted**.
+- See `HANDOFF_SESSION_461.md` for details, failed approaches, and the next task.
+
 ## Verified
 - Repo baseline clean (main, up to date at `05b0775`; working tree clean). HEAD now includes session 448's walk-forward cap-sweep help-text contract fix + new guard, committed as `05b0775` (session 449).
 - This session's baseline re-confirmation (HEAD `05b0775`, `/tmp/quant_venv/bin/python` Python 3.14.4, numpy 2.5.4, pandas 3.1.1, scipy 1.18.1), independently re-verified this session (not taken on prior-session report):

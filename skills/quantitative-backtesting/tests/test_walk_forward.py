@@ -6590,12 +6590,7 @@ def test_trading_costs_robustness_example_runs():
     Verifies the three-section pipeline: cost sweep, benchmark cost-model
     sweep, and CPCV robustness under cost stress — all on synthetic data with
     no network access."""
-    result = subprocess.run(
-        [sys.executable, str(_COSTS_EXAMPLE_PATH)],
-        capture_output=True,
-        text=True,
-        timeout=360,
-    )
+    result = _ec._run_example(_COSTS_EXAMPLE_PATH, timeout=360)
     assert result.returncode == 0, (
         f"example exited {result.returncode}\n"
         f"stdout:\n{result.stdout[-3000:]}\n"

@@ -17,6 +17,7 @@ metric values themselves; these tests guard executability and API stability.
 
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -54,6 +55,40 @@ def _scripts_porcelain_status() -> str:
 
 
 _SCRIPTS_STATUS_AT_IMPORT = _scripts_porcelain_status()
+
+_TRACKED_EXAMPLE_ARTIFACTS_AT_IMPORT = subprocess.run(
+    ["git", "status", "--porcelain",
+     "skills/quantitative-backtesting/examples/example_output/",
+     "skills/quantitative-backtesting/examples/example_reproducible_output/"],
+    cwd=str(SKILLS_DIR.parent.parent), capture_output=True, text=True,
+).stdout
+
+_EXAMPLE_RUN_ROOT = None
+
+
+def _run_example(path, **kwargs):
+    """Run an example from a scratch copy so tracked artifacts stay untouched.
+
+    The examples write next to their own source (``example_output``), which is
+    tracked for the committed reports.  Re-exporting these tests from
+    ``test_walk_forward.py`` calls them without pytest fixtures, so the scratch
+    tree is cached in a module-level temp directory instead of being a fixture.
+    """
+    global _EXAMPLE_RUN_ROOT
+    if _EXAMPLE_RUN_ROOT is None:
+        root = Path(tempfile.mkdtemp(prefix="example_run_"))
+        shutil.copytree(
+            SKILLS_DIR / "examples",
+            root / "examples",
+            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+        )
+        for link in ("scripts", "assets"):
+            os.symlink(SKILLS_DIR / link, root / link)
+        _EXAMPLE_RUN_ROOT = root
+    return subprocess.run(
+        [sys.executable, str(_EXAMPLE_RUN_ROOT / "examples" / path.name)],
+        capture_output=True, text=True, **kwargs,
+    )
 
 _DEFLATED_PATH = SKILLS_DIR / "examples" / "deflated_alpha_example.py"
 _MULTIPLE_PATH = SKILLS_DIR / "examples" / "multiple_benchmarks_example.py"
@@ -181,10 +216,7 @@ def test_full_pipeline_example_imports():
 
 
 def test_full_pipeline_example_runs():
-    result = subprocess.run(
-        [sys.executable, str(_FULL_PIPELINE_PATH)],
-        capture_output=True, text=True, timeout=300,
-    )
+    result = _run_example(_FULL_PIPELINE_PATH, timeout=300)
     assert result.returncode == 0, (
         f"full_pipeline_example exited {result.returncode}\n"
         f"stdout:\n{result.stdout[-3000:]}\nstderr:\n{result.stderr[-3000:]}"
@@ -213,10 +245,7 @@ def test_full_pipeline_example_surfaces_single_benchmark_significance():
     under -- so the significance block silently never fired and the
     pipeline claimed a stage it did not actually print.
     """
-    result = subprocess.run(
-        [sys.executable, str(_FULL_PIPELINE_PATH)],
-        capture_output=True, text=True, timeout=300,
-    )
+    result = _run_example(_FULL_PIPELINE_PATH, timeout=300)
     assert result.returncode == 0, (
         f"full_pipeline_example exited {result.returncode}\n"
         f"stdout:\n{result.stdout[-3000:]}\nstderr:\n{result.stderr[-3000:]}"
@@ -323,10 +352,7 @@ def test_trading_costs_robustness_example_imports():
 
 
 def test_trading_costs_robustness_example_runs():
-    result = subprocess.run(
-        [sys.executable, str(_COSTS_PATH)],
-        capture_output=True, text=True, timeout=600,
-    )
+    result = _run_example(_COSTS_PATH, timeout=600)
     assert result.returncode == 0, (
         f"trading_costs_robustness_example exited {result.returncode}\n"
         f"stdout:\n{result.stdout[-4000:]}\nstderr:\n{result.stderr[-4000:]}"
@@ -336,10 +362,7 @@ def test_trading_costs_robustness_example_runs():
 
 def test_trading_costs_robustness_example_shows_cost_sensitivity():
     """Higher costs reduce net performance in the strategy cost sweep."""
-    result = subprocess.run(
-        [sys.executable, str(_COSTS_PATH)],
-        capture_output=True, text=True, timeout=600,
-    )
+    result = _run_example(_COSTS_PATH, timeout=600)
     assert result.returncode == 0, (
         f"trading_costs_robustness_example exited {result.returncode}\n"
         f"stdout:\n{result.stdout[-4000:]}\nstderr:\n{result.stderr[-4000:]}"
@@ -1155,6 +1178,18 @@ def test_scripts_results_untouched_after_examples():
         "(modifications changed during the run):\n"
         f"before:\n{_SCRIPTS_STATUS_AT_IMPORT}"
         f"after:\n{result.stdout}"
+    )
+    tracked_status = subprocess.run(
+        ["git", "status", "--porcelain",
+         "skills/quantitative-backtesting/examples/example_output/",
+         "skills/quantitative-backtesting/examples/example_reproducible_output/"],
+        cwd=str(SKILLS_DIR.parent.parent), capture_output=True, text=True,
+    )
+    assert tracked_status.returncode == 0
+    assert tracked_status.stdout == _TRACKED_EXAMPLE_ARTIFACTS_AT_IMPORT, (
+        "tracked example-output artifacts were mutated by the test suite:\n"
+        f"before:\n{_TRACKED_EXAMPLE_ARTIFACTS_AT_IMPORT}"
+        f"after:\n{tracked_status.stdout}"
     )
 
 TEST_REGISTRY = [
