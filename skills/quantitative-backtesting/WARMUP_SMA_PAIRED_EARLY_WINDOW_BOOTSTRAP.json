@@ -1,0 +1,1039 @@
+{
+  "metadata": {
+    "description": "Pre-registered early-window warm-minus-cold Sharpe difference and its paired bootstrap degeneracy, across the six SMA-crossover walk-forward protocols.",
+    "measurement_only": true,
+    "preregistration": "PREREGISTRATION_SMA_WARMUP_PAIRED_EARLY_WINDOW.md",
+    "source_measurement": "WARMUP_SMA_CROSSOVER_PERIODS.json",
+    "source_measurement_sha256": "0b7df7dd63ed40025009aaac316b94c131f27fd77ca666653c38d8742dc7a139",
+    "source_measurement_bytes": 82100,
+    "companion_measurement": "WARMUP_SMA_PAIRED_COLD_WARM_BOOTSTRAP.json",
+    "statistic": "Early-window warm Sharpe minus early-window cold Sharpe, both annualized with a 2% annual cash rate and the same fixed ann 252 taken from the original warm pooled full-sample index.",
+    "window_definition": "Per test period, the first W bars where W is the committed count of leading exact zeros in that period's cold test returns; the cold early slice is exactly zero by construction.",
+    "pairing": "Cold and warm early slices are aligned period by period by index and date and concatenated in original period order; periods are not resampled and blocks never cross period boundaries.",
+    "bootstrap": {
+      "paired_scheme": "two_level_within_period_paired_circular_moving_block; periods are not resampled and blocks never cross period boundaries",
+      "warm_only_scheme": "two_level_within_period_warm_only_circular_moving_block; shares the paired warm indices and is descriptive, not paired, and cannot override the paired decision",
+      "n_bootstrap": 10000,
+      "seed": 20270101,
+      "confidence": 0.95,
+      "percentile": [
+        2.500000000000002,
+        97.5
+      ],
+      "primary_block_length": 12,
+      "block_lengths": [
+        1,
+        6,
+        12,
+        24
+      ],
+      "bias_correction": false,
+      "studentization": false,
+      "rng": "numpy.random.default_rng(seed), PCG64"
+    },
+    "degenerate_rule": {
+      "paired": "If fewer than half of the paired bootstrap differences have finite positive excess variance for both legs, report INSUFFICIENT_DATA with n_valid and do not substitute another block length or method.",
+      "early_cold_leg": "The early cold leg is a run of exact zeros by construction, so its excess variance is zero in every draw and the paired scheme is structurally INSUFFICIENT_DATA whenever W_i > 0 for every period.",
+      "warm_only": "The warm-only companion requires only a positive warm excess variance; it is descriptive and cannot override the paired decision."
+    },
+    "decision_rule": {
+      "primary_block_length": 12,
+      "paired_decision": "Apply the degenerate rule first; then DISTINGUISHABLE_FROM_ZERO if the 12-bar paired interval excludes 0, INCONCLUSIVE if it includes 0, and INSUFFICIENT_DATA if degenerate.",
+      "exclude_zero": "lower > 0 or upper < 0",
+      "classifications": {
+        "DISTINGUISHABLE_FROM_ZERO": "paired interval excludes 0",
+        "INCONCLUSIVE": "paired interval includes 0",
+        "INSUFFICIENT_DATA": "degenerate sample, degenerate leg, or fewer than half finite paired differences"
+      },
+      "sensitivity_rule": "1/6/24-bar paired intervals are sensitivity only and cannot override the primary 12-bar paired decision.",
+      "warm_only_rule": "The warm-only interval is descriptive and cannot override the paired decision; it quantifies the early warm Sharpe under the deterministic cold leg.",
+      "multiplicity": "No adjustment; the six protocols share data/parameters and overlap, so these are descriptive per-protocol intervals, not a family-wise test."
+    },
+    "non_goals": [
+      "does not flip panel_warmup or change any default, threshold, pin, fixture, grid, or verdict",
+      "does not test the full-sample difference or either Sharpe alone in the paired sense",
+      "does not attribute the early-window difference to warmup versus the cold-start artifact beyond defining the early window by the committed cold leading-zero count",
+      "does not decompose the difference into exposure, signal, or cost components",
+      "does not redo parameter/model selection or represent selection uncertainty",
+      "does not establish profitability, robustness, family-wise significance, or production readiness",
+      "the warm-only companion is descriptive and is not a paired stochastic comparison"
+    ]
+  },
+  "protocols": {
+    "train24_test12_step12": {
+      "train_months": 24,
+      "test_months": 12,
+      "step_months": 12,
+      "window": "early",
+      "early_bars": 156,
+      "n_periods": 3,
+      "early": {
+        "ann_factor": 252.0,
+        "n_bars": 156,
+        "cold_early_all_zero": true,
+        "cold_early_degenerate": true,
+        "point_sharpe_warm": -0.4454917881804294,
+        "point_sharpe_cold": 0.0,
+        "point_difference": -0.4454917881804294,
+        "periods": [
+          {
+            "period_index": 0,
+            "test_start": "2022-01-05",
+            "test_end": "2022-03-31",
+            "n_bars": 60,
+            "point_sharpe_warm": -1.8755827890706105,
+            "point_sharpe_cold": 0.0,
+            "point_difference": -1.8755827890706105
+          },
+          {
+            "period_index": 1,
+            "test_start": "2023-01-05",
+            "test_end": "2023-03-15",
+            "n_bars": 48,
+            "point_sharpe_warm": -0.7435140039754001,
+            "point_sharpe_cold": 0.0,
+            "point_difference": -0.7435140039754001
+          },
+          {
+            "period_index": 2,
+            "test_start": "2024-01-04",
+            "test_end": "2024-03-13",
+            "n_bars": 48,
+            "point_sharpe_warm": 1.0851579837991454,
+            "point_sharpe_cold": 0.0,
+            "point_difference": 1.0851579837991454
+          }
+        ],
+        "paired": {
+          "primary_block_length": 12,
+          "block_lengths": {
+            "1": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            },
+            "6": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            },
+            "12": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            },
+            "24": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            }
+          },
+          "primary": {
+            "block_length": 12,
+            "lower": null,
+            "upper": null,
+            "classification": "INSUFFICIENT_DATA",
+            "n_valid": 0,
+            "n_bootstrap": 10000
+          }
+        },
+        "warm_only": {
+          "primary_block_length": 12,
+          "block_lengths": {
+            "1": {
+              "lower": -2.838484435984569,
+              "upper": 2.0772795913482702,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": -0.39469424358665045,
+              "standard_error": 1.2653335832979635,
+              "bias": 0.05079754459377894
+            },
+            "6": {
+              "lower": -2.57911709341246,
+              "upper": 1.9625887885008124,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": -0.39160970612914564,
+              "standard_error": 1.1545650633184035,
+              "bias": 0.05388208205128375
+            },
+            "12": {
+              "lower": -2.4735253780555984,
+              "upper": 1.8380860063453346,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": -0.3944146926478833,
+              "standard_error": 1.097485136746159,
+              "bias": 0.05107709553254608
+            },
+            "24": {
+              "lower": -2.1116271055533,
+              "upper": 1.611233309409801,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": -0.385509930302637,
+              "standard_error": 0.9651682508646624,
+              "bias": 0.059981857877792366
+            }
+          },
+          "primary": {
+            "block_length": 12,
+            "lower": -2.4735253780555984,
+            "upper": 1.8380860063453346,
+            "classification": "INCONCLUSIVE",
+            "n_valid": 10000,
+            "n_bootstrap": 10000
+          }
+        }
+      }
+    },
+    "train36_test12_step12": {
+      "train_months": 36,
+      "test_months": 12,
+      "step_months": 12,
+      "window": "early",
+      "early_bars": 96,
+      "n_periods": 2,
+      "early": {
+        "ann_factor": 252.0,
+        "n_bars": 96,
+        "cold_early_all_zero": true,
+        "cold_early_degenerate": true,
+        "point_sharpe_warm": 0.06262431153918617,
+        "point_sharpe_cold": 0.0,
+        "point_difference": 0.06262431153918617,
+        "periods": [
+          {
+            "period_index": 0,
+            "test_start": "2023-01-05",
+            "test_end": "2023-03-15",
+            "n_bars": 48,
+            "point_sharpe_warm": -0.7435140039754001,
+            "point_sharpe_cold": 0.0,
+            "point_difference": -0.7435140039754001
+          },
+          {
+            "period_index": 1,
+            "test_start": "2024-01-04",
+            "test_end": "2024-03-13",
+            "n_bars": 48,
+            "point_sharpe_warm": 1.0851579837991454,
+            "point_sharpe_cold": 0.0,
+            "point_difference": 1.0851579837991454
+          }
+        ],
+        "paired": {
+          "primary_block_length": 12,
+          "block_lengths": {
+            "1": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            },
+            "6": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            },
+            "12": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            },
+            "24": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            }
+          },
+          "primary": {
+            "block_length": 12,
+            "lower": null,
+            "upper": null,
+            "classification": "INSUFFICIENT_DATA",
+            "n_valid": 0,
+            "n_bootstrap": 10000
+          }
+        },
+        "warm_only": {
+          "primary_block_length": 12,
+          "block_lengths": {
+            "1": {
+              "lower": -3.009852171170169,
+              "upper": 3.453219986063567,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": 0.09679233059562031,
+              "standard_error": 1.6522966245578672,
+              "bias": 0.03416801905643414
+            },
+            "6": {
+              "lower": -2.4883834726008547,
+              "upper": 2.9900007431358375,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": 0.13118660631259435,
+              "standard_error": 1.3937372855789278,
+              "bias": 0.06856229477340818
+            },
+            "12": {
+              "lower": -2.434761516014362,
+              "upper": 2.979618590111455,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": 0.1696065264525311,
+              "standard_error": 1.3655985944977571,
+              "bias": 0.10698221491334493
+            },
+            "24": {
+              "lower": -1.9593359174171234,
+              "upper": 2.7364000562925463,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": 0.14518724139440792,
+              "standard_error": 1.2059593998619098,
+              "bias": 0.08256292985522175
+            }
+          },
+          "primary": {
+            "block_length": 12,
+            "lower": -2.434761516014362,
+            "upper": 2.979618590111455,
+            "classification": "INCONCLUSIVE",
+            "n_valid": 10000,
+            "n_bootstrap": 10000
+          }
+        }
+      }
+    },
+    "train18_test12_step12": {
+      "train_months": 18,
+      "test_months": 12,
+      "step_months": 12,
+      "window": "early",
+      "early_bars": 192,
+      "n_periods": 4,
+      "early": {
+        "ann_factor": 252.0,
+        "n_bars": 192,
+        "cold_early_all_zero": true,
+        "cold_early_degenerate": true,
+        "point_sharpe_warm": -0.8583764329792104,
+        "point_sharpe_cold": 0.0,
+        "point_difference": -0.8583764329792104,
+        "periods": [
+          {
+            "period_index": 0,
+            "test_start": "2021-07-07",
+            "test_end": "2021-09-13",
+            "n_bars": 48,
+            "point_sharpe_warm": 2.90913394297282,
+            "point_sharpe_cold": 0.0,
+            "point_difference": 2.90913394297282
+          },
+          {
+            "period_index": 1,
+            "test_start": "2022-07-07",
+            "test_end": "2022-09-13",
+            "n_bars": 48,
+            "point_sharpe_warm": -1.215008071967921,
+            "point_sharpe_cold": 0.0,
+            "point_difference": -1.215008071967921
+          },
+          {
+            "period_index": 2,
+            "test_start": "2023-07-06",
+            "test_end": "2023-09-12",
+            "n_bars": 48,
+            "point_sharpe_warm": -1.3816401187040124,
+            "point_sharpe_cold": 0.0,
+            "point_difference": -1.3816401187040124
+          },
+          {
+            "period_index": 3,
+            "test_start": "2024-07-05",
+            "test_end": "2024-09-11",
+            "n_bars": 48,
+            "point_sharpe_warm": -3.0599016035191093,
+            "point_sharpe_cold": 0.0,
+            "point_difference": -3.0599016035191093
+          }
+        ],
+        "paired": {
+          "primary_block_length": 12,
+          "block_lengths": {
+            "1": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            },
+            "6": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            },
+            "12": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            },
+            "24": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            }
+          },
+          "primary": {
+            "block_length": 12,
+            "lower": null,
+            "upper": null,
+            "classification": "INSUFFICIENT_DATA",
+            "n_valid": 0,
+            "n_bootstrap": 10000
+          }
+        },
+        "warm_only": {
+          "primary_block_length": 12,
+          "block_lengths": {
+            "1": {
+              "lower": -3.0255376764522457,
+              "upper": 1.425230975285844,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": -0.8436586057035839,
+              "standard_error": 1.1188213122281094,
+              "bias": 0.014717827275626538
+            },
+            "6": {
+              "lower": -2.7983213667214213,
+              "upper": 1.2859496929884586,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": -0.8322970865151127,
+              "standard_error": 1.0378520888335383,
+              "bias": 0.026079346464097708
+            },
+            "12": {
+              "lower": -2.8532220602779312,
+              "upper": 1.2438988002657796,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": -0.8263440356742875,
+              "standard_error": 1.0372566251908344,
+              "bias": 0.03203239730492291
+            },
+            "24": {
+              "lower": -2.340500527252846,
+              "upper": 0.8701160384264273,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": -0.8477511807221275,
+              "standard_error": 0.8180203197611994,
+              "bias": 0.010625252257082884
+            }
+          },
+          "primary": {
+            "block_length": 12,
+            "lower": -2.8532220602779312,
+            "upper": 1.2438988002657796,
+            "classification": "INCONCLUSIVE",
+            "n_valid": 10000,
+            "n_bootstrap": 10000
+          }
+        }
+      }
+    },
+    "train30_test12_step12": {
+      "train_months": 30,
+      "test_months": 12,
+      "step_months": 12,
+      "window": "early",
+      "early_bars": 144,
+      "n_periods": 3,
+      "early": {
+        "ann_factor": 252.0,
+        "n_bars": 144,
+        "cold_early_all_zero": true,
+        "cold_early_degenerate": true,
+        "point_sharpe_warm": -1.82885874588664,
+        "point_sharpe_cold": 0.0,
+        "point_difference": -1.82885874588664,
+        "periods": [
+          {
+            "period_index": 0,
+            "test_start": "2022-07-07",
+            "test_end": "2022-09-13",
+            "n_bars": 48,
+            "point_sharpe_warm": -1.215008071967921,
+            "point_sharpe_cold": 0.0,
+            "point_difference": -1.215008071967921
+          },
+          {
+            "period_index": 1,
+            "test_start": "2023-07-06",
+            "test_end": "2023-09-12",
+            "n_bars": 48,
+            "point_sharpe_warm": -1.3816401187040124,
+            "point_sharpe_cold": 0.0,
+            "point_difference": -1.3816401187040124
+          },
+          {
+            "period_index": 2,
+            "test_start": "2024-07-05",
+            "test_end": "2024-09-11",
+            "n_bars": 48,
+            "point_sharpe_warm": -3.0599016035191093,
+            "point_sharpe_cold": 0.0,
+            "point_difference": -3.0599016035191093
+          }
+        ],
+        "paired": {
+          "primary_block_length": 12,
+          "block_lengths": {
+            "1": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            },
+            "6": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            },
+            "12": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            },
+            "24": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            }
+          },
+          "primary": {
+            "block_length": 12,
+            "lower": null,
+            "upper": null,
+            "classification": "INSUFFICIENT_DATA",
+            "n_valid": 0,
+            "n_bootstrap": 10000
+          }
+        },
+        "warm_only": {
+          "primary_block_length": 12,
+          "block_lengths": {
+            "1": {
+              "lower": -4.235481816698831,
+              "upper": 0.7891030914313946,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": -1.7966864202959993,
+              "standard_error": 1.2860169805007176,
+              "bias": 0.03217232559064076
+            },
+            "6": {
+              "lower": -4.154904824522309,
+              "upper": 0.7152306445368429,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": -1.8019630678855116,
+              "standard_error": 1.2439141108803697,
+              "bias": 0.026895678001128465
+            },
+            "12": {
+              "lower": -4.1705438283130185,
+              "upper": 0.6786955411030876,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": -1.7918493812018732,
+              "standard_error": 1.2346946441186568,
+              "bias": 0.0370093646847669
+            },
+            "24": {
+              "lower": -3.598623950220987,
+              "upper": 0.25768968882528165,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": -1.7737568667171433,
+              "standard_error": 0.9866688416372376,
+              "bias": 0.055101879169496826
+            }
+          },
+          "primary": {
+            "block_length": 12,
+            "lower": -4.1705438283130185,
+            "upper": 0.6786955411030876,
+            "classification": "INCONCLUSIVE",
+            "n_valid": 10000,
+            "n_bootstrap": 10000
+          }
+        }
+      }
+    },
+    "train12_test12_step12": {
+      "train_months": 12,
+      "test_months": 12,
+      "step_months": 12,
+      "window": "early",
+      "early_bars": 204,
+      "n_periods": 4,
+      "early": {
+        "ann_factor": 252.0,
+        "n_bars": 204,
+        "cold_early_all_zero": true,
+        "cold_early_degenerate": true,
+        "point_sharpe_warm": 0.016151291259127763,
+        "point_sharpe_cold": 0.0,
+        "point_difference": 0.016151291259127763,
+        "periods": [
+          {
+            "period_index": 0,
+            "test_start": "2021-01-06",
+            "test_end": "2021-03-16",
+            "n_bars": 48,
+            "point_sharpe_warm": 0.974493888300226,
+            "point_sharpe_cold": 0.0,
+            "point_difference": 0.974493888300226
+          },
+          {
+            "period_index": 1,
+            "test_start": "2022-01-05",
+            "test_end": "2022-03-31",
+            "n_bars": 60,
+            "point_sharpe_warm": -1.8755827890706105,
+            "point_sharpe_cold": 0.0,
+            "point_difference": -1.8755827890706105
+          },
+          {
+            "period_index": 2,
+            "test_start": "2023-01-05",
+            "test_end": "2023-03-15",
+            "n_bars": 48,
+            "point_sharpe_warm": -0.7435140039754001,
+            "point_sharpe_cold": 0.0,
+            "point_difference": -0.7435140039754001
+          },
+          {
+            "period_index": 3,
+            "test_start": "2024-01-04",
+            "test_end": "2024-03-13",
+            "n_bars": 48,
+            "point_sharpe_warm": 1.0851579837991454,
+            "point_sharpe_cold": 0.0,
+            "point_difference": 1.0851579837991454
+          }
+        ],
+        "paired": {
+          "primary_block_length": 12,
+          "block_lengths": {
+            "1": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            },
+            "6": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            },
+            "12": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            },
+            "24": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            }
+          },
+          "primary": {
+            "block_length": 12,
+            "lower": null,
+            "upper": null,
+            "classification": "INSUFFICIENT_DATA",
+            "n_valid": 0,
+            "n_bootstrap": 10000
+          }
+        },
+        "warm_only": {
+          "primary_block_length": 12,
+          "block_lengths": {
+            "1": {
+              "lower": -2.072013025981054,
+              "upper": 2.223430429872211,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": 0.0511889893778619,
+              "standard_error": 1.1063341927776758,
+              "bias": 0.03503769811873414
+            },
+            "6": {
+              "lower": -1.890089181949155,
+              "upper": 2.0006451964283127,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": 0.04020013966406865,
+              "standard_error": 0.9990793999990264,
+              "bias": 0.024048848404940888
+            },
+            "12": {
+              "lower": -1.9288109935145141,
+              "upper": 1.9793989765786968,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": 0.03569000845409916,
+              "standard_error": 1.0056458277488776,
+              "bias": 0.0195387171949714
+            },
+            "24": {
+              "lower": -1.6169866980794712,
+              "upper": 1.7711281512659889,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": 0.03686755470506677,
+              "standard_error": 0.8621382967813241,
+              "bias": 0.02071626344593901
+            }
+          },
+          "primary": {
+            "block_length": 12,
+            "lower": -1.9288109935145141,
+            "upper": 1.9793989765786968,
+            "classification": "INCONCLUSIVE",
+            "n_valid": 10000,
+            "n_bootstrap": 10000
+          }
+        }
+      }
+    },
+    "train12_test6_step6": {
+      "train_months": 12,
+      "test_months": 6,
+      "step_months": 6,
+      "window": "early",
+      "early_bars": 479,
+      "n_periods": 9,
+      "early": {
+        "ann_factor": 252.0,
+        "n_bars": 479,
+        "cold_early_all_zero": true,
+        "cold_early_degenerate": true,
+        "point_sharpe_warm": -0.6000912477434832,
+        "point_sharpe_cold": 0.0,
+        "point_difference": -0.6000912477434832,
+        "periods": [
+          {
+            "period_index": 0,
+            "test_start": "2021-01-06",
+            "test_end": "2021-03-16",
+            "n_bars": 48,
+            "point_sharpe_warm": 0.974493888300226,
+            "point_sharpe_cold": 0.0,
+            "point_difference": 0.974493888300226
+          },
+          {
+            "period_index": 1,
+            "test_start": "2021-07-07",
+            "test_end": "2021-09-13",
+            "n_bars": 48,
+            "point_sharpe_warm": 2.90913394297282,
+            "point_sharpe_cold": 0.0,
+            "point_difference": 2.90913394297282
+          },
+          {
+            "period_index": 2,
+            "test_start": "2022-01-05",
+            "test_end": "2022-03-31",
+            "n_bars": 60,
+            "point_sharpe_warm": -1.8755827890706105,
+            "point_sharpe_cold": 0.0,
+            "point_difference": -1.8755827890706105
+          },
+          {
+            "period_index": 3,
+            "test_start": "2022-07-07",
+            "test_end": "2022-09-13",
+            "n_bars": 48,
+            "point_sharpe_warm": -1.215008071967921,
+            "point_sharpe_cold": 0.0,
+            "point_difference": -1.215008071967921
+          },
+          {
+            "period_index": 4,
+            "test_start": "2023-01-05",
+            "test_end": "2023-03-15",
+            "n_bars": 48,
+            "point_sharpe_warm": -0.7435140039754001,
+            "point_sharpe_cold": 0.0,
+            "point_difference": -0.7435140039754001
+          },
+          {
+            "period_index": 5,
+            "test_start": "2023-07-06",
+            "test_end": "2023-09-12",
+            "n_bars": 48,
+            "point_sharpe_warm": -1.3816401187040124,
+            "point_sharpe_cold": 0.0,
+            "point_difference": -1.3816401187040124
+          },
+          {
+            "period_index": 6,
+            "test_start": "2024-01-04",
+            "test_end": "2024-03-13",
+            "n_bars": 48,
+            "point_sharpe_warm": 1.0851579837991454,
+            "point_sharpe_cold": 0.0,
+            "point_difference": 1.0851579837991454
+          },
+          {
+            "period_index": 7,
+            "test_start": "2024-07-05",
+            "test_end": "2024-09-11",
+            "n_bars": 48,
+            "point_sharpe_warm": -3.0599016035191093,
+            "point_sharpe_cold": 0.0,
+            "point_difference": -3.0599016035191093
+          },
+          {
+            "period_index": 8,
+            "test_start": "2025-01-06",
+            "test_end": "2025-05-06",
+            "n_bars": 83,
+            "point_sharpe_warm": -2.0757429320323206,
+            "point_sharpe_cold": 0.0,
+            "point_difference": -2.0757429320323206
+          }
+        ],
+        "paired": {
+          "primary_block_length": 12,
+          "block_lengths": {
+            "1": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            },
+            "6": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            },
+            "12": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            },
+            "24": {
+              "lower": null,
+              "upper": null,
+              "classification": "INSUFFICIENT_DATA",
+              "n_valid": 0,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_difference": null,
+              "standard_error": null,
+              "bias": null
+            }
+          },
+          "primary": {
+            "block_length": 12,
+            "lower": null,
+            "upper": null,
+            "classification": "INSUFFICIENT_DATA",
+            "n_valid": 0,
+            "n_bootstrap": 10000
+          }
+        },
+        "warm_only": {
+          "primary_block_length": 12,
+          "block_lengths": {
+            "1": {
+              "lower": -1.9663973676835609,
+              "upper": 0.7988185222721054,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": -0.5810723086892604,
+              "standard_error": 0.7125534342513795,
+              "bias": 0.019018939054222805
+            },
+            "6": {
+              "lower": -1.8493845350567844,
+              "upper": 0.7028969468167725,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": -0.590356195687129,
+              "standard_error": 0.6473493466806628,
+              "bias": 0.009735052056354165
+            },
+            "12": {
+              "lower": -1.8044949195525712,
+              "upper": 0.65555140166752,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": -0.5837813318430477,
+              "standard_error": 0.6335663603913054,
+              "bias": 0.016309915900435512
+            },
+            "24": {
+              "lower": -1.580561888183924,
+              "upper": 0.48924361405933803,
+              "classification": "INCONCLUSIVE",
+              "n_valid": 10000,
+              "n_bootstrap": 10000,
+              "bootstrap_mean_sharpe": -0.5840821147387424,
+              "standard_error": 0.5300328490714868,
+              "bias": 0.016009133004740828
+            }
+          },
+          "primary": {
+            "block_length": 12,
+            "lower": -1.8044949195525712,
+            "upper": 0.65555140166752,
+            "classification": "INCONCLUSIVE",
+            "n_valid": 10000,
+            "n_bootstrap": 10000
+          }
+        }
+      }
+    }
+  }
+}

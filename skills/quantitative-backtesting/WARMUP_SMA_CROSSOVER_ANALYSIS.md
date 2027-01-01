@@ -560,3 +560,56 @@ python3 -m pytest skills/quantitative-backtesting/tests/test_sma_warmup_paired_c
 - It does not establish profitability, robustness, family-wise significance,
   or production readiness. No default, threshold, pin, fixture, grid, CLI
   default, or committed verdict was changed.
+
+### 11.7 Early-window difference and its structurally degenerate paired bootstrap (pre-registered)
+
+The full-sample paired bootstrap in 11.5 does not test the early window, and the
+early-window decomposition in sections 4.2/11.1 reports the warm early Sharpe
+without a cold-vs-warm comparison. This section closes that specific gap with a
+pre-registered early-window measurement. Pre-registration:
+``PREREGISTRATION_SMA_WARMUP_PAIRED_EARLY_WINDOW.md``; measurement:
+``scripts/measure_sma_warmup_paired_early_window.py``; artifact:
+``WARMUP_SMA_PAIRED_EARLY_WINDOW_BOOTSTRAP.json``.
+
+The early window is the first `W_i` bars of each test period, where `W_i` is
+the committed count of leading exact zeros in that period's cold returns. The
+early cold slice is therefore exactly zero by construction. The early warm
+slice contains the warm strategy's returns on the same dates.
+
+| Protocol | early bars | warm early | cold early | diff (warm - cold) | paired 12-bar | warm-only 95% CI (L=12, descriptive) |
+|---|---:|---:|---:|---:|---:|---:|
+| train24_test12_step12 | 156 | -0.4455 | 0.0000 | -0.4455 | INSUFFICIENT_DATA (n_valid=0) | [-2.4735, 1.8381] |
+| train36_test12_step12 | 96 | 0.0626 | 0.0000 | 0.0626 | INSUFFICIENT_DATA (n_valid=0) | [-2.4348, 2.9796] |
+| train18_test12_step12 | 192 | -0.8584 | 0.0000 | -0.8584 | INSUFFICIENT_DATA (n_valid=0) | [-2.8532, 1.2439] |
+| train30_test12_step12 | 144 | -1.8289 | 0.0000 | -1.8289 | INSUFFICIENT_DATA (n_valid=0) | [-4.1705, 0.6787] |
+| train12_test12_step12 | 204 | 0.0162 | 0.0000 | 0.0162 | INSUFFICIENT_DATA (n_valid=0) | [-1.9288, 1.9794] |
+| train12_test6_step6 | 479 | -0.6001 | 0.0000 | -0.6001 | INSUFFICIENT_DATA (n_valid=0) | [-1.8045, 0.6556] |
+
+The paired early-window bootstrap is structurally `INSUFFICIENT_DATA` in every
+protocol: the cold early leg has zero excess variance in every draw, so the
+pre-registered degenerate rule applies (`n_valid=0` out of 10,000) and no block
+length or substitution can produce a paired interval. The early-window point
+difference therefore equals the warm early Sharpe under the measurement
+convention, because the cold early Sharpe is the degenerate zero. The warm-only
+companion (descriptive, sharing the paired warm indices) reports the early warm
+Sharpe interval; every primary 12-bar interval includes zero, and every 1/6/24
+interval also includes zero. The early-window difference is thus neither
+demonstrated to be nonzero nor demonstrated to be zero; the paired design is
+not identified, and the warm-only interval is consistent with no early-window
+effect.
+
+This establishes that a paired early-window bootstrap is not identified for
+these protocols: the cold-start early region is a structural zero region, not a
+stochastic series. The valid paired uncertainty statement remains the
+full-sample bootstrap in 11.5. The early-window result is a diagnostic of the
+cold-start artifact boundary, not a profitability, robustness, or
+production-readiness claim, and it does not attribute the full-sample result to
+warmup or to exposure differences.
+
+#### Reproduction
+
+```bash
+python3 skills/quantitative-backtesting/scripts/measure_sma_warmup_paired_early_window.py
+python3 -m pytest skills/quantitative-backtesting/tests/test_sma_warmup_paired_early_window.py -q
+# committed JSON equals a fresh build; 8 passed
+```
