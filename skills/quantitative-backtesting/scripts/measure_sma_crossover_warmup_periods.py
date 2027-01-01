@@ -17,13 +17,14 @@ claim.
 
 The protocol-level ``decomposition`` splits the warm per-period returns at the
 cold leading-zero count ``W`` and pools the resulting early window and tail.
-Because the cold and warm tails coincide (within 3e-4), ``cold_tail`` equals
-``drop_only`` and ``drop_only_vs_warm_sharpe`` is the early-window pooled
-contribution to warm's Sharpe (full minus tail), not a separate cold
-benchmark. ``zero_composition`` per period is derived from the strategy signal
-path and separates bars forced flat by the undefined slow SMA from genuine
-flat bars; return-based leading-zero counts are one bar behind the signal path
-because returns use the prior-period position.
+The cold and warm per-bar tails coincide within 3e-4, but their pooled metrics
+drift by the accumulated difference; ``cold_tail`` equals ``drop_only`` exactly,
+``drop_only_vs_warm_sharpe`` is full minus cold tail, and
+``full_minus_tail_sharpe`` is full minus warm tail. The two Sharpe contributions
+differ by that tail drift. ``zero_composition`` per period is derived from the
+strategy signal path and separates bars forced flat by the undefined slow SMA
+from genuine flat bars; return-based leading-zero counts are one bar behind the
+signal path because returns use the prior-period position.
 
 Offline, committed fixtures only. Output is written to
 ``WARMUP_SMA_CROSSOVER_PERIODS.json`` next to this script's parent skill
@@ -96,6 +97,177 @@ def _drop_leading_zeros(returns):
         return returns
     n = _leading_zeros(returns)
     return returns.iloc[n:] if n else returns
+
+
+def _pooled_returns(result) -> pd.Series:
+    pieces = [
+        period["test_returns"]
+        for period in result["periods"]
+        if period.get("test_returns") is not None and len(period["test_returns"]) > 0
+    ]
+    if not pieces:
+        return pd.Series(dtype=float)
+    return pd.concat(pieces).sort_index()
+
+
+def _close_frame(data) -> pd.DataFrame:
+    if isinstance(data, dict):
+        if not data:
+            return pd.DataFrame()
+        symbol = next(iter(data))
+        return data[symbol][["close"]]
+    if isinstance(data, pd.DataFrame):
+        if isinstance(data.columns, pd.MultiIndex):
+            close = data.xs("close", axis=1, level=0)
+            return close.iloc[:, [0]]
+        if "close" in data.columns:
+            return data[["close"]]
+    return pd.DataFrame()
+
+
+def _sma_defined_at_bar(close: pd.DataFrame, when, fast_period: int, slow_period: int):
+    if close.empty or when not in close.index:
+        return False, False
+    series = close.iloc[:, 0]
+    fast = series.rolling(fast_period).mean()
+    slow = series.rolling(slow_period).mean()
+    fast_value = fast.loc[when]
+    slow_value = slow.loc[when]
+    return (not pd.isna(fast_value)), (not pd.isna(slow_value))
+
+
+def _zero_composition(period, panel_warmup: bool) -> dict:
+    best_params = period.get("best_params") or {}
+    fast_period = int(best_params.get("fast_period", 20))
+    slow_period = int(best_params.get("slow_period", 50))
+    test_data = period["test_data"]
+    train_data = period.get("train_data")
+    if panel_warmup and train_data is not None and len(train_data) > 0:
+        input_data = pd.concat([train_data, test_data])
+        history_bars = int(len(train_data))
+    else:
+        input_data = test_data
+        history_bars = 0
+
+    strategy = _strategy_factory(best_params)
+    signals = strategy.generate_signals(input_data)
+    if signals is None or len(signals) == 0:
+        return {
+            "panel_warmup": bool(panel_warmup),
+            "signal_leading_zeros": None,
+            "forced_sma_warmup_bars": None,
+            "genuine_flat_bars": None,
+            "slow_sma_defined_at_test_start": None,
+            "fast_sma_defined_at_test_start": None,
+            "train_history_bars": history_bars,
+            "test_bars": int(len(test_data)),
+        }
+
+    test_signals = signals.loc[test_data.index]
+    signal_leading_zeros = _leading_zeros(test_signals)
+    fast_defined, slow_defined = _sma_defined_at_bar(
+        _close_frame(input_data), test_data.index[0], fast_period, slow_period
+    )
+    forced = 0 if panel_warmup else min(max(slow_period - 1, 0), len(test_data))
+    if panel_warmup and not slow_defined:
+        forced = min(max(slow_period - 1, 0), len(test_data))
+    genuine = max(0, int(signal_leading_zeros) - int(forced))
+    return {
+        "panel_warmup": bool(panel_warmup),
+        "signal_leading_zeros": int(signal_leading_zeros),
+        "forced_sma_warmup_bars": int(forced),
+        "genuine_flat_bars": int(genuine),
+        "slow_sma_defined_at_test_start": bool(slow_defined),
+        "fast_sma_defined_at_test_start": bool(fast_defined),
+        "train_history_bars": history_bars,
+        "test_bars": int(len(test_data)),
+    }
+
+
+def _metrics_equal(a, b, tol=1e-12) -> bool:
+    if a is None or b is None:
+        return a is None and b is None
+    for key in ("n_bars", "total_return", "annualized_volatility", "sharpe"):
+        left = a.get(key)
+        right = b.get(key)
+        if key == "n_bars":
+            if left != right:
+                return False
+            continue
+        if left is None or right is None:
+            if left is not right:
+                return False
+        elif abs(left - right) > tol:
+            return False
+    return True
+
+
+def _decomposition(cold_result, warm_result, include_series: bool = False) -> dict:
+    cold_periods = [
+        period
+        for period in cold_result["periods"]
+        if period.get("test_returns") is not None and len(period["test_returns"]) > 0
+    ]
+    warm_periods = [
+        period
+        for period in warm_result["periods"]
+        if period.get("test_returns") is not None and len(period["test_returns"]) > 0
+    ]
+    if len(cold_periods) != len(warm_periods):
+        raise ValueError("Cold and warm period counts differ")
+
+    early_parts = []
+    tail_parts = []
+    cold_tail_parts = []
+    alignment_parts = []
+    leading_zero_bars = []
+    for cold_period, warm_period in zip(cold_periods, warm_periods):
+        cold_returns = cold_period["test_returns"]
+        warm_returns = warm_period["test_returns"]
+        if len(cold_returns) != len(warm_returns):
+            raise ValueError("Cold and warm test windows differ in length")
+        W = _leading_zeros(cold_returns)
+        leading_zero_bars.append(int(W))
+        early_parts.append(warm_returns.iloc[:W])
+        tail_parts.append(warm_returns.iloc[W:])
+        cold_tail_parts.append(cold_returns.iloc[W:])
+        if W < len(cold_returns):
+            alignment_parts.append(
+                (cold_returns.iloc[W:] - warm_returns.iloc[W:]).dropna()
+            )
+
+    early = pd.concat(early_parts).sort_index() if early_parts else pd.Series(dtype=float)
+    tail = pd.concat(tail_parts).sort_index() if tail_parts else pd.Series(dtype=float)
+    cold_tail = (
+        pd.concat(cold_tail_parts).sort_index() if cold_tail_parts else pd.Series(dtype=float)
+    )
+    alignment = pd.concat(alignment_parts) if alignment_parts else pd.Series(dtype=float)
+    detail = {
+        "early": _metrics(early),
+        "tail": _metrics(tail),
+        "full": _metrics(_pooled_returns(warm_result)),
+        "cold_full": _metrics(_pooled_returns(cold_result)),
+        "cold_tail": _metrics(cold_tail),
+        "warm_tail": _metrics(tail),
+        "early_bars": int(sum(leading_zero_bars)),
+        "tail_bars": int(len(tail)),
+        "leading_zero_bars_per_period": leading_zero_bars,
+        "alignment_max_abs_diff": float(alignment.abs().max()) if len(alignment) else 0.0,
+        "alignment_later_diff_sum": float(alignment.sum()) if len(alignment) else 0.0,
+        "alignment_later_abs_diff_sum": float(alignment.abs().sum()) if len(alignment) else 0.0,
+    }
+    if include_series:
+        return {
+            **detail,
+            "early_returns": early,
+            "tail_returns": tail,
+            "full_returns": _pooled_returns(warm_result),
+            "cold_full_returns": _pooled_returns(cold_result),
+            "cold_tail_returns": cold_tail,
+            "warm_tail_returns": tail,
+            "drop_only_returns": cold_tail,
+        }
+    return detail
 
 
 def _turnover_estimate(strategy, train_data, test_data, panel_warmup):
@@ -193,7 +365,7 @@ def _run(panel, train_months, test_months, step_months, panel_warmup) -> dict:
             )
 
 
-def _cell(panel, train_months, test_months, step_months, panel_warmup) -> dict:
+def _cell(panel, train_months, test_months, step_months, panel_warmup) -> tuple[dict, dict]:
     result = _run(panel, train_months, test_months, step_months, panel_warmup)
     summary = result["summary"]
     dsr = summary.get("deflated_sharpe") or {}
@@ -232,10 +404,10 @@ def _cell(panel, train_months, test_months, step_months, panel_warmup) -> dict:
                     )
                 ),
             }
-    return cell
+    return cell, result
 
 
-def main() -> None:
+def build_output(include_series: bool = False) -> dict:
     panel = _build_panel()
     out = {
         "metadata": {
@@ -255,18 +427,37 @@ def main() -> None:
                 "book_diagnostic is computed without warmup_data, so it is "
                 "cold-start-only and is not used here for the warm path."
             ),
+            "measurement_notes": [
+                "decomposition.early/tail/full/cold_full/cold_tail are pooled over the protocol's non-empty test periods; early uses the first W cold return-leading-zero bars per period and tail uses the remainder.",
+                "decomposition.drop_only is an alias of cold_start.drop_only and equals decomposition.cold_tail. cold_tail and warm_tail are the same post-W bars: per-bar agreement is <=3e-4, but their pooled metrics can drift by the accumulated difference (observed <=0.0015 total return / <=0.0027 Sharpe), so delta.drop_only_vs_warm_sharpe (full minus cold_tail) and decomposition.full_minus_tail_sharpe (full minus warm_tail) are not identical.",
+                "zero_composition is derived from the strategy signal path: forced_sma_warmup_bars are the leading bars with an undefined slow SMA on the cold-only input; genuine_flat_bars are the remaining leading zeros.",
+            ],
         },
         "protocols": {},
     }
     for name, train_months, test_months, step_months in PROTOCOLS:
-        cold = _cell(panel, train_months, test_months, step_months, False)
-        warm = _cell(panel, train_months, test_months, step_months, True)
+        cold, cold_result = _cell(panel, train_months, test_months, step_months, False)
+        warm, warm_result = _cell(panel, train_months, test_months, step_months, True)
+        decomposition = _decomposition(
+            cold_result, warm_result, include_series=include_series
+        )
+        decomposition["drop_only"] = decomposition["cold_tail"]
+        decomposition["drop_only_matches_cold_tail"] = _metrics_equal(
+            cold.get("drop_only"), decomposition["cold_tail"]
+        )
+        decomposition["drop_only_vs_warm_sharpe"] = _sub(
+            decomposition["full"]["sharpe"], decomposition["cold_tail"]["sharpe"]
+        )
+        decomposition["full_minus_tail_sharpe"] = _sub(
+            decomposition["full"]["sharpe"], decomposition["tail"]["sharpe"]
+        )
         out["protocols"][name] = {
             "train_months": train_months,
             "test_months": test_months,
             "step_months": step_months,
             "cold_start": cold,
             "panel_warmup": warm,
+            "decomposition": decomposition,
             "delta": {
                 "oos_sharpe": _sub(warm["summary"]["oos_sharpe"], cold["summary"]["oos_sharpe"]),
                 "total_oos_return": _sub(
@@ -281,6 +472,11 @@ def main() -> None:
                 ),
             },
         }
+    return out
+
+
+def main() -> None:
+    out = build_output()
     OUTPUT_JSON.write_text(json.dumps(out, indent=2, default=str))
     print(json.dumps(out, indent=2, default=str))
     print(f"\nWrote {OUTPUT_JSON}")

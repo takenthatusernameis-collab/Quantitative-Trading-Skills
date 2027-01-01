@@ -44,13 +44,16 @@ from bar 1 of the test window.
   leading zero-return bars, gross target-weight turnover estimate, turnover events,
   implied cost drag (turnover x 0.0003), best train Sharpe, test Sharpe.
 - `drop_only`: the cold cell with its leading zero-return bars removed per period,
-  pooled. Because the cold and warm tails coincide (section 4.2), this equals the
-  warm tail; `drop_only_vs_warm_sharpe` is therefore the early-window contribution
-  to warm's pooled Sharpe (full minus tail), not a separate cold benchmark.
+  pooled. The cold and warm per-bar tails coincide within 3e-4 (section 4.2), so
+  `drop_only` is the cold tail and is within the accumulated drift of the warm
+  tail; `drop_only_vs_warm_sharpe` is full minus cold tail, not exactly full minus
+  warm tail (see section 9).
 - Alignment check: for each period, compare cold and warm returns on dates after the
-  cold leading-zero block `W`. The maximum absolute difference is <= 3e-4 and the
-  summed later-bar difference is ~0, so the entire return-path difference is
-  confined to bars `0..W-1`.
+  cold leading-zero block `W`. The maximum absolute per-bar difference is <= 3e-4
+  (committed maximum 3.0000000000000003e-4), and the summed later-bar difference
+  is small but not zero (observed -0.0002 to -0.001). The per-bar difference is
+  confined to bars `0..W-1`; the cumulative tail metric drift is bounded by the
+  later-bar absolute difference sum (section 9).
 
 ## 4. Results
 
@@ -85,11 +88,16 @@ The final two columns are the JSON `delta`.
 | train12_test12_step12 | 204 | +0.0072 | +0.016 | +0.2780 | +0.446 | +0.2872 | +0.355 | +0.2774 | +0.368 | +0.0099 | -0.0134 |
 | train12_test6_step6 | 479 | -0.1576 | -0.600 | +0.4438 | +0.928 | +0.2163 | +0.236 | +0.4423 | +0.620 | -0.2260 | -0.3842 |
 
-The tail coincides for cold and warm within 3e-4 (section 3 alignment check), so
-the entire full-minus-cold difference is the early window. The early window's
-standalone Sharpe is not its contribution to the pooled full-sample Sharpe: the
-pooled contribution is `drop_only_vs_warm_sharpe` (full minus tail), which is
-negative in all six protocols (-0.0907 to -0.6893). In train36 and
+The per-bar tails coincide for cold and warm within 3e-4 (section 3 alignment
+check), but their pooled metrics differ by the accumulated per-bar drift: the
+cold-tail minus warm-tail difference is at most -0.00144 total return and
+-0.00262 Sharpe across the six protocols (section 9). The full-minus-cold
+difference is therefore the early window plus that small tail drift, not purely
+the early window. The early window's standalone Sharpe is not its contribution to
+the pooled full-sample Sharpe: the pooled contribution is
+`drop_only_vs_warm_sharpe` (full minus cold tail), which is negative in all six
+protocols (-0.0907 to -0.6893); `full_minus_tail_sharpe` (full minus warm tail)
+is slightly more negative by the same tail drift. In train36 and
 train12_test12 the early window has a small positive standalone return/Sharpe but a
 negative pooled contribution, because prepending it changes the pooled mean/vol.
 
@@ -155,30 +163,38 @@ uniform smoothing benefit.
   because the 50-bar slow SMA is undefined on the test window alone and the
   strategy's position series defaults to 0 where the moving-average comparison is
   false/NaN. Any additional leading zeros are genuine `fast <= slow` flatness.
-  The final 6m period's 83 leading zero returns comprise the 49 forced-flat bars
-  plus genuine `fast <= slow` flatness (the position stays flat through bar 83
-  and first turns nonzero at bar 84, with the one-bar return lag).
-- Warm leading zeros are 0 or 8. They are consistent with genuine
-  `fast <= slow` flatness after warmup rather than indicator warmup (the SMA is
-  stateless and the warm path has pre-test history), but the JSON does not store
-  the warm signal path, so the composition is inferred; the next measurement
-  should log it explicitly. The 8-bar cases (e.g. the 2022-07-02 test windows)
-  are the SMA being flat at the test start, then trading.
+  The measurement now records the signal-path composition per period: the cold
+  forced slow-SMA bars are 49, and the genuine leading-flat bars are 0 for most
+  periods, 12 for the three 60-return-zero periods (train24 p0, train12_test12 p1,
+  train12_test6 p2), and 35 for the final 6m period (signal zeros 84 = 49 forced
+  + 35 genuine; the 83 return zeros are one bar behind).
+- Warm leading zeros are 0 or 8 on the return path (0 or 9 on the signal path,
+  one bar ahead). They are consistent with genuine `fast <= slow` flatness after
+  warmup rather than indicator warmup (the SMA is stateless and the warm path has
+  pre-test history). The new `zero_composition` stores this explicitly: forced
+  slow-SMA bars are 0, genuine signal leading zeros are 9 for the three
+  8-return-zero periods (train18 p1, train30 p0, train12_test6 p3), and 0
+  otherwise. The 8-return-zero cases (e.g. the 2022-07-02 test windows) are the
+  SMA being flat at the test start, then trading.
 - Consequently, `drop_only` removes both forced-warmup and genuine-flat bars from
   the cold path. That is still a valid cold-tail benchmark, but it is not a
   "dilution-only" removal; the analysis should not describe it that way.
 
 ## 5. Interpretation
 
-- The entire warmup effect is early-window. The tail coincides within 3e-4, and the
-  full-minus-cold difference is confined to bars `0..W-1`. The prior hypothesis is
-  partially supported: warmup is not uniformly helpful, and for SMA the effect is
-  concentrated in the first bars where the cold path is flat by construction.
+- The effect is concentrated in the early window. The per-bar tail coincides
+  within 3e-4, but the pooled cold_tail vs warm_tail metrics carry a small
+  accumulated drift (<=0.0015 return / <=0.00262 Sharpe), so the full-minus-cold
+  difference is the early window plus that drift, not purely bars `0..W-1`. The
+  prior hypothesis is partially supported: warmup is not uniformly helpful, and
+  for SMA the effect is concentrated in the first bars where the cold path is
+  flat by construction.
 - The early warm window has negative total return/Sharpe in four protocols
   (train24, train18, train30, 6m) and a small positive return/Sharpe in two
   (train36, train12_test12). The full warm Sharpe is below cold in all six, but
-  the tail Sharpe is positive in all six (+0.075 to +1.240) and identical across
-  modes. The harm is concentrated in the early window, not the tail.
+  the tail Sharpe is positive in all six (+0.075 to +1.240) and per-bar-identical
+  across modes (pooled tail Sharpe differs by <=0.0026). The harm is concentrated
+  in the early window, not the tail.
 - Two protocols show the counterintuitive case: warm has slightly higher total
   return (+0.0091, +0.0099) but lower Sharpe (-0.0868, -0.0134). The early window
   adds return but also volatility/drawdown, so the risk-adjusted result is lower.
@@ -210,19 +226,22 @@ uniform smoothing benefit.
 ## 7. Conclusion and next step
 
 - No default flip. The data do not support a blanket `panel_warmup=True` for SMA:
-  the full-sample Sharpe is lower in all six protocols, and the entire difference
-  is the early window, which is negative for Sharpe in all six and negative for
-  return in four. The tail is unaffected.
+  the full-sample Sharpe is lower in all six protocols, and the effect is
+  concentrated in the early window, which is negative for Sharpe in all six and
+  negative for return in four. The per-bar tail is unaffected; the pooled tail
+  drift is small (<=0.0015 return / <=0.00262 Sharpe).
 - The prior hypothesis is partially supported: warmup is not uniformly helpful;
   for SMA the effect lives in the early window, which can add return while
   lowering Sharpe (train36, train12_test12) or lower both (train24, train18,
-  train30, 6m). The tail coincides within 3e-4.
-- Recommended next step (not done here): extend the measurement script to emit
-  explicit `early_*`, `tail_*`, and `alignment_max_abs_diff` fields, and to label
-  the cold-zero composition (forced-SMA-warmup vs genuine flat) per period. Then
-  re-run and, only with a pre-registered decision rule, re-evaluate whether any
-  protocol shows a robust early-window advantage. Do not change the default or any
-  verdict based on this measurement alone.
+  train30, 6m). The per-bar tail coincides within 3e-4; the pooled tail drift is
+  bounded as in section 9.
+- Done in this session: the measurement script now emits explicit `early_*`,
+  `tail_*`, `full`, `cold_full`, `cold_tail`, `warm_tail`, alignment, and
+  per-period `zero_composition` fields, and a regression guard pins the
+  decomposition identities and the committed JSON. The remaining next step is
+  only a pre-registered decision rule: re-evaluate whether any protocol shows a
+  robust early-window advantage, and do not change the default or any verdict
+  based on this measurement alone.
 
 ## 8. Reproduction
 
@@ -232,5 +251,99 @@ python3 scripts/measure_sma_crossover_warmup_periods.py
 # Writes WARMUP_SMA_CROSSOVER_PERIODS.json; verified byte-identical (11.6 s).
 ```
 
-All numbers above are derived from that JSON; the fast regression matrix
-(211 tests) was re-run green after the measurement rerun.
+All numbers above are derived from that JSON. The unique fast matrix
+(207 tests, including the session-459 reproducibility guard) and the new 4-test
+decomposition guard were re-run green; the combined count is 211.
+
+## 9. Self-describing output, cumulative tail drift, and regression guard
+
+The measurement script now emits, per protocol, a `decomposition` object with
+`early`, `tail` (warm tail), `full` (warm full), `cold_full`, `cold_tail`, and
+`warm_tail` metric blocks (`n_bars`, `total_return`,
+`annualized_volatility`, `sharpe`), plus `early_bars`, `tail_bars`,
+`leading_zero_bars_per_period`, `alignment_max_abs_diff`,
+`alignment_later_diff_sum`, `alignment_later_abs_diff_sum`, a `drop_only` alias
+of `cold_start.drop_only`, `drop_only_matches_cold_tail`,
+`drop_only_vs_warm_sharpe` (full minus cold tail), and
+`full_minus_tail_sharpe` (full minus warm tail). Each cold/warm per-period row
+also carries `zero_composition` with `signal_leading_zeros`,
+`forced_sma_warmup_bars`, `genuine_flat_bars`, SMA-defined flags at test start,
+and `train_history_bars`.
+
+The cold/warm per-bar tails agree to <=3e-4, but their pooled metrics drift by
+the accumulated per-bar difference. The committed maximum drift is -0.00144
+total return and -0.00262 Sharpe (`train12_test6_step6`); all other protocols
+are smaller. `drop_only` equals `cold_start.drop_only` and `cold_tail` exactly;
+`drop_only_vs_warm_sharpe` equals full minus cold tail, while
+`full_minus_tail_sharpe` equals full minus warm tail; the two differ by the tail
+drift.
+
+| Protocol | Early n / ret / SR | Tail n / ret / SR | Full n / ret / SR | Cold full n / ret / SR | Cold tail n / ret / SR | Warm tail n / ret / SR | Align max / sum / abs | Cold-tail - warm-tail ret / SR | drop_only_vs_warm | full - tail |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| train24_test12_step12 | 156 / -0.0331 / -0.445 | 591 / +0.0466 / +0.075 | 747 / +0.0119 / -0.026 | 747 / +0.0463 / +0.036 | 591 / +0.0463 / +0.074 | 591 / +0.0466 / +0.075 | 2.00e-04 / -3.00e-04 / 3.00e-04 | -3.09e-04 / -8.06e-04 | -0.1004 | -0.1012 |
+| train36_test12_step12 | 96 / +0.0064 / +0.063 | 402 / +0.3730 / +1.240 | 498 / +0.3817 / +0.998 | 498 / +0.3726 / +1.085 | 402 / +0.3726 / +1.239 | 402 / +0.3730 / +1.240 | 2.00e-04 / -3.00e-04 / 3.00e-04 | -4.05e-04 / -1.08e-03 | -0.2411 | -0.2421 |
+| train18_test12_step12 | 192 / -0.1066 / -0.858 | 803 / +0.1805 / +0.294 | 995 / +0.0547 / +0.033 | 995 / +0.1800 / +0.234 | 803 / +0.1800 / +0.293 | 803 / +0.1805 / +0.294 | 3.00e-04 / -5.00e-04 / 5.00e-04 | -5.90e-04 / -1.08e-03 | -0.2601 | -0.2611 |
+| train30_test12_step12 | 144 / -0.1759 / -1.829 | 601 / +0.3499 / +0.817 | 745 / +0.1125 / +0.182 | 745 / +0.3496 / +0.703 | 601 / +0.3496 / +0.816 | 601 / +0.3499 / +0.817 | 1.00e-04 / -2.00e-04 / 2.00e-04 | -2.69e-04 / -5.87e-04 | -0.6342 | -0.6348 |
+| train12_test12_step12 | 204 / +0.0072 / +0.016 | 793 / +0.2780 / +0.446 | 997 / +0.2872 / +0.355 | 997 / +0.2774 / +0.368 | 793 / +0.2774 / +0.445 | 793 / +0.2780 / +0.446 | 2.00e-04 / -5.00e-04 / 5.00e-04 | -6.33e-04 / -9.83e-04 | -0.0907 | -0.0917 |
+| train12_test6_step6 | 479 / -0.1576 / -0.600 | 631 / +0.4438 / +0.928 | 1110 / +0.2163 / +0.236 | 1110 / +0.4423 / +0.620 | 631 / +0.4423 / +0.925 | 631 / +0.4438 / +0.928 | 3.00e-04 / -1.00e-03 / 1.00e-03 | -1.44e-03 / -2.62e-03 | -0.6893 | -0.6919 |
+
+| Protocol | Mode | idx | Return zeros | Signal zeros | Forced | Genuine | Slow defined | Fast defined | Train hist |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| train24_test12_step12 | cold_start | 0 | 60 | 61 | 49 | 12 | False | False | 0 |
+| train24_test12_step12 | cold_start | 1 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train24_test12_step12 | cold_start | 2 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train24_test12_step12 | panel_warmup | 0 | 0 | 0 | 0 | 0 | True | True | 505 |
+| train24_test12_step12 | panel_warmup | 1 | 0 | 0 | 0 | 0 | True | True | 756 |
+| train24_test12_step12 | panel_warmup | 2 | 0 | 0 | 0 | 0 | True | True | 1006 |
+| train36_test12_step12 | cold_start | 0 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train36_test12_step12 | cold_start | 1 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train36_test12_step12 | panel_warmup | 0 | 0 | 0 | 0 | 0 | True | True | 756 |
+| train36_test12_step12 | panel_warmup | 1 | 0 | 0 | 0 | 0 | True | True | 1006 |
+| train18_test12_step12 | cold_start | 0 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train18_test12_step12 | cold_start | 1 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train18_test12_step12 | cold_start | 2 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train18_test12_step12 | cold_start | 3 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train18_test12_step12 | panel_warmup | 0 | 0 | 0 | 0 | 0 | True | True | 378 |
+| train18_test12_step12 | panel_warmup | 1 | 8 | 9 | 0 | 9 | True | True | 630 |
+| train18_test12_step12 | panel_warmup | 2 | 0 | 0 | 0 | 0 | True | True | 880 |
+| train18_test12_step12 | panel_warmup | 3 | 0 | 0 | 0 | 0 | True | True | 1131 |
+| train30_test12_step12 | cold_start | 0 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train30_test12_step12 | cold_start | 1 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train30_test12_step12 | cold_start | 2 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train30_test12_step12 | panel_warmup | 0 | 8 | 9 | 0 | 9 | True | True | 630 |
+| train30_test12_step12 | panel_warmup | 1 | 0 | 0 | 0 | 0 | True | True | 880 |
+| train30_test12_step12 | panel_warmup | 2 | 0 | 0 | 0 | 0 | True | True | 1131 |
+| train12_test12_step12 | cold_start | 0 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train12_test12_step12 | cold_start | 1 | 60 | 61 | 49 | 12 | False | False | 0 |
+| train12_test12_step12 | cold_start | 2 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train12_test12_step12 | cold_start | 3 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train12_test12_step12 | panel_warmup | 0 | 0 | 0 | 0 | 0 | True | True | 253 |
+| train12_test12_step12 | panel_warmup | 1 | 0 | 0 | 0 | 0 | True | True | 505 |
+| train12_test12_step12 | panel_warmup | 2 | 0 | 0 | 0 | 0 | True | True | 756 |
+| train12_test12_step12 | panel_warmup | 3 | 0 | 0 | 0 | 0 | True | True | 1006 |
+| train12_test6_step6 | cold_start | 0 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train12_test6_step6 | cold_start | 1 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train12_test6_step6 | cold_start | 2 | 60 | 61 | 49 | 12 | False | False | 0 |
+| train12_test6_step6 | cold_start | 3 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train12_test6_step6 | cold_start | 4 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train12_test6_step6 | cold_start | 5 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train12_test6_step6 | cold_start | 6 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train12_test6_step6 | cold_start | 7 | 48 | 49 | 49 | 0 | False | False | 0 |
+| train12_test6_step6 | cold_start | 8 | 83 | 84 | 49 | 35 | False | False | 0 |
+| train12_test6_step6 | panel_warmup | 0 | 0 | 0 | 0 | 0 | True | True | 253 |
+| train12_test6_step6 | panel_warmup | 1 | 0 | 0 | 0 | 0 | True | True | 378 |
+| train12_test6_step6 | panel_warmup | 2 | 0 | 0 | 0 | 0 | True | True | 505 |
+| train12_test6_step6 | panel_warmup | 3 | 8 | 9 | 0 | 9 | True | True | 630 |
+| train12_test6_step6 | panel_warmup | 4 | 0 | 0 | 0 | 0 | True | True | 756 |
+| train12_test6_step6 | panel_warmup | 5 | 0 | 0 | 0 | 0 | True | True | 880 |
+| train12_test6_step6 | panel_warmup | 6 | 0 | 0 | 0 | 0 | True | True | 1006 |
+| train12_test6_step6 | panel_warmup | 7 | 0 | 0 | 0 | 0 | True | True | 1131 |
+| train12_test6_step6 | panel_warmup | 8 | 0 | 0 | 0 | 0 | True | True | 1258 |
+
+The guard
+`skills/quantitative-backtesting/tests/test_sma_warmup_decomposition_identity.py`
+re-runs the measurement in memory, asserts the series-level identities
+(`full == early + tail`, `cold_tail == drop_only`, `warm_tail == tail`), the
+metric identities, the per-bar alignment <=3e-4 (plus float epsilon), the
+cold_tail/warm_tail tolerance (<=0.0025 return / <=0.004 Sharpe), the forced-vs-
+genuine zero composition, and that the committed JSON equals a fresh build.
