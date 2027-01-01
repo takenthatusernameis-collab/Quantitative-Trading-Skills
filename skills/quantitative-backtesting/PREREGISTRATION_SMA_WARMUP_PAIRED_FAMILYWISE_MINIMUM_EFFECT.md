@@ -18,7 +18,7 @@ results, does not pool them, and does not upgrade any per-protocol verdict.
 
 - Output artifact: `WARMUP_SMA_PAIRED_FAMILYWISE_MAXT_MINIMUM_EFFECT.json`.
 - Generator: `scripts/analyze_sma_warmup_paired_familywise_minimum_effect.py`.
-- Regression guard: `tests/test_sma_warmup_paired_familywise_minimum_effect.py`.
+- Regression guard: `tests/test_sma_warmup_paired_familywise_maxt_minimum_effect.py`.
 - The guard recomputes the analysis from the committed family-wise JSON and
   fails on any difference greater than `1e-12`, on tampered analysis values,
   and on tampered input standard errors or simultaneous critical values. It
@@ -35,10 +35,12 @@ results, does not pool them, and does not upgrade any per-protocol verdict.
   `family_wise.primary.per_protocol_adjusted_p`,
   `family_wise.primary.simultaneous_critical_value`, and each protocol's
   `full.blocks["12"].simultaneous_ci` and `classification`.
-- Sibling reference (not an input): the committed per-protocol full-sample
-  minimum-effect JSON, used only by the guard to confirm that the family-wise
-  MDEs are larger than the per-protocol MDEs and that the two analyses are not
-  pooled.
+- Sibling reference: the committed per-protocol full-sample
+  minimum-effect JSON. The generator records its SHA-256 and byte count but
+  does not use it to compute any family-wise value; the guard cross-checks the
+  six standard errors, point differences, per-protocol MDEs, and powers and
+  asserts that the family-wise MDEs are larger and that the two analyses are
+  not pooled.
 - No bootstrap is re-run and no block length, seed, confidence level,
   multiplicity construction, critical value, or degenerate rule is changed.
 

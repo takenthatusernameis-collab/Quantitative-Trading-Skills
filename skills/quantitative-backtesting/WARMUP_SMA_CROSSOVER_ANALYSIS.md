@@ -676,3 +676,96 @@ python3 skills/quantitative-backtesting/scripts/analyze_sma_warmup_paired_full_s
 python3 -m pytest skills/quantitative-backtesting/tests/test_sma_warmup_paired_full_sample_minimum_effect.py -q
 # committed JSON equals a fresh build; 9 passed
 ```
+
+### 11.9 Descriptive family-wise max-t minimum-effect / power analysis
+
+The 11.5 family-wise simultaneous intervals are uncertainty statements, but
+they do not say what difference the six-protocol family could have resolved
+under the single-step max-t critical value. This section adds a descriptive
+minimum-effect and normal-approximation power analysis on top of the committed
+`WARMUP_SMA_PAIRED_FAMILYWISE_MAXT_BOOTSTRAP.json`. Pre-registration:
+``PREREGISTRATION_SMA_WARMUP_PAIRED_FAMILYWISE_MINIMUM_EFFECT.md``; generator:
+``scripts/analyze_sma_warmup_paired_familywise_minimum_effect.py``; artifact:
+``WARMUP_SMA_PAIRED_FAMILYWISE_MAXT_MINIMUM_EFFECT.json``; guard:
+``tests/test_sma_warmup_paired_familywise_maxt_minimum_effect.py``. No bootstrap
+is re-run and no committed block length, seed, confidence level, critical
+value, `z_80`, threshold, pin, fixture, grid, CLI default, or verdict is
+changed.
+
+The analysis uses the committed `family_wise.primary.simultaneous_critical_value`
+`c = 2.7022011904205048`, each protocol's committed 12-bar paired standard
+error `se_12`, `z_80 = 0.8416212335729143`, and
+`z_975 = 1.9599639845400536`. It reports
+`mde_sim_95_50pct_power = c * se_12`,
+`mde_sim_95_80pct_power = (c + z_80) * se_12`, and
+`power_sim_0_005 = Phi((0.005 - c*se_12)/se_12) +
+Phi((-0.005 - c*se_12)/se_12)`. These are descriptive normal approximations
+to the single-step max-t simultaneous intervals, not bootstrap power
+simulations and not family-wise significance claims. The committed
+simultaneous intervals are `point_difference +/- c * se_12`; the analysis pins
+those bounds, the committed adjusted p-values, and the 10,000-draw valid counts
+rather than recomputing them.
+
+At the start of this task the committed JSON was stale: its per-protocol
+`ci_lower`/`ci_upper` were `0.0`, `compatible_with_economic_threshold` was
+`false`, and it lacked adjusted p-values, valid/boot counts, and
+the sibling fingerprint. It was not reproducible by the committed generator.
+Regenerating it from the committed family-wise bootstrap and generator corrected
+those fields and added the additive metadata. No verdict, threshold, critical
+value, `z_80`, point difference, standard error, adjusted p-value, or
+family-wise p-value was changed; the regenerated JSON is byte-reproducible
+(SHA-256 `7ec2d6051baa5b9a4bac0b3d340ef8b48aa4ec60ffdea3b8d2936cbffea3e23b`,
+9117 bytes).
+
+| Protocol | n_bars | diff (warm - cold) | simultaneous 95% CI (L=12) | se_12 | MDE_95 50% | MDE_95 80% | power(0.005) | adjusted p | classification |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| train24_test12_step12 | 747 | -0.0623 | [-0.6826, 0.5579] | 0.2295 | 0.6202 | 0.8134 | 0.006901 | 0.99980002 | INCONCLUSIVE |
+| train36_test12_step12 | 498 | -0.0868 | [-0.9116, 0.7381] | 0.3053 | 0.8249 | 1.0818 | 0.006896 | 0.99980002 | INCONCLUSIVE |
+| train18_test12_step12 | 995 | -0.2006 | [-0.9260, 0.5248] | 0.2685 | 0.7254 | 0.9514 | 0.006898 | 0.96990301 | INCONCLUSIVE |
+| train30_test12_step12 | 745 | -0.5207 | [-1.4635, 0.4221] | 0.3489 | 0.9428 | 1.2365 | 0.006894 | 0.57084292 | INCONCLUSIVE |
+| train12_test12_step12 | 997 | -0.0134 | [-0.6251, 0.5982] | 0.2264 | 0.6117 | 0.8022 | 0.006902 | 1.00000000 | INCONCLUSIVE |
+| train12_test6_step6 | 1110 | -0.3842 | [-1.2922, 0.5238] | 0.3360 | 0.9080 | 1.1908 | 0.006894 | 0.81361864 | INCONCLUSIVE |
+
+The summary is `n_protocols=6`, `n_inconclusive=6`,
+`n_distinguishable_from_zero=0`, `n_insufficient_data=0`,
+`n_ci_spanning_economic_threshold=6`,
+`n_simultaneous_intervals_excluding_zero=0`,
+`n_mde_sim_95_50pct_power_below_economic_threshold=0`,
+`n_mde_sim_95_80pct_power_below_economic_threshold=0`, and
+`n_power_sim_0_005_at_least_0_80=0`. All six simultaneous intervals include
+zero and span the 0.005 economic threshold, so every protocol is compatible
+with both an economically trivial effect and an effect of at least 0.005
+Sharpe. The family-wise design cannot resolve a 0.005 Sharpe difference: its
+minimum detectable differences are roughly 0.61-0.94 at 50% power and 0.80-1.24
+at 80% power, and its power for a true 0.005 difference is approximately the
+single-step max-t size (about 0.0069), not the 0.05 per-protocol size. That is
+a design/power limitation, not evidence that any difference is zero or
+non-zero, and not evidence of profitability, robustness, or production
+readiness.
+
+The sibling per-protocol full-sample analysis uses `z_975` in place of `c`.
+Its MDEs are roughly 0.44-0.68 and its power is roughly 0.0500 for every
+protocol. The family-wise MDEs are larger by `(c - z_975) * se_12` (roughly
+0.17-0.26), and the family-wise power is lower by roughly 0.0431. Those are
+multiplicity penalties, not pooled or averaged results; the generator and guard
+compute each protocol's family value from its own standard error and the shared
+critical value, and assert no pooled or aggregate family statistic.
+
+The committed family-wise JSON itself states that the six per-protocol bootstrap
+streams are independent and aligned by draw index and that cross-protocol
+dependence is not modeled. This analysis inherits that limitation: the
+single-step max-t summary is a descriptive approximation, not an exact
+family-wise coverage guarantee, and no family-wise significance claim is made.
+It does not re-open, pool, or upgrade the per-protocol full-sample or
+tail-window results.
+
+#### Reproduction
+
+```bash
+python3 skills/quantitative-backtesting/scripts/analyze_sma_warmup_paired_familywise_minimum_effect.py \
+  skills/quantitative-backtesting/WARMUP_SMA_PAIRED_FAMILYWISE_MAXT_BOOTSTRAP.json \
+  skills/quantitative-backtesting/WARMUP_SMA_PAIRED_FULL_SAMPLE_MINIMUM_EFFECT.json \
+  skills/quantitative-backtesting/WARMUP_SMA_PAIRED_FAMILYWISE_MAXT_MINIMUM_EFFECT.json
+python3 -m pytest skills/quantitative-backtesting/tests/test_sma_warmup_paired_familywise_maxt_minimum_effect.py -q
+# committed JSON equals a fresh build; 14 passed
+```
