@@ -412,3 +412,112 @@ python3 scripts/measure_sma_warmup_flat_prefix_sensitivity.py
 python3 -m pytest tests/test_sma_warmup_flat_prefix_sensitivity.py -q
 # 7 passed; committed JSON equals a fresh build
 ```
+
+## 11. Block-bootstrap confidence intervals for the early/full Sharpes (pre-registered)
+
+**Pre-registration:** `PREREGISTRATION_SMA_WARMUP_BOOTSTRAP_CI.md`
+**Measurement:** `scripts/measure_sma_warmup_bootstrap_ci.py`
+**Output:** `WARMUP_SMA_WARMUP_BOOTSTRAP_CI.json`
+**Guard:** `tests/test_sma_warmup_bootstrap_ci.py` (9 tests)
+
+This section quantifies the statistical-uncertainty limitation noted in
+analysis section 6. For each protocol it bootstraps the pooled early-window
+and full-sample warm Sharpe from the same in-memory source decomposition used
+by sections 4-10. The bootstrap is a two-level, within-period circular moving
+block bootstrap: blocks never cross a test-period boundary, periods keep their
+original order and are not resampled, the annualization factor is fixed from
+the original pooled index, and the primary interval is a 95% percentile interval
+with `B = 10,000` resamples and seed `20270101` at a 12-bar block length.
+The 1/6/24-bar intervals are sensitivity only and cannot override the primary
+decision. The pre-registered rule is: the primary interval excludes 0 →
+`DISTINGUISHABLE_FROM_FLAT (descriptive)`; includes 0 → `INCONCLUSIVE`;
+degenerate → `INSUFFICIENT_DATA`.
+
+### 11.1 Primary results (12-bar blocks)
+
+| Protocol | Window | Bars | Point SR | 95% CI (L=12) | Classification |
+|---|---|---:|---:|---|---|
+| train24_test12_step12 | early | 156 | -0.4455 | [-2.4735, 1.8381] | INCONCLUSIVE |
+| train24_test12_step12 | full | 747 | -0.0260 | [-1.1220, 1.0889] | INCONCLUSIVE |
+| train36_test12_step12 | early | 96 | 0.0626 | [-2.4348, 2.9796] | INCONCLUSIVE |
+| train36_test12_step12 | full | 498 | 0.9980 | [-0.3323, 2.4301] | INCONCLUSIVE |
+| train18_test12_step12 | early | 192 | -0.8584 | [-2.8532, 1.2439] | INCONCLUSIVE |
+| train18_test12_step12 | full | 995 | 0.0330 | [-0.8932, 0.9853] | INCONCLUSIVE |
+| train30_test12_step12 | early | 144 | -1.8289 | [-4.1705, 0.6787] | INCONCLUSIVE |
+| train30_test12_step12 | full | 745 | 0.1819 | [-0.8973, 1.3314] | INCONCLUSIVE |
+| train12_test12_step12 | early | 204 | 0.0162 | [-1.9288, 1.9794] | INCONCLUSIVE |
+| train12_test12_step12 | full | 997 | 0.3548 | [-0.5518, 1.2865] | INCONCLUSIVE |
+| train12_test6_step6 | early | 479 | -0.6001 | [-1.8045, 0.6556] | INCONCLUSIVE |
+| train12_test6_step6 | full | 1110 | 0.2358 | [-0.5916, 1.0903] | INCONCLUSIVE |
+
+All 12 primary intervals include zero, so all 12 are `INCONCLUSIVE` under the
+pre-registered rule. This is a statement about statistical distinguishability,
+not evidence that any Sharpe is zero. The early-window point estimates that
+look large in sections 4.2-4.3 (for example -1.8289 for train30 and -0.8584
+for train18) have intervals that reach well past zero; the data do not resolve
+those Sharpes from flat at the 95% level. The full-sample warm Sharpes are
+also unresolved, including train36's +0.9980 (CI [-0.3323, 2.4301]), whose
+wide interval reflects a small pooled mean relative to its standard error and
+the short per-period samples rather than a coding artifact.
+
+### 11.2 Early-window block-length sensitivity
+
+| Protocol | L=1 CI | L=6 CI | L=12 CI (primary) | L=24 CI |
+|---|---|---|---|---|
+| train24_test12_step12 | [-2.838, 2.077] | [-2.579, 1.963] | [-2.474, 1.838] | [-2.112, 1.611] |
+| train36_test12_step12 | [-3.010, 3.453] | [-2.488, 2.990] | [-2.435, 2.980] | [-1.959, 2.736] |
+| train18_test12_step12 | [-3.026, 1.425] | [-2.798, 1.286] | [-2.853, 1.244] | [-2.341, 0.870] |
+| train30_test12_step12 | [-4.235, 0.789] | [-4.155, 0.715] | [-4.171, 0.679] | [-3.599, 0.258] |
+| train12_test12_step12 | [-2.072, 2.223] | [-1.890, 2.001] | [-1.929, 1.979] | [-1.617, 1.771] |
+| train12_test6_step6 | [-1.966, 0.799] | [-1.849, 0.703] | [-1.804, 0.656] | [-1.581, 0.489] |
+
+No block length changes any primary classification: every early interval, at
+every block length, includes zero. The L=24 intervals are uniformly narrower
+than L=12, but the 48-bar early periods contain only two 24-bar blocks, so the
+L=24 resample is coarse (two blocks per short period) and its narrower
+percentiles are not a valid uncertainty estimate. L=24 is reported for
+completeness only; the pre-registered primary remains L=12. Full-window
+sensitivity intervals are in the JSON and also include zero at every block
+length.
+
+### 11.3 What this does and does not establish
+
+- It establishes that, under the pre-registered scheme, none of the six
+  early-window or full-sample warm Sharpes is statistically distinguishable
+  from zero at the 95% level. The early-window negative Sharpe is therefore
+  **not** demonstrated to be a real negative expected return; it is also not
+  demonstrated to be zero. The correct reading is unresolved/ inconclusive.
+- It does not establish that warmup hurts or helps, that the early window is
+  the cause of the full-sample result, or that any strategy is profitable or
+  robust. It is not a cold-vs-warm paired test and does not test the
+  cold-vs-warm difference.
+- The intervals are conditional on the walk-forward-selected parameter path and
+  realized test periods. They do not include parameter-selection, model-
+  selection, regime-shift, data-revision, or family-wise multiple-testing
+  uncertainty. The six protocols share data/parameters and overlap, so the
+  intervals are descriptive per-protocol intervals, not a family-wise test;
+  no multiplicity adjustment was pre-registered.
+- The early sample includes zero-return/flat bars and is composed of 2-9 short
+  periods (48-83 bars each for most early periods), so the effective
+  independent information is smaller than the pooled bar count suggests. The
+  Sharpe ratio is a mean/std ratio and is unstable when the mean is small
+  relative to its standard error, which is why several intervals are very wide.
+- Percentile intervals are not bias-corrected, and the 12-bar block choice is
+  a pre-registered practical choice, not a derived optimal block length.
+- No default, threshold, pin, fixture, grid, CLI default, or committed verdict
+  was changed. The result is not a profitability, robustness, or
+  production-readiness claim.
+
+### 11.4 Reproduction
+
+```bash
+cd skills/quantitative-backtesting
+python3 scripts/measure_sma_warmup_bootstrap_ci.py
+python3 -m pytest tests/test_sma_warmup_bootstrap_ci.py -q
+# committed JSON equals a fresh build; point estimates and n_bars equal the
+# WARMUP_SMA_CROSSOVER_PERIODS.json decomposition; 9 passed
+```
+
+The measurement runs the 12 cold/warm cells and the bootstrap in about 18 s on
+the committed fixture; the broad suite was not re-run with this additive
+artifact (see the session handoff for the exact verification owed).
