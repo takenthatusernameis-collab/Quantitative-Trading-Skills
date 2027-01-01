@@ -22,6 +22,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 TESTS_DIR = Path(__file__).resolve().parent
@@ -50,6 +51,9 @@ class _MockModule:
 
     def _run(self):
         return {"summary": self._summary}, ""
+
+    def _build_benchmark(self):
+        return pd.DataFrame({"close": [100.0, 101.0, 102.0]})
 
 
 def _summary(alpha, alpha_pvalue, *, oos_sharpe=1.0,
