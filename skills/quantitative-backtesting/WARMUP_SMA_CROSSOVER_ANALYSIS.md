@@ -769,3 +769,94 @@ python3 skills/quantitative-backtesting/scripts/analyze_sma_warmup_paired_family
 python3 -m pytest skills/quantitative-backtesting/tests/test_sma_warmup_paired_familywise_maxt_minimum_effect.py -q
 # committed JSON equals a fresh build; 14 passed
 ```
+
+### 11.10 Descriptive block-length sensitivity (L=1/6/24) minimum-effect / power analysis for the full-sample paired design
+
+The 11.8 analysis reports the committed 12-bar intervals, but it does not say
+how sensitive those intervals and minimum detectable differences are to the
+block length. This section adds a descriptive minimum-effect and
+normal-approximation power analysis at sensitivity block lengths L=1, 6, and 24
+for the same six full-sample protocols. Pre-registration:
+``PREREGISTRATION_SMA_WARMUP_PAIRED_FULL_SAMPLE_BLOCK_LENGTH_SENSITIVITY_MINIMUM_EFFECT.md``;
+generator:
+``scripts/analyze_sma_warmup_paired_full_sample_block_length_sensitivity_minimum_effect.py``;
+artifact:
+``WARMUP_SMA_PAIRED_FULL_SAMPLE_BLOCK_LENGTH_SENSITIVITY_MINIMUM_EFFECT.json``;
+guard:
+``tests/test_sma_warmup_paired_full_sample_block_length_sensitivity_minimum_effect.py``.
+No bootstrap is re-run and no committed block length, seed, confidence level,
+critical value, threshold, pin, fixture, grid, CLI default, or verdict is
+changed.
+
+The analysis consumes the committed
+``WARMUP_SMA_PAIRED_COLD_WARM_BOOTSTRAP.json``. For each protocol and L it uses
+the committed paired standard error `se_L`, the observed point difference
+(common to all L), and the committed percentile bounds for that L. It reports
+`mde_95_50pct_power_L = z_975 * se_L`,
+`mde_95_80pct_power_L = (z_975 + z_80) * se_L`, and
+`power_detect_0_005_L = Phi(0.005/se_L - z_975) +
+Phi(-0.005/se_L - z_975)`, with `z_975 = 1.9599639845400536` and
+`z_80 = 0.8416212335729143`. These are normal approximations to the committed
+percentile intervals, not replacements for them; the intervals are not
+symmetric. The economic threshold is 0.005 Sharpe. The six protocols share
+data/parameters and overlap, so there is no multiplicity adjustment and no
+family-wise claim. The committed L=12 rows are cross-checked against the 11.8
+sibling JSON within `1e-12`; the sibling is a fingerprint and cross-check only,
+not an input to the sensitivity computation. Block-length ordering is not
+assumed monotone and no L is pooled, averaged, or used to upgrade L=12.
+
+| Protocol | n_bars | L=1: se / MDE_50 / MDE_80 / power | L=6: se / MDE_50 / MDE_80 / power | L=12: se / MDE_50 / MDE_80 / power | L=24: se / MDE_50 / MDE_80 / power |
+|---|---:|---:|---:|---:|---:|
+| train12_test12_step12 | 997 | 0.2431 / 0.4764 / 0.6810 / 0.0500 | 0.2218 / 0.4348 / 0.6215 / 0.0501 | 0.2264 / 0.4437 / 0.6342 / 0.0501 | 0.1999 / 0.3918 / 0.5601 / 0.0501 |
+| train12_test6_step6 | 1110 | 0.3573 / 0.7003 / 1.0011 / 0.0500 | 0.3329 / 0.6525 / 0.9327 / 0.0500 | 0.3360 / 0.6586 / 0.9414 / 0.0500 | 0.2997 / 0.5875 / 0.8397 / 0.0500 |
+| train18_test12_step12 | 995 | 0.2691 / 0.5274 / 0.7538 / 0.0500 | 0.2588 / 0.5072 / 0.7250 / 0.0500 | 0.2685 / 0.5262 / 0.7521 / 0.0500 | 0.2560 / 0.5017 / 0.7172 / 0.0500 |
+| train24_test12_step12 | 747 | 0.2536 / 0.4970 / 0.7104 / 0.0500 | 0.2360 / 0.4625 / 0.6610 / 0.0501 | 0.2295 / 0.4499 / 0.6431 / 0.0501 | 0.2057 / 0.4031 / 0.5761 / 0.0501 |
+| train30_test12_step12 | 745 | 0.3322 / 0.6512 / 0.9308 / 0.0500 | 0.3274 / 0.6417 / 0.9172 / 0.0500 | 0.3489 / 0.6838 / 0.9775 / 0.0500 | 0.3330 / 0.6526 / 0.9328 / 0.0500 |
+| train36_test12_step12 | 498 | 0.3494 / 0.6849 / 0.9790 / 0.0500 | 0.3130 / 0.6134 / 0.8768 / 0.0500 | 0.3053 / 0.5983 / 0.8552 / 0.0500 | 0.2814 / 0.5516 / 0.7884 / 0.0500 |
+
+The summary is `n_rows=18`, `n_protocols=6`, `n_protocols_per_block=6`,
+`n_block_lengths=3`, `n_inconclusive=18`,
+`n_distinguishable_from_zero=0`, `n_insufficient_data=0`,
+`n_ci_spanning_economic_threshold=18`,
+`n_mde_95_50pct_power_below_economic_threshold=0`,
+`n_mde_95_80pct_power_below_economic_threshold=0`,
+`n_power_detect_0_005_at_least_0_80=0`,
+`n_block_lengths_inconclusive=3`, and
+`n_block_lengths_with_distinguishable_protocols=0`. All 18 rows are
+`INCONCLUSIVE` and every interval spans the 0.005 threshold, so every
+protocol at every block length is compatible with both an economically trivial
+effect and an effect of at least 0.005 Sharpe. The 95% minimum detectable
+differences range from about 0.39 to 0.70 at 50% power and from about 0.56 to
+1.00 at 80% power; the widest L=1 row is `train12_test6_step6`
+(0.7003 / 1.0011) and the narrowest L=24 row is
+`train12_test12_step12` (0.3918 / 0.5601). Power for a true 0.005 difference
+is approximately the 5% false-positive rate in every row
+(0.0500-0.0501). That is a design/power limitation, not evidence that any
+difference is zero or non-zero, and not evidence of profitability, robustness,
+or production readiness.
+
+The L-ordering is not monotone: `train30_test12_step12` has a larger L=12
+standard error (0.3489) than its L=6 (0.3274) and L=24 (0.3330) values, and
+`train12_test12_step12` has a larger L=12 standard error (0.2264) than its
+L=6 (0.2218) value. Each L is therefore reported separately and no ordering
+or pooled statistic is asserted. The L=12 rows reproduce the 11.8 sibling
+analysis exactly (guard-pinned), so this section is additive: it does not
+recompute, replace, or upgrade the 12-bar result.
+
+This is distinct from the 11.9 family-wise max-t analysis, which uses the
+committed simultaneous critical value `c = 2.7022011904205048` rather than
+`z_975` and lives in a different JSON. The 11.10 MDEs use `z_975` and are
+per-protocol descriptive values; they must not be pooled with, or used to
+upgrade, the 11.9 family-wise values, and the 11.9 values must not be used to
+upgrade this per-protocol sensitivity.
+
+#### Reproduction
+
+```bash
+python3 skills/quantitative-backtesting/scripts/analyze_sma_warmup_paired_full_sample_block_length_sensitivity_minimum_effect.py \
+  skills/quantitative-backtesting/WARMUP_SMA_PAIRED_COLD_WARM_BOOTSTRAP.json \
+  skills/quantitative-backtesting/WARMUP_SMA_PAIRED_FULL_SAMPLE_MINIMUM_EFFECT.json \
+  skills/quantitative-backtesting/WARMUP_SMA_PAIRED_FULL_SAMPLE_BLOCK_LENGTH_SENSITIVITY_MINIMUM_EFFECT.json
+python3 -m pytest skills/quantitative-backtesting/tests/test_sma_warmup_paired_full_sample_block_length_sensitivity_minimum_effect.py -q
+# committed JSON equals a fresh build; 14 passed
+```
