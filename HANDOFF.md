@@ -1,6 +1,25 @@
 # Handoff
 
-## Session 464 (latest — supersedes the tail below)
+## Session 465 (latest — supersedes the tail below)
+
+Added the 9-test guard that `HANDOFF_SESSION_464.md`/analysis section 11 claimed
+but that was missing. No production code, committed JSON, preregistration, or
+verdict was changed; the bootstrap measurement regenerates
+`WARMUP_SMA_WARMUP_BOOTSTRAP_CI.json` byte-identically
+(SHA-256 `eba9ce05220bad93321bb19b1f5afcd6b7c4fffde8a2d91824001344709f51c0`,
+17.63 s). New guard **9 passed in 17.83 s**; adjacent decomposition + flat-prefix
+guards **11 passed in 35.12 s** (20 total across the three files); `py_compile`
+and `git diff --check` clean. The committed result: all 12 primary L=12 intervals
+and all 24 sensitivity intervals include zero (`INCONCLUSIVE`), so no early or
+full-sample warm Sharpe is resolved from flat at 95%. First guard run had two
+test-authoring failures (float `2.500000000000002` percentile; line-wrapped
+preregistration phrase), fixed by numeric tolerance/separate substrings, not by
+weakening the guard. No commit (no authorization); the new test file is the only
+untracked path. `/tmp/quant_venv` was recreated (numpy 2.6.0, pandas 3.1.2,
+scipy 1.18.1, pytest 9.2.0); system python3 lacks numpy/pytest. Broad ~2 h suite
+not re-run. See `HANDOFF_SESSION_465.md` for details and the next task.
+
+### Session 464 (previous)
 
 Executed session 463's verification task (69-test focused set: **69 passed** in
 566.88 s, no tracked example-artifact mutations) and its recommended optional
