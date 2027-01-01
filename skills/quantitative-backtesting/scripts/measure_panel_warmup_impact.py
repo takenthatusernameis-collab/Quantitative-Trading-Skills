@@ -61,6 +61,10 @@ FAMILIES = {
         "lookback": [63, 126, 252],
         "allow_short": [False],
     },
+    "sma_crossover": {
+        "fast_period": [20],
+        "slow_period": [50],
+    },
 }
 
 # Walk-forward windows to measure. train24/test12/step12 is the pinned window
