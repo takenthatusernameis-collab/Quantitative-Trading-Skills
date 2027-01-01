@@ -1,0 +1,859 @@
+{
+  "metadata": {
+    "description": "Sensitivity of the SMA-crossover warmup early-window Sharpe to excluding genuine-flat warm signal prefixes.",
+    "measurement_only": true,
+    "preregistration": "PREREGISTRATION_SMA_WARMUP_GENUINE_FLAT_SENSITIVITY.md",
+    "source_measurement": "WARMUP_SMA_CROSSOVER_PERIODS.json",
+    "affected_rule": "warm period with zero_composition.genuine_flat_bars > 0 and signal_leading_zeros > 0; prefix k = leading zero returns; modified warm series = warm[k:], split at W - k where W is the cold period's leading-zero count",
+    "decision_rule": {
+      "primary_metric": "protocol-level pooled early-window Sharpe (warm)",
+      "material_threshold": 0.25,
+      "sign_flip_min_improvement": 0.1,
+      "classification": {
+        "FLAT_PREFIX_MATERIAL": "early-window Sharpe improves by >= 0.25, or moves from negative to non-negative with improvement >= 0.10",
+        "FLAT_PREFIX_NOT_MATERIAL": "otherwise",
+        "INSUFFICIENT_DATA": "no affected period or invalid split"
+      }
+    },
+    "non_goals": [
+      "does not flip panel_warmup or change any default, threshold, pin, fixture, grid, or verdict",
+      "does not edit WARMUP_SMA_CROSSOVER_PERIODS.json values",
+      "does not establish profitability, robustness, or production readiness"
+    ]
+  },
+  "protocols": {
+    "train24_test12_step12": {
+      "n_periods": 3,
+      "affected_periods": [],
+      "original_decomposition": {
+        "early": {
+          "n_bars": 156,
+          "total_return": -0.03314676935374927,
+          "annualized_volatility": 0.14390145733308615,
+          "sharpe": -0.4454917881804294
+        },
+        "tail": {
+          "n_bars": 591,
+          "total_return": 0.046587407892394905,
+          "annualized_volatility": 0.1574861885755933,
+          "sharpe": 0.07517027989420691
+        },
+        "full": {
+          "n_bars": 747,
+          "total_return": 0.011896416474446836,
+          "annualized_volatility": 0.15466658832987906,
+          "sharpe": -0.02600277543215756
+        },
+        "cold_full": {
+          "n_bars": 747,
+          "total_return": 0.04627834833863442,
+          "annualized_volatility": 0.14004616811014017,
+          "sharpe": 0.03633171738382167
+        },
+        "cold_tail": {
+          "n_bars": 591,
+          "total_return": 0.04627834833863442,
+          "annualized_volatility": 0.15747344516287795,
+          "sharpe": 0.07436404328908311
+        },
+        "early_bars": 156,
+        "tail_bars": 591,
+        "full_bars": 747,
+        "cold_full_bars": 747,
+        "cold_tail_bars": 591,
+        "alignment_max_abs_diff": 0.0001999999999999988,
+        "alignment_later_diff_sum": -0.0002999999999999982,
+        "alignment_later_abs_diff_sum": 0.0002999999999999982,
+        "drop_only": {
+          "n_bars": 591,
+          "total_return": 0.04627834833863442,
+          "annualized_volatility": 0.15747344516287795,
+          "sharpe": 0.07436404328908311
+        },
+        "drop_only_vs_warm_sharpe": -0.10036681872124067,
+        "full_minus_tail_sharpe": -0.10117305532636447
+      },
+      "modified_decomposition": {
+        "early": {
+          "n_bars": 156,
+          "total_return": -0.03314676935374927,
+          "annualized_volatility": 0.14390145733308615,
+          "sharpe": -0.4454917881804294
+        },
+        "tail": {
+          "n_bars": 591,
+          "total_return": 0.046587407892394905,
+          "annualized_volatility": 0.1574861885755933,
+          "sharpe": 0.07517027989420691
+        },
+        "full": {
+          "n_bars": 747,
+          "total_return": 0.011896416474446836,
+          "annualized_volatility": 0.15466658832987906,
+          "sharpe": -0.02600277543215756
+        },
+        "cold_full": {
+          "n_bars": 747,
+          "total_return": 0.04627834833863442,
+          "annualized_volatility": 0.14004616811014017,
+          "sharpe": 0.03633171738382167
+        },
+        "cold_tail": {
+          "n_bars": 591,
+          "total_return": 0.04627834833863442,
+          "annualized_volatility": 0.15747344516287795,
+          "sharpe": 0.07436404328908311
+        },
+        "early_bars": 156,
+        "early_boundary_bars": 156,
+        "tail_bars": 591,
+        "full_bars": 747,
+        "cold_full_bars": 747,
+        "cold_tail_bars": 591,
+        "leading_zero_bars_per_period": [
+          60,
+          48,
+          48
+        ],
+        "dropped_prefix_bars_per_period": [
+          0,
+          0,
+          0
+        ],
+        "alignment_max_abs_diff": 0.0001999999999999988,
+        "alignment_later_diff_sum": -0.0002999999999999982,
+        "alignment_later_abs_diff_sum": 0.0002999999999999982,
+        "drop_only": {
+          "n_bars": 591,
+          "total_return": 0.04627834833863442,
+          "annualized_volatility": 0.15747344516287795,
+          "sharpe": 0.07436404328908311
+        },
+        "drop_only_vs_warm_sharpe": -0.10036681872124067,
+        "full_minus_tail_sharpe": -0.10117305532636447
+      },
+      "deltas": {
+        "early_total_return": 0.0,
+        "early_sharpe": 0.0,
+        "full_total_return": 0.0,
+        "full_sharpe": 0.0,
+        "tail_total_return": 0.0,
+        "tail_sharpe": 0.0,
+        "drop_only_vs_warm_sharpe": 0.0
+      },
+      "classification": "INSUFFICIENT_DATA",
+      "decision_reason": "no warm period with genuine flatness",
+      "train_months": 24,
+      "test_months": 12,
+      "step_months": 12
+    },
+    "train36_test12_step12": {
+      "n_periods": 2,
+      "affected_periods": [],
+      "original_decomposition": {
+        "early": {
+          "n_bars": 96,
+          "total_return": 0.006357112133114962,
+          "annualized_volatility": 0.1667068446155765,
+          "sharpe": 0.06262431153918617
+        },
+        "tail": {
+          "n_bars": 402,
+          "total_return": 0.3729627560194979,
+          "annualized_volatility": 0.15366416182859055,
+          "sharpe": 1.2401141644819391
+        },
+        "full": {
+          "n_bars": 498,
+          "total_return": 0.381690834214103,
+          "annualized_volatility": 0.15615359515624672,
+          "sharpe": 0.9979849905122086
+        },
+        "cold_full": {
+          "n_bars": 498,
+          "total_return": 0.3725573171106118,
+          "annualized_volatility": 0.1381104983821786,
+          "sharpe": 1.0847778113303141
+        },
+        "cold_tail": {
+          "n_bars": 402,
+          "total_return": 0.3725573171106118,
+          "annualized_volatility": 0.15364581548243592,
+          "sharpe": 1.2390382605450787
+        },
+        "early_bars": 96,
+        "tail_bars": 402,
+        "full_bars": 498,
+        "cold_full_bars": 498,
+        "cold_tail_bars": 402,
+        "alignment_max_abs_diff": 0.0001999999999999988,
+        "alignment_later_diff_sum": -0.0002999999999999982,
+        "alignment_later_abs_diff_sum": 0.0002999999999999982,
+        "drop_only": {
+          "n_bars": 402,
+          "total_return": 0.3725573171106118,
+          "annualized_volatility": 0.15364581548243592,
+          "sharpe": 1.2390382605450787
+        },
+        "drop_only_vs_warm_sharpe": -0.24105327003287014,
+        "full_minus_tail_sharpe": -0.24212917396973055
+      },
+      "modified_decomposition": {
+        "early": {
+          "n_bars": 96,
+          "total_return": 0.006357112133114962,
+          "annualized_volatility": 0.1667068446155765,
+          "sharpe": 0.06262431153918617
+        },
+        "tail": {
+          "n_bars": 402,
+          "total_return": 0.3729627560194979,
+          "annualized_volatility": 0.15366416182859055,
+          "sharpe": 1.2401141644819391
+        },
+        "full": {
+          "n_bars": 498,
+          "total_return": 0.381690834214103,
+          "annualized_volatility": 0.15615359515624672,
+          "sharpe": 0.9979849905122086
+        },
+        "cold_full": {
+          "n_bars": 498,
+          "total_return": 0.3725573171106118,
+          "annualized_volatility": 0.1381104983821786,
+          "sharpe": 1.0847778113303141
+        },
+        "cold_tail": {
+          "n_bars": 402,
+          "total_return": 0.3725573171106118,
+          "annualized_volatility": 0.15364581548243592,
+          "sharpe": 1.2390382605450787
+        },
+        "early_bars": 96,
+        "early_boundary_bars": 96,
+        "tail_bars": 402,
+        "full_bars": 498,
+        "cold_full_bars": 498,
+        "cold_tail_bars": 402,
+        "leading_zero_bars_per_period": [
+          48,
+          48
+        ],
+        "dropped_prefix_bars_per_period": [
+          0,
+          0
+        ],
+        "alignment_max_abs_diff": 0.0001999999999999988,
+        "alignment_later_diff_sum": -0.0002999999999999982,
+        "alignment_later_abs_diff_sum": 0.0002999999999999982,
+        "drop_only": {
+          "n_bars": 402,
+          "total_return": 0.3725573171106118,
+          "annualized_volatility": 0.15364581548243592,
+          "sharpe": 1.2390382605450787
+        },
+        "drop_only_vs_warm_sharpe": -0.24105327003287014,
+        "full_minus_tail_sharpe": -0.24212917396973055
+      },
+      "deltas": {
+        "early_total_return": 0.0,
+        "early_sharpe": 0.0,
+        "full_total_return": 0.0,
+        "full_sharpe": 0.0,
+        "tail_total_return": 0.0,
+        "tail_sharpe": 0.0,
+        "drop_only_vs_warm_sharpe": 0.0
+      },
+      "classification": "INSUFFICIENT_DATA",
+      "decision_reason": "no warm period with genuine flatness",
+      "train_months": 36,
+      "test_months": 12,
+      "step_months": 12
+    },
+    "train18_test12_step12": {
+      "n_periods": 4,
+      "affected_periods": [
+        {
+          "period_index": 1,
+          "test_start": "2022-07-02",
+          "test_end": "2023-07-02",
+          "leading_zero_returns": 8,
+          "signal_leading_zeros": 9,
+          "forced_sma_warmup_bars": 0,
+          "genuine_flat_bars": 9,
+          "cold_leading_zero_bars": 48,
+          "original_warm_metrics": {
+            "n_bars": 248,
+            "total_return": 0.027486455591955172,
+            "annualized_volatility": 0.1798194777884187,
+            "sharpe": 0.13174532198852718
+          },
+          "modified_warm_metrics": {
+            "n_bars": 240,
+            "total_return": 0.027486455591955172,
+            "annualized_volatility": 0.18280352069806122,
+            "sharpe": 0.13756146893881446
+          }
+        }
+      ],
+      "original_decomposition": {
+        "early": {
+          "n_bars": 192,
+          "total_return": -0.10658741939261174,
+          "annualized_volatility": 0.17725528779772645,
+          "sharpe": -0.8583764329792104
+        },
+        "tail": {
+          "n_bars": 803,
+          "total_return": 0.180548669100012,
+          "annualized_volatility": 0.14474646021793336,
+          "sharpe": 0.29414009556446585
+        },
+        "full": {
+          "n_bars": 995,
+          "total_return": 0.05471703299325936,
+          "annualized_volatility": 0.15154323980570325,
+          "sharpe": 0.03299507119016909
+        },
+        "cold_full": {
+          "n_bars": 995,
+          "total_return": 0.1799590535755311,
+          "annualized_volatility": 0.1300262025714106,
+          "sharpe": 0.23360051794540748
+        },
+        "cold_tail": {
+          "n_bars": 803,
+          "total_return": 0.1799590535755311,
+          "annualized_volatility": 0.14474578635614926,
+          "sharpe": 0.2930574155380231
+        },
+        "early_bars": 192,
+        "tail_bars": 803,
+        "full_bars": 995,
+        "cold_full_bars": 995,
+        "cold_tail_bars": 803,
+        "alignment_max_abs_diff": 0.00030000000000000003,
+        "alignment_later_diff_sum": -0.0004999999999999998,
+        "alignment_later_abs_diff_sum": 0.0004999999999999998,
+        "drop_only": {
+          "n_bars": 803,
+          "total_return": 0.1799590535755311,
+          "annualized_volatility": 0.14474578635614926,
+          "sharpe": 0.2930574155380231
+        },
+        "drop_only_vs_warm_sharpe": -0.260062344347854,
+        "full_minus_tail_sharpe": -0.26114502437429676
+      },
+      "modified_decomposition": {
+        "early": {
+          "n_bars": 184,
+          "total_return": -0.10658741939261174,
+          "annualized_volatility": 0.18107954893025405,
+          "sharpe": -0.8719785937584935
+        },
+        "tail": {
+          "n_bars": 803,
+          "total_return": 0.180548669100012,
+          "annualized_volatility": 0.14474646021793336,
+          "sharpe": 0.29414009556446585
+        },
+        "full": {
+          "n_bars": 987,
+          "total_return": 0.05471703299325936,
+          "annualized_volatility": 0.1521567110357955,
+          "sharpe": 0.03419379700309632
+        },
+        "cold_full": {
+          "n_bars": 995,
+          "total_return": 0.1799590535755311,
+          "annualized_volatility": 0.1300262025714106,
+          "sharpe": 0.23360051794540748
+        },
+        "cold_tail": {
+          "n_bars": 803,
+          "total_return": 0.1799590535755311,
+          "annualized_volatility": 0.14474578635614926,
+          "sharpe": 0.2930574155380231
+        },
+        "early_bars": 184,
+        "early_boundary_bars": 192,
+        "tail_bars": 803,
+        "full_bars": 987,
+        "cold_full_bars": 995,
+        "cold_tail_bars": 803,
+        "leading_zero_bars_per_period": [
+          48,
+          48,
+          48,
+          48
+        ],
+        "dropped_prefix_bars_per_period": [
+          0,
+          8,
+          0,
+          0
+        ],
+        "alignment_max_abs_diff": 0.00030000000000000003,
+        "alignment_later_diff_sum": -0.0004999999999999998,
+        "alignment_later_abs_diff_sum": 0.0004999999999999998,
+        "drop_only": {
+          "n_bars": 803,
+          "total_return": 0.1799590535755311,
+          "annualized_volatility": 0.14474578635614926,
+          "sharpe": 0.2930574155380231
+        },
+        "drop_only_vs_warm_sharpe": -0.2588636185349268,
+        "full_minus_tail_sharpe": -0.2599462985613695
+      },
+      "deltas": {
+        "early_total_return": 0.0,
+        "early_sharpe": -0.013602160779283112,
+        "full_total_return": 0.0,
+        "full_sharpe": 0.0011987258129272302,
+        "tail_total_return": 0.0,
+        "tail_sharpe": 0.0,
+        "drop_only_vs_warm_sharpe": 0.0011987258129272371
+      },
+      "classification": "FLAT_PREFIX_NOT_MATERIAL",
+      "decision_reason": "early-window Sharpe improvement -0.0136 is below the 0.25 material threshold and below the 0.10 sign-flip threshold",
+      "train_months": 18,
+      "test_months": 12,
+      "step_months": 12
+    },
+    "train30_test12_step12": {
+      "n_periods": 3,
+      "affected_periods": [
+        {
+          "period_index": 0,
+          "test_start": "2022-07-02",
+          "test_end": "2023-07-02",
+          "leading_zero_returns": 8,
+          "signal_leading_zeros": 9,
+          "forced_sma_warmup_bars": 0,
+          "genuine_flat_bars": 9,
+          "cold_leading_zero_bars": 48,
+          "original_warm_metrics": {
+            "n_bars": 248,
+            "total_return": 0.027486455591955172,
+            "annualized_volatility": 0.1798194777884187,
+            "sharpe": 0.13174532198852718
+          },
+          "modified_warm_metrics": {
+            "n_bars": 240,
+            "total_return": 0.027486455591955172,
+            "annualized_volatility": 0.18280352069806122,
+            "sharpe": 0.13756146893881446
+          }
+        }
+      ],
+      "original_decomposition": {
+        "early": {
+          "n_bars": 144,
+          "total_return": -0.17586352973151775,
+          "annualized_volatility": 0.18638602218217987,
+          "sharpe": -1.82885874588664
+        },
+        "tail": {
+          "n_bars": 601,
+          "total_return": 0.3499181151763813,
+          "annualized_volatility": 0.14191307694700683,
+          "sharpe": 0.816668808660696
+        },
+        "full": {
+          "n_bars": 745,
+          "total_return": 0.11251675059294786,
+          "annualized_volatility": 0.15181498166138455,
+          "sharpe": 0.1818503913123003
+        },
+        "cold_full": {
+          "n_bars": 745,
+          "total_return": 0.3496486211947196,
+          "annualized_volatility": 0.12748590778368793,
+          "sharpe": 0.7025183482446374
+        },
+        "cold_tail": {
+          "n_bars": 601,
+          "total_return": 0.3496486211947196,
+          "annualized_volatility": 0.14191237827843659,
+          "sharpe": 0.8160818996600396
+        },
+        "early_bars": 144,
+        "tail_bars": 601,
+        "full_bars": 745,
+        "cold_full_bars": 745,
+        "cold_tail_bars": 601,
+        "alignment_max_abs_diff": 0.0001,
+        "alignment_later_diff_sum": -0.00019999999999999982,
+        "alignment_later_abs_diff_sum": 0.00019999999999999982,
+        "drop_only": {
+          "n_bars": 601,
+          "total_return": 0.3496486211947196,
+          "annualized_volatility": 0.14191237827843659,
+          "sharpe": 0.8160818996600396
+        },
+        "drop_only_vs_warm_sharpe": -0.6342315083477393,
+        "full_minus_tail_sharpe": -0.6348184173483957
+      },
+      "modified_decomposition": {
+        "early": {
+          "n_bars": 136,
+          "total_return": -0.17586352973151775,
+          "annualized_volatility": 0.19176226228028784,
+          "sharpe": -1.8760136975295365
+        },
+        "tail": {
+          "n_bars": 601,
+          "total_return": 0.3499181151763813,
+          "annualized_volatility": 0.14191307694700683,
+          "sharpe": 0.816668808660696
+        },
+        "full": {
+          "n_bars": 737,
+          "total_return": 0.11251675059294786,
+          "annualized_volatility": 0.1526375094033518,
+          "sharpe": 0.1842560577648451
+        },
+        "cold_full": {
+          "n_bars": 745,
+          "total_return": 0.3496486211947196,
+          "annualized_volatility": 0.12748590778368793,
+          "sharpe": 0.7025183482446374
+        },
+        "cold_tail": {
+          "n_bars": 601,
+          "total_return": 0.3496486211947196,
+          "annualized_volatility": 0.14191237827843659,
+          "sharpe": 0.8160818996600396
+        },
+        "early_bars": 136,
+        "early_boundary_bars": 144,
+        "tail_bars": 601,
+        "full_bars": 737,
+        "cold_full_bars": 745,
+        "cold_tail_bars": 601,
+        "leading_zero_bars_per_period": [
+          48,
+          48,
+          48
+        ],
+        "dropped_prefix_bars_per_period": [
+          8,
+          0,
+          0
+        ],
+        "alignment_max_abs_diff": 0.0001,
+        "alignment_later_diff_sum": -0.00019999999999999982,
+        "alignment_later_abs_diff_sum": 0.00019999999999999982,
+        "drop_only": {
+          "n_bars": 601,
+          "total_return": 0.3496486211947196,
+          "annualized_volatility": 0.14191237827843659,
+          "sharpe": 0.8160818996600396
+        },
+        "drop_only_vs_warm_sharpe": -0.6318258418951945,
+        "full_minus_tail_sharpe": -0.6324127508958509
+      },
+      "deltas": {
+        "early_total_return": 0.0,
+        "early_sharpe": -0.0471549516428964,
+        "full_total_return": 0.0,
+        "full_sharpe": 0.002405666452544808,
+        "tail_total_return": 0.0,
+        "tail_sharpe": 0.0,
+        "drop_only_vs_warm_sharpe": 0.002405666452544808
+      },
+      "classification": "FLAT_PREFIX_NOT_MATERIAL",
+      "decision_reason": "early-window Sharpe improvement -0.0472 is below the 0.25 material threshold and below the 0.10 sign-flip threshold",
+      "train_months": 30,
+      "test_months": 12,
+      "step_months": 12
+    },
+    "train12_test12_step12": {
+      "n_periods": 4,
+      "affected_periods": [],
+      "original_decomposition": {
+        "early": {
+          "n_bars": 204,
+          "total_return": 0.007222892163522454,
+          "annualized_volatility": 0.1662635028051548,
+          "sharpe": 0.016151291259127763
+        },
+        "tail": {
+          "n_bars": 793,
+          "total_return": 0.2779987537171935,
+          "annualized_volatility": 0.1577423178920651,
+          "sharpe": 0.446451709655717
+        },
+        "full": {
+          "n_bars": 997,
+          "total_return": 0.28722960090040606,
+          "annualized_volatility": 0.1594469785316921,
+          "sharpe": 0.3547511515450976
+        },
+        "cold_full": {
+          "n_bars": 997,
+          "total_return": 0.27736552490619815,
+          "annualized_volatility": 0.14067440538156137,
+          "sharpe": 0.36819689560005325
+        },
+        "cold_tail": {
+          "n_bars": 793,
+          "total_return": 0.27736552490619815,
+          "annualized_volatility": 0.1577336526697738,
+          "sharpe": 0.44546890298061986
+        },
+        "early_bars": 204,
+        "tail_bars": 793,
+        "full_bars": 997,
+        "cold_full_bars": 997,
+        "cold_tail_bars": 793,
+        "alignment_max_abs_diff": 0.0002000000000000001,
+        "alignment_later_diff_sum": -0.0004999999999999983,
+        "alignment_later_abs_diff_sum": 0.0004999999999999983,
+        "drop_only": {
+          "n_bars": 793,
+          "total_return": 0.27736552490619815,
+          "annualized_volatility": 0.1577336526697738,
+          "sharpe": 0.44546890298061986
+        },
+        "drop_only_vs_warm_sharpe": -0.09071775143552224,
+        "full_minus_tail_sharpe": -0.09170055811061939
+      },
+      "modified_decomposition": {
+        "early": {
+          "n_bars": 204,
+          "total_return": 0.007222892163522454,
+          "annualized_volatility": 0.1662635028051548,
+          "sharpe": 0.016151291259127763
+        },
+        "tail": {
+          "n_bars": 793,
+          "total_return": 0.2779987537171935,
+          "annualized_volatility": 0.1577423178920651,
+          "sharpe": 0.446451709655717
+        },
+        "full": {
+          "n_bars": 997,
+          "total_return": 0.28722960090040606,
+          "annualized_volatility": 0.1594469785316921,
+          "sharpe": 0.3547511515450976
+        },
+        "cold_full": {
+          "n_bars": 997,
+          "total_return": 0.27736552490619815,
+          "annualized_volatility": 0.14067440538156137,
+          "sharpe": 0.36819689560005325
+        },
+        "cold_tail": {
+          "n_bars": 793,
+          "total_return": 0.27736552490619815,
+          "annualized_volatility": 0.1577336526697738,
+          "sharpe": 0.44546890298061986
+        },
+        "early_bars": 204,
+        "early_boundary_bars": 204,
+        "tail_bars": 793,
+        "full_bars": 997,
+        "cold_full_bars": 997,
+        "cold_tail_bars": 793,
+        "leading_zero_bars_per_period": [
+          48,
+          60,
+          48,
+          48
+        ],
+        "dropped_prefix_bars_per_period": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "alignment_max_abs_diff": 0.0002000000000000001,
+        "alignment_later_diff_sum": -0.0004999999999999983,
+        "alignment_later_abs_diff_sum": 0.0004999999999999983,
+        "drop_only": {
+          "n_bars": 793,
+          "total_return": 0.27736552490619815,
+          "annualized_volatility": 0.1577336526697738,
+          "sharpe": 0.44546890298061986
+        },
+        "drop_only_vs_warm_sharpe": -0.09071775143552224,
+        "full_minus_tail_sharpe": -0.09170055811061939
+      },
+      "deltas": {
+        "early_total_return": 0.0,
+        "early_sharpe": 0.0,
+        "full_total_return": 0.0,
+        "full_sharpe": 0.0,
+        "tail_total_return": 0.0,
+        "tail_sharpe": 0.0,
+        "drop_only_vs_warm_sharpe": 0.0
+      },
+      "classification": "INSUFFICIENT_DATA",
+      "decision_reason": "no warm period with genuine flatness",
+      "train_months": 12,
+      "test_months": 12,
+      "step_months": 12
+    },
+    "train12_test6_step6": {
+      "n_periods": 9,
+      "affected_periods": [
+        {
+          "period_index": 3,
+          "test_start": "2022-07-02",
+          "test_end": "2023-01-02",
+          "leading_zero_returns": 8,
+          "signal_leading_zeros": 9,
+          "forced_sma_warmup_bars": 0,
+          "genuine_flat_bars": 9,
+          "cold_leading_zero_bars": 48,
+          "original_warm_metrics": {
+            "n_bars": 124,
+            "total_return": -0.13829718410382763,
+            "annualized_volatility": 0.16818791335737124,
+            "sharpe": -1.8323288976442156
+          },
+          "modified_warm_metrics": {
+            "n_bars": 116,
+            "total_return": -0.13829718410382763,
+            "annualized_volatility": 0.1738691225598651,
+            "sharpe": -1.886762563462937
+          }
+        }
+      ],
+      "original_decomposition": {
+        "early": {
+          "n_bars": 479,
+          "total_return": -0.15755059387118486,
+          "annualized_volatility": 0.1617488423466111,
+          "sharpe": -0.6000912477434832
+        },
+        "tail": {
+          "n_bars": 631,
+          "total_return": 0.4437786945762767,
+          "annualized_volatility": 0.1484799887557466,
+          "sharpe": 0.9276317004534818
+        },
+        "full": {
+          "n_bars": 1110,
+          "total_return": 0.21631050382721728,
+          "annualized_volatility": 0.15444863705827572,
+          "sharpe": 0.23575251593842733
+        },
+        "cold_full": {
+          "n_bars": 1110,
+          "total_return": 0.44234259798865083,
+          "annualized_volatility": 0.11200992779024913,
+          "sharpe": 0.6199468470898385
+        },
+        "cold_tail": {
+          "n_bars": 631,
+          "total_return": 0.44234259798865083,
+          "annualized_volatility": 0.14846844653171246,
+          "sharpe": 0.9250139108709148
+        },
+        "early_bars": 479,
+        "tail_bars": 631,
+        "full_bars": 1110,
+        "cold_full_bars": 1110,
+        "cold_tail_bars": 631,
+        "alignment_max_abs_diff": 0.00030000000000000003,
+        "alignment_later_diff_sum": -0.000999999999999998,
+        "alignment_later_abs_diff_sum": 0.000999999999999998,
+        "drop_only": {
+          "n_bars": 631,
+          "total_return": 0.44234259798865083,
+          "annualized_volatility": 0.14846844653171246,
+          "sharpe": 0.9250139108709148
+        },
+        "drop_only_vs_warm_sharpe": -0.6892613949324875,
+        "full_minus_tail_sharpe": -0.6918791845150545
+      },
+      "modified_decomposition": {
+        "early": {
+          "n_bars": 471,
+          "total_return": -0.15755059387118486,
+          "annualized_volatility": 0.163118369279857,
+          "sharpe": -0.6030774389908685
+        },
+        "tail": {
+          "n_bars": 631,
+          "total_return": 0.4437786945762767,
+          "annualized_volatility": 0.1484799887557466,
+          "sharpe": 0.9276317004534818
+        },
+        "full": {
+          "n_bars": 1102,
+          "total_return": 0.21631050382721728,
+          "annualized_volatility": 0.1550084446250494,
+          "sharpe": 0.2375430374358969
+        },
+        "cold_full": {
+          "n_bars": 1110,
+          "total_return": 0.44234259798865083,
+          "annualized_volatility": 0.11200992779024913,
+          "sharpe": 0.6199468470898385
+        },
+        "cold_tail": {
+          "n_bars": 631,
+          "total_return": 0.44234259798865083,
+          "annualized_volatility": 0.14846844653171246,
+          "sharpe": 0.9250139108709148
+        },
+        "early_bars": 471,
+        "early_boundary_bars": 479,
+        "tail_bars": 631,
+        "full_bars": 1102,
+        "cold_full_bars": 1110,
+        "cold_tail_bars": 631,
+        "leading_zero_bars_per_period": [
+          48,
+          48,
+          60,
+          48,
+          48,
+          48,
+          48,
+          48,
+          83
+        ],
+        "dropped_prefix_bars_per_period": [
+          0,
+          0,
+          0,
+          8,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "alignment_max_abs_diff": 0.00030000000000000003,
+        "alignment_later_diff_sum": -0.000999999999999998,
+        "alignment_later_abs_diff_sum": 0.000999999999999998,
+        "drop_only": {
+          "n_bars": 631,
+          "total_return": 0.44234259798865083,
+          "annualized_volatility": 0.14846844653171246,
+          "sharpe": 0.9250139108709148
+        },
+        "drop_only_vs_warm_sharpe": -0.6874708734350179,
+        "full_minus_tail_sharpe": -0.6900886630175849
+      },
+      "deltas": {
+        "early_total_return": 0.0,
+        "early_sharpe": -0.002986191247385306,
+        "full_total_return": 0.0,
+        "full_sharpe": 0.001790521497469555,
+        "tail_total_return": 0.0,
+        "tail_sharpe": 0.0,
+        "drop_only_vs_warm_sharpe": 0.0017905214974696104
+      },
+      "classification": "FLAT_PREFIX_NOT_MATERIAL",
+      "decision_reason": "early-window Sharpe improvement -0.0030 is below the 0.25 material threshold and below the 0.10 sign-flip threshold",
+      "train_months": 12,
+      "test_months": 6,
+      "step_months": 6
+    }
+  }
+}

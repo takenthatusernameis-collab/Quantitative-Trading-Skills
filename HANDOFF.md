@@ -1,6 +1,38 @@
 # Handoff
 
-## Session 462 (latest — supersedes the tail below)
+## Session 464 (latest — supersedes the tail below)
+
+Executed session 463's verification task (69-test focused set: **69 passed** in
+566.88 s, no tracked example-artifact mutations) and its recommended optional
+next step: a **pre-registered** genuine-flat prefix sensitivity. Added
+`PREREGISTRATION_SMA_WARMUP_GENUINE_FLAT_SENSITIVITY.md`,
+`scripts/measure_sma_warmup_flat_prefix_sensitivity.py`,
+`WARMUP_SMA_WARMUP_FLAT_PREFIX_SENSITIVITY.json`,
+`tests/test_sma_warmup_flat_prefix_sensitivity.py` (7 tests), and section 10 of
+`WARMUP_SMA_CROSSOVER_ANALYSIS.md`. Result: the 9 genuine-flat warm bars occur
+in exactly three 2022-07-02 periods (train18 idx 1, train30 idx 0,
+train12_test6 idx 3; 9 signal bars / 8 zero returns / W=48); all three classify
+`FLAT_PREFIX_NOT_MATERIAL` (early-window Sharpe change -0.0136 / -0.0472 /
+-0.0030; full-sample +0.0012 / +0.0024 / +0.0018, all below the pre-registered
+0.25 threshold). The early-window negative Sharpe survives and slightly deepens;
+the flat prefix is not a material driver for those protocols. train24, train36,
+and train12_test12 have no genuine-flat prefix and are INSUFFICIENT_DATA.
+Verified: fast matrix + both warmup guards **218 passed** in 189.52 s; both
+warmup guards **11 passed** in 34.26 s; `git diff --check` 0; no tracked
+example-artifact mutations; new files compile. No commit (no authorization);
+broad ~2 h suite not re-run. See `HANDOFF_SESSION_464.md`.
+
+### Session 463 (previous)
+Executed session 462's optional next task: made the SMA warmup measurement
+self-describing (explicit early/tail/alignment/zero-composition fields), fixed a
+dangling `_zero_composition` call that left the script raising `NameError`,
+regenerated the warmup JSON with additive fields only, and added a 4-test
+decomposition-identity guard. Corrected the over-strong claim that pooled
+cold_tail == warm_tail (they drift by up to -0.00144 return / -0.00262 Sharpe).
+Verified: measurement ~11.9 s, 0 pre-existing JSON value differences, new guard
+4 passed, fast matrix 211 passed, `git diff --check` 0. No commit.
+
+## Session 462 (superseded)
 
 Completed session 461's verification task and wrote the SMA crossover warmup
 per-period analysis. `skills/quantitative-backtesting/WARMUP_SMA_CROSSOVER_ANALYSIS.md`

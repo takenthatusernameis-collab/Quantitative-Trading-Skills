@@ -347,3 +347,68 @@ re-runs the measurement in memory, asserts the series-level identities
 metric identities, the per-bar alignment <=3e-4 (plus float epsilon), the
 cold_tail/warm_tail tolerance (<=0.0025 return / <=0.004 Sharpe), the forced-vs-
 genuine zero composition, and that the committed JSON equals a fresh build.
+## 10. Genuine-flat prefix sensitivity (pre-registered)
+
+**Pre-registration:** `PREREGISTRATION_SMA_WARMUP_GENUINE_FLAT_SENSITIVITY.md`
+**Measurement:** `scripts/measure_sma_warmup_flat_prefix_sensitivity.py`
+**Output:** `WARMUP_SMA_WARMUP_FLAT_PREFIX_SENSITIVITY.json`
+**Guard:** `tests/test_sma_warmup_flat_prefix_sensitivity.py` (7 tests)
+
+The warmup analysis records 9 genuine-flat warm signal bars at the start of the
+2022-07-02 test window in three protocols (train18 idx 1, train30 idx 0, and
+train12_test6 idx 3), which correspond to 8 leading zero returns (the signal
+path is one bar ahead of the return path). The pre-registered question was
+whether the early-window negative Sharpe in those protocols is materially
+driven by that flat prefix. The sensitivity drops exactly those 8 leading zero
+returns per affected period and recomputes the decomposition with a
+date-preserving split at `W - k`, where `W` is the cold period's leading-zero
+count and `k` is the dropped prefix. The cold path and the original warm path
+are unchanged.
+
+| Protocol | Early SR original | Early SR modified | Δ early SR | Full SR original | Full SR modified | Δ full SR | Early bars (orig/mod) | Full bars (orig/mod) | Dropped | Classification |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| train18_test12_step12 | -0.8584 | -0.8720 | -0.0136 | +0.0330 | +0.0342 | +0.0012 | 192 / 184 | 995 / 987 | 8 | FLAT_PREFIX_NOT_MATERIAL |
+| train30_test12_step12 | -1.8289 | -1.8760 | -0.0472 | +0.1819 | +0.1843 | +0.0024 | 144 / 136 | 745 / 737 | 8 | FLAT_PREFIX_NOT_MATERIAL |
+| train12_test6_step6 | -0.6001 | -0.6031 | -0.0030 | +0.2358 | +0.2375 | +0.0018 | 479 / 471 | 1110 / 1102 | 8 | FLAT_PREFIX_NOT_MATERIAL |
+| train24_test12_step12 | -0.4455 | -0.4455 | 0.0 | -0.0260 | -0.0260 | 0.0 | 156 / 156 | 747 / 747 | 0 | INSUFFICIENT_DATA |
+| train36_test12_step12 | +0.0626 | +0.0626 | 0.0 | +0.9980 | +0.9980 | 0.0 | 96 / 96 | 498 / 498 | 0 | INSUFFICIENT_DATA |
+| train12_test12_step12 | +0.0162 | +0.0162 | 0.0 | +0.3548 | +0.3548 | 0.0 | 204 / 204 | 997 / 997 | 0 | INSUFFICIENT_DATA |
+
+Affected-period detail (2022-07-02 warm window): the period's own warm Sharpe
+is +0.1317 in train18/train30 and -1.8323 in train12_test6 before the
+sensitivity, and +0.1376 / +0.1376 / -1.8868 after. The tail is identical in
+every protocol (bar count and metrics), and the modified full/early cumulative
+returns are unchanged because the dropped bars are zero returns (multiplicative
+identities). Only the Sharpe normalization moves.
+
+**Result:** all three affected protocols are `FLAT_PREFIX_NOT_MATERIAL` under
+the pre-registered rule (early-window Sharpe improvement below 0.25, and no
+negative-to-non-negative sign flip with improvement at least 0.10). In fact the
+early-window Sharpe is slightly lower after removing the flat prefix in all
+three (-0.0136, -0.0472, -0.0030). The full-sample warm Sharpe improves by
+only +0.0012 to +0.0024, far below the 0.25 materiality threshold. The
+genuine-flat prefix is therefore **not** a material driver of the early-window
+negative Sharpe in the affected protocols; the negative Sharpe survives (and
+slightly deepens) once the zero-return prefix is removed. The 8 dropped bars
+are 4.2% of train18's early window, 5.6% of train30's, and 1.7% of
+train12_test6's, so this is a direct test of the proposed artifact
+explanation, not a broad attribution.
+
+**Limits:** `train24_test12_step12` has no genuine-flat warm prefix and is
+`INSUFFICIENT_DATA` for this sensitivity; its early Sharpe (-0.4455) is not
+tested by this experiment. The sensitivity tests only the leading genuine-flat
+prefix; it does not test other explanations (for example, the cold path's 49
+forced bars, the trading returns inside the early window, or pooled
+mean/volatility effects). It is a single-prefix falsification test, not a
+comprehensive attribution. No default, threshold, pin, fixture, grid, CLI
+default, or committed verdict was changed, and the result is not a
+profitability, robustness, or production-readiness claim.
+
+**Reproduction:**
+
+```bash
+cd skills/quantitative-backtesting
+python3 scripts/measure_sma_warmup_flat_prefix_sensitivity.py
+python3 -m pytest tests/test_sma_warmup_flat_prefix_sensitivity.py -q
+# 7 passed; committed JSON equals a fresh build
+```
