@@ -1,6 +1,22 @@
 # Handoff
 
-## Session 461 (latest — supersedes the tail below)
+## Session 462 (latest — supersedes the tail below)
+
+Completed session 461's verification task and wrote the SMA crossover warmup
+per-period analysis. `skills/quantitative-backtesting/WARMUP_SMA_CROSSOVER_ANALYSIS.md`
+(untracked) documents that the entire warmup effect is the early window; the
+cold/warm tails coincide (max abs diff ≤ 3e-4); `drop_only` is the cold tail
+(= warm tail), so `drop_only_vs_warm_sharpe` is the early-window pooled
+contribution; cold zeros include 49 forced-flat bars from the undefined 50-bar
+slow SMA plus genuine flat bars. Verified: 69 focused tests passed with no
+tracked example-artifact mutations; the measurement JSON regenerates
+byte-identically (11.6 s); fast matrix 211 passed; `git diff --check` clean;
+only the new analysis doc is untracked. Recommended next task: patch the
+measurement script to emit explicit early/tail/alignment/zero-composition fields,
+regenerate, add a decomposition guard, and re-run; do not flip defaults or change
+verdicts. See `HANDOFF_SESSION_462.md`.
+
+### Session 461 (previous)
 Executed session 460's next task: stopped tracked example-output artifacts from being mutated by tests and refreshed the one stale committed JSON.
 - `tests/test_examples_coverage.py`: full_pipeline + trading_costs runs now use `_run_example()` (scratch copy); guard extended to fail if tracked `example_output/`/`example_reproducible_output/` change.
 - `tests/test_walk_forward.py`: its standalone costs run uses `_ec._run_example`.
