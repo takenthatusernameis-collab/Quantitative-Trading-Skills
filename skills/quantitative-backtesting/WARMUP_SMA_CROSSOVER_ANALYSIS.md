@@ -613,3 +613,66 @@ python3 skills/quantitative-backtesting/scripts/measure_sma_warmup_paired_early_
 python3 -m pytest skills/quantitative-backtesting/tests/test_sma_warmup_paired_early_window.py -q
 # committed JSON equals a fresh build; 8 passed
 ```
+
+### 11.8 Descriptive minimum-effect / power analysis for the full-sample paired bootstrap
+
+The 11.5 result is an uncertainty statement, but it does not say what
+difference the full-sample paired design could have resolved. This section adds
+a descriptive minimum-effect and normal-approximation power analysis on top of
+the committed `WARMUP_SMA_PAIRED_COLD_WARM_BOOTSTRAP.json`. Pre-registration:
+``PREREGISTRATION_SMA_WARMUP_PAIRED_FULL_SAMPLE_MINIMUM_EFFECT.md``;
+generator:
+``scripts/analyze_sma_warmup_paired_full_sample_minimum_effect.py``; artifact:
+``WARMUP_SMA_PAIRED_FULL_SAMPLE_MINIMUM_EFFECT.json``. No bootstrap is re-run
+and no committed interval, SE, default, threshold, pin, fixture, grid, CLI
+default, or verdict is changed.
+
+For each protocol, the analysis uses the committed 12-bar paired standard
+error (`se_12`), `z_975 = 1.9599639845400536`, and `z_80 =
+0.8416212335729143`, with `mde_95_50pct_power = z_975 * se_12`,
+`mde_95_80pct_power = (z_975 + z_80) * se_12`, and
+`power_detect_0_005 = Phi(0.005/se_12 - z_975) +
+Phi(-0.005/se_12 - z_975)`. These are normal approximations to the committed
+percentile intervals, not replacements for them. The economic threshold is
+0.005 Sharpe. The six protocols share data/parameters and overlap, so there is
+no multiplicity adjustment and no family-wise claim.
+
+| Protocol | n_bars | diff (warm - cold) | 95% CI (L=12) | se_12 | MDE_95 50% | MDE_95 80% | power(0.005) | classification |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| train24_test12_step12 | 747 | -0.0623 | [-0.5418, 0.3619] | 0.2295 | 0.4499 | 0.6431 | 0.0501 | INCONCLUSIVE |
+| train36_test12_step12 | 498 | -0.0868 | [-0.7278, 0.4728] | 0.3053 | 0.5983 | 0.8552 | 0.0500 | INCONCLUSIVE |
+| train18_test12_step12 | 995 | -0.2006 | [-0.7419, 0.2986] | 0.2685 | 0.5262 | 0.7521 | 0.0500 | INCONCLUSIVE |
+| train30_test12_step12 | 745 | -0.5207 | [-1.2495, 0.1120] | 0.3489 | 0.6838 | 0.9775 | 0.0500 | INCONCLUSIVE |
+| train12_test12_step12 | 997 | -0.0134 | [-0.4703, 0.4170] | 0.2264 | 0.4437 | 0.6342 | 0.0501 | INCONCLUSIVE |
+| train12_test6_step6 | 1110 | -0.3842 | [-1.0712, 0.2454] | 0.3360 | 0.6586 | 0.9414 | 0.0500 | INCONCLUSIVE |
+
+The summary is `n_protocols=6`, `n_inconclusive=6`,
+`n_distinguishable_from_zero=0`, `n_insufficient_data=0`,
+`n_ci_spanning_economic_threshold=6`,
+`n_mde_95_50pct_power_below_economic_threshold=0`,
+`n_mde_95_80pct_power_below_economic_threshold=0`, and
+`n_power_detect_0_005_at_least_0_80=0`. All six 95% intervals include zero and
+all six span the 0.005 threshold, so every protocol is compatible with both an
+economically trivial effect and an effect of at least 0.005 Sharpe. The full-
+sample paired design cannot resolve a 0.005 Sharpe difference: its 95%
+minimum detectable differences are roughly 0.44-0.68 at 50% power and 0.63-0.98
+at 80% power, and its power for a true 0.005 difference is approximately the
+5% false-positive rate in every protocol. That is a design/power limitation,
+not evidence that the difference is zero, and not evidence that it is nonzero.
+
+This is the full-window counterpart of the completed tail-window analysis. The
+tail-window standard errors are much smaller (0.0011-0.0022), so the tail design
+can resolve a 0.005 difference and reports `INCONCLUSIVE` for five protocols and
+`DISTINGUISHABLE_FROM_ZERO` for one. The tail result is a narrow post-warmup
+slice and is not a family-wise test; it must not be pooled with, or used to
+upgrade, the full-sample result. Both analyses are descriptive per-protocol
+readings of the same underlying bootstrap family, and neither establishes
+profitability, robustness, family-wise significance, or production readiness.
+
+#### Reproduction
+
+```bash
+python3 skills/quantitative-backtesting/scripts/analyze_sma_warmup_paired_full_sample_minimum_effect.py
+python3 -m pytest skills/quantitative-backtesting/tests/test_sma_warmup_paired_full_sample_minimum_effect.py -q
+# committed JSON equals a fresh build; 9 passed
+```
