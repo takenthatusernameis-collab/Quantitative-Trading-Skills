@@ -15,6 +15,16 @@ recomputed. That separates the dilution artifact from the real early-window
 returns that warmup introduces. It is a measurement, not a profitability
 claim.
 
+The protocol-level ``decomposition`` splits the warm per-period returns at the
+cold leading-zero count ``W`` and pools the resulting early window and tail.
+Because the cold and warm tails coincide (within 3e-4), ``cold_tail`` equals
+``drop_only`` and ``drop_only_vs_warm_sharpe`` is the early-window pooled
+contribution to warm's Sharpe (full minus tail), not a separate cold
+benchmark. ``zero_composition`` per period is derived from the strategy signal
+path and separates bars forced flat by the undefined slow SMA from genuine
+flat bars; return-based leading-zero counts are one bar behind the signal path
+because returns use the prior-period position.
+
 Offline, committed fixtures only. Output is written to
 ``WARMUP_SMA_CROSSOVER_PERIODS.json`` next to this script's parent skill
 directory.
@@ -150,6 +160,7 @@ def _per_period(result, panel_warmup: bool) -> list:
                 "position_bars": period.get("position_bars"),
                 "max_position_bars": period.get("max_position_bars"),
                 "leading_cold_start_zeros": _leading_zeros(returns),
+                "zero_composition": _zero_composition(period, panel_warmup),
                 "gross_turnover_estimate": turnover,
                 "turnover_events": turnover_events,
                 "estimated_cost_drag": None if turnover is None else turnover * COST_BPS,
