@@ -88,6 +88,36 @@ def _classify(lower, upper):
     return "INCONCLUSIVE"
 
 
+def test_companion_is_full_sample_cold_warm(fresh):
+    companion_path = SKILLS_DIR / fresh["metadata"]["companion_measurement"]
+    companion = json.loads(companion_path.read_text())
+    assert companion["metadata"]["preregistration"] == "PREREGISTRATION_SMA_WARMUP_PAIRED_COLD_WARM.md"
+    assert companion["metadata"]["measurement_only"] is True
+    for name, protocol in companion["protocols"].items():
+        assert protocol["window"] == "full", name
+
+
+def test_primary_paired_bounds_are_pinned(fresh):
+    # Exact primary 12-bar bounds from the committed artifact. Five intervals
+    # have a structural zero lower bound; train12_test6_step6 is the single
+    # non-zero lower bound. A regeneration that flips a verdict fails here.
+    expected = {
+        "train24_test12_step12": (0.0, 0.0022006523787736873),
+        "train36_test12_step12": (0.0, 0.002863148052308656),
+        "train18_test12_step12": (0.0, 0.002745853844592026),
+        "train30_test12_step12": (0.0, 0.0015332537050612323),
+        "train12_test12_step12": (0.0, 0.002297319590424335),
+        "train12_test6_step6": (0.0007430675343634456, 0.005013213435220706),
+    }
+    for name, (lower, upper) in expected.items():
+        paired = fresh["protocols"][name]["tail"]["paired"]["primary"]
+        assert paired["block_length"] == 12, name
+        assert paired["lower"] == lower, f"{name}: lower {paired['lower']!r} != {lower!r}"
+        assert math.isclose(paired["upper"], upper, rel_tol=0, abs_tol=1e-12), name
+        assert paired["n_valid"] == 10000, name
+        assert paired["classification"] == _classify(paired["lower"], paired["upper"])
+
+
 def test_guard_detects_tampered_artifact(fresh):
     committed = json.loads(COMMITTED_JSON.read_text())
     tampered = json.loads(json.dumps(committed))
