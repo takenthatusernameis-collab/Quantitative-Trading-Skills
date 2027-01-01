@@ -137,6 +137,11 @@ def run_hypothesis_test(module, param_grid_key: str):
         alpha = summary.get("alpha")
         alpha_pvalue = summary.get("alpha_pvalue")
 
+        oos_returns = result.get("oos_returns")
+        oos_window = oos_returns.index if oos_returns is not None else None
+        benchmark = module._build_benchmark()
+        benchmark_returns = benchmark["close"].pct_change()
+
         # Determine verdict: NOT SUPPORTED if any criterion fails
         # Criteria for SUPPORT (all must pass):
         # 1. oos_sharpe > 0
@@ -170,6 +175,8 @@ def run_hypothesis_test(module, param_grid_key: str):
             "benchmark_total_return": benchmark_total_return,
             "deflated_sharpe_pvalue": deflated_sharpe_pvalue,
             "alpha_pvalue": alpha_pvalue,
+            "oos_window": oos_window,
+            "benchmark_returns": benchmark_returns,
             "verdict": verdict,
             "criteria": criteria,
             "n_trials": dsr.get("n_trials"),
@@ -184,6 +191,8 @@ def run_hypothesis_test(module, param_grid_key: str):
             "benchmark_total_return": None,
             "deflated_sharpe_pvalue": None,
             "alpha_pvalue": None,
+            "oos_window": None,
+            "benchmark_returns": None,
             "verdict": "ERROR",
             "criteria": {},
             "n_trials": None,
@@ -269,6 +278,35 @@ def main():
             )
 
     print("-" * len(header))
+    print()
+
+    # Common-OOS-window benchmark comparison
+    print("=" * 120)
+    print("COMMON-OOS-WINDOW BENCHMARK COMPARISON")
+    print("=" * 120)
+    oos_windows = [r["oos_window"] for r in results.values() if r.get("oos_window") is not None]
+    common_window = None
+    common_values = {}
+    if len(oos_windows) == len(HYPOTHESIS_CLASSES):
+        common_window = oos_windows[0]
+        for w in oos_windows[1:]:
+            common_window = common_window.intersection(w)
+        common_window = common_window.sort_values()
+        for display_name, _, strategy_key, _ in HYPOTHESIS_CLASSES:
+            r = results.get(strategy_key, {})
+            br = r.get("benchmark_returns")
+            if br is not None and common_window is not None and len(common_window) > 0:
+                rr = br.reindex(common_window).dropna()
+                if len(rr) > 0:
+                    common_values[strategy_key] = float((1 + rr).prod() - 1)
+        if common_window is not None and len(common_window) > 0:
+            print(f"Common OOS window: {common_window[0].date()} to {common_window[-1].date()} ({len(common_window)} bars)")
+            vals = list(common_values.values())
+            if vals:
+                print(f"Common-window benchmark return: {vals[0]:.6f} (spread {max(vals)-min(vals):.3e})")
+                for display_name, _, strategy_key, _ in HYPOTHESIS_CLASSES:
+                    if strategy_key in common_values:
+                        print(f"  {display_name:<30} {common_values[strategy_key]:.6f}")
     print()
 
     # Final verdict line
