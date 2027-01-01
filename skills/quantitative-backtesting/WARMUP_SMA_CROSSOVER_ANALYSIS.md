@@ -860,3 +860,55 @@ python3 skills/quantitative-backtesting/scripts/analyze_sma_warmup_paired_full_s
 python3 -m pytest skills/quantitative-backtesting/tests/test_sma_warmup_paired_full_sample_block_length_sensitivity_minimum_effect.py -q
 # committed JSON equals a fresh build; 14 passed
 ```
+
+### 11.11 Effect-size / power-curve sensitivity for the full-sample 12-bar design (descriptive)
+
+Measurement-only. The committed JSON is
+`WARMUP_SMA_PAIRED_FULL_SAMPLE_POWER_CURVE_SENSITIVITY.json` (12 grid deltas x 6
+protocols = 72 rows). It consumes the committed 12-bar standard errors from
+`WARMUP_SMA_PAIRED_COLD_WARM_BOOTSTRAP.json` and reports, per protocol, the
+normal-approximation two-sided 95% power `Phi(delta/se - z_975) + Phi(-delta/se - z_975)`
+for `delta in {0.001, 0.0025, 0.005, 0.01, 0.02, 0.05, 0.10, 0.25, 0.40, 0.50, 0.75, 1.00}`,
+plus the exact delta at which power first reaches 0.50 and 0.80 (deterministic
+bisection, no RNG, no bootstrap draw). It does NOT re-run the bootstrap, simulate
+power, change any default, threshold, pin, fixture, grid, CLI default, or
+published verdict, and it does not convert statistical power into profitability,
+robustness, or production readiness.
+
+| Protocol | n_bars | se_12 | power at 0.005 | delta at power 0.50 | delta at power 0.80 |
+|---|---:|---:|---:|---:|---:|
+| train12_test12_step12 | 997 | 0.2264 | 0.0501 | 0.4436 | 0.6342 |
+| train12_test6_step6 | 1110 | 0.3360 | 0.0500 | 0.6585 | 0.9414 |
+| train18_test12_step12 | 995 | 0.2685 | 0.0500 | 0.5261 | 0.7521 |
+| train24_test12_step12 | 747 | 0.2295 | 0.0501 | 0.4499 | 0.6431 |
+| train30_test12_step12 | 745 | 0.3489 | 0.0500 | 0.6838 | 0.9775 |
+| train36_test12_step12 | 498 | 0.3053 | 0.0500 | 0.5982 | 0.8552 |
+
+The 0.005 column reproduces the committed 11.8 `power_detect_0_005` within
+`1e-12` for all six protocols, and the committed 12-bar standard errors, point
+differences, interval bounds, and classifications match the 11.8 sibling within
+`1e-12`. The exact 0.50 and 0.80 crossings are at or below the committed
+`MDE_95` 50% and 80% half-widths (`z_975 * se_12` and `(z_975 + z_80) * se_12`)
+by at most 3.9e-5 and 1.2e-6 respectively; the half-widths remain the committed
+11.8 reference values and the two quantities are reported separately. Every
+protocol's grid power is strictly increasing in `delta` (all six
+`power_monotone_on_grid = true`), and every crossing is above the 0.005
+economic threshold. The power at a 0.005 difference is approximately the 5%
+false-positive rate for every protocol, so the design cannot resolve a 0.005
+Sharpe difference at any of the studied block lengths or protocols; this is a
+power/design limitation, not evidence that any difference is zero or non-zero.
+Protocols are reported separately; no multiplicity adjustment and no pooling are
+applied, so no family-wise claim is made. The analysis is not evidence of
+profitability, robustness, or production readiness, and it does not re-open or
+upgrade the tail-window or family-wise max-t results.
+
+#### Reproduction
+
+```bash
+python3 skills/quantitative-backtesting/scripts/analyze_sma_warmup_paired_full_sample_power_curve_sensitivity.py \
+  skills/quantitative-backtesting/WARMUP_SMA_PAIRED_COLD_WARM_BOOTSTRAP.json \
+  skills/quantitative-backtesting/WARMUP_SMA_PAIRED_FULL_SAMPLE_MINIMUM_EFFECT.json \
+  skills/quantitative-backtesting/WARMUP_SMA_PAIRED_FULL_SAMPLE_POWER_CURVE_SENSITIVITY.json
+python3 -m pytest skills/quantitative-backtesting/tests/test_sma_warmup_paired_full_sample_power_curve_sensitivity.py -q
+# committed JSON equals a fresh build; 15 passed
+```
