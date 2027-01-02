@@ -1,0 +1,14 @@
+file	result	time_s	detail
+new_test_with_matplotlib	3 passed	0.00 s	direct runner: 3/3 passed
+new_test_without_matplotlib	2 passed, 1 skipped	0.00 s	clear skip reason; deterministic core still passes
+new_test_under_pytest	3 passed	8.57 s	pytest integration OK
+example_heavy_subset_with_watcher	75 passed, 264 deselected	675.82 s	git status clean; all artifact hashes identical
+examples_coverage	65 passed	588.32 s	full file
+costs_reproducible_guard	2 passed	1.49 s
+whole_artifact_costs_determinism	1 passed	73.06 s	full production-grid regeneration
+four_guard_set	36 passed	3.70 s
+regression_plus_2026_oos	24 passed	43.17 s
+power_curve_sensitivity	15 passed	0.14 s
+py_compile	OK	0.00 s	modified test file
+git_diff_check	OK	0.00 s	no whitespace errors
+negative_control_stale_artifact	2 failed, 1 passed	0.00 s	intended failures; committed files restored
