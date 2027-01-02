@@ -1,0 +1,12 @@
+file	result	detail
+pre_guard_fast	1 failed, 1 passed	1.56 s; Monte Carlo block differs ~1e-15 relative
+pre_guard_whole	1 failed	72.79 s; full regeneration differs from committed artifact
+regen_determinism	2 runs byte-identical	SHA-256 58e818d6f137ff52d2c21917ecf0118f961a72e4c239aac12e7f8103a6eaa97f
+diff_metrics	453 numeric leaves	0 structural; max abs 6.661338147750939e-15; max rel 6.258059519239073e-11; none > 1e-9
+post_guard_fast	2 passed	1.51 s
+post_guard_whole	1 passed	71.94 s
+baseline_four_guards	36 passed	4.13 s
+baseline_regression_oos	24 passed	38.97 s
+baseline_power_curve	15 passed	0.33 s
+carry_probe	gap_confirmed: true	real_carry_paths: []; manifest unmodified
+git_diff_check	exit 0	1 file changed, 453 insertions(+), 453 deletions(-)
