@@ -1,25 +1,27 @@
-# Handoff — session 488: reproducibility verified; broad gate 487 in progress
+# Handoff — session 488: gate 487 still running; no changes
 
-## Task executed
+## What changed
 
-Verified the 486 reproducibility fix: ran `test_reproducible_backtest_example.py`
-(3/3 PASS) and `test_performance_metrics_reproducibility.py` (6/6 PASS) under
-system python3 3.14.4 / numpy 2.6.0 / matplotlib 3.11.2. Broad gate 487 is
-running as a persistent background job (PID recorded in
-`results/gate_serial_487/pytest.log`); at collection time it was ~16% complete
-with no failures observed in the tail.
+No source, test, fixture, threshold, pin, grid, CLI default, research JSON, verdict, or example-output change. This handoff only.
 
-## What was actually verified
+## Gate 487 status
 
-- `test_reproducible_backtest_example.py`: 3/3 PASS
-- `test_performance_metrics_reproducibility.py`: 6/6 PASS
-- Gate 487 status: running, ~16%, no errors in tail
+- Job ID: `bgp_2d622a3c4001Uqgm3fjGMGq36L` (persistent), pid 22849, command `bash /tmp/qv2/run_gate_487.sh`, cwd repo root, lifetime persistent.
+- Status at handoff: **running**. No `results/gate_serial_487/` directory yet; runner writes it only after pytest completes. Log not yet available via background_process logs (empty).
+- Expected runtime: ~3 h for 3023 tests (-n 4, excluding 4 long suites).
+- Do not kill or re-run as a blocking call.
 
-## Remaining unresolved / precise next task
+## What remains unresolved
 
-Collect when `results/gate_serial_487/pytest.log` contains `PYTEST_EXIT:`:
-- pass/skip/fail counts and final SHA in `results/gate_serial_487/SUMMARY.md`
-- confirm `before.sha256` watcher diff is empty
-- confirm git status clean
+- Collect gate 487 when it finishes: read `results/gate_serial_487/SUMMARY.md` (pytest_exit, counts, head_start/head_end, watcher.diff bytes, git_status_example_dirs.txt, last 40 log lines). Follow handoff 487 steps 2-5.
+- If still running at next session start: preserve the job, record partial state, do not re-run the broad suite as a blocking 3 h call.
 
-Do not rerun as blocking call; gate is persistent and durable.
+## One precise next task (next agent)
+
+1. Check `background_process status` for `bgp_2d622a3c4001Uqgm3fjGMGq36L`.
+2. If finished, collect `results/gate_serial_487/` and write/update `SUMMARY.md` verification; close gate-459 watcher item if watcher.diff empty and example dirs clean.
+3. If still running, hand off job ID + partial counts; do not block.
+
+## Commit status
+
+Docs-only handoff; no source/test/artifact changes.
