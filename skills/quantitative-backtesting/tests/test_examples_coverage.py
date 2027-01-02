@@ -63,16 +63,18 @@ _TRACKED_EXAMPLE_ARTIFACTS_AT_IMPORT = subprocess.run(
     cwd=str(SKILLS_DIR.parent.parent), capture_output=True, text=True,
 ).stdout
 
+
 _EXAMPLE_RUN_ROOT = None
 
 
-def _run_example(path, **kwargs):
-    """Run an example from a scratch copy so tracked artifacts stay untouched.
+def _scratch_example_root() -> Path:
+    """Return a cached scratch copy of ``examples/`` with scripts/assets linked.
 
-    The examples write next to their own source (``example_output``), which is
-    tracked for the committed reports.  Re-exporting these tests from
-    ``test_walk_forward.py`` calls them without pytest fixtures, so the scratch
-    tree is cached in a module-level temp directory instead of being a fixture.
+    The examples write next to their own source (``example_output``), so running
+    them from the repository would pollute (or, for tracked outputs, modify)
+    committed artifacts.  The scratch tree is cached in a module-level temp
+    directory instead of being a pytest fixture because these tests are also
+    re-exported from ``test_walk_forward.py`` without fixtures.
     """
     global _EXAMPLE_RUN_ROOT
     if _EXAMPLE_RUN_ROOT is None:
@@ -85,8 +87,14 @@ def _run_example(path, **kwargs):
         for link in ("scripts", "assets"):
             os.symlink(SKILLS_DIR / link, root / link)
         _EXAMPLE_RUN_ROOT = root
+    return _EXAMPLE_RUN_ROOT
+
+
+def _run_example(path, **kwargs):
+    """Run an example from the scratch copy so the repo stays untouched."""
+    root = _scratch_example_root()
     return subprocess.run(
-        [sys.executable, str(_EXAMPLE_RUN_ROOT / "examples" / path.name)],
+        [sys.executable, str(root / "examples" / path.name)],
         capture_output=True, text=True, **kwargs,
     )
 
@@ -183,10 +191,7 @@ def test_multiple_benchmarks_example_imports():
 
 
 def test_multiple_benchmarks_example_runs():
-    result = subprocess.run(
-        [sys.executable, str(_MULTIPLE_PATH)],
-        capture_output=True, text=True, timeout=300,
-    )
+    result = _run_example(_MULTIPLE_PATH, timeout=300)
     assert result.returncode == 0, (
         f"multiple_benchmarks_example exited {result.returncode}\n"
         f"stdout:\n{result.stdout[-3000:]}\nstderr:\n{result.stderr[-3000:]}"
@@ -269,10 +274,7 @@ def test_pairs_trading_example_imports():
 
 
 def test_pairs_trading_example_runs():
-    result = subprocess.run(
-        [sys.executable, str(_PAIRS_PATH)],
-        capture_output=True, text=True, timeout=300,
-    )
+    result = _run_example(_PAIRS_PATH, timeout=300)
     assert result.returncode == 0, (
         f"pairs_trading_example exited {result.returncode}\n"
         f"stdout:\n{result.stdout[-3000:]}\nstderr:\n{result.stderr[-3000:]}"
@@ -289,10 +291,7 @@ def test_pairs_trading_example_emits_realistic_prices():
     universe the no bankroll could trade. The log-price must be anchored at
     log(100) so exp() yields a realistic price near $100.
     """
-    result = subprocess.run(
-        [sys.executable, str(_PAIRS_PATH)],
-        capture_output=True, text=True, timeout=300,
-    )
+    result = _run_example(_PAIRS_PATH, timeout=300)
     assert result.returncode == 0, (
         f"pairs_trading_example exited {result.returncode}\n"
         f"stdout:\n{result.stdout[-3000:]}\nstderr:\n{result.stderr[-3000:]}"
@@ -310,10 +309,7 @@ def test_pairs_trading_example_emits_realistic_prices():
 
 def test_pairs_trading_example_emits_walk_forward_out_of_sample():
     """pairs_trading_example reports walk-forward/out-of-sample validation and cost sensitivity."""
-    result = subprocess.run(
-        [sys.executable, str(_PAIRS_PATH)],
-        capture_output=True, text=True, timeout=300,
-    )
+    result = _run_example(_PAIRS_PATH, timeout=300)
     assert result.returncode == 0, (
         f"pairs_trading_example exited {result.returncode}\n"
         f"stdout:\n{result.stdout[-4000:]}\nstderr:\n{result.stderr[-4000:]}"
@@ -327,15 +323,18 @@ def test_pairs_trading_example_emits_walk_forward_out_of_sample():
 
 def test_pairs_trading_example_writes_report_to_directory():
     """generate_report writes report.txt into the output directory."""
-    result = subprocess.run(
-        [sys.executable, str(_PAIRS_PATH)],
-        capture_output=True, text=True, timeout=300,
-    )
+    result = _run_example(_PAIRS_PATH, timeout=300)
     assert result.returncode == 0, (
         f"pairs_trading_example exited {result.returncode}\n"
         f"stdout:\n{result.stdout[-3000:]}\nstderr:\n{result.stderr[-3000:]}"
     )
-    report = _PAIRS_PATH.parent / "example_output" / "pairs_trading" / "report.txt"
+    report = (
+        _scratch_example_root()
+        / "examples"
+        / "example_output"
+        / "pairs_trading"
+        / "report.txt"
+    )
     assert report.is_file(), f"report.txt not written to {report}"
     assert not report.is_dir(), "report.txt is a directory (nested path defect)"
 
@@ -1287,10 +1286,7 @@ def test_hrp_portfolio_allocation_example_imports():
 
 
 def test_hrp_portfolio_allocation_example_runs():
-    result = subprocess.run(
-        [sys.executable, str(_HRP_ALLOC_PATH)],
-        capture_output=True, text=True, timeout=300,
-    )
+    result = _run_example(_HRP_ALLOC_PATH, timeout=300)
     assert result.returncode == 0, (
         f"hrp_portfolio_allocation_example exited {result.returncode}\n"
         f"stdout:\n{result.stdout[-3000:]}\nstderr:\n{result.stderr[-3000:]}"
