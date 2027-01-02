@@ -1,0 +1,782 @@
+{
+  "metadata": {
+    "description": "Pre-registered family-wise max-t bootstrap for the warm-minus-cold tail-window Sharpe difference across the six SMA-crossover protocols, with simultaneous intervals and single-step adjusted p-values.",
+    "measurement_only": true,
+    "preregistration": "PREREGISTRATION_SMA_WARMUP_PAIRED_FAMILYWISE_MAXT_TAIL_WINDOW.md",
+    "source_measurement": "WARMUP_SMA_CROSSOVER_PERIODS.json",
+    "source_measurement_sha256": "0b7df7dd63ed40025009aaac316b94c131f27fd77ca666653c38d8742dc7a139",
+    "source_measurement_bytes": 82100,
+    "paired_measurement": "WARMUP_SMA_PAIRED_TAIL_WINDOW_BOOTSTRAP.json",
+    "paired_measurement_sha256": "848854c0c9690921ed11000db91c83451891003d263935b8062e06d614c7425b",
+    "paired_measurement_bytes": 38397,
+    "statistic": "Tail-window warm Sharpe minus tail-window cold Sharpe, both annualized with a 2% annual cash rate and the same fixed ann 252 taken from the original warm pooled full-sample index. The tail window is the bars after the first W_i leading exact zeros in each cold test period. Family-wise adjustment uses centered max-t simultaneous intervals and a null max-t global p equal to min_k p_k.",
+    "pairing": "The same within-period circular block indices are applied to the cold and warm tail returns in every draw; periods keep their order and are not resampled; blocks never cross period boundaries. The tail samples exclude leading exact-zero bars by construction.",
+    "bootstrap": {
+      "scheme": "two_level_within_period_paired_circular_moving_block; periods are not resampled and blocks never cross period boundaries",
+      "n_bootstrap": 10000,
+      "seed": 20270101,
+      "confidence": 0.95,
+      "percentile": [
+        2.500000000000002,
+        97.5
+      ],
+      "primary_block_length": 12,
+      "block_lengths": [
+        1,
+        6,
+        12,
+        24
+      ],
+      "bias_correction": false,
+      "studentization": true,
+      "studentization_scope": "The max-t family-wise statistic is studentized by each protocol's bootstrap standard error; the descriptive per-protocol percentile intervals remain unstudentized.",
+      "rng": "numpy.random.default_rng(seed), PCG64",
+      "per_protocol_rng": "one default_rng(seed) stream per protocol/block-length computation, in committed protocol order and block-length order",
+      "joint_alignment": "draw_index",
+      "cross_protocol_dependence_modeled": false
+    },
+    "family_wise_statistic": {
+      "per_protocol_standard_error": "sample standard deviation (ddof=1) of the paired difference draws D_b^(k)",
+      "centered_max_t": "max_k |(D_b^(k) - D_k) / SE_k|",
+      "simultaneous_critical_value": "95th percentile of the centered max-t distribution",
+      "simultaneous_interval": "D_k +/- c * SE_k",
+      "null_max_t": "max_k |(D_b^(k) - D_k) / SE_k|; the same centered distribution supplies the simultaneous critical value and the adjusted p-values",
+      "observed_null_max_t": "max_k |D_k| / SE_k",
+      "monte_carlo_p": "(1 + #{b : T_b^0 >= T_obs}) / (B + 1), where T_b^0 is the centered max-t; p_k uses the same centered null distribution with |D_k| / SE_k",
+      "global_adjusted_p": "min_k p_k",
+      "per_protocol_adjusted_p": "single-step max-t adjusted p_k",
+      "sensitivity_rule": "L=1/6/24 use the same construction and are sensitivity only; they cannot override the primary L=12 decision"
+    },
+    "decision_rule": {
+      "primary_block_length": 12,
+      "family_wise_test": "global_adjusted_p < 0.05",
+      "classifications": {
+        "FAMILY_WISE_DISTINGUISHABLE": "global_adjusted_p < 0.05 (primary) or p_k < 0.05 with simultaneous interval excluding zero (per protocol)",
+        "INCONCLUSIVE": "global_adjusted_p >= 0.05 or per-protocol p_k >= 0.05",
+        "INSUFFICIENT_DATA": "zero/non-finite SE, fewer than the full B finite draws, or another degenerate sample for any protocol"
+      },
+      "sensitivity_rule": "1/6/24-bar results are sensitivity only and cannot override the primary 12-bar family-wise decision",
+      "multiplicity": "Max-t family-wise adjustment across the six protocols at the primary block length; descriptive per-protocol percentile intervals remain unadjusted and are reported for comparison"
+    },
+    "non_goals": [
+      "does not flip panel_warmup or change any default, threshold, pin, fixture, grid, or verdict",
+      "does not test the early-window difference or either Sharpe alone",
+      "does not attribute the difference to warmup versus the cold-start artifact, exposure differences, or the walk-forward-selected parameter path",
+      "does not redo parameter/model selection or represent selection uncertainty",
+      "does not model cross-protocol dependence; the six per-protocol bootstrap streams are independent and aligned by draw index",
+      "does not establish profitability, robustness, exact family-wise coverage, or production readiness",
+      "does not pool with or upgrade the full-sample or warm-only analyses"
+    ]
+  },
+  "protocols": {
+    "train24_test12_step12": {
+      "train_months": 24,
+      "test_months": 12,
+      "step_months": 12,
+      "window": "tail",
+      "tail": {
+        "window": "tail",
+        "n_bars": 591,
+        "n_periods": 3,
+        "ann_factor": 252.0,
+        "point_sharpe_warm": 0.07517027989420691,
+        "point_sharpe_cold": 0.07436404328908311,
+        "point_difference": 0.0008062366051238001,
+        "blocks": {
+          "1": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.0005959491850881047,
+            "point_difference": 0.0008062366051238001,
+            "observed_null_max_t_contribution": 1.3528613265988554,
+            "adjusted_p": 0.7272272772722728,
+            "simultaneous_ci": {
+              "lower": -0.0009050181899244547,
+              "upper": 0.002517491400172055
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.0021502110685200056,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          },
+          "6": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.0006020464363591472,
+            "point_difference": 0.0008062366051238001,
+            "observed_null_max_t_contribution": 1.339160165118633,
+            "adjusted_p": 0.6976302369763023,
+            "simultaneous_ci": {
+              "lower": -0.0008646555923609005,
+              "upper": 0.002477128802608501
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.0022134008198532113,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          },
+          "12": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.0005981820899802186,
+            "point_difference": 0.0008062366051238001,
+            "observed_null_max_t_contribution": 1.3478113414436426,
+            "adjusted_p": 0.6925307469253075,
+            "simultaneous_ci": {
+              "lower": -0.0008817511433161613,
+              "upper": 0.0024942243535637613
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.0022006523787736873,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          },
+          "24": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.0005630120740606789,
+            "point_difference": 0.0008062366051238001,
+            "observed_null_max_t_contribution": 1.4320058880955857,
+            "adjusted_p": 0.6393360663933607,
+            "simultaneous_ci": {
+              "lower": -0.0007212343614940472,
+              "upper": 0.0023337075717416475
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.0020870108865494808,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          }
+        }
+      }
+    },
+    "train36_test12_step12": {
+      "train_months": 36,
+      "test_months": 12,
+      "step_months": 12,
+      "window": "tail",
+      "tail": {
+        "window": "tail",
+        "n_bars": 402,
+        "n_periods": 2,
+        "ann_factor": 252.0,
+        "point_sharpe_warm": 1.2401141644819391,
+        "point_sharpe_cold": 1.2390382605450787,
+        "point_difference": 0.0010759039368604117,
+        "blocks": {
+          "1": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.0007799966411418539,
+            "point_difference": 0.0010759039368604117,
+            "observed_null_max_t_contribution": 1.3793699614980044,
+            "adjusted_p": 0.6624337566243376,
+            "simultaneous_ci": {
+              "lower": -0.0011638390239059474,
+              "upper": 0.003315646897626771
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.00285366951546884,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          },
+          "6": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.0007985469001951921,
+            "point_difference": 0.0010759039368604117,
+            "observed_null_max_t_contribution": 1.3473271721390743,
+            "adjusted_p": 0.6377362263773623,
+            "simultaneous_ci": {
+              "lower": -0.0011403466781764989,
+              "upper": 0.0032921545518973224
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.00292081339222187,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          },
+          "12": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.0007811764588976391,
+            "point_difference": 0.0010759039368604117,
+            "observed_null_max_t_contribution": 1.3772866867732787,
+            "adjusted_p": 0.619038096190381,
+            "simultaneous_ci": {
+              "lower": -0.0011284688019364544,
+              "upper": 0.003280276675657278
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.002863148052308656,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          },
+          "24": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.000746855567918204,
+            "point_difference": 0.0010759039368604117,
+            "observed_null_max_t_contribution": 1.4405783167144377,
+            "adjusted_p": 0.5824417558244176,
+            "simultaneous_ci": {
+              "lower": -0.0009503407012412396,
+              "upper": 0.003102148574962063
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.0027623383577218773,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          }
+        }
+      }
+    },
+    "train18_test12_step12": {
+      "train_months": 18,
+      "test_months": 12,
+      "step_months": 12,
+      "window": "tail",
+      "tail": {
+        "window": "tail",
+        "n_bars": 803,
+        "n_periods": 4,
+        "ann_factor": 252.0,
+        "point_sharpe_warm": 0.29414009556446585,
+        "point_sharpe_cold": 0.2930574155380231,
+        "point_difference": 0.0010826800264427394,
+        "blocks": {
+          "1": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.000724287123314,
+            "point_difference": 0.0010826800264427394,
+            "observed_null_max_t_contribution": 1.4948215860705913,
+            "adjusted_p": 0.47525247475252475,
+            "simultaneous_ci": {
+              "lower": -0.0009970942962279948,
+              "upper": 0.0031624543491134737
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.002738605847588614,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          },
+          "6": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.0007169449184907164,
+            "point_difference": 0.0010826800264427394,
+            "observed_null_max_t_contribution": 1.510129995372523,
+            "adjusted_p": 0.42975702429757023,
+            "simultaneous_ci": {
+              "lower": -0.0009070961735077577,
+              "upper": 0.0030724562263932365
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.002721271304436426,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          },
+          "12": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.0007115758913574505,
+            "point_difference": 0.0010826800264427394,
+            "observed_null_max_t_contribution": 1.5215243231151991,
+            "adjusted_p": 0.417958204179582,
+            "simultaneous_ci": {
+              "lower": -0.0009252894644799022,
+              "upper": 0.003090649517365381
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.002745853844592026,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          },
+          "24": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.0006860547122871864,
+            "point_difference": 0.0010826800264427394,
+            "observed_null_max_t_contribution": 1.5781249032358855,
+            "adjusted_p": 0.39606039396060394,
+            "simultaneous_ci": {
+              "lower": -0.0007786098158370849,
+              "upper": 0.0029439698687225638
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.0026399406367418952,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          }
+        }
+      }
+    },
+    "train30_test12_step12": {
+      "train_months": 30,
+      "test_months": 12,
+      "step_months": 12,
+      "window": "tail",
+      "tail": {
+        "window": "tail",
+        "n_bars": 601,
+        "n_periods": 3,
+        "ann_factor": 252.0,
+        "point_sharpe_warm": 0.816668808660696,
+        "point_sharpe_cold": 0.8160818996600396,
+        "point_difference": 0.0005869090006563882,
+        "blocks": {
+          "1": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.0004180026935738578,
+            "point_difference": 0.0005869090006563882,
+            "observed_null_max_t_contribution": 1.4040794704895507,
+            "adjusted_p": 0.5928407159284071,
+            "simultaneous_ci": {
+              "lower": -0.0006133764122947171,
+              "upper": 0.0017871944136074935
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.0015193384224784804,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          },
+          "6": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.00041707457736458385,
+            "point_difference": 0.0005869090006563882,
+            "observed_null_max_t_contribution": 1.4072039690478289,
+            "adjusted_p": 0.5504449555044496,
+            "simultaneous_ci": {
+              "lower": -0.0005706207428997862,
+              "upper": 0.0017444387442125625
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.0015174349792717087,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          },
+          "12": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.000415784002337891,
+            "point_difference": 0.0005869090006563882,
+            "observed_null_max_t_contribution": 1.4115718674991993,
+            "adjusted_p": 0.5463453654634537,
+            "simultaneous_ci": {
+              "lower": -0.0005863763813364117,
+              "upper": 0.001760194382649188
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.0015332537050612323,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          },
+          "24": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.000395393099825775,
+            "point_difference": 0.0005869090006563882,
+            "observed_null_max_t_contribution": 1.4843683435927493,
+            "adjusted_p": 0.5121487851214879,
+            "simultaneous_ci": {
+              "lower": -0.0004858059697863458,
+              "upper": 0.0016596239710991222
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.0014732045897826347,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          }
+        }
+      }
+    },
+    "train12_test12_step12": {
+      "train_months": 12,
+      "test_months": 12,
+      "step_months": 12,
+      "window": "tail",
+      "tail": {
+        "window": "tail",
+        "n_bars": 793,
+        "n_periods": 4,
+        "ann_factor": 252.0,
+        "point_sharpe_warm": 0.446451709655717,
+        "point_sharpe_cold": 0.44546890298061986,
+        "point_difference": 0.0009828066750971476,
+        "blocks": {
+          "1": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.0005934161625533469,
+            "point_difference": 0.0009828066750971476,
+            "observed_null_max_t_contribution": 1.6561845415000729,
+            "adjusted_p": 0.3648635136486351,
+            "simultaneous_ci": {
+              "lower": -0.0007211746022300809,
+              "upper": 0.002686787952424376
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.002315803033446712,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          },
+          "6": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.0005897053301474082,
+            "point_difference": 0.0009828066750971476,
+            "observed_null_max_t_contribution": 1.6666063962004145,
+            "adjusted_p": 0.32656734326567344,
+            "simultaneous_ci": {
+              "lower": -0.0006538345795496095,
+              "upper": 0.0026194479297439047
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.0022958539743196415,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          },
+          "12": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.0005816467123676528,
+            "point_difference": 0.0009828066750971476,
+            "observed_null_max_t_contribution": 1.6896969486796063,
+            "adjusted_p": 0.32096790320967905,
+            "simultaneous_ci": {
+              "lower": -0.0006585205074493038,
+              "upper": 0.002624133857643599
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.002297319590424335,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          },
+          "24": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.0005633070214283849,
+            "point_difference": 0.0009828066750971476,
+            "observed_null_max_t_contribution": 1.7447087249241666,
+            "adjusted_p": 0.2967703229677032,
+            "simultaneous_ci": {
+              "lower": -0.0005454644937927433,
+              "upper": 0.0025110778439870387
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0,
+              "upper": 0.0022210246338336005,
+              "classification": "INCONCLUSIVE"
+            },
+            "classification": "INCONCLUSIVE"
+          }
+        }
+      }
+    },
+    "train12_test6_step6": {
+      "train_months": 12,
+      "test_months": 6,
+      "step_months": 6,
+      "window": "tail",
+      "tail": {
+        "window": "tail",
+        "n_bars": 631,
+        "n_periods": 9,
+        "ann_factor": 252.0,
+        "point_sharpe_warm": 0.9276317004534818,
+        "point_sharpe_cold": 0.9250139108709148,
+        "point_difference": 0.002617789582566976,
+        "blocks": {
+          "1": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.0011790508245717883,
+            "point_difference": 0.002617789582566976,
+            "observed_null_max_t_contribution": 2.220251687214344,
+            "adjusted_p": 0.1424857514248575,
+            "simultaneous_ci": {
+              "lower": -0.0007678285668324273,
+              "upper": 0.0060034077319663795
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0005585402916120277,
+              "upper": 0.0051837052057935595,
+              "classification": "DISTINGUISHABLE_FROM_ZERO"
+            },
+            "classification": "INCONCLUSIVE"
+          },
+          "6": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.001145644185282539,
+            "point_difference": 0.002617789582566976,
+            "observed_null_max_t_contribution": 2.2849935575078892,
+            "adjusted_p": 0.1131886811318868,
+            "simultaneous_ci": {
+              "lower": -0.000561778993336657,
+              "upper": 0.005797358158470609
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0007145519170161347,
+              "upper": 0.005133563506788677,
+              "classification": "DISTINGUISHABLE_FROM_ZERO"
+            },
+            "classification": "INCONCLUSIVE"
+          },
+          "12": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.0011092672664026494,
+            "point_difference": 0.002617789582566976,
+            "observed_null_max_t_contribution": 2.359926829046764,
+            "adjusted_p": 0.1040895910408959,
+            "simultaneous_ci": {
+              "lower": -0.0005124103796135676,
+              "upper": 0.00574798954474752
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0007430675343634456,
+              "upper": 0.005013213435220706,
+              "classification": "DISTINGUISHABLE_FROM_ZERO"
+            },
+            "classification": "INCONCLUSIVE"
+          },
+          "24": {
+            "n_valid": 10000,
+            "n_bootstrap": 10000,
+            "standard_error": 0.0009954751698983417,
+            "point_difference": 0.002617789582566976,
+            "observed_null_max_t_contribution": 2.6296884761418067,
+            "adjusted_p": 0.05959404059594041,
+            "simultaneous_ci": {
+              "lower": -8.296851848363634e-05,
+              "upper": 0.005318547683617589
+            },
+            "simultaneous_excludes_zero": false,
+            "descriptive_percentile_ci": {
+              "lower": 0.0008113569580161908,
+              "upper": 0.004691072773592449,
+              "classification": "DISTINGUISHABLE_FROM_ZERO"
+            },
+            "classification": "INCONCLUSIVE"
+          }
+        }
+      }
+    }
+  },
+  "family_wise": {
+    "primary_block_length": 12,
+    "primary": {
+      "block_length": 12,
+      "global_adjusted_p": 0.1040895910408959,
+      "global_null_max_t_observed": 2.359926829046764,
+      "simultaneous_critical_value": 2.8218627349671763,
+      "family_wise_classification": "INCONCLUSIVE",
+      "distinguishable_protocols": [],
+      "per_protocol_adjusted_p": {
+        "train24_test12_step12": 0.6925307469253075,
+        "train36_test12_step12": 0.619038096190381,
+        "train18_test12_step12": 0.417958204179582,
+        "train30_test12_step12": 0.5463453654634537,
+        "train12_test12_step12": 0.32096790320967905,
+        "train12_test6_step6": 0.1040895910408959
+      },
+      "per_protocol_standard_errors": {
+        "train24_test12_step12": 0.0005981820899802186,
+        "train36_test12_step12": 0.0007811764588976391,
+        "train18_test12_step12": 0.0007115758913574505,
+        "train30_test12_step12": 0.000415784002337891,
+        "train12_test12_step12": 0.0005816467123676528,
+        "train12_test6_step6": 0.0011092672664026494
+      },
+      "per_protocol_point_differences": {
+        "train24_test12_step12": 0.0008062366051238001,
+        "train36_test12_step12": 0.0010759039368604117,
+        "train18_test12_step12": 0.0010826800264427394,
+        "train30_test12_step12": 0.0005869090006563882,
+        "train12_test12_step12": 0.0009828066750971476,
+        "train12_test6_step6": 0.002617789582566976
+      },
+      "monte_carlo_resolution": 9.999000099990002e-05,
+      "direct_global_p": 0.1040895910408959,
+      "note": "Global p is min_k p_k. The six per-protocol bootstrap streams are independent and aligned by draw index; cross-protocol dependence is not modeled, so this is a descriptive max-t multiplicity adjustment under the bootstrap approximation, not an exact family-wise coverage guarantee."
+    },
+    "sensitivity": {
+      "1": {
+        "block_length": 1,
+        "global_adjusted_p": 0.1424857514248575,
+        "global_null_max_t_observed": 2.220251687214344,
+        "simultaneous_critical_value": 2.8714776995546427,
+        "family_wise_classification": "INCONCLUSIVE",
+        "distinguishable_protocols": [],
+        "per_protocol_adjusted_p": {
+          "train24_test12_step12": 0.7272272772722728,
+          "train36_test12_step12": 0.6624337566243376,
+          "train18_test12_step12": 0.47525247475252475,
+          "train30_test12_step12": 0.5928407159284071,
+          "train12_test12_step12": 0.3648635136486351,
+          "train12_test6_step6": 0.1424857514248575
+        },
+        "per_protocol_standard_errors": {
+          "train24_test12_step12": 0.0005959491850881047,
+          "train36_test12_step12": 0.0007799966411418539,
+          "train18_test12_step12": 0.000724287123314,
+          "train30_test12_step12": 0.0004180026935738578,
+          "train12_test12_step12": 0.0005934161625533469,
+          "train12_test6_step6": 0.0011790508245717883
+        },
+        "per_protocol_point_differences": {
+          "train24_test12_step12": 0.0008062366051238001,
+          "train36_test12_step12": 0.0010759039368604117,
+          "train18_test12_step12": 0.0010826800264427394,
+          "train30_test12_step12": 0.0005869090006563882,
+          "train12_test12_step12": 0.0009828066750971476,
+          "train12_test6_step6": 0.002617789582566976
+        },
+        "monte_carlo_resolution": 9.999000099990002e-05,
+        "direct_global_p": 0.1424857514248575,
+        "note": "Global p is min_k p_k. The six per-protocol bootstrap streams are independent and aligned by draw index; cross-protocol dependence is not modeled, so this is a descriptive max-t multiplicity adjustment under the bootstrap approximation, not an exact family-wise coverage guarantee."
+      },
+      "6": {
+        "block_length": 6,
+        "global_adjusted_p": 0.1131886811318868,
+        "global_null_max_t_observed": 2.2849935575078892,
+        "simultaneous_critical_value": 2.775354352380785,
+        "family_wise_classification": "INCONCLUSIVE",
+        "distinguishable_protocols": [],
+        "per_protocol_adjusted_p": {
+          "train24_test12_step12": 0.6976302369763023,
+          "train36_test12_step12": 0.6377362263773623,
+          "train18_test12_step12": 0.42975702429757023,
+          "train30_test12_step12": 0.5504449555044496,
+          "train12_test12_step12": 0.32656734326567344,
+          "train12_test6_step6": 0.1131886811318868
+        },
+        "per_protocol_standard_errors": {
+          "train24_test12_step12": 0.0006020464363591472,
+          "train36_test12_step12": 0.0007985469001951921,
+          "train18_test12_step12": 0.0007169449184907164,
+          "train30_test12_step12": 0.00041707457736458385,
+          "train12_test12_step12": 0.0005897053301474082,
+          "train12_test6_step6": 0.001145644185282539
+        },
+        "per_protocol_point_differences": {
+          "train24_test12_step12": 0.0008062366051238001,
+          "train36_test12_step12": 0.0010759039368604117,
+          "train18_test12_step12": 0.0010826800264427394,
+          "train30_test12_step12": 0.0005869090006563882,
+          "train12_test12_step12": 0.0009828066750971476,
+          "train12_test6_step6": 0.002617789582566976
+        },
+        "monte_carlo_resolution": 9.999000099990002e-05,
+        "direct_global_p": 0.1131886811318868,
+        "note": "Global p is min_k p_k. The six per-protocol bootstrap streams are independent and aligned by draw index; cross-protocol dependence is not modeled, so this is a descriptive max-t multiplicity adjustment under the bootstrap approximation, not an exact family-wise coverage guarantee."
+      },
+      "24": {
+        "block_length": 24,
+        "global_adjusted_p": 0.05959404059594041,
+        "global_null_max_t_observed": 2.6296884761418067,
+        "simultaneous_critical_value": 2.713034119501358,
+        "family_wise_classification": "INCONCLUSIVE",
+        "distinguishable_protocols": [],
+        "per_protocol_adjusted_p": {
+          "train24_test12_step12": 0.6393360663933607,
+          "train36_test12_step12": 0.5824417558244176,
+          "train18_test12_step12": 0.39606039396060394,
+          "train30_test12_step12": 0.5121487851214879,
+          "train12_test12_step12": 0.2967703229677032,
+          "train12_test6_step6": 0.05959404059594041
+        },
+        "per_protocol_standard_errors": {
+          "train24_test12_step12": 0.0005630120740606789,
+          "train36_test12_step12": 0.000746855567918204,
+          "train18_test12_step12": 0.0006860547122871864,
+          "train30_test12_step12": 0.000395393099825775,
+          "train12_test12_step12": 0.0005633070214283849,
+          "train12_test6_step6": 0.0009954751698983417
+        },
+        "per_protocol_point_differences": {
+          "train24_test12_step12": 0.0008062366051238001,
+          "train36_test12_step12": 0.0010759039368604117,
+          "train18_test12_step12": 0.0010826800264427394,
+          "train30_test12_step12": 0.0005869090006563882,
+          "train12_test12_step12": 0.0009828066750971476,
+          "train12_test6_step6": 0.002617789582566976
+        },
+        "monte_carlo_resolution": 9.999000099990002e-05,
+        "direct_global_p": 0.05959404059594041,
+        "note": "Global p is min_k p_k. The six per-protocol bootstrap streams are independent and aligned by draw index; cross-protocol dependence is not modeled, so this is a descriptive max-t multiplicity adjustment under the bootstrap approximation, not an exact family-wise coverage guarantee."
+      }
+    },
+    "joint_construction": {
+      "alignment": "draw_index",
+      "per_protocol_streams": "independent",
+      "cross_protocol_dependence_modeled": false,
+      "limitation": "The six protocols share data, parameters, and overlapping test periods, but they are not resampled jointly from a common panel. The max-t critical value and adjusted p-values are a descriptive multiplicity adjustment under the bootstrap approximation, not a guaranteed exact family-wise coverage statement."
+    }
+  }
+}
